@@ -34,7 +34,7 @@ local fd = Theme.fromDesign
 local TABS = {
     ["appbar.navigation"] = { title = _("Navigation"), icon = "list_menu" },
     ["appbar.typeset"] = { title = _("Document"), icon = "ci_font_settings" },
-    ["appbar.settings"] = { title = _("Settings"), icon = "desktop_app_settings" },
+    ["appbar.settings"] = { title = _("Settings"), icon = "ci_panel_config" },
     ["appbar.tools"] = { title = _("Tools"), icon = "ci_widget_settings" },
     ["appbar.search"] = { title = _("Search"), icon = "search" },
     ["appbar.filebrowser"] = { title = _("File browser"), icon = "e3_menu_file" },
@@ -89,7 +89,8 @@ function Settings:rootPage()
     if Settings.canOpenDeviceSettings() then
         table.insert(items, {
             text = _("Device settings"),
-            pbui_icon = "ctrl_panel_settings",
+            -- The gear the firmware's panel opens its Settings with
+            pbui_icon = "desktop_app_settings",
             callback = function() Settings.openDeviceSettings() end,
         })
     end
