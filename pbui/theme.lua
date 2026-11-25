@@ -42,6 +42,12 @@ function Theme.dp(v)
 end
 local dp = Theme.dp
 
+--- A size from the firmware's 300 dpi designs, in design pixels (Global.pixelsFromDesign()
+--- in its shared controls, which give most of their sizes this way).
+function Theme.fromDesign(px)
+    return dp(px * 160 / 300)
+end
+
 -- The firmware's type scale, in points (its FontStyles), as PBookOrbit found them
 Theme.font_size = {
     heading = 13.44,
@@ -108,6 +114,9 @@ Theme.line = 1                         -- minimalLineHeight: separators, panel e
 Theme.status_bar_height = dp(56)       -- the system's status bar (not in the reader's QML)
 Theme.header_height = dp(56) + 1       -- headerHeight
 Theme.pager_height = dp(42)            -- defaultPagerHeight
+Theme.status_bar_height_panel = dp(55.46) -- the shared controls' defaultAppHeaderHeight
+-- The theme's toolbar icons are 110 px at the Era Color's scale (see icons.lua)
+Theme.icon_size = math.floor(110 * Theme.dp_scale / (300 * 1.16 / 160) + 0.5)
 
 Theme.WHITE = Blitbuffer.COLOR_WHITE
 Theme.BLACK = Blitbuffer.COLOR_BLACK
