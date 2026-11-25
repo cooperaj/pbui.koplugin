@@ -4,7 +4,9 @@ setting's row, pointing at it, with everything but the row faded.
 
 Given an area instead of a row, it's the firmware's popup menu instead (Book info's
 CHOOSE ACTION): centred in the area, which alone is faded, with no pointer, at least
-dp(280) wide. Choices with an icon show it where the radio button would be.
+dp(280) wide; or centred on `center` (kept in the area). Choices with an icon show it where
+the radio button would be; with `plain`, choices are text alone, from the left margin
+(TreePopup's internalLeftMargin).
 
 Measured from the Era Color's Settings (Complete Page Refresh): a border of the firmware's
 dialogs (defaultDialogBorderThickness, dp(4.32), with defaultDialogBorderRadius), 15 px
@@ -33,8 +35,14 @@ local Choice = InputContainer:extend{
     row = nil,
     -- Or, for a menu: the area it's centred in, the only part faded
     area = nil,
+    -- And, optionally, a rect to centre it on instead
+    center = nil,
+    -- Text alone, no radio buttons or icons
+    plain = false,
     -- Called with a choice's index
     on_choose = nil,
+    -- Called when it's closed without a choice
+    on_cancel = nil,
 }
 
 local BORDER = 4.32           -- defaultDialogBorderThickness, in dp
@@ -56,13 +64,14 @@ function Choice:init()
         Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
     }
     if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
+        self.key_events = { Cancel = { { Device.input.group.Back } } }
     end
 
     local border = dp(BORDER)
     local pad = dp(6.9)
     self.border, self.pad, self.item_h = border, pad, dp(ITEM_H)
     self.radio_x, self.text_x = dp(44.6), dp(71.3) -- the radio's centre, the text, from the left
+    if self.plain then self.text_x = border + Theme.fromDesign(28) end
     local face = Theme.face("body")
     local text_w = 0
     for _i, c in ipairs(self.choices) do
@@ -74,9 +83,12 @@ function Choice:init()
     local ph = 2 * border + 2 * pad + #self.choices * self.item_h
     if self.area then
         local a = self.area
-        self.popup = Geom:new{
-            x = a.x + math.floor((a.w - pw) / 2), y = a.y + math.floor((a.h - ph) / 2), w = pw, h = ph,
-        }
+        local c = self.center or a
+        local px = c.x + math.floor((c.w - pw) / 2)
+        local py = c.y + math.floor((c.h - ph) / 2)
+        px = math.max(a.x + dp(8), math.min(a.x + a.w - dp(8) - pw, px))
+        py = math.max(a.y + dp(8), math.min(a.y + a.h - dp(8) - ph, py))
+        self.popup = Geom:new{ x = px, y = py, w = pw, h = ph }
         return
     end
     -- Beside the row at the screen's right, centred on it, kept on screen
@@ -134,8 +146,10 @@ function Choice:paintTo(bb, x, y)
     local radio = Theme.icon_size
     for i, c in ipairs(self.choices) do
         local r = self:itemRect(i)
-        Draw.icon(bb, c.icon or (c.checked and "radiobtn_checked" or "radiobtn"),
-            Geom:new{ x = p.x + self.radio_x - math.floor(radio / 2), y = r.y, w = radio, h = r.h })
+        if not self.plain then
+            Draw.icon(bb, c.icon or (c.checked and "radiobtn_checked" or "radiobtn"),
+                Geom:new{ x = p.x + self.radio_x - math.floor(radio / 2), y = r.y, w = radio, h = r.h })
+        end
         Draw.text(bb, c.text, face, Geom:new{ x = p.x + self.text_x, y = r.y, w = p.x + p.w - border - dp(10) - (p.x + self.text_x), h = r.h }, "left")
         if i < #self.choices then
             bb:paintRect(r.x + dp(15), r.y + r.h - 1, r.w - 2 * dp(15), 1, Theme.BLACK)
@@ -176,7 +190,13 @@ function Choice:onTap(_, ges)
         end
     end
     -- Anywhere else closes it unchanged
-    return self:onClose()
+    return self:onCancel()
+end
+
+function Choice:onCancel()
+    self:onClose()
+    if self.on_cancel then self.on_cancel() end
+    return true
 end
 
 return Choice

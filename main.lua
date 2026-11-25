@@ -22,6 +22,7 @@ local Page = require("pbui/page")
 local PageTab = require("pbui/sheet_page")
 local Panel = require("pbui/panel")
 local RotateTab = require("pbui/sheet_rotate")
+local Selection = require("pbui/selection")
 local Sheet = require("pbui/sheet")
 local Theme = require("pbui/theme")
 
@@ -48,6 +49,7 @@ function PBUI:init()
     -- settings: room for the page's lines, and KOReader's status bar hidden unless the
     -- Display tab shows it
     self.page:hookMargins()
+    Selection.install(self.ui)
     Options.applyKoreaderFooter(self.ui, false)
     self:guardKoreaderFooter()
 end

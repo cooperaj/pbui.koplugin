@@ -190,4 +190,50 @@ function Icons.invertedWidget(name)
     return inverted[name]
 end
 
+local transformed = {}
+
+--- The icon turned, as QML's Image turns it with rotation and mirror: `turn` is a number of
+--- quarter turns clockwise (Qt's positive rotation), applied after `mirror` flips it left to
+--- right. The selection's handles and the popup's pointer are the theme's icons, turned to
+--- face each way.
+---
+--- Copied pixel by pixel into a buffer of its own, of the icon's own type so transparency
+--- is kept. setPixel is safe here: both buffers are the icon's (draw.lua's pitfall 1 is
+--- about the screen's).
+function Icons.turnedWidget(name, turn, mirror)
+    turn = (turn or 0) % 4
+    local key = name .. "|" .. turn .. "|" .. tostring(mirror)
+    if transformed[key] ~= nil then return transformed[key] or nil end
+    local icon = Icons.widget(name)
+    if not icon then
+        transformed[key] = false
+        return nil
+    end
+    icon:getSize()
+    local src = icon._bb
+    local w, h = src:getWidth(), src:getHeight()
+    local tw, th = w, h
+    if turn % 2 == 1 then tw, th = h, w end
+    local bb = Blitbuffer.new(tw, th, src:getType())
+    for y = 0, h - 1 do
+        for x = 0, w - 1 do
+            local mx = mirror and (w - 1 - x) or x
+            local dx, dy
+            if turn == 0 then dx, dy = mx, y
+            elseif turn == 1 then dx, dy = h - 1 - y, mx
+            elseif turn == 2 then dx, dy = w - 1 - mx, h - 1 - y
+            else dx, dy = y, w - 1 - mx end
+            bb:setPixel(dx, dy, src:getPixel(x, y))
+        end
+    end
+    transformed[key] = ImageWidget:new{
+        image = bb,
+        image_disposable = false,
+        alpha = true,
+        original_in_nightmode = false,
+    }
+    transformed[key]:getSize()
+    return transformed[key]
+end
+
 return Icons

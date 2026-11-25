@@ -220,6 +220,20 @@ KOReader: `ReaderHighlight`'s dialog, with its own colours chosen to match.
 handles, the ring on the highlight's colour, and a bin after the colours to delete it.
 KOReader: the dialog for an existing highlight (colour, delete, note).
 
+In the plugin (`pbui/selection.lua`, `pbui/selectionpopup.lua`), from
+`TextSelectionColorPanel.qml`, `ColorPalette.qml` and `TextSelectionElements.qml`:
+- A long press on a word or a dragged selection opens the popup (not the dictionary); a
+  long press or tap on a highlight opens it with the bin (a tap on one with a note still
+  shows KOReader's note). KOReader's grey fill is taken off; the selection is marked by an
+  8 px bar under each line and `social_highlighter_first` handles at its ends.
+- Top row: comment, ··· (in the pen's place: KOReader's highlight menu as the firmware's
+  popup menu, without Highlight, Add note and Dictionary; Style and Details first for a
+  highlight), web search
+  (Google in the browser), dictionary. Colours: KOReader's blue, purple, yellow, green;
+  the chosen one becomes the default and is ringed next time, as the firmware's
+  `marker_color`.
+- The handles don't drag yet (second pass).
+
 ## Search
 
 `search`, `search-results`
@@ -231,6 +245,11 @@ KOReader: the dialog for an existing highlight (colour, delete, note).
   aren't marked. A small bordered box in the bottom-right corner, beside the page
   counter, has previous, search again and next. KOReader: `ReaderSearch`, replacing its
   previous/next dialog with this box.
+- To try: the selection menu's Search (`ReaderHighlight:onHighlightSearch` →
+  `ReaderSearch:searchText`) already behaves like the stock search: it goes straight to
+  the first match and shows KOReader's previous/next controls under it. The toolbar's
+  search could feed its text box into the same path, and the stock corner box replace
+  those controls, for both ways in.
 
 ## Dialogs
 
