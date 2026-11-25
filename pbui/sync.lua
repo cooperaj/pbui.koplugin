@@ -1,0 +1,76 @@
+--[[--
+The panel's Sync: every sync KOReader's plugins offer, at once. The firmware's Sync button
+syncs everything the device syncs; here that's whichever of these plugins is loaded, each
+run as its own menu runs it by hand:
+
+- KOReader's progress sync (kosync): push this book's progress
+- BookOrbit: sync this book (its progress and annotations)
+- Reading statistics, when its cloud sync is set up
+- Vocabulary builder, which does nothing unless its cloud sync is set up
+
+Wi-Fi is connected first, once, as each of them would do on its own, so there's at most
+one prompt to turn it on.
+]]
+
+local Event = require("ui/event")
+
+local Sync = {}
+
+Sync.providers = {
+    {
+        id = "kosync",
+        available = function(ui) return ui.kosync ~= nil end,
+        event = function() return Event:new("KOSyncPushProgress") end,
+    },
+    {
+        id = "bookorbit",
+        available = function(ui) return ui.bookorbit ~= nil end,
+        event = function() return Event:new("BookOrbitSyncBook") end,
+    },
+    {
+        id = "statistics",
+        available = function(ui)
+            return ui.statistics ~= nil and ui.statistics.canSync ~= nil and ui.statistics:canSync()
+        end,
+        event = function() return Event:new("SyncBookStats", true) end,
+    },
+    {
+        id = "vocabbuilder",
+        -- Its settings are its own; its sync checks them and does nothing if unset
+        available = function(ui) return ui.vocabbuilder ~= nil end,
+        event = function() return Event:new("SyncVocabBuilder", false) end,
+        -- Only worth a button with something else to sync
+        quiet = true,
+    },
+}
+
+--- The providers this reader has.
+function Sync.available(ui)
+    local list = {}
+    for _i, p in ipairs(Sync.providers) do
+        if p.available(ui) then table.insert(list, p) end
+    end
+    return list
+end
+
+--- Whether there's anything for a Sync button to do.
+function Sync.canSync(ui)
+    for _i, p in ipairs(Sync.available(ui)) do
+        if not p.quiet then return true end
+    end
+    return false
+end
+
+--- Connects to Wi-Fi if need be, then runs each sync.
+function Sync.run(ui)
+    local providers = Sync.available(ui)
+    if #providers == 0 then return end
+    local NetworkMgr = require("ui/network/manager")
+    NetworkMgr:runWhenConnected(function()
+        for _i, p in ipairs(providers) do
+            ui:handleEvent(p.event())
+        end
+    end)
+end
+
+return Sync
