@@ -24,6 +24,7 @@ local Screen = Device.screen
 
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Settings = require("pbui/settings")
 local Shortcuts = require("pbui/shortcuts")
 local Slider = require("pbui/slider")
 local Theme = require("pbui/theme")
@@ -472,9 +473,9 @@ function Panel:onHold() return true end
 
 function Panel:act(id)
     if id == "settings" then
-        -- Until the plugin has its own settings: KOReader's main menu
+        -- KOReader's settings, in place of the firmware's Settings app
         self:closeAll()
-        self.ui:handleEvent(Event:new("ShowMenu"))
+        Settings:new{ ui = self.ui }:show()
         return
     end
     if self.on_unavailable then self.on_unavailable(id) end
