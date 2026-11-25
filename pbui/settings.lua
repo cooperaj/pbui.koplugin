@@ -20,6 +20,7 @@ local logger = require("logger")
 local _ = require("gettext")
 local Screen = Device.screen
 
+local Choice = require("pbui/choice")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local PageButtons = require("pbui/pagebuttons")
@@ -384,15 +385,25 @@ function Settings:onTap(_, ges)
         if hit(row.rect, pos) and pos.y >= area.y then
             if not itemEnabled(row.item) then return true end
             self:press(function(on) self.pressed_row = on and row.index or nil end, row.rect,
-                function() self:select(row.item) end)
+                function() self:select(row.item, row.rect) end)
             return true
         end
     end
     return true
 end
 
--- As KOReader's TouchMenu runs an item
-function Settings:select(item)
+-- A page of radio items, few enough, is a choice of values: the firmware's popup
+local function choiceItems(sub)
+    local items = visibleItems(sub)
+    if #items == 0 or not Choice.fits(#items) then return nil end
+    for _i, item in ipairs(items) do
+        if not item.radio or hasPage(item) then return nil end
+    end
+    return items
+end
+
+-- As KOReader's TouchMenu runs an item. row: where it is on screen, for a choice's popup.
+function Settings:select(item, row)
     if item.tap_input or item.tap_input_func then
         if not item.keep_menu_open then self:close() end
         -- InputContainer's, as TouchMenu uses
@@ -400,6 +411,22 @@ function Settings:select(item)
         return
     end
     if hasPage(item) then
+        local sub = item.sub_item_table_func and item.sub_item_table_func() or item.sub_item_table
+        local items = row and sub and choiceItems(sub)
+        if items then
+            local choices = {}
+            for _i, c in ipairs(items) do
+                table.insert(choices, { text = itemText(c), checked = itemChecked(c) })
+            end
+            -- Redraw the row unpressed first: the popup fades what it finds on screen
+            UIManager:setDirty(self, function() return "ui", row end)
+            Choice:new{
+                choices = choices,
+                row = row,
+                on_choose = function(i) self:select(items[i]) end,
+            }:show()
+            return
+        end
         self:openPage(item)
         return
     end
