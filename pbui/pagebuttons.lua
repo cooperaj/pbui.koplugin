@@ -43,9 +43,9 @@ local function paintButton(bb, rect, inner_left, icon, pressed)
             local y = rect.y + dy
             local dist = math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
             if dist > r + 0.5 then
-                bb:setPixel(x, y, Theme.WHITE)
+                Draw.pixel(bb, x, y, Theme.WHITE)
             elseif dist > r - 0.5 then
-                bb:setPixel(x, y, color)
+                Draw.pixel(bb, x, y, color)
             end
         end
     end

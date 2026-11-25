@@ -37,10 +37,23 @@ function Draw.textWidth(text, face)
     return w
 end
 
+--- A pixel, if it's on bb. Blitbuffer's setPixel doesn't check: on the device the screen's
+--- buffer is InkView's shared memory, and a pixel past its end crashes KOReader.
+function Draw.pixel(bb, x, y, color)
+    if x >= 0 and y >= 0 and x < bb:getWidth() and y < bb:getHeight() then
+        bb:setPixel(x, y, color)
+    end
+end
+
 --- A dotted line, as the firmware's DottedSeparator draws: alternate pixels, one high.
+--- Clipped to bb, as rows scrolled partly off the screen draw theirs below it.
 function Draw.dottedLine(bb, x, y, w, color)
-    for i = 0, w - 1, 2 do
-        bb:setPixel(x + i, y, color)
+    if y < 0 or y >= bb:getHeight() then return end
+    local x0 = math.max(x, 0)
+    x0 = x0 + (x0 - x) % 2 -- keep the dots where they'd be unclipped
+    local x1 = math.min(x + w, bb:getWidth())
+    for px = x0, x1 - 1, 2 do
+        bb:setPixel(px, y, color)
     end
 end
 
