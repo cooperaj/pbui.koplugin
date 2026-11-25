@@ -68,6 +68,19 @@ local function start(UIManager)
         gesture{ ges = "hold_release", pos = point(x, y) }
         d.wait(0.5)
     end
+    -- A long press held down, and let go, for looking at what shows in between
+    function d.press(x, y)
+        gesture{ ges = "hold", pos = point(x, y) }
+        d.wait(0.5)
+    end
+    function d.hold_move(x, y)
+        gesture{ ges = "hold_pan", pos = point(x, y) }
+        d.wait(0.5)
+    end
+    function d.lift(x, y)
+        gesture{ ges = "hold_release", pos = point(x, y) }
+        d.wait(0.5)
+    end
     function d.drag(x0, y0, x1, y1)
         local steps = 5
         for i = 1, steps do

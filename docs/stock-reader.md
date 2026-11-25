@@ -224,15 +224,18 @@ In the plugin (`pbui/selection.lua`, `pbui/selectionpopup.lua`), from
 `TextSelectionColorPanel.qml`, `ColorPalette.qml` and `TextSelectionElements.qml`:
 - A long press on a word or a dragged selection opens the popup (not the dictionary); a
   long press or tap on a highlight opens it with the bin (a tap on one with a note still
-  shows KOReader's note). KOReader's grey fill is taken off; the selection is marked by an
-  8 px bar under each line and `social_highlighter_first` handles at its ends.
+  shows KOReader's note). KOReader's grey fill is never drawn (only its Select mode keeps it); from the
+  moment the long press selects a word, the selection is marked by an 8 px bar under each line and `social_highlighter_first` handles at its ends.
 - Top row: comment, ··· (in the pen's place: KOReader's highlight menu as the firmware's
   popup menu, without Highlight, Add note and Dictionary; Style and Details first for a
   highlight), web search
   (Google in the browser), dictionary. Colours: KOReader's blue, purple, yellow, green;
   the chosen one becomes the default and is ringed next time, as the firmware's
   `marker_color`.
-- The handles don't drag yet (second pass).
+- The handles drag (within half a handle's size), in A2 with the panel hidden, the
+  selection snapping to words as it follows; on release the marks settle and the panel
+  returns. A highlight's ends move the same way, except in PDFs. Not yet: holding a
+  handle at the page's edge to turn the page (the firmware's holdPointer).
 
 ## Search
 

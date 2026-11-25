@@ -13,6 +13,19 @@ return function(d)
     local before = count()
     local x, y = 400, 700
 
+    -- While the long press is held: the word marked with the bar and handles, no grey fill
+    d.press(x, y)
+    d.check(ui.highlight.selected_text ~= nil and top() == d.reader(), "a word selected, no popup yet")
+    d.shot("selection-holding")
+    d.hold_move(x + 250, y)
+    d.check(#ui.highlight.selected_text.text > 0, "dragged out while held: " .. ui.highlight.selected_text.text)
+    d.shot("selection-holding-pan")
+    d.lift(x + 250, y)
+    d.wait(0.5)
+    d.check(top().name == "pbui_selection_popup", "the popup once let go")
+    top():dismiss()
+    d.wait(0.5)
+
     -- A word
     d.hold(x, y)
     d.wait(0.5)
@@ -25,6 +38,35 @@ return function(d)
     local b, e = p.begin.rect, p["end"].rect
     d.check(b.x + b.w <= e.x + 1 and b.y == e.y, "handles at each end")
     d.check(p.panel.y + p.panel.h <= b.y, "the panel above the selection")
+
+    -- Dragging the end handle on two words: the selection follows, the panel comes back
+    local word = ui.highlight.selected_text.text
+    local ex, ey = e.x + e.w / 2, e.y + e.h / 2
+    d.drag(ex, ey, ex + 200, ey)
+    d.check(p.drag ~= nil, "end handle picked up")
+    d.check(#ui.highlight.selected_text.text > #word, "selection follows: " .. ui.highlight.selected_text.text)
+    d.shot("selection-dragging")
+    d.release(ex + 200, ey)
+    d.wait(0.5)
+    d.check(p.drag == nil and top() == p, "let go, the popup back")
+    local longer = ui.highlight.selected_text.text
+    d.check(p["end"].rect.x > e.x + 100, "the end handle at the new end")
+    d.shot("selection-dragged")
+    -- And the beginning handle back over the first word
+    b = p.begin.rect
+    local bx2, by2 = b.x + b.w / 2, b.y + b.h / 2
+    local first_w = p.boxes[1].w
+    d.drag(bx2, by2, bx2 + math.floor(first_w * 0.7), by2)
+    d.release(bx2 + math.floor(first_w * 0.7), by2)
+    d.wait(0.5)
+    d.check(#ui.highlight.selected_text.text < #longer, "shortened from the start: " .. ui.highlight.selected_text.text)
+    -- Back to the one word, for what follows
+    ui.highlight:clear()
+    p:close()
+    d.wait(0.5)
+    d.hold(x, y)
+    d.wait(0.5)
+    p = top()
 
     -- Green
     local green = p.cells[4]
@@ -53,6 +95,19 @@ return function(d)
     d.tap(r.x + r.w / 2, r.y + r.h / 2)
     d.wait(1)
     d.check(added.color == "blue", "recoloured blue")
+    -- Its end dragged on: the highlight takes the new text
+    d.hold(x, y)
+    d.wait(0.5)
+    p = top()
+    local text_before = added.text
+    e = p["end"].rect
+    d.drag(e.x + e.w / 2, e.y + e.h / 2, e.x + e.w / 2 + 200, e.y + e.h / 2)
+    d.release(e.x + e.w / 2 + 200, e.y + e.h / 2)
+    d.wait(1)
+    d.check(#added.text > #text_before, "highlight extended: " .. added.text)
+    d.check(count() == before + 1, "still one highlight")
+    p:close()
+    d.wait(0.5)
     -- And deleted
     d.hold(x, y)
     d.wait(0.5)

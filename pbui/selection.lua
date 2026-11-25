@@ -2,8 +2,13 @@
 Selecting text as the firmware's reader does: a long press on a word, or a selection
 dragged out, opens the selection popup (selectionpopup.lua), never KOReader's dialog or
 straight to the dictionary; a long press or tap on a highlight opens it for that highlight,
-with a bin. The selected text loses KOReader's grey fill, as the firmware marks a selection
-only with its bar and handles.
+with a bin.
+
+A selection is marked only by the firmware's bar and handles, from the moment the long
+press selects a word: KOReader's grey fill is never drawn (crengine is asked not to draw its
+selection, and a PDF's selection boxes aren't painted), and the marks are drawn with the page
+(a view module) while KOReader holds a selection, then by the popup while it's open. Only
+KOReader's own Select mode, for selections across pages, keeps its fill.
 
 What the popup does, through ReaderHighlight:
 - a colour highlights the selection in it (and makes it the colour ringed next time, as the
@@ -105,6 +110,33 @@ function Selection.moreMenu(hl, index, near)
     }:show()
 end
 
+-- The text between two points on the screen, as KOReader's own selection gives it, and its
+-- boxes on the screen; nil if there's none there (or, in a PDF, they're on different pages)
+local function textBetween(hl, p0, p1)
+    local doc = hl.ui.document
+    local sel, page
+    if hl.ui.rolling then
+        -- Not drawn: the selection is shown by the popup's marks
+        sel = doc:getTextFromPositions(p0, p1, true)
+    else
+        local q0, q1 = hl.view:screenToPageTransform(p0), hl.view:screenToPageTransform(p1)
+        if not (q0 and q1) or q0.page ~= q1.page then return end
+        sel = doc:getTextFromPositions(q0, q1)
+        page = q0.page
+    end
+    if not (sel and sel.pos0 and sel.pos1 and sel.text and sel.text ~= "") then return end
+    local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, page)
+    if #boxes == 0 then return end
+    return sel, boxes
+end
+
+-- Where a highlight is now in the list (which changes as highlights are added or moved)
+local function indexOf(hl, item)
+    for i, a in ipairs(hl.ui.annotation.annotations) do
+        if a == item then return i end
+    end
+end
+
 local function popup(hl, args)
     if hl.pbui_popup then hl.pbui_popup:close() end
     local hl_panel
@@ -124,6 +156,8 @@ local function popup(hl, args)
             hl.pbui_popup = nil
             if args.on_dismiss then args.on_dismiss() end
         end,
+        on_drag = args.on_drag,
+        on_drop = args.on_drop,
     }
     hl_panel = p.panel
     hl.pbui_popup = p
@@ -148,7 +182,14 @@ function Selection.showForSelection(hl, original_menu)
     popup(hl, {
         boxes = boxes,
         color = hl.view.highlight.saved_color,
+        on_drag = function(p0, p1)
+            local new, new_boxes = textBetween(hl, p0, p1)
+            if not new then return end
+            hl.selected_text = new
+            return new_boxes
+        end,
         on_action = function(action, color)
+            sel = hl.selected_text or sel
             if action == "color" then
                 sel.color = color
                 hl.view.highlight.saved_color = color
@@ -177,12 +218,43 @@ function Selection.showForHighlight(hl, index, original_dialog)
     local page = hl.ui.paging and item.pos0.page or nil
     local boxes = screenBoxes(hl, hl:getHighlightVisibleBoxes(index), page)
     if #boxes == 0 then return original_dialog(hl, index) end
+    -- Dragging its handles moves its ends, in books KOReader lays out itself (in a PDF it
+    -- only moves a highlight's ends word by word, with its highlight dialog's arrows)
+    local pending
+    local on_drag, on_drop
+    if hl.ui.rolling then
+        on_drag = function(p0, p1)
+            local new, new_boxes = textBetween(hl, p0, p1)
+            if not new then return end
+            pending = new
+            boxes = new_boxes
+            return new_boxes
+        end
+        on_drop = function()
+            if not pending then return end
+            local doc = hl.ui.document
+            local before = util.tableDeepCopy(item)
+            item.pos0, item.pos1 = pending.pos0, pending.pos1
+            item.page = pending.pos0
+            item.pageno = doc:getPageFromXPointer(pending.pos0)
+            item.chapter = hl:getHighlightChapter(pending.pos0)
+            item.epubcfi = doc:getEPubCFIRangeFromXPointers(pending.pos0, pending.pos1)
+            item.text = util.cleanupSelectedText(pending.text)
+            pending = nil
+            -- As ReaderHighlight:updateHighlight
+            hl.ui:handleEvent(Event:new("AnnotationsModified", { item, before }))
+            UIManager:setDirty(hl.dialog, "ui")
+        end
+    end
     popup(hl, {
         boxes = boxes,
         existing = true,
+        on_drag = on_drag,
+        on_drop = on_drop,
         has_note = item.note ~= nil and item.note ~= "",
         color = item.color,
         on_action = function(action, color)
+            index = indexOf(hl, item) or index
             if action == "color" then
                 -- As ReaderHighlight:editHighlightColor
                 hl:writePdfAnnotation("delete", item)
@@ -208,11 +280,58 @@ function Selection.showForHighlight(hl, index, original_dialog)
     })
 end
 
+-- The marks for KOReader's current selection, while there's one and no popup draws them
+local function currentMarks(hl)
+    local sel = hl.selected_text
+    if hl.pbui_popup or hl.select_mode or not (sel and hl.hold_pos) then return end
+    local page = type(sel.pos0) == "table" and sel.pos0.page or nil
+    local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, page)
+    if #boxes == 0 then return end
+    return SelectionPopup.marks(boxes)
+end
+
+-- No grey fill: crengine's selection isn't drawn (except in Select mode), a PDF's isn't
+-- painted, and the marks are painted with the page instead
+local function replaceFill(ui, hl)
+    local doc = ui.document
+    if ui.rolling and doc then
+        local get_word, get_text = doc.getWordFromPosition, doc.getTextFromPositions
+        doc.getWordFromPosition = function(d, pos, no_draw)
+            return get_word(d, pos, no_draw or not hl.select_mode)
+        end
+        doc.getTextFromPositions = function(d, p0, p1, no_draw)
+            return get_text(d, p0, p1, no_draw or not hl.select_mode)
+        end
+    end
+    local view = ui.view
+    local draw_temp = view.drawTempHighlight
+    view.drawTempHighlight = function(v, ...)
+        if hl.select_mode then return draw_temp(v, ...) end
+    end
+    view:registerViewModule("pbui_selection_marks", {
+        paintTo = function(_, bb)
+            local marks = currentMarks(hl)
+            if marks then marks:paintMarks(bb) end
+        end,
+    })
+end
+
 --- Hooks the reader's ReaderHighlight
 function Selection.install(ui)
     local hl = ui.highlight
     if not hl or hl.pbui_selection then return end
     hl.pbui_selection = true
+    replaceFill(ui, hl)
+    -- The long press refreshes only the word's box: the handles hang below it
+    local original_hold = hl.onHold
+    hl.onHold = function(h, arg, ges)
+        local res = original_hold(h, arg, ges)
+        local marks = currentMarks(h)
+        if marks then
+            UIManager:setDirty(h.dialog, function() return "ui", marks:marksRegion() end)
+        end
+        return res
+    end
     local original_menu = hl.onShowHighlightMenu
     local original_dialog = hl.showHighlightDialog
     local original_note_or_dialog = hl.showHighlightNoteOrDialog

@@ -12,7 +12,10 @@ Measured against the Era Color's captures (selection, highlight-hold): the panel
 wide (840 with the bin) and 356 high, the colours' cells 155 px apart, the selection's bar
 8 px under the text.
 
-The handles don't move yet: they show the selection's ends, as the firmware's do.
+The handles drag, as the firmware's (TextSelectionElements.qml's mouse area): a press
+within half a handle's size of it picks it up, the panel goes, the handle follows the finger
+in A2 while the selection follows it (on_drag), and when it's let go A2 ends, the marks
+settle on the new selection (on_drop) and the panel comes back.
 ]]
 
 local Device = require("device")
@@ -22,6 +25,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
+local A2 = require("pbui/a2")
 local Icons = require("pbui/icons")
 local Theme = require("pbui/theme")
 
@@ -43,6 +47,12 @@ local SelectionPopup = InputContainer:extend{
     on_action = nil,
     -- Called when it's closed without an action
     on_dismiss = nil,
+    -- Called while a handle is dragged with the selection's two ends, points on the screen
+    -- in its text (beginning, end); returns the new selection's boxes, or nil to keep it.
+    -- Without it the handles don't drag.
+    on_drag = nil,
+    -- Called when a dragged handle is let go
+    on_drop = nil,
 }
 
 local BORDER = 4.32           -- defaultDialogBorderThickness, in dp
@@ -58,6 +68,10 @@ function SelectionPopup:init()
         Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
         Hold = { GestureRange:new{ ges = "hold", range = self.dimen } },
         Swipe = { GestureRange:new{ ges = "swipe", range = self.dimen } },
+        Pan = { GestureRange:new{ ges = "pan", range = self.dimen } },
+        PanRelease = { GestureRange:new{ ges = "pan_release", range = self.dimen } },
+        HoldPan = { GestureRange:new{ ges = "hold_pan", range = self.dimen } },
+        HoldRelease = { GestureRange:new{ ges = "hold_release", range = self.dimen } },
     }
     if Device:hasKeys() then
         self.key_events = { Close = { { Device.input.group.Back } } }
@@ -91,27 +105,57 @@ local function handleAt(px, py, state)
     return { widget = widget, state = state, rect = Geom:new{ x = x, y = y, w = size.w, h = size.h } }
 end
 
-function SelectionPopup:layoutMarks()
+-- A handle at its point, facing as SelectionElements' setHighlighterBegin/End would have it
+function SelectionPopup:placeHandle(which, px, py)
     local sw, sh = self.dimen.w, self.dimen.h
-    local first, last = self.boxes[1], self.boxes[#self.boxes]
-    self.bar_h = math.max(1, math.floor(BAR * Theme.dp_scale / 2.175 + 0.5))
     local hs = Icons.widget("social_highlighter_first")
     local hw, hh = hs and hs:getSize().w or dp(24), hs and hs:getSize().h or dp(39)
-    -- The beginning: the first box's bottom left; the end: the last box's bottom right
-    local bx, by = first.x, first.y + first.h
-    local ex, ey = last.x + last.w, last.y + last.h
-    local low = function(y) return y >= sh - 2 * hh end
-    if bx < hw then
-        self.begin = handleAt(bx, by, low(by) and "BottomLeft" or "TopLeft")
-    else
-        self.begin = handleAt(bx, by, low(by) and "BottomRight" or "TopRight")
+    local low = py >= sh - 2 * hh
+    if which == "begin" then
+        if px < hw then
+            return handleAt(px, py, low and "BottomLeft" or "TopLeft")
+        end
+        return handleAt(px, py, low and "BottomRight" or "TopRight")
     end
-    if ex > sw - hw then
-        self["end"] = handleAt(ex, ey, low(ey) and "BottomRight" or "TopRight")
-    else
-        self["end"] = handleAt(ex, ey, low(ey) and "BottomLeft" or "TopLeft")
+    if px > sw - hw then
+        return handleAt(px, py, low and "BottomRight" or "TopRight")
+    end
+    return handleAt(px, py, low and "BottomLeft" or "TopLeft")
+end
+
+function SelectionPopup:layoutMarks()
+    local first, last = self.boxes[1], self.boxes[#self.boxes]
+    self.bar_h = math.max(1, math.floor(BAR * Theme.dp_scale / 2.175 + 0.5))
+    -- The beginning: the first box's bottom left; the end: the last box's bottom right
+    self.points = {
+        begin = { x = first.x, y = first.y + first.h, line_h = first.h },
+        ["end"] = { x = last.x + last.w, y = last.y + last.h, line_h = last.h },
+    }
+    for _, which in ipairs({ "begin", "end" }) do
+        local pt = self.points[which]
+        self[which] = self:placeHandle(which, pt.x, pt.y)
     end
     self.line_h = first.h
+end
+
+--- The marks alone, for a selection being made (no panel): see selection.lua
+function SelectionPopup.marks(boxes)
+    local m = setmetatable({
+        boxes = boxes,
+        dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
+    }, { __index = SelectionPopup })
+    m:layoutMarks()
+    return m
+end
+
+-- The marks: a bar under each line, and the handles
+function SelectionPopup:paintMarks(bb)
+    for _, box in ipairs(self.boxes) do
+        bb:paintRect(box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
+    end
+    for _, h in ipairs({ self.begin, self["end"] }) do
+        if h.widget then h.widget:paintTo(bb, h.rect.x, h.rect.y) end
+    end
 end
 
 -- The panel ------------------------------------------------------------------------------
@@ -226,26 +270,26 @@ function SelectionPopup:cellRect(c)
     return Geom:new{ x = self.panel.x + c.dx, y = self.panel.y + c.dy, w = c.w, h = c.h }
 end
 
--- Everything it draws, for refreshing
-function SelectionPopup:region()
-    local r = self.panel:combine(self.pointer.rect):combine(self.begin.rect):combine(self["end"].rect)
+-- What the marks cover, for refreshing
+function SelectionPopup:marksRegion()
+    local r = self.begin.rect:combine(self["end"].rect)
     for _, box in ipairs(self.boxes) do
         r = r:combine(Geom:new{ x = box.x, y = box.y, w = box.w, h = box.h + self.bar_h })
     end
     return r
 end
 
+-- Everything it draws
+function SelectionPopup:region()
+    return self:marksRegion():combine(self.panel):combine(self.pointer.rect)
+end
+
 -- Painting -------------------------------------------------------------------------------
 
 function SelectionPopup:paintTo(bb, x, y)
-    -- The marks: a bar under each line, and the handles
-    for _, box in ipairs(self.boxes) do
-        bb:paintRect(box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
-    end
-    for _, h in ipairs({ self.begin, self["end"] }) do
-        if h.widget then h.widget:paintTo(bb, h.rect.x, h.rect.y) end
-    end
-    -- The panel: the dialogs' border and corners
+    self:paintMarks(bb)
+    -- The panel, unless a handle is being dragged: the dialogs' border and corners
+    if self.drag then return end
     local p, border = self.panel, self.border
     local radius = math.floor(dp(5.3) + border / 2)
     bb:paintRoundedRect(p.x, p.y, p.w, p.h, Theme.BLACK, radius)
@@ -287,6 +331,10 @@ end
 function SelectionPopup:close()
     if self.closed then return end
     self.closed = true
+    if self.drag then
+        self.drag = nil
+        A2.finish()
+    end
     UIManager:close(self, "ui", self:region())
 end
 
@@ -297,8 +345,117 @@ function SelectionPopup:dismiss()
 end
 
 function SelectionPopup:onClose() return self:dismiss() end
-function SelectionPopup:onHold() return self:dismiss() end
-function SelectionPopup:onSwipe() return self:dismiss() end
+function SelectionPopup:onHold(_, ges)
+    local which = self:handleUnder(ges.pos)
+    if which then return self:startDrag(which, ges.pos) end
+    return self:dismiss()
+end
+
+function SelectionPopup:onSwipe(_, ges)
+    if self.drag then return self:endDrag() end
+    -- A quick flick of a handle
+    local which = self:handleUnder(ges.pos)
+    if which and ges.end_pos then
+        self:startDrag(which, ges.pos)
+        self:moveDrag(ges.end_pos)
+        return self:endDrag()
+    end
+    return self:dismiss()
+end
+
+-- Dragging the handles -------------------------------------------------------------------
+
+-- The handle a press picks up: within half its size of it, the beginning first
+-- (TextSelectionElements.qml's isOnPointer)
+function SelectionPopup:handleUnder(pos)
+    if not self.on_drag then return end
+    for _, which in ipairs({ "begin", "end" }) do
+        local r = self[which].rect
+        if pos.x >= r.x - r.w / 2 and pos.x <= r.x + 3 * r.w / 2
+                and pos.y >= r.y - r.h / 2 and pos.y <= r.y + 3 * r.h / 2 then
+            return which
+        end
+    end
+end
+
+-- A point in the text at one of the selection's ends: half a line up from its handle's
+-- point, just inside the selection
+local function textPoint(which, x, y, line_h)
+    return { x = x + (which == "begin" and 1 or -1), y = math.floor(y - line_h / 2) }
+end
+
+function SelectionPopup:startDrag(which, pos)
+    local other = which == "begin" and "end" or "begin"
+    local o = self.points[other]
+    self.drag = {
+        which = which,
+        start = { x = pos.x, y = pos.y },
+        point = self.points[which],
+        fixed = textPoint(other, o.x, o.y, o.line_h),
+    }
+    -- The panel goes at once; then A2 while the handle moves
+    local panel = self.panel:combine(self.pointer.rect)
+    UIManager:setDirty("all", function() return "ui", panel end)
+    UIManager:forceRePaint()
+    A2.begin()
+    return true
+end
+
+function SelectionPopup:moveDrag(pos)
+    local d = self.drag
+    if not d then return true end
+    local px = d.point.x + pos.x - d.start.x
+    local py = d.point.y + pos.y - d.start.y
+    local moving = textPoint(d.which, px, py, d.point.line_h)
+    local p0, p1 = moving, d.fixed
+    if d.which == "end" then p0, p1 = d.fixed, moving end
+    local before = self:marksRegion()
+    local boxes = self.on_drag(p0, p1)
+    if boxes and #boxes > 0 then self.boxes = boxes end
+    -- The handle follows the finger; the other stays at its end
+    self[d.which] = self:placeHandle(d.which, px, py)
+    local after = self:marksRegion()
+    UIManager:setDirty("all", function() return "a2", before:combine(after) end)
+    return true
+end
+
+function SelectionPopup:endDrag()
+    if not self.drag then return true end
+    local before = self:marksRegion()
+    self.drag = nil
+    A2.finish()
+    if self.on_drop then self.on_drop() end
+    -- Settled on the selection, the panel back where it now goes
+    self:layoutMarks()
+    self:placePanel()
+    local after = self:region()
+    UIManager:setDirty("all", function() return "ui", before:combine(after) end)
+    return true
+end
+
+function SelectionPopup:onPan(_, ges)
+    if not self.drag then
+        local which = self:handleUnder(ges.start_pos or ges.pos)
+        if not which then return true end
+        self:startDrag(which, ges.start_pos or ges.pos)
+    end
+    return self:moveDrag(ges.pos)
+end
+
+function SelectionPopup:onHoldPan(_, ges)
+    if not self.drag then return true end
+    return self:moveDrag(ges.pos)
+end
+
+function SelectionPopup:onPanRelease(_, ges)
+    if self.drag and ges and ges.pos then self:moveDrag(ges.pos) end
+    return self:endDrag()
+end
+
+function SelectionPopup:onHoldRelease(_, ges)
+    if self.drag and ges and ges.pos then self:moveDrag(ges.pos) end
+    return self:endDrag()
+end
 function SelectionPopup:onSetDimensions() return self:dismiss() end
 
 local function inside(pos, r)
@@ -321,6 +478,8 @@ end
 
 function SelectionPopup:onTap(_, ges)
     local pos = ges.pos
+    -- A tap on a handle leaves it be
+    if self:handleUnder(pos) then return true end
     if not inside(pos, self.panel) then return self:dismiss() end
     -- Buttons answer across their share of the row
     local p = self.panel
