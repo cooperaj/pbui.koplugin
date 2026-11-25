@@ -82,6 +82,21 @@ return function(d)
         d.tap(1100, 450)
         d.wait(0.5)
         d.check(powerd:isFrontlightOn(), "and on again")
+
+        -- Dragging all the way down dims it, but leaves it on and adjustable
+        d.pan(x0 + (x1 - x0) * 0.5, y, x0 - 50, y)
+        d.check(powerd:isFrontlightOn(), "the slider's far left leaves the light on (" .. powerd:frontlightIntensity() .. ")")
+        d.tap(c.plus.x + 50, c.plus.y + 50)
+        d.wait(0.3)
+        d.check(powerd:frontlightIntensity() > lo + 1, "and plus still works")
+
+        -- And at KOReader's lowest brightness (from its own settings), the switch turns it on
+        powerd:setIntensity(lo)
+        d.wait(0.3)
+        d.check(not powerd:isFrontlightOn(), "KOReader's lowest brightness turns it off")
+        d.tap(1100, 450)
+        d.wait(0.5)
+        d.check(powerd:isFrontlightOn(), "the switch turns it back on from there")
     end
 
     -- The handle at the bottom closes it, back to the menu

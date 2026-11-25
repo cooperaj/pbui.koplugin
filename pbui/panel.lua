@@ -178,6 +178,10 @@ end
 
 function Panel:setValue(id, v)
     local lo, hi = self:range(id)
+    -- KOReader's lowest brightness turns the light off, and then won't turn it back on
+    -- (BasePowerD:turnOnFrontlight). The firmware's slider only dims; its switch turns the
+    -- light off. So the slider stops a step above.
+    if id == "brightness" then lo = lo + 1 end
     v = math.max(lo, math.min(hi, math.floor(v + 0.5)))
     if id == "warmth" then
         self.powerd:setWarmth(v)
@@ -369,7 +373,7 @@ function Panel:onTap(_, ges)
     if self.has_frontlight then
         local f = self.frontlight
         if hit(f.rect, pos) then
-            UIManager:broadcastEvent(Event:new("ToggleFrontlight"))
+            self:toggleLight()
             UIManager:nextTick(function() self:redraw() end)
             return true
         end
@@ -405,6 +409,17 @@ function Panel:onTap(_, ges)
         return true
     end
     return true
+end
+
+-- KOReader won't turn the light on at its lowest brightness (left there by its own
+-- settings, say), so turn it on at the step above
+function Panel:toggleLight()
+    local p = self.powerd
+    if not self:lightOn() and (p.fl_intensity or p.fl_min) <= p.fl_min then
+        p:setIntensity(p.fl_min + 1)
+    else
+        UIManager:broadcastEvent(Event:new("ToggleFrontlight"))
+    end
 end
 
 function Panel:setFraction(c, f)
