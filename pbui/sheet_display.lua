@@ -1,16 +1,20 @@
 --[[--
 The Settings sheet's Display tab: switches for the page counter, the status bar, the pages
-left in the chapter and the book's own page numbers.
+left in the chapter and the book's own page numbers, as the firmware's; then one of the
+plugin's own, for KOReader's status bar.
 
 Layout from the firmware's FullScreenSettingsViewPortrait.qml and SettingsSwitcherLine.qml.
-The page counter and the pages left are items of KOReader's status bar (its footer); the
-status bar is the firmware's, drawn over the page by the plugin; the page numbers are the
-book's page map, greyed out when it has none.
+The firmware's four are drawn by the plugin on the reading page (page.lua); the book's page
+numbers are its page map, greyed out when it has none. KOReader's status bar (its footer,
+with whatever it's set to show in KOReader's own menu) is off unless turned on here. Five
+rows don't fit, so the list scrolls with the finger and has a scroll bar, as the font list
+does.
 ]]
 
 local Geom = require("ui/geometry")
 local _ = require("gettext")
 
+local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Options = require("pbui/options")
@@ -22,22 +26,23 @@ local hit = require("pbui/sheet").hit
 local DisplayTab = {}
 DisplayTab.__index = DisplayTab
 
-local function rows(ui)
+local function rows(ui, page)
+    local function relayout() if page then page:apply() end end
     return {
         {
             icon = "bp_display_pages", text = _("Pages"),
-            get = function() return Options.footerItem(ui, "page_progress") end,
-            set = function(on) Options.setFooterItem(ui, "page_progress", on) end,
+            get = Options.pages,
+            set = function(on) Options.setPages(on) relayout() end,
         },
         {
             icon = "bp_dicplay_status_bar", text = _("Status Bar"),
-            get = function() return Options.statusBar() end,
-            set = function(on) Options.setStatusBar(on) end,
+            get = Options.statusBar,
+            set = function(on) Options.setStatusBar(on) relayout() end,
         },
         {
             icon = "bp_pages_till_the_end_of_chapter", text = _("Pages left until the end of chapter"),
-            get = function() return Options.footerItem(ui, "pages_left") end,
-            set = function(on) Options.setFooterItem(ui, "pages_left", on) end,
+            get = Options.pagesLeft,
+            set = function(on) Options.setPagesLeft(on) relayout() end,
         },
         {
             icon = "bp_paging_method", text = _("Built-in page numbering"),
@@ -45,34 +50,48 @@ local function rows(ui)
             get = function() return Options.pageLabels(ui) end,
             set = function(on) Options.setPageLabels(ui, on) end,
         },
+        {
+            icon = "pbui_koreader_status_bar", text = _("KOReader status bar"),
+            get = Options.koreaderFooter,
+            set = function(on) Options.setKoreaderFooter(ui, on) end,
+        },
     }
 end
 
-function DisplayTab:new(ui)
+--- page: the reading page (page.lua), laid out again when its lines change.
+function DisplayTab:new(ui, page)
     return setmetatable({
         id = "display",
         icon = "ci_fullscreen_txt",
         label = _("Display"),
         ui = ui,
-        items = rows(ui),
+        items = rows(ui, page),
     }, self)
 end
 
 function DisplayTab:layout(body)
     self.body = body
-    local icon = Theme.icon_size
-    local row_h = icon + dp(2.7) + Theme.line
-    for i, item in ipairs(self.items) do
-        item.rect = Geom:new{ x = 0, y = body.y + (i - 1) * row_h, w = body.w, h = row_h }
+    self.row_h = Theme.icon_size + dp(2.7) + Theme.line
+    if not self.scroll then
+        self.scroll = DragScroll:new{
+            area = function() return self.body end,
+            height = function() return #self.items * self.row_h end,
+            redraw = function(mode) self.sheet:redraw(self.body, mode) end,
+        }
     end
+    self.scroll.offset = self.scroll:clamp(self.scroll.offset)
+end
+
+-- Rows cut off at the top run up under the tabs, which the sheet draws after
+function DisplayTab:rowRect(i)
+    return Geom:new{ x = 0, y = self.body.y + (i - 1) * self.row_h - self.scroll.offset, w = self.body.w, h = self.row_h }
 end
 
 local function enabled(item)
     return not item.enabled or item.enabled()
 end
 
-function DisplayTab:paintRow(bb, item)
-    local r = item.rect
+function DisplayTab:paintRow(bb, item, r)
     local icon = Theme.icon_size
     bb:paintRect(r.x, r.y, r.w, r.h, Theme.WHITE)
     local on = enabled(item)
@@ -95,20 +114,25 @@ function DisplayTab:paintRow(bb, item)
 end
 
 function DisplayTab:paintTo(bb)
-    for _, item in ipairs(self.items) do
-        self:paintRow(bb, item)
+    local b = self.body
+    for i, item in ipairs(self.items) do
+        local r = self:rowRect(i)
+        if r.y + r.h > b.y and r.y < b.y + b.h then self:paintRow(bb, item, r) end
     end
+    -- So it's plain there's more below, as in the font list
+    self.scroll:paintBar(bb)
 end
 
 function DisplayTab:onTap(pos)
-    for _, item in ipairs(self.items) do
-        if hit(item.rect, pos) then
+    if self.scroll.dragging then return end
+    for i, item in ipairs(self.items) do
+        local r = self:rowRect(i)
+        if hit(r, pos) and hit(self.body, pos) then
             if self.pending or not enabled(item) then return end
-            -- The switch first, then the change. One switch can turn another off (see
-            -- Options.setFooterItem), so all of them are redrawn after.
+            -- The switch first, then the change, which may lay the book out again
             local on = not item.get()
             self.pending = { item = item, on = on }
-            self.sheet:press(item.rect, function()
+            self.sheet:press(r, function()
                 item.set(on)
                 self.pending = nil
                 self.sheet:redraw(self.body)
@@ -117,5 +141,10 @@ function DisplayTab:onTap(pos)
         end
     end
 end
+
+function DisplayTab:onPan(ges) self.scroll:onPan(ges) end
+function DisplayTab:onPanRelease() self.scroll:onPanRelease() end
+function DisplayTab:onSwipe(ges) self.scroll:onSwipe(ges) end
+function DisplayTab:cancel() if self.scroll then self.scroll:cancel() end end
 
 return DisplayTab

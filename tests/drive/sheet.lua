@@ -49,65 +49,44 @@ return function(d)
     -- The list follows the finger, and a flick carries it on
     local tab = ui.pbui.sheet.tabs[2]
     local font = Options.font(ui)
-    local start = tab.offset
+    local start = tab.scroll.offset
     d.drag(400, 1250, 400, 1450)
     d.wait(0.5)
-    d.check(tab.offset == math.max(0, start - 200), "dragged with the finger: " .. start .. " to " .. tab.offset)
+    d.check(tab.scroll.offset == math.max(0, start - 200), "dragged with the finger: " .. start .. " to " .. tab.scroll.offset)
     d.release(400, 1450)
     d.wait(0.5)
-    local before = tab.offset
+    local before = tab.scroll.offset
     d.swipe(400, 1300, 400, 1400)
     d.wait(1)
-    d.check(tab.offset == math.max(0, before - 200), "flicked twice as far: " .. before .. " to " .. tab.offset)
+    d.check(tab.scroll.offset == math.max(0, before - 200), "flicked twice as far: " .. before .. " to " .. tab.scroll.offset)
     for _ = 1, 5 do
         d.swipe(400, 1250, 400, 1600)
         d.wait(0.5)
     end
-    d.check(tab.offset == 0, "at the top")
+    d.check(tab.scroll.offset == 0, "at the top")
     d.tap(400, 1250)
     d.wait(2)
     d.check(Options.font(ui) ~= font, "font changed from " .. tostring(font) .. " to " .. tostring(Options.font(ui)))
     d.shot("sheet-font-changed")
 
-    -- Display, with KOReader's status bar showing one item at a time: the switches choose
-    -- the one shown, and switching it off hides the bar
-    local footer = ui.view.footer
-    footer.settings.all_at_once = false
-    footer.settings.page_progress = true
-    footer.settings.pages_left = true
-    footer:updateFooterTextGenerator()
-    footer.mode = footer.mode_list.page_progress
-    footer:applyFooterMode()
-    footer:refreshFooter(true, true)
-    d.wait(1)
+    -- Display: the pages left on and off again
     d.tap(492, 1140)
     d.wait(1)
-    d.check(Options.footerItem(ui, "page_progress"), "pages shown")
-    d.tap(1120, 1480) -- Pages left on
-    d.wait(1.5)
-    d.check(footer.mode == footer.mode_list.pages_left, "pages left shown")
-    d.check(not Options.footerItem(ui, "page_progress"), "pages switched off with it")
-    d.shot("sheet-display")
-    d.tap(1120, 1480) -- and off
-    d.wait(1.5)
-    d.check(not ui.view.footer_visible, "status bar hidden, not moved on to another item")
-    d.check(footer.settings.pages_left, "pages left kept in KOReader's list")
-    d.tap(1120, 1245) -- Pages on
-    d.wait(1.5)
-    d.check(ui.view.footer_visible and footer.mode == footer.mode_list.page_progress, "pages shown again")
-
-    -- All at once: each switch adds or removes its item
-    footer.settings.all_at_once = true
-    footer:updateFooterTextGenerator()
-    d.check(Options.footerItem(ui, "page_progress") and Options.footerItem(ui, "pages_left"), "both shown")
-    d.tap(1120, 1480) -- Pages left
-    d.wait(1.5)
-    d.check(Options.footerItem(ui, "page_progress") and not footer.settings.pages_left, "pages left removed")
+    local left = Options.pagesLeft()
     d.tap(1120, 1480)
     d.wait(1.5)
-    d.check(Options.footerItem(ui, "page_progress") and Options.footerItem(ui, "pages_left"), "pages left back")
-    footer.settings.all_at_once = false
-    footer.settings.pages_left = true
+    d.check(Options.pagesLeft() == not left, "pages left switched")
+    d.shot("sheet-display")
+    d.tap(1120, 1480)
+    d.wait(1.5)
+    d.check(Options.pagesLeft() == left, "pages left switched back")
+    -- The fifth row, KOReader's status bar, is under the others
+    d.drag(600, 1600, 600, 1300)
+    d.release(600, 1300)
+    d.wait(1)
+    local display = ui.pbui.sheet.tabs[3]
+    d.check(display.scroll.offset == display.scroll:max() and display.scroll:max() > 0, "scrolled to the last row")
+    d.shot("sheet-display-scrolled")
 
     -- A tap on the page closes it
     d.tap(632, 500)

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- KOReader's status bar, for the Display tab: the theme's bp_dicplay_status_bar turned
+     upside down (text lines above, the bar at the bottom of the page), the bar holding a
+     progress bar and dots. In the theme's sizes: 110 px square, 3 px strokes, lines
+     8 px apart. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="110" viewBox="0 0 110 110">
+  <g fill="#000">
+    <rect x="29" y="22" width="52" height="3"/>
+    <rect x="29" y="30" width="52" height="3"/>
+    <rect x="29" y="38" width="52" height="3"/>
+    <rect x="29" y="46" width="52" height="3"/>
+    <rect x="29" y="54" width="52" height="3"/>
+    <!-- The progress bar, then three dots -->
+    <rect x="23" y="72" width="34" height="5"/>
+    <circle cx="66" cy="74.5" r="2.4"/>
+    <circle cx="74.5" cy="74.5" r="2.4"/>
+    <circle cx="83" cy="74.5" r="2.4"/>
+  </g>
+  <rect x="17.5" y="63.5" width="75" height="22" fill="none" stroke="#000" stroke-width="3"/>
+</svg>

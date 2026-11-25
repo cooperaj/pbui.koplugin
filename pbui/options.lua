@@ -161,87 +161,60 @@ function Options.setWeight(ui, name)
     send(ui, "SetFontBaseWeight", name == "bold" and 1 or 0)
 end
 
--- The status bar's items (KOReader's footer) --------------------------------------------
+-- The reading page (drawn by the plugin, see page.lua) ----------------------------------
+-- Global, as the firmware's are
 
--- An item of KOReader's status bar menu, found by its title, so turning it on and off
--- goes through all that the menu does
-local function footerMenuItem(footer, option)
-    local items = {}
-    footer:addToMainMenu(items)
-    local title = footer:textOptionTitles(option)
-    local function find(list)
-        for _, item in pairs(list) do
-            if type(item) == "table" then
-                if item.text_func and item.callback and item.text_func() == title then return item end
-                if item.sub_item_table then
-                    local found = find(item.sub_item_table)
-                    if found then return found end
-                end
-            end
-        end
-    end
-    return find(items)
+--- The page counter at the bottom, "7 / 194". On by default, as the firmware's.
+function Options.pages()
+    return G_reader_settings:nilOrTrue("pbui_pages")
 end
 
--- KOReader's status bar shows either all its enabled items at once, or one of them at a
--- time (a tap on it moves to the next). The Display switches respect whichever it's set to:
--- all at once, they add and remove their item; one at a time, they choose the one shown,
--- so only one of them can be on, and switching off the shown one hides the bar rather
--- than moving on to another item. The rest of KOReader's settings for it are left alone.
-
-local function footerMode(footer, mode)
-    footer.mode = mode
-    footer:applyFooterMode()
-    G_reader_settings:saveSetting("reader_footer_mode", mode)
-    footer:refreshFooter(true, true)
-    footer:rescheduleFooterAutoRefreshIfNeeded()
+--- "174 pages to next chapter", under the counter.
+function Options.pagesLeft()
+    return G_reader_settings:isTrue("pbui_pages_left")
 end
 
---- Whether the status bar shows the item ("page_progress", "pages_left"...).
-function Options.footerItem(ui, option)
-    local footer = ui.view and ui.view.footer
-    if not footer or not ui.view.footer_visible then return false end
-    if footer.settings.all_at_once then
-        return footer.settings[option] == true
-    end
-    return footer.mode == footer.mode_list[option] and footer.settings[option] == true
-end
-
-function Options.setFooterItem(ui, option, on)
-    local footer = ui.view and ui.view.footer
-    if not footer then return end
-    local mode = footer.mode_list[option]
-    if on then
-        -- Enabled in KOReader's settings, through its own menu
-        if not footer.settings[option] then
-            local item = footerMenuItem(footer, option)
-            if item then item.callback() end
-        end
-        if footer.settings.all_at_once then
-            -- Shown, if the bar was hidden, as KOReader's "Show progress bar" does
-            if not ui.view.footer_visible then footerMode(footer, footer.mode_list.page_progress) end
-        elseif footer.mode ~= mode or not ui.view.footer_visible then
-            footerMode(footer, mode)
-        end
-    elseif footer.settings.all_at_once then
-        if footer.settings[option] then
-            local item = footerMenuItem(footer, option)
-            if item then item.callback() end
-        end
-    elseif footer.mode == mode then
-        -- Stays in KOReader's list of items a tap moves through
-        footerMode(footer, footer.mode_list.off)
-    end
-end
-
--- The firmware's status bar over the page (drawn by the plugin) -------------------------
-
+--- The system's status bar along the top.
 function Options.statusBar()
     return G_reader_settings:isTrue("pbui_status_bar")
 end
 
-function Options.setStatusBar(on)
-    G_reader_settings:saveSetting("pbui_status_bar", on)
+function Options.setPages(on) G_reader_settings:saveSetting("pbui_pages", on) end
+function Options.setPagesLeft(on) G_reader_settings:saveSetting("pbui_pages_left", on) end
+function Options.setStatusBar(on) G_reader_settings:saveSetting("pbui_status_bar", on) end
+
+-- KOReader's own status bar (its footer) ------------------------------------------------
+-- Hidden unless asked for: the reading page has the firmware's lines instead. Hiding it
+-- doesn't touch KOReader's settings for it, so turned back on it's as it was configured.
+
+function Options.koreaderFooter()
+    return G_reader_settings:isTrue("pbui_koreader_footer")
+end
+
+--- Shows or hides KOReader's footer to match the setting. With refresh, lays the book
+--- out again for the space it takes (not needed before the book is first laid out).
+function Options.applyKoreaderFooter(ui, refresh)
+    local footer = ui.view and ui.view.footer
+    if not footer then return end
+    local want = Options.koreaderFooter()
+    if want == (ui.view.footer_visible == true) then return end
+    if want then
+        local mode = G_reader_settings:readSetting("reader_footer_mode")
+        if not mode or mode == footer.mode_list.off then mode = footer.mode_list.page_progress end
+        footer.mode = mode
+    else
+        footer.mode = footer.mode_list.off
+    end
+    footer:applyFooterMode()
+    if refresh then
+        footer:refreshFooter(true, true)
+        footer:rescheduleFooterAutoRefreshIfNeeded()
+    end
+end
+
+function Options.setKoreaderFooter(ui, on)
+    G_reader_settings:saveSetting("pbui_koreader_footer", on)
+    Options.applyKoreaderFooter(ui, true)
 end
 
 -- The book's own page numbers -----------------------------------------------------------

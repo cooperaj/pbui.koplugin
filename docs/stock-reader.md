@@ -31,7 +31,9 @@ Left out: Voice, the morphology banner, the `◀7` markers, gestures beyond the 
   size with no margin (`BookmarkFlag.qml`). KOReader: `ReaderDogear` with that image.
 - Display settings can add the system status bar at the top (clock, Wi-Fi, frontlight,
   battery), which takes space from the text, and a second footer line,
-  `174 pages to next chapter`.
+  `174 pages to next chapter` (`Pager.qml`: in the bottom dp(42), the counter dp(19)
+  from the bottom and this line dp(2) from it; either alone is centred). The status bar's
+  ﹀ opens the system panel.
 - Tapping the middle opens the menu; tapping towards the right turns the page. Tapping a
   highlight does nothing special.
 
@@ -172,10 +174,15 @@ them (`pbui/options.lua`):
   (`Screen:scaleBySize`), so its default 22 comes out at about 11 pt on the Era Color.
 - Fonts: KOReader's list, sorted as its menu sorts them; there is no "default" entry.
   Italic is always greyed out; Bold is font weight +1, Regular 0.
-- Pages and Pages left are the footer's `page_progress` and `pages_left` items, switched
-  through KOReader's own menu callbacks. Status Bar is a plugin setting
-  (`pbui_status_bar`) for the reading page (step 5). Built-in page numbering is the page
-  map's page labels, greyed out without one.
+- Pages, Pages left and Status Bar are drawn by the plugin on the reading page
+  (`pbui/page.lua`), as the firmware draws them, with the text making room by adding their
+  height to KOReader's margins. Global settings (`pbui_pages`, `pbui_pages_left`,
+  `pbui_status_bar`). Built-in page numbering is the page map's page labels, greyed out
+  without one; the counter shows them when it's on.
+- A fifth Display row, not the firmware's: KOReader status bar (`pbui_koreader_footer`,
+  off by default). Off, KOReader's footer is hidden and taps on it turn the page; on, it
+  shows as configured in KOReader's own menu, along the bottom under the page line.
+  Its icon is the plugin's own (`icons/pbui_koreader_status_bar.svg`).
 - Rotate's tiles are KOReader's rotation modes 0 to 3; Auto is the G-sensor
   (`ToggleGSensor`), shown only on devices that have one, with the firmware's smaller
   `rotate_N_g` tiles. Without one the firmware's larger `rotate_N` tiles are used.

@@ -15,7 +15,10 @@ local _ = require("gettext")
 local DisplayTab = require("pbui/sheet_display")
 local FontTab = require("pbui/sheet_font")
 local Menu = require("pbui/menu")
+local Options = require("pbui/options")
+local Page = require("pbui/page")
 local PageTab = require("pbui/sheet_page")
+local Panel = require("pbui/panel")
 local RotateTab = require("pbui/sheet_rotate")
 local Sheet = require("pbui/sheet")
 local Theme = require("pbui/theme")
@@ -31,6 +34,37 @@ local MENU_ZONE = { ratio_x = 1/4, ratio_y = 1/8, ratio_w = 1/2, ratio_h = 3/4 }
 
 function PBUI:init()
     logger.info("pbui: loaded, dp scale", Theme.dp_scale)
+    self.page = Page:new{
+        ui = self.ui,
+        open_panel = function() self:showPanel() end,
+    }
+    if self.ui.view then
+        self.ui.view:registerViewModule("pbui_page", self.page)
+    end
+    -- Before the book is first laid out, which happens once every module has read its
+    -- settings: room for the page's lines, and KOReader's status bar hidden unless the
+    -- Display tab shows it
+    self.page:hookMargins()
+    Options.applyKoreaderFooter(self.ui, false)
+    self:guardKoreaderFooter()
+end
+
+-- KOReader's status bar comes back with a tap on the bottom of the page (unless its taps
+-- are locked) or shows its skim bar with a hold there. While it's hidden by the plugin,
+-- those go on to whatever else they would do, turning the page.
+function PBUI:guardKoreaderFooter()
+    local footer = self.ui.view and self.ui.view.footer
+    if not footer or footer.pbui_guarded then return end
+    footer.pbui_guarded = true
+    local tap, hold = footer.TapFooter, footer.onHoldFooter
+    footer.TapFooter = function(f, ...)
+        if not Options.koreaderFooter() then return end
+        return tap(f, ...)
+    end
+    footer.onHoldFooter = function(f, ...)
+        if not Options.koreaderFooter() then return end
+        return hold(f, ...)
+    end
 end
 
 -- KOReader's menu registers its tap zone when the book is ready and again when the screen
@@ -51,6 +85,11 @@ end
 
 function PBUI:onReaderReady()
     self:registerZones()
+    self.page:updateStatusBar()
+end
+
+function PBUI:onCloseDocument()
+    self.page:free()
 end
 
 function PBUI:onSetDimensions()
@@ -60,6 +99,7 @@ function PBUI:onSetDimensions()
         self.menu = nil
     end
     self:registerZones()
+    self.page:updateStatusBar()
     -- The Rotate sheet stays open as the screen turns
     if self.sheet then self.sheet:relayout() end
 end
@@ -76,13 +116,23 @@ function PBUI:showMenu()
     return true
 end
 
+--- The system panel, from the reading page's status bar.
+function PBUI:showPanel()
+    Panel:new{
+        ui = self.ui,
+        on_unavailable = function()
+            UIManager:show(InfoMessage:new{ text = _("Not available yet."), timeout = 2 })
+        end,
+    }:show()
+end
+
 --- The Settings ("settings") or Rotate ("rotate") sheet.
 function PBUI:showSheet(kind)
     local tabs
     if kind == "rotate" then
         tabs = { RotateTab:new(self.ui) }
     else
-        tabs = { PageTab:new(self.ui), FontTab:new(self.ui), DisplayTab:new(self.ui) }
+        tabs = { PageTab:new(self.ui), FontTab:new(self.ui), DisplayTab:new(self.ui, self.page) }
     end
     self.sheet = Sheet:new{
         ui = self.ui,
