@@ -203,6 +203,11 @@ end
 
 -- Painting ------------------------------------------------------------------------------
 
+-- Whether there's a cover, for dithered refreshes (Contents:layout)
+function Info:hasPicture()
+    return self:coverImage() ~= nil
+end
+
 -- The cover, fitted into its box, made once
 function Info:coverImage()
     if self.cover_bb == nil then

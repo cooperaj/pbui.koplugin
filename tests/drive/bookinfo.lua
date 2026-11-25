@@ -8,6 +8,8 @@ return function(d)
     d.check(c.name == "pbui_contents" and c.current == 4, "book info open")
     local info = c.tabs[4].list
     d.check(info.d.title == "Romeo and Juliet", "the title from the metadata: " .. tostring(info.d.title))
+    -- Refreshed dithered while the cover shows (InkView's colour boost on colour devices)
+    d.check(c.dithered == (info:coverImage() ~= nil), "dithered with a cover: " .. tostring(c.dithered))
     d.shot("bookinfo")
 
     -- The heart: a favourite, then not

@@ -259,6 +259,11 @@ function Contents:layout()
     self.body = Geom:new{ x = 0, y = self.tabs_line_y + Theme.line, w = w, h = h - self.tabs_line_y - Theme.line }
     local list = self.tabs[self.current].list
     if list then list:layout(self.body) end
+    -- A tab showing a picture (Book info's cover) asks for dithered refreshes, as KOReader's
+    -- ImageWidget does. On colour PocketBooks that hint is what has KOReader run InkView's
+    -- adjustAreaDefault() over the screen before refreshing it: the saturation and
+    -- brightness boost the firmware gives covers, without which they look washed out.
+    self.dithered = (list and list.hasPicture and list:hasPicture()) or nil
 end
 
 -- Painting ------------------------------------------------------------------------------
