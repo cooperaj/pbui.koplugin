@@ -62,7 +62,9 @@ function Settings:init()
             PrevPage = { { Device.input.group.PgBack } },
         }
     end
-    self.status_bar = StatusBar:new{ width = w }
+    -- The firmware's Settings shows the panel's handle too; here it would only lead back
+    -- to where the settings were opened from, so it's left out
+    self.status_bar = StatusBar:new{ width = w, show_handle = false }
     self.pages = { self:rootPage() }
     -- What KOReader's menu callbacks are given as their menu, to refresh or close it
     self.touchmenu = self:makeTouchMenu()
@@ -84,7 +86,30 @@ function Settings:rootPage()
         end
         table.insert(items, item)
     end
+    if Settings.canOpenDeviceSettings() then
+        table.insert(items, {
+            text = _("Device settings"),
+            pbui_icon = "ctrl_panel_settings",
+            callback = function() Settings.openDeviceSettings() end,
+        })
+    end
     return { title = _("Settings"), items = items, offset = 0 }
+end
+
+-- The device's own Settings app, which runs beside KOReader as the firmware's apps do
+local SETTINGS_APP = "/ebrmain/bin/settings.app"
+
+function Settings.canOpenDeviceSettings()
+    if not Device:isPocketBook() then return false end
+    local ok, supported = pcall(function()
+        return require("ffi/inkview").MultitaskingSupported() ~= 0
+    end)
+    return ok and supported and require("util").pathExists(SETTINGS_APP)
+end
+
+function Settings.openDeviceSettings()
+    -- As KOReader opens the device's browser (PocketBook:openLink)
+    require("ffi/inkview").OpenBook(SETTINGS_APP, "", 0)
 end
 
 function Settings:layout()

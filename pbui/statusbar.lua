@@ -17,11 +17,13 @@ local Theme = require("pbui/theme")
 
 local StatusBar = Widget:extend{
     width = nil,
+    -- The handle for the system panel; screens that don't open it leave it out
+    show_handle = true,
 }
 
 function StatusBar:init()
     self.dimen = Geom:new{ w = self.width, h = Theme.status_bar_height + Theme.line }
-    self.handle_icon = Icons.widget("pbui_panel_open")
+    self.handle_icon = self.show_handle and Icons.widget("pbui_panel_open") or nil
 end
 
 -- The area to tap to open the system panel, relative to the bar

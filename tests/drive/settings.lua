@@ -11,6 +11,7 @@ return function(d)
     local s = top()
     d.check(s.name == "pbui_settings", "the gear opened the settings")
     d.check(#s:page().visible >= 5, "a row for each of KOReader's menu tabs (" .. #s:page().visible .. ")")
+    d.check(s.status_bar.handle_icon == nil, "no panel handle in the settings' status bar")
     d.shot("settings")
 
     -- Into KOReader's Settings tab, then a page under it
