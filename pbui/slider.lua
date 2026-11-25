@@ -1,0 +1,74 @@
+--[[--
+The firmware's slider: a thin track between two end dots, a thick line from the start to
+the pointer, and the pointer, an image. The reader's page slider (its Scroller.qml) and the
+shared controls' slider (com.pocketbook.controls' Scroller, used by the frontlight) are
+drawn the same way at different sizes.
+
+    local slider = Slider:new{ rect = ..., pointer = "fw2_slider_icon", dot = dp(4), thin = 1 }
+    slider:paintTo(bb, fraction)       -- fraction of the way along, 0 to 1
+    slider:fractionAt(x)               -- the fraction under a point
+]]
+
+local Geom = require("ui/geometry")
+
+local Icons = require("pbui/icons")
+local Theme = require("pbui/theme")
+
+local Slider = {}
+Slider.__index = Slider
+
+--- rect: the slider's area; its height is the pointer's.
+--- pointer, pointer_disabled: theme icons. dot: the end dots' diameter.
+--- thin: the track's thickness; the thick line is 2 x thin + (thin % 2), as the firmware's.
+function Slider:new(o)
+    o = setmetatable(o, self)
+    o.enabled = o.enabled ~= false
+    o.thin = o.thin or 1
+    local p = Icons.widget(o.pointer)
+    o.pointer_size = p and p:getSize() or Geom:new{ w = Theme.dp(32), h = Theme.dp(32) }
+    return o
+end
+
+-- The track runs between the pointer's centres at either end
+function Slider:ends()
+    local half = math.floor(self.pointer_size.w / 2)
+    return self.rect.x + half, self.rect.x + self.rect.w - half
+end
+
+function Slider:fractionAt(x)
+    local x0, x1 = self:ends()
+    return math.max(0, math.min(1, (x - x0) / (x1 - x0)))
+end
+
+function Slider:xAt(fraction)
+    local x0, x1 = self:ends()
+    return math.floor(x0 + fraction * (x1 - x0) + 0.5)
+end
+
+--- Draws the slider with its pointer at fraction, or at pointer_x if given. With
+--- hide_pointer, only the track and the thick line, as while the firmware's is dragged.
+function Slider:paintTo(bb, fraction, pointer_x, hide_pointer)
+    local r = self.rect
+    local color = self.enabled and Theme.BLACK or Theme.GREY
+    local cy = r.y + math.floor((r.h - 1) / 2)
+    local x0, x1 = self:ends()
+    local radius = math.floor(self.dot / 2)
+    local thin = self.thin
+    local thick = 2 * thin + (thin % 2)
+    bb:paintCircle(x0 + radius, cy, radius, color)
+    bb:paintCircle(x1 - radius, cy, radius, color)
+    local inset = Theme.dp(2)
+    bb:paintRect(x0 + inset, cy - math.floor(thin / 2), x1 - x0 - 2 * inset, thin, color)
+    local px = pointer_x or self:xAt(fraction)
+    if px > x0 + inset then
+        bb:paintRect(x0 + inset, cy - math.floor(thick / 2), px - x0 - inset, thick, color)
+    end
+    if not hide_pointer then
+        local icon = Icons.widget(self.enabled and self.pointer or (self.pointer_disabled or self.pointer))
+        if icon then
+            icon:paintTo(bb, px - math.floor(self.pointer_size.w / 2), r.y)
+        end
+    end
+end
+
+return Slider

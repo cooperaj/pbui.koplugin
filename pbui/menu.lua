@@ -21,7 +21,8 @@ local logger = require("logger")
 local _ = require("gettext")
 local Screen = Device.screen
 
-local Icons = require("pbui/icons")
+local Draw = require("pbui/draw")
+local Slider = require("pbui/slider")
 local StatusBar = require("pbui/statusbar")
 local Theme = require("pbui/theme")
 
@@ -101,15 +102,14 @@ function Menu:layout(w, h)
     self.title_rect = title
 
     -- Bottom, from the screen's edge up: the page number, the slider, the buttons
-    local pointer = Icons.widget("fw2_slider_icon")
-    self.pointer = pointer
-    local pointer_size = pointer and pointer:getSize() or Geom:new{ w = dp(32), h = dp(32) }
     self.pager_rect = Geom:new{ x = dp(22), y = h - Theme.pager_height, w = w - 2 * dp(22), h = Theme.pager_height }
+    self.slider = Slider:new{ pointer = "fw2_slider_icon", dot = dp(4), thin = 1, rect = Geom:new{} }
+    local pointer_h = self.slider.pointer_size.h
     self.slider_rect = Geom:new{
-        x = dp(30), y = self.pager_rect.y - pointer_size.h,
-        w = w - 2 * dp(30), h = pointer_size.h,
+        x = dp(30), y = self.pager_rect.y - pointer_h,
+        w = w - 2 * dp(30), h = pointer_h,
     }
-    self.pointer_size = pointer_size
+    self.slider.rect = self.slider_rect
     local row_h = dp(126)
     local row_y = self.slider_rect.y - row_h
     self.bottom_line_y = row_y - Theme.line
@@ -136,43 +136,20 @@ function Menu:readPages()
     self.bookmarked = self.ui.bookmark and self.ui.bookmark:isPageBookmarked() or false
 end
 
--- The track runs between the pointer's centres at either end
-function Menu:trackEnds()
-    local half = math.floor(self.pointer_size.w / 2)
-    return self.slider_rect.x + half, self.slider_rect.x + self.slider_rect.w - half
-end
-
 function Menu:pageAt(x)
-    local x0, x1 = self:trackEnds()
-    local f = math.max(0, math.min(1, (x - x0) / (x1 - x0)))
     if self.page_count <= 1 then return 1 end
-    return math.floor(1 + f * (self.page_count - 1) + 0.5)
+    return math.floor(1 + self.slider:fractionAt(x) * (self.page_count - 1) + 0.5)
 end
 
-function Menu:xOfPage(page)
-    local x0, x1 = self:trackEnds()
-    if self.page_count <= 1 then return x0 end
-    return math.floor(x0 + (page - 1) / (self.page_count - 1) * (x1 - x0) + 0.5)
+function Menu:pageFraction(page)
+    if self.page_count <= 1 then return 0 end
+    return (page - 1) / (self.page_count - 1)
 end
 
 -- Painting ------------------------------------------------------------------------------
 
-local function paintIcon(bb, name, rect)
-    local icon = Icons.widget(name)
-    if not icon then return end
-    local size = icon:getSize()
-    icon:paintTo(bb, rect.x + math.floor((rect.w - size.w) / 2), rect.y + math.floor((rect.h - size.h) / 2))
-end
-
-local function paintText(bb, text, face, rect, align)
-    local tw = TextWidget:new{ text = text, face = face, max_width = rect.w }
-    local size = tw:getSize()
-    local x = rect.x
-    if align ~= "left" then x = rect.x + math.floor((rect.w - size.w) / 2) end
-    tw:paintTo(bb, x, rect.y + math.floor((rect.h - size.h) / 2))
-    tw:free()
-    return size
-end
+local paintIcon = Draw.icon
+local paintText = Draw.text
 
 function Menu:paintTop(bb)
     local w = self.dimen.w
@@ -196,27 +173,10 @@ function Menu:paintTop(bb)
     paintText(bb, title, Theme.face("body"), self.title_rect)
 end
 
+-- While it's dragged the bar follows the finger exactly, not the page's position, and
+-- the pointer hides
 function Menu:paintSlider(bb)
-    local r = self.slider_rect
-    local cy = r.y + math.floor((r.h - 1) / 2)
-    local x0, x1 = self:trackEnds()
-    local dot = dp(4)
-    local thin = 1
-    local thick = 2 * thin + (thin % 2)
-    -- The end dots, the thin track and the thick part up to the pointer
-    bb:paintCircle(x0 + math.floor(dot / 2), cy, math.floor(dot / 2), Theme.BLACK)
-    bb:paintCircle(x1 - math.floor(dot / 2), cy, math.floor(dot / 2), Theme.BLACK)
-    bb:paintRect(x0 + dp(2), cy - math.floor(thin / 2), x1 - x0 - 2 * dp(2), thin, Theme.BLACK)
-    -- While dragged, the bar follows the finger exactly, not the page's position
-    local px = self.drag_x or self:xOfPage(self.page)
-    if px > x0 then
-        bb:paintRect(x0 + dp(2), cy - math.floor(thick / 2), px - x0 - dp(2), thick, Theme.BLACK)
-    end
-    -- The pointer hides while it's dragged
-    if not self.drag_page and self.pointer then
-        local s = self.pointer_size
-        self.pointer:paintTo(bb, px - math.floor(s.w / 2), r.y)
-    end
+    self.slider:paintTo(bb, self:pageFraction(self.page), self.drag_x, self.drag_page ~= nil)
 end
 
 function Menu:paintBottom(bb)
@@ -350,7 +310,7 @@ end
 
 function Menu:onPan(_, ges)
     if not self.drag_page and not self:inSlider(ges.pos) then return true end
-    local x0, x1 = self:trackEnds()
+    local x0, x1 = self.slider:ends()
     local x = math.max(x0, math.min(x1, math.floor(ges.pos.x + 0.5)))
     if x == self.drag_x then return true end
     local first = self.drag_page == nil
