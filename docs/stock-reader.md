@@ -53,7 +53,7 @@ Drawn over the page; the text doesn't move.
 
 | Stock | KOReader |
 |---|---|
-| Back | Close the book |
+| Back | Exit KOReader, back to the device's library |
 | Contents | The contents screen below |
 | Search | `ReaderSearch` |
 | Bookmark | `ReaderBookmark` toggle |

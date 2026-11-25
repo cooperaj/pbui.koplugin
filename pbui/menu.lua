@@ -424,7 +424,8 @@ end
 -- Actions -------------------------------------------------------------------------------
 
 local EVENTS = {
-    back = "Home",
+    -- Leaves KOReader for the device's own library, as the firmware's reader does
+    back = "Exit",
     contents = "ShowToc",
     search = "ShowFulltextSearchInput",
     title = "ShowBookInfo",
