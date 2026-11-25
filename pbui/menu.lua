@@ -21,6 +21,7 @@ local logger = require("logger")
 local _ = require("gettext")
 local Screen = Device.screen
 
+local A2 = require("pbui/a2")
 local Draw = require("pbui/draw")
 local Panel = require("pbui/panel")
 local Slider = require("pbui/slider")
@@ -37,6 +38,8 @@ local Menu = InputContainer:extend{
     ui = nil,
     -- Called with an action name for buttons that aren't wired up yet
     on_unavailable = nil,
+    -- Opens the Settings ("settings") or Rotate ("rotate") sheet
+    open_sheet = nil,
 }
 
 -- The bottom panel's buttons. The firmware shows Voice too when the device has audio;
@@ -320,6 +323,7 @@ function Menu:onPan(_, ges)
     -- panel is redrawn at most every DRAG_INTERVAL, at the latest position, so a backlog
     -- of pans never plays out after the finger has stopped.
     if first then
+        A2.begin()
         self:drawDrag("ui")
     elseif not self.drag_scheduled then
         self.drag_scheduled = true
@@ -345,6 +349,7 @@ function Menu:cancelDrag()
         self.drag_scheduled = false
     end
     self.drag_page, self.drag_x, self.bottom_only = nil, nil, nil
+    A2.finish()
 end
 
 function Menu:onPanRelease(_, ges)
@@ -390,8 +395,6 @@ local EVENTS = {
     search = "ShowFulltextSearchInput",
     title = "ShowBookInfo",
     go_to = "ShowGotoDialog",
-    -- Until the plugin has its own: KOReader's bottom menu
-    settings = "ShowConfigMenu",
 }
 
 function Menu:act(id)
@@ -408,9 +411,9 @@ function Menu:act(id)
         self.ui:handleEvent(Event:new("ToggleBookmark"))
         return
     end
-    if id == "rotate" then
+    if (id == "settings" or id == "rotate") and self.open_sheet then
         self:onClose()
-        self.ui:handleEvent(Event:new("IterateRotation"))
+        self.open_sheet(id)
         return
     end
     local event = EVENTS[id]

@@ -12,7 +12,12 @@ local _ = require("gettext")
 
 -- The plugin's folder is only on package.path while this file loads, so every module of
 -- its own is required here, up front
+local DisplayTab = require("pbui/sheet_display")
+local FontTab = require("pbui/sheet_font")
 local Menu = require("pbui/menu")
+local PageTab = require("pbui/sheet_page")
+local RotateTab = require("pbui/sheet_rotate")
+local Sheet = require("pbui/sheet")
 local Theme = require("pbui/theme")
 
 local PBUI = WidgetContainer:extend{
@@ -55,6 +60,8 @@ function PBUI:onSetDimensions()
         self.menu = nil
     end
     self:registerZones()
+    -- The Rotate sheet stays open as the screen turns
+    if self.sheet then self.sheet:relayout() end
 end
 
 function PBUI:showMenu()
@@ -63,9 +70,28 @@ function PBUI:showMenu()
         on_unavailable = function()
             UIManager:show(InfoMessage:new{ text = _("Not available yet."), timeout = 2 })
         end,
+        open_sheet = function(kind) self:showSheet(kind) end,
     }
     self.menu:show()
     return true
+end
+
+--- The Settings ("settings") or Rotate ("rotate") sheet.
+function PBUI:showSheet(kind)
+    local tabs
+    if kind == "rotate" then
+        tabs = { RotateTab:new(self.ui) }
+    else
+        tabs = { PageTab:new(self.ui), FontTab:new(self.ui), DisplayTab:new(self.ui) }
+    end
+    self.sheet = Sheet:new{
+        ui = self.ui,
+        tabs = tabs,
+        underline = kind == "rotate" and 2 or 4,
+        landscape_height = kind == "rotate" and 229 or 277,
+        on_close = function() self.sheet = nil end,
+    }
+    self.sheet:show()
 end
 
 return PBUI

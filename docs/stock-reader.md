@@ -162,7 +162,23 @@ Bottom sheets over the page with icon tabs; the chosen tab also shows its name.
   page numbers.
 - Rotate: one tab; four orientation tiles and an Auto switch for the motion sensor.
 
-All of these are `ReaderConfig`/`ReaderFont` settings in KOReader.
+All of these are `ReaderConfig`/`ReaderFont` settings in KOReader. How the plugin maps
+them (`pbui/options.lua`):
+
+- Line spacing: 90, 100 and 120% (KOReader's small, medium and large). Margins: 5, KOReader's
+  default (10 at the sides, 15 top and bottom) and 30. A book set to anything else shows
+  none of the three chosen.
+- Font size in real points, 6 to 40 as the firmware's: KOReader's size is scaled pixels
+  (`Screen:scaleBySize`), so its default 22 comes out at about 11 pt on the Era Color.
+- Fonts: KOReader's list, sorted as its menu sorts them; there is no "default" entry.
+  Italic is always greyed out; Bold is font weight +1, Regular 0.
+- Pages and Pages left are the footer's `page_progress` and `pages_left` items, switched
+  through KOReader's own menu callbacks. Status Bar is a plugin setting
+  (`pbui_status_bar`) for the reading page (step 5). Built-in page numbering is the page
+  map's page labels, greyed out without one.
+- Rotate's tiles are KOReader's rotation modes 0 to 3; Auto is the G-sensor
+  (`ToggleGSensor`), shown only on devices that have one, with the firmware's smaller
+  `rotate_N_g` tiles. Without one the firmware's larger `rotate_N` tiles are used.
 
 ## Dictionary
 

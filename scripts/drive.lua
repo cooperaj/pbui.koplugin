@@ -73,7 +73,8 @@ local function start(UIManager)
         for i = 1, steps do
             local x = x0 + (x1 - x0) * i / steps
             local y = y0 + (y1 - y0) * i / steps
-            gesture{ ges = "pan", pos = point(x, y), relative = { x = (x1 - x0) / steps, y = (y1 - y0) / steps } }
+            -- As KOReader's gesture detector sends them: relative to where it started
+            gesture{ ges = "pan", pos = point(x, y), start_pos = point(x0, y0), relative = { x = x - x0, y = y - y0 } }
             d.wait(0.1)
         end
     end
@@ -94,7 +95,8 @@ local function start(UIManager)
     function d.swipe(x0, y0, x1, y1, pans)
         for i = 1, pans or 0 do
             local x = x0 + (x1 - x0) * i / (pans * 2)
-            gesture{ ges = "pan", pos = point(x, y0), relative = { x = (x1 - x0) / (pans * 2), y = 0 } }
+            local y = y0 + (y1 - y0) * i / (pans * 2)
+            gesture{ ges = "pan", pos = point(x, y), start_pos = point(x0, y0), relative = { x = x - x0, y = y - y0 } }
             d.wait(0.05)
         end
         local dx, dy = x1 - x0, y1 - y0

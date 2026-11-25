@@ -79,6 +79,7 @@ local function findFont(file, fallback)
 end
 Theme.font_regular = findFont("Roboto-Regular.ttf", "NotoSans-Regular.ttf")
 Theme.font_bold = findFont("Roboto-Bold.ttf", "NotoSans-Bold.ttf")
+Theme.font_italic = findFont("Roboto-Italic.ttf", "NotoSans-Italic.ttf")
 
 -- Font:getFace() scales the size it's given by Screen:scaleBySize(), so ask for the size
 -- that comes out at the pixel size we want
@@ -91,6 +92,17 @@ function Theme.face_points(pt, bold)
     if not faces[key] then
         local pixels = Theme.pointsToPixels(pt)
         faces[key] = Font:getFace(bold and Theme.font_bold or Theme.font_regular, (pixels - 0.5) / size_scale)
+    end
+    return faces[key]
+end
+
+--- A face for text of the given size in points in a font file (a face of a collection
+--- with index).
+function Theme.face_file(file, pt, index)
+    local key = file .. "|" .. (index or 0) .. "|" .. pt
+    if not faces[key] then
+        local pixels = Theme.pointsToPixels(pt)
+        faces[key] = Font:getFace(file, (pixels - 0.5) / size_scale, index)
     end
     return faces[key]
 end
