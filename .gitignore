@@ -1,0 +1,4 @@
+# Captures, firmware files and extracted QML: PocketBook's own, kept for reference only
+/reference/
+/build/
+*.zip

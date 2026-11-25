@@ -1,0 +1,210 @@
+# The stock reader
+
+What PocketBook's own EPUB reader (firmware 6.10, Era Color) looks like and does, and what
+each part maps to in KOReader. Captured from the device in November 2026; the captures
+and the reader's extracted QML are in `reference/` (not committed, see the README).
+
+Sizes come from the reader's QML (`reference/reader-qml/`, shared values in
+`common-resources/global_values.js`). Icons are the system theme's, by name.
+
+## Order of work
+
+1. The menu: toolbar and bottom panel over the page, opened by a tap in the middle, and
+   the slider's preview-then-jump.
+2. The system panel, with the gear opening KOReader's settings in the system settings
+   style (sub-pages, switches, choice popups, a back chevron).
+3. Settings and Rotate sheets.
+4. Contents screen: contents, bookmarks, info, then notes.
+5. Reading page: bookmark flag, footer lines, status bar.
+6. Selection and highlight popup, dictionary mode and panel, search box.
+7. Lower: the notes filter, Note mode (marker and comment), Customize controls, the
+   keyboard.
+
+Left out: Voice, the morphology banner, the `◀7` markers, gestures beyond the centre tap.
+
+## Reading page
+
+`reading-page`, `reading-page-bookmarked`, `reading-page-statusbar`
+
+- Text only. A page counter, `7 / 194`, is centred at the bottom.
+- A bookmarked page shows the theme's `bmk_flag` in the top-right corner, at its natural
+  size with no margin (`BookmarkFlag.qml`). KOReader: `ReaderDogear` with that image.
+- Display settings can add the system status bar at the top (clock, Wi-Fi, frontlight,
+  battery), which takes space from the text, and a second footer line,
+  `174 pages to next chapter`.
+- Tapping the middle opens the menu; tapping towards the right turns the page. Tapping a
+  highlight does nothing special.
+
+## Menu
+
+`reader-menu`, `landscape-menu`, `slider-dragging`
+
+Drawn over the page; the text doesn't move.
+
+- Top: the system status bar, then a toolbar: back, contents, the file name, search,
+  bookmark (toggles the page's bookmark).
+- Bottom panel: Settings, Rotate, Note, Dictionary, Voice; a page slider; the page counter.
+  In landscape the same, wider, with the title centred.
+- While the slider is held, the buttons give way to the chapter title and the page it
+  would go to (`121 / 194`), the track fills to the finger and the handle hides. The page
+  behind doesn't change until it's let go.
+- After using the slider, `◀7` or `7▶` sometimes shows in a bottom corner. Tapping it
+  did nothing we could see, so it's left out for now.
+
+| Stock | KOReader |
+|---|---|
+| Back | Close the book |
+| Contents | The contents screen below |
+| Search | `ReaderSearch` |
+| Bookmark | `ReaderBookmark` toggle |
+| Settings, Rotate | The bottom sheets below |
+| Note | Low priority: marker and comment map to highlights and notes; pencil, eraser and snapshot have no equivalent |
+| Dictionary | Dictionary mode, below |
+| Voice | PocketBook's TTS; no equivalent, leave out |
+
+KOReader's own menus stay reachable through the system panel (below).
+
+## System panel
+
+`system-panel`, `system-panel-more`, `system-panel-customize`, `system-settings`,
+`system-settings-sub`,
+`system-settings-gestures`, `system-settings-gestures-2`, `system-settings-choice`
+
+The ﹀ in the status bar (with the menu open) drops down the system's control panel over
+the top of the screen, the menu faded below it.
+
+- Header: the full date and time, a gear (settings) and ··· (more).
+- Round toggles, black when on: Wi-Fi, Bluetooth, Dark mode, Flight mode, Sync.
+- Frontlight on/off, then Brightness and SMARTlight (warmth) sliders, each with an Auto
+  box. A ︿ at the bottom closes it.
+
+| Stock | KOReader |
+|---|---|
+| Wi-Fi | Wi-Fi on/off |
+| Bluetooth | None |
+| Dark mode | Night mode |
+| Flight mode | Wi-Fi off, perhaps; to decide |
+| Sync | Progress sync (KOSync) |
+| Frontlight, Brightness, SMARTlight | The frontlight, its brightness and warmth |
+| Auto | Partly: the auto warmth plugin |
+| Gear | KOReader's settings, laid out like the system's (below) |
+| ··· | "Customize controls": choose which KOReader actions (Dispatcher) are toggles |
+
+`system-panel-more`: ··· opens a small popup with one entry, "Customize controls", for
+choosing the panel's toggles. In the plugin, users choose from KOReader's actions, so
+anything KOReader can do can sit in the panel.
+
+`system-settings`: the gear opens the system's settings: a home button and "SETTINGS"
+header, then rows of icon, label and "…". The plugin opens KOReader's settings here
+instead, in the same style: the main menu's tabs as rows, their menus as pages under
+them. With the customisable toggles, this is how every KOReader menu stays reachable.
+The system's settings have no way back to the book on screen, so the plugin's put a back
+chevron where the home button is, returning to the book.
+
+`system-panel-customize` (low priority): Cancel, "CUSTOMIZE CONTROLS" and ✓ across the
+top; the five slots, each with a radio button to choose the one to change (the chosen
+one framed); move left, move right, remove and reset; then a "REPLACE TO" list of the
+actions, each with a round icon. In the plugin, the list is KOReader's actions.
+
+`system-settings-sub`: sub-pages add a breadcrumb bar (`··· › Personalize ›`) under the
+header. A row ends in "…" (opens a page: a KOReader sub-menu), a switch (a checkbox
+item) or its current value in grey (an item that opens a chooser). That covers nearly
+every kind of KOReader menu item.
+
+`system-settings-choice`: a value row opens a popup beside it, pointing at the row: the
+choices with radio buttons, the current one filled. The row stays as it was; everything
+else fades. KOReader: menus that choose one of several values (radio items).
+
+`system-settings-gestures`, `system-settings-gestures-2`: grey capitals headings
+separate sections. Swipes left and up go forward a page, right and down go back;
+dragging the left edge changes warmth and the right edge brightness, as KOReader already
+does.
+
+## Gestures
+
+Out of scope: gestures stay as KOReader has them, as configured in KOReader. The one that
+matters is the tap in the middle of the page, which opens the plugin's menu.
+
+## Contents screen
+
+`contents`, `contents-bookmarks`, `contents-notes`, `contents-notes-expanded`,
+`contents-notes-filter`, `contents-info`
+
+Full screen: system status bar; a header `<TAB> / <FILE NAME>` in capitals, cut short with
+"…"; four icon tabs with a line under the chosen one.
+
+- Contents: chapter rows with page numbers; the current chapter white on black.
+  KOReader: `ReaderToc`.
+- Bookmarks: a filled bookmark icon, "Bookmark" and the page. KOReader keeps a snippet
+  of text per bookmark, which could be shown instead.
+- Notes: the header gains filter, sort and text size buttons. Rows have a ▶, an icon for
+  the kind of note, the text fading out at the end and `→ 7`; a bar on the left in the
+  highlight's colour. Open rows show the date and time, then the whole text. An
+  "EXPAND ALL" / "COLLAPSE ALL" button at the bottom. KOReader: `ReaderAnnotation`.
+  The filter (all notes, highlights, comments, screenshots, pencils, translations) is
+  low priority.
+- Info: the same book info page PBookOrbit copies, with a heart (KOReader: favorites)
+  and a "CHOOSE ACTION" button.
+
+## Settings and Rotate
+
+`settings`, `settings-font`, `settings-display`, `rotate`
+
+Bottom sheets over the page with icon tabs; the chosen tab also shows its name.
+
+- Page: three line spacings, three margins, a Hyphenation switch, and a font size slider
+  with − and + and `10 pt`.
+- Font: a scrolling list of fonts with radio buttons, and Regular, Italic and Bold
+  buttons (greyed out when the font lacks them). KOReader has no italic setting for a
+  whole book; Bold maps to font weight.
+- Display: switches for Pages (the counter), Status Bar, Pages left until the end of
+  chapter, and Built-in page numbering. KOReader: the footer's settings and reference
+  page numbers.
+- Rotate: one tab; four orientation tiles and an Auto switch for the motion sensor.
+
+All of these are `ReaderConfig`/`ReaderFont` settings in KOReader.
+
+## Dictionary
+
+`dictionary`, `dictionary-word`
+
+- Dictionary turns on a mode (with a one-time explanation dialog) where a single tap on a
+  word looks it up. KOReader needs a long press; the plugin can send taps to the lookup
+  while the mode is on.
+- The definition is a panel docked at the top, with the word underlined in the text. Its
+  toolbar: speak (leave out), the word with a pencil to edit it, marker (highlight),
+  choose dictionary, pin, ··· (KOReader's other lookup buttons) and exit (leave the mode).
+  KOReader: `DictQuickLookup`.
+
+## Selection
+
+`selection`, `highlight-hold`
+
+A long press selects a word, with handles at each end, and opens a popup above it
+pointing at the selection: comment, marker, web search, dictionary; then four highlight
+colours, the current one ringed. On the device they are blue, pink, yellow and green.
+KOReader: `ReaderHighlight`'s dialog, with its own colours chosen to match.
+
+`highlight-hold`: a long press on an existing highlight opens the same popup with its
+handles, the ring on the highlight's colour, and a bin after the colours to delete it.
+KOReader: the dialog for an existing highlight (colour, delete, note).
+
+## Search
+
+`search`, `search-results`
+
+- The toolbar's search opens a bar (magnifier, text box, ✕) just above the system
+  keyboard, with the page faded behind. KOReader draws its own keyboard; restyling that
+  is separate and low priority.
+- Searching goes straight to the first match, white on black; other matches on the page
+  aren't marked. A small bordered box in the bottom-right corner, beside the page
+  counter, has previous, search again and next. KOReader: `ReaderSearch`, replacing its
+  previous/next dialog with this box.
+
+## Dialogs
+
+`contents-notes-filter`, `note`, `dictionary`
+
+Popups have a thick black border with rounded corners, a title (capitals in menus) with a
+✕, rows separated by thin lines, and often a "don't show again" choice. The page behind
+is drawn faded. A pressed toolbar icon becomes white on a black circle.
