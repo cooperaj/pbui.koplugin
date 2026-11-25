@@ -1,0 +1,95 @@
+-- The system panel: open it from the menu's status bar handle, use its controls, close it.
+-- Run at the Era Color's size (the default).
+return function(d)
+    local Device = require("device")
+    local UIManager = require("ui/uimanager")
+    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local powerd = Device:getPowerDevice()
+
+    d.tap(632, 840)
+    d.check(top().name == "pbui_menu", "the menu opened")
+    d.tap(632, 60) -- the handle in the status bar
+    d.wait(0.5)
+    local panel = top()
+    d.check(panel.name == "pbui_panel", "the panel opened")
+    d.shot("panel")
+
+    -- DARKmode toggles KOReader's night mode
+    local night = G_reader_settings:isTrue("night_mode")
+    for _, c in ipairs(panel.shortcut_cells) do
+        if c.shortcut.id == "night_mode" then d.tap(c.icon.x + 50, c.icon.y + 50) end
+    end
+    d.wait(0.5)
+    d.check(G_reader_settings:isTrue("night_mode") ~= night, "DARKmode toggled night mode")
+    for _, c in ipairs(panel.shortcut_cells) do
+        if c.shortcut.id == "night_mode" then d.tap(c.icon.x + 50, c.icon.y + 50) end
+    end
+    d.wait(0.5)
+    d.check(G_reader_settings:isTrue("night_mode") == night, "and back")
+
+    -- What's beneath stays faded through all that, and only once: faded black is mid-grey
+    local Screen = Device.screen
+    d.wait(0.3)
+    local darkest = 255
+    for x = 0, Screen:getWidth() - 1, 3 do
+        for y = panel.rect.h + 5, Screen:getHeight() - 1, 7 do
+            local v = Screen.bb:getPixel(x, y):getColor8().a
+            if v < darkest then darkest = v end
+        end
+    end
+    d.check(darkest >= 120 and darkest <= 135, "beneath is faded once (darkest grey " .. darkest .. ")")
+
+    if panel.has_frontlight then
+        -- The switch turns the light off and on
+        if not powerd:isFrontlightOn() then d.tap(1100, 450); d.wait(0.5) end
+        d.check(powerd:isFrontlightOn(), "the light is on")
+        local c = panel.controls[1]
+        local x0, x1 = c.slider:ends()
+        local y = c.slider.rect.y + c.slider.rect.h / 2
+        local lo, hi = panel:range(c.id)
+        local function near(v, f, what)
+            d.check(math.abs(v - (lo + f * (hi - lo))) <= (hi - lo) * 0.03,
+                what .. ": brightness " .. v .. ", expected about " .. (lo + f * (hi - lo)))
+        end
+
+        -- Dragging the brightness slider changes the light as it goes, and where it's let go
+        d.drag(x0 + (x1 - x0) * 0.2, y, x0 + (x1 - x0) * 0.6, y)
+        d.wait(0.2)
+        near(powerd:frontlightIntensity(), 0.6, "while dragging")
+        d.release(x0 + (x1 - x0) * 0.7, y)
+        near(powerd:frontlightIntensity(), 0.7, "let go")
+        d.shot("panel-brightness")
+
+        -- Minus and plus step it
+        local before = powerd:frontlightIntensity()
+        d.tap(c.plus.x + 50, c.plus.y + 50)
+        d.wait(0.3)
+        d.check(powerd:frontlightIntensity() > before, "plus brightens")
+        d.tap(c.minus.x + 50, c.minus.y + 50)
+        d.wait(0.3)
+        d.check(powerd:frontlightIntensity() == before, "minus dims it back")
+
+        d.tap(1100, 450)
+        d.wait(0.5)
+        d.check(not powerd:isFrontlightOn(), "the switch turned the light off")
+        d.shot("panel-light-off")
+        d.check(math.abs(c.slider:xAt(panel:fraction(c.id)) - c.slider:xAt(0)) > 10,
+            "the brightness still shows its level while the light's off")
+        local off = powerd:frontlightIntensity()
+        d.tap(c.plus.x + 50, c.plus.y + 50)
+        d.wait(0.3)
+        d.check(not powerd:isFrontlightOn() and powerd:frontlightIntensity() == off, "plus does nothing while it's off")
+        d.tap(1100, 450)
+        d.wait(0.5)
+        d.check(powerd:isFrontlightOn(), "and on again")
+    end
+
+    -- The handle at the bottom closes it, back to the menu
+    d.tap(632, panel.footer.rect.y + 60)
+    d.wait(0.5)
+    d.check(top().name == "pbui_menu", "the handle closed the panel")
+    d.tap(632, 60)
+    d.wait(0.5)
+    d.tap(632, 1400) -- the faded menu beneath
+    d.check(top().name == "pbui_menu", "tapping beneath closed it too")
+end

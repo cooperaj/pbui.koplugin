@@ -22,6 +22,7 @@ local _ = require("gettext")
 local Screen = Device.screen
 
 local Draw = require("pbui/draw")
+local Panel = require("pbui/panel")
 local Slider = require("pbui/slider")
 local StatusBar = require("pbui/statusbar")
 local Theme = require("pbui/theme")
@@ -77,8 +78,7 @@ function Menu:init()
 end
 
 function Menu:layout(w, h)
-    local icon = 110 * Theme.dp_scale / (300 * 1.16 / 160) -- the theme's toolbar icons
-    icon = math.floor(icon + 0.5)
+    local icon = Theme.icon_size
 
     -- Top: the status bar and its line, then the toolbar between two lines
     local header_y = Theme.status_bar_height + Theme.line
@@ -390,12 +390,19 @@ local EVENTS = {
     search = "ShowFulltextSearchInput",
     title = "ShowBookInfo",
     go_to = "ShowGotoDialog",
-    -- Until the plugin has its own: KOReader's bottom menu and main menu
+    -- Until the plugin has its own: KOReader's bottom menu
     settings = "ShowConfigMenu",
-    panel = "ShowMenu",
 }
 
 function Menu:act(id)
+    if id == "panel" then
+        Panel:new{
+            ui = self.ui,
+            close_menu = function() self:onClose() end,
+            on_unavailable = self.on_unavailable,
+        }:show()
+        return
+    end
     if id == "bookmark" then
         self:onClose()
         self.ui:handleEvent(Event:new("ToggleBookmark"))
