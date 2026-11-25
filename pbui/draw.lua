@@ -122,4 +122,15 @@ function Draw.dottedLine(bb, x, y, w, color)
     end
 end
 
+--- The same, down: alternate pixels, one wide, clipped to bb.
+function Draw.dottedLineDown(bb, x, y, h, color)
+    if x < 0 or x >= bb:getWidth() then return end
+    local y0 = math.max(y, 0)
+    y0 = y0 + (y0 - y) % 2
+    local y1 = math.min(y + h, bb:getHeight())
+    for py = y0, y1 - 1, 2 do
+        bb:setPixel(x, py, color)
+    end
+end
+
 return Draw

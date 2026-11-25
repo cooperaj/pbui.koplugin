@@ -22,6 +22,9 @@ Sizes come from the reader's QML (`reference/reader-qml/`, shared values in
 
 Left out: Voice, the morphology banner, the `◀7` markers, gestures beyond the centre tap.
 
+The book's title is always the one in its metadata; only a book without one shows its
+file's name, with the extension (`pbui/book.lua`).
+
 ## Reading page
 
 `reading-page`, `reading-page-bookmarked`, `reading-page-statusbar`
@@ -43,7 +46,7 @@ Left out: Voice, the morphology banner, the `◀7` markers, gestures beyond the 
 
 Drawn over the page; the text doesn't move.
 
-- Top: the system status bar, then a toolbar: back, contents, the file name, search,
+- Top: the system status bar, then a toolbar: back, contents, the book's title, search,
   bookmark (toggles the page's bookmark).
 - Bottom panel: Settings, Rotate, Note, Dictionary, Voice; a page slider; the page counter.
   In landscape the same, wider, with the title centred.
@@ -132,7 +135,7 @@ matters is the tap in the middle of the page, which opens the plugin's menu.
 `contents`, `contents-bookmarks`, `contents-notes`, `contents-notes-expanded`,
 `contents-notes-filter`, `contents-info`
 
-Full screen: system status bar; a header `<TAB> / <FILE NAME>` in capitals, cut short with
+Full screen: system status bar; a header `<TAB> / <BOOK TITLE>` in capitals, cut short with
 "…"; four icon tabs with a line under the chosen one.
 
 - Contents: chapter rows with page numbers; the current chapter white on black.

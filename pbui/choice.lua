@@ -2,6 +2,10 @@
 The firmware's popup for choosing a setting's value: a list with radio buttons beside the
 setting's row, pointing at it, with everything but the row faded.
 
+Given an area instead of a row, it's the firmware's popup menu instead (Book info's
+CHOOSE ACTION): centred in the area, which alone is faded, with no pointer, at least
+dp(280) wide. Choices with an icon show it where the radio button would be.
+
 Measured from the Era Color's Settings (Complete Page Refresh): a border of the firmware's
 dialogs (defaultDialogBorderThickness, dp(4.32), with defaultDialogBorderRadius), 15 px
 inside it above and below, rows dp(51) high split by thin lines, the radio's centre 97 px
@@ -23,10 +27,12 @@ local dp = Theme.dp
 
 local Choice = InputContainer:extend{
     name = "pbui_choice",
-    -- The choices: { text = ..., checked = bool }
+    -- The choices: { text = ..., checked = bool } or { text = ..., icon = name }
     choices = nil,
     -- The row it's for, kept unfaded, which it points at
     row = nil,
+    -- Or, for a menu: the area it's centred in, the only part faded
+    area = nil,
     -- Called with a choice's index
     on_choose = nil,
 }
@@ -63,8 +69,16 @@ function Choice:init()
         text_w = math.max(text_w, Draw.textWidth(c.text, face))
     end
     local right_pad = dp(27)
-    local pw = math.min(w - dp(30), math.max(dp(235), self.text_x + text_w + right_pad + border))
+    local min_w = self.area and dp(280) or dp(235)
+    local pw = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
     local ph = 2 * border + 2 * pad + #self.choices * self.item_h
+    if self.area then
+        local a = self.area
+        self.popup = Geom:new{
+            x = a.x + math.floor((a.w - pw) / 2), y = a.y + math.floor((a.h - ph) / 2), w = pw, h = ph,
+        }
+        return
+    end
     -- Beside the row at the screen's right, centred on it, kept on screen
     local margin = dp(2.3)
     local px = w - dp(5) - pw
@@ -85,9 +99,14 @@ end
 -- Fades everything but the row, once, and keeps it (see Panel:paintFade)
 function Choice:paintFade(bb)
     if not self.fade then
-        local r = self.row
-        bb:lightenRect(0, 0, self.dimen.w, r.y, FADE)
-        bb:lightenRect(0, r.y + r.h, self.dimen.w, self.dimen.h - r.y - r.h, FADE)
+        if self.area then
+            local a = self.area
+            bb:lightenRect(a.x, a.y, a.w, a.h, FADE)
+        else
+            local r = self.row
+            bb:lightenRect(0, 0, self.dimen.w, r.y, FADE)
+            bb:lightenRect(0, r.y + r.h, self.dimen.w, self.dimen.h - r.y - r.h, FADE)
+        end
         self.fade = Blitbuffer.new(self.dimen.w, self.dimen.h, bb:getType())
         self.fade:blitFrom(bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
     else
@@ -103,17 +122,19 @@ function Choice:paintTo(bb, x, y)
     bb:paintRoundedRect(p.x, p.y, p.w, p.h, Theme.BLACK, radius)
     bb:paintRoundedRect(p.x + border, p.y + border, p.w - 2 * border, p.h - 2 * border, Theme.WHITE, math.max(0, radius - border))
     -- The pointer: a notch out of the left edge at the row
-    local tip = dp(7.4)
-    local half = dp(7.4)
-    for i = 0, tip do
-        local span = math.floor(half * (tip - i) / tip)
-        bb:paintRect(p.x - i, self.pointer_y - span, 1, 2 * span + 1, Theme.BLACK)
+    if self.row then
+        local tip = dp(7.4)
+        local half = dp(7.4)
+        for i = 0, tip do
+            local span = math.floor(half * (tip - i) / tip)
+            bb:paintRect(p.x - i, self.pointer_y - span, 1, 2 * span + 1, Theme.BLACK)
+        end
     end
     local face = Theme.face("body")
     local radio = Theme.icon_size
     for i, c in ipairs(self.choices) do
         local r = self:itemRect(i)
-        Draw.icon(bb, c.checked and "radiobtn_checked" or "radiobtn",
+        Draw.icon(bb, c.icon or (c.checked and "radiobtn_checked" or "radiobtn"),
             Geom:new{ x = p.x + self.radio_x - math.floor(radio / 2), y = r.y, w = radio, h = r.h })
         Draw.text(bb, c.text, face, Geom:new{ x = p.x + self.text_x, y = r.y, w = p.x + p.w - border - dp(10) - (p.x + self.text_x), h = r.h }, "left")
         if i < #self.choices then

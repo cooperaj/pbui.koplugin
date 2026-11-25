@@ -22,6 +22,7 @@ local _ = require("gettext")
 local Screen = Device.screen
 
 local A2 = require("pbui/a2")
+local Book = require("pbui/book")
 local Draw = require("pbui/draw")
 local Panel = require("pbui/panel")
 local Slider = require("pbui/slider")
@@ -169,12 +170,7 @@ function Menu:paintTop(bb)
         if self.pressed == b.id then name = b.id == "bookmark" and self.bookmarked and "bookmark_on_inv" or b.pressed end
         paintIcon(bb, name, b.rect)
     end
-    local title = self.ui.doc_props and self.ui.doc_props.display_title or ""
-    -- The firmware shows the file name; KOReader's title is the file's name without
-    -- metadata, or the book's title with it
-    if self.ui.document and self.ui.document.file then
-        title = self.ui.document.file:match("([^/]+)$") or title
-    end
+    local title = Book.title(self.ui)
     paintText(bb, title, Theme.face("body"), self.title_rect)
 end
 

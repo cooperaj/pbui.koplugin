@@ -1,6 +1,7 @@
 --[[--
 The reader's Contents screen, as the firmware's: full screen, the system status bar, a
-header with back and "<TAB> / <FILE NAME>" in capitals, then four icon tabs (contents,
+header with back and "<TAB> / <BOOK TITLE>" in capitals (the file's name when the book
+has no title), then four icon tabs (contents,
 bookmarks, notes, book info) with a line under the chosen one, and the chosen tab's list.
 
 Layout from the firmware's ContentRoot2.qml, TabButton.qml, tabs/BaseTab.qml, ContentTab.qml
@@ -14,7 +15,8 @@ and BookmarksTab.qml, and the shared controls' AppHeader.qml and GlobalValues.qm
 - Lists scroll with the finger (dragscroll.lua), with page buttons and a scroll bar when
   they don't fit, and room after the last row for the buttons.
 
-Notes and book info aren't drawn by the plugin yet: their tabs open KOReader's own.
+Notes aren't drawn by the plugin yet: their tab opens KOReader's own. Book info is
+bookinfo.lua.
 ]]
 
 local Device = require("device")
@@ -26,6 +28,8 @@ local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 local Screen = Device.screen
 
+local Book = require("pbui/book")
+local BookInfo = require("pbui/bookinfo")
 local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local PageButtons = require("pbui/pagebuttons")
@@ -195,7 +199,9 @@ function List:cancel() if self.scroll then self.scroll:cancel() end end
 local Contents = InputContainer:extend{
     name = "pbui_contents",
     ui = nil,
-    -- The tab to open on: "contents" or "bookmarks"
+    -- Called with an action name for what isn't wired up yet
+    on_unavailable = nil,
+    -- The tab to open on: "contents", "bookmarks" or "info"
     tab = "contents",
     -- Opens the system panel, from the status bar's handle
     open_panel = nil,
@@ -211,7 +217,7 @@ function Contents:init()
         { id = "contents", icon = "list_menu", title = _("Contents"), list = self:contentsList() },
         { id = "bookmarks", icon = "audio_book_bookmark_white", title = _("Bookmarks"), list = self:bookmarksList() },
         { id = "notes", icon = "note", title = _("Notes"), event = "ShowBookmark" },
-        { id = "info", icon = "info", title = _("Book info"), event = "ShowBookInfo" },
+        { id = "info", icon = "info", title = _("Book info"), list = BookInfo:new{ ui = self.ui } },
     }
     for i, t in ipairs(self.tabs) do
         if t.id == self.tab then self.current = i end
@@ -257,11 +263,6 @@ end
 
 -- Painting ------------------------------------------------------------------------------
 
-function Contents:fileName()
-    local file = self.ui.document and self.ui.document.file or ""
-    return file:match("([^/]+)$") or file
-end
-
 function Contents:paintTo(bb, x, y)
     local w = self.dimen.w
     local list = self.tabs[self.current].list
@@ -272,7 +273,7 @@ function Contents:paintTo(bb, x, y)
     local hd = self.header
     bb:paintRect(0, hd.y, w, self.body.y - hd.y, Theme.WHITE)
     Draw.icon(bb, self.pressed_back and "back_inv" or "back", self.back_rect)
-    local title = (self.tabs[self.current].title .. " / " .. self:fileName()):upper()
+    local title = (self.tabs[self.current].title .. " / " .. Book.title(self.ui)):upper()
     local face = Theme.face("body")
     local left = self.back_rect.x + self.back_rect.w
     local tw = Draw.textWidth(title, face)
@@ -309,7 +310,10 @@ end
 
 function Contents:onClose()
     for _, t in ipairs(self.tabs) do
-        if t.list then t.list:cancel() end
+        if t.list then
+            t.list:cancel()
+            if t.list.free then t.list:free() end
+        end
     end
     UIManager:close(self, "ui")
     return true

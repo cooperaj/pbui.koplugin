@@ -135,6 +135,9 @@ function PBUI:showContents(tab)
     Contents:new{
         ui = self.ui,
         tab = tab or "contents",
+        on_unavailable = function()
+            UIManager:show(InfoMessage:new{ text = _("Not available yet."), timeout = 2 })
+        end,
         open_panel = function(close) self:showPanel(close) end,
     }:show()
 end
