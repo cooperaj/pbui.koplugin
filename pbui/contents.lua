@@ -15,8 +15,7 @@ and BookmarksTab.qml, and the shared controls' AppHeader.qml and GlobalValues.qm
 - Lists scroll with the finger (dragscroll.lua), with page buttons and a scroll bar when
   they don't fit, and room after the last row for the buttons.
 
-Notes aren't drawn by the plugin yet: their tab opens KOReader's own. Book info is
-bookinfo.lua.
+The notes tab is notes.lua, book info bookinfo.lua.
 ]]
 
 local Device = require("device")
@@ -30,6 +29,7 @@ local Screen = Device.screen
 
 local Book = require("pbui/book")
 local BookInfo = require("pbui/bookinfo")
+local Notes = require("pbui/notes")
 local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local PageButtons = require("pbui/pagebuttons")
@@ -201,7 +201,7 @@ local Contents = InputContainer:extend{
     ui = nil,
     -- Called with an action name for what isn't wired up yet
     on_unavailable = nil,
-    -- The tab to open on: "contents", "bookmarks" or "info"
+    -- The tab to open on: "contents", "bookmarks", "notes" or "info"
     tab = "contents",
     -- Opens the system panel, from the status bar's handle
     open_panel = nil,
@@ -216,7 +216,7 @@ function Contents:init()
     self.tabs = {
         { id = "contents", icon = "list_menu", title = _("Contents"), list = self:contentsList() },
         { id = "bookmarks", icon = "audio_book_bookmark_white", title = _("Bookmarks"), list = self:bookmarksList() },
-        { id = "notes", icon = "note", title = _("Notes"), event = "ShowBookmark" },
+        { id = "notes", icon = "note", title = _("Notes"), list = Notes:new{ ui = self.ui } },
         { id = "info", icon = "info", title = _("Book info"), list = BookInfo:new{ ui = self.ui } },
     }
     for i, t in ipairs(self.tabs) do
@@ -352,13 +352,6 @@ end
 -- Gestures ------------------------------------------------------------------------------
 
 function Contents:choose(i)
-    local t = self.tabs[i]
-    if t.event then
-        -- Not drawn by the plugin yet: KOReader's own
-        self:onClose()
-        self.ui:handleEvent(Event:new(t.event))
-        return
-    end
     if i == self.current then return end
     local list = self.tabs[self.current].list
     if list then list:cancel() end

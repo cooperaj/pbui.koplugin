@@ -1,0 +1,67 @@
+-- The Contents screen's notes tab: a highlight and a note, opening and closing them, all at
+-- once, and going to one from its page.
+return function(d)
+    local UIManager = require("ui/uimanager")
+    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local ui = d.reader()
+
+    -- None yet: the empty message
+    ui.pbui:showContents("notes")
+    d.wait(1)
+    local c = top()
+    d.check(c.name == "pbui_contents" and c.current == 3, "notes open")
+    d.check(#c.tabs[3].list.rows == 0, "no notes yet")
+    d.shot("notes-empty")
+    c:onClose()
+    d.wait(0.5)
+
+    -- A highlight here and a note a few pages on
+    local first_page = ui:getCurrentPage()
+    local xp = ui.document:getXPointer()
+    ui.annotation:addItem{ page = xp, pos0 = xp, pos1 = xp, drawer = "lighten", color = "yellow",
+        text = "Two households, both alike in dignity, in fair Verona, where we lay our scene, from ancient grudge break to new mutiny" }
+    ui:handleEvent(require("ui/event"):new("GotoPage", first_page + 3))
+    d.wait(0.5)
+    local xp2 = ui.document:getXPointer()
+    ui.annotation:addItem{ page = xp2, pos0 = xp2, pos1 = xp2, drawer = "lighten", color = "blue",
+        text = "A pair of star-cross'd lovers take their life", note = "The prologue tells the whole story." }
+    ui:handleEvent(require("ui/event"):new("GotoPage", first_page + 10))
+    d.wait(0.5)
+
+    ui.pbui:showContents("notes")
+    d.wait(1)
+    c = top()
+    local notes = c.tabs[3].list
+    d.check(#notes.rows == 2, "two notes: " .. #notes.rows)
+    d.check(notes.rows[1].kind == "highlight" and notes.rows[2].kind == "note", "a highlight and a note")
+    d.shot("notes")
+
+    -- A tap opens a row; its height grows
+    local row = notes.rows[2]
+    local closed_h = row.h
+    local ry = notes.body.y - notes.scroll.offset + row.y
+    d.tap(600, ry + 50)
+    d.wait(1)
+    d.check(notes.open[row.item] and row.h > closed_h, "opened: " .. closed_h .. " to " .. row.h)
+    d.shot("notes-open")
+
+    -- Expand all, then Collapse all
+    local b = notes:buttonRect()
+    d.tap(b.x + 100, b.y + 50)
+    d.wait(1)
+    d.check(notes.open[notes.rows[1].item] and notes.open[notes.rows[2].item], "all open")
+    d.shot("notes-expanded")
+    d.tap(b.x + 100, b.y + 50)
+    d.wait(1)
+    d.check(not notes.open[notes.rows[1].item] and not notes.open[notes.rows[2].item], "all closed")
+
+    -- The page goes to the note
+    local p = notes.rows[1].page_rect
+    d.tap(p.x + p.w - 20, p.y + p.h / 2)
+    d.wait(1.5)
+    d.check(top() ~= c, "closed after going to the note")
+    d.check(ui:getCurrentPage() == first_page, "on the note's page: " .. ui:getCurrentPage() .. " vs " .. first_page)
+
+    -- Tidy up
+    for i = #ui.annotation.annotations, 1, -1 do table.remove(ui.annotation.annotations, i) end
+end

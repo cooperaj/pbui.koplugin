@@ -31,7 +31,8 @@ file's name, with the extension (`pbui/book.lua`).
 
 - Text only. A page counter, `7 / 194`, is centred at the bottom.
 - A bookmarked page shows the theme's `bmk_flag` in the top-right corner, at its natural
-  size with no margin (`BookmarkFlag.qml`). KOReader: `ReaderDogear` with that image.
+  size, dp(7) in from the right (`PageDecorator.qml`), below the status bar while it shows.
+  KOReader: `ReaderDogear`, its icon replaced (`pbui/bookmarkflag.lua`).
 - Display settings can add the system status bar at the top (clock, Wi-Fi, frontlight,
   battery), which takes space from the text, and a second footer line,
   `174 pages to next chapter` (`Pager.qml`: in the bottom dp(42), the counter dp(19)

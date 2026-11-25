@@ -12,6 +12,7 @@ local _ = require("gettext")
 
 -- The plugin's folder is only on package.path while this file loads, so every module of
 -- its own is required here, up front
+local BookmarkFlag = require("pbui/bookmarkflag")
 local Contents = require("pbui/contents")
 local DisplayTab = require("pbui/sheet_display")
 local FontTab = require("pbui/sheet_font")
@@ -41,6 +42,7 @@ function PBUI:init()
     }
     if self.ui.view then
         self.ui.view:registerViewModule("pbui_page", self.page)
+        BookmarkFlag.install(self.ui.view.dogear, self.page)
     end
     -- Before the book is first laid out, which happens once every module has read its
     -- settings: room for the page's lines, and KOReader's status bar hidden unless the

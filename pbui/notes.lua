@@ -1,0 +1,368 @@
+--[[--
+The Contents screen's notes tab: the book's highlights and notes, as the firmware's reader
+lists them. KOReader's highlights are the firmware's markers; a highlight with a note is
+its comment.
+
+Layout from the firmware's notes library (/ebrmain/qml/com/pocketbook/notes:
+common/TouchNoteView.qml, custom/DefaultNoteView.qml, common/Comment.qml, LocalValues.qml)
+and its reader's tabs/NotesTab.qml, checked against the captures (`contents-notes`,
+`contents-notes-expanded`):
+
+- A row: the highlight's colour down its left edge, dp(13) wide (colour screens only);
+  then, dp(24) in, ▶ (▼ when open), the kind of note's icon and one line of text, faded
+  at its end over dp(44); "→ 7", the page, on the right. A dotted line under it.
+  Closed, the line is the highlighted text; open, it's the date, a point smaller, and
+  the whole text follows, then the note in a rounded box with a pointer.
+- The rows start closed. A tap on a row opens or closes it; a tap on its page goes there.
+  EXPAND ALL / COLLAPSE ALL between the page buttons.
+- It scrolls with the finger, with a scroll bar and the page buttons.
+
+Not yet: the header's filter, sort and text size, and a long press's actions.
+]]
+
+local Blitbuffer = require("ffi/blitbuffer")
+local Device = require("device")
+local Geom = require("ui/geometry")
+local TextBoxWidget = require("ui/widget/textboxwidget")
+local _ = require("gettext")
+local Screen = Device.screen
+
+local DragScroll = require("pbui/dragscroll")
+local Draw = require("pbui/draw")
+local Icons = require("pbui/icons")
+local PageButtons = require("pbui/pagebuttons")
+local Theme = require("pbui/theme")
+
+local dp = Theme.dp
+local fd = Theme.fromDesign
+
+local MAIN_PT = 8      -- the notes' text: GlobalValues.defaultFontSize
+local FADE = 44        -- appHeaderFadeSize, in dp
+
+local function hit(rect, pos)
+    return pos.x >= rect.x and pos.x < rect.x + rect.w and pos.y >= rect.y and pos.y < rect.y + rect.h
+end
+
+local Notes = {}
+Notes.__index = Notes
+
+function Notes:new(o)
+    o = setmetatable(o, self)
+    o.open = {}
+    return o
+end
+
+-- The notes ------------------------------------------------------------------------------
+
+function Notes:load()
+    local ui = self.ui
+    local rows = {}
+    if ui.annotation and ui.bookmark then
+        for _, item in ipairs(ui.annotation.annotations or {}) do
+            local kind = ui.bookmark.getBookmarkType(item)
+            if kind == "highlight" or kind == "note" then
+                local pageno = item.pageno or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
+                table.insert(rows, { item = item, kind = kind, pageno = pageno })
+            end
+        end
+    end
+    table.sort(rows, function(a, b) return (a.pageno or 0) < (b.pageno or 0) end)
+    self.rows = rows
+end
+
+-- "November 25, 2026, 11:57", from KOReader's "2026-11-25 11:57:03"
+local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August",
+    "September", "October", "November", "December" }
+local function noteDate(datetime)
+    local y, m, d, hh, mm = (datetime or ""):match("^(%d+)-(%d+)-(%d+) (%d+):(%d+)")
+    if not y then return datetime or "" end
+    return string.format("%s %d, %s, %s:%s", _(MONTHS[tonumber(m)]), tonumber(d), y, hh, mm)
+end
+
+-- Layout --------------------------------------------------------------------------------
+
+function Notes:free()
+    for _, row in ipairs(self.rows or {}) do
+        if row.text_box then row.text_box:free() end
+        if row.note_box then row.note_box:free() end
+        row.text_box, row.note_box = nil, nil
+    end
+end
+
+function Notes:metrics()
+    local w = self.body.w
+    local col_x = dp(24)
+    local col_r = w - dp(24) - fd(26)
+    local arrow = Icons.widget("desktop_arrow_right")
+    local arrow_w = arrow and arrow:getSize().w or dp(25)
+    local icon = Icons.widget("note_highlight")
+    local icon_w = icon and icon:getSize().w or dp(34)
+    local type_x = col_x + arrow_w + fd(12)
+    return {
+        col_x = col_x, col_r = col_r, arrow_x = col_x, arrow_w = arrow_w,
+        type_x = type_x, icon_w = icon_w, text_x = type_x + icon_w,
+        header_h = dp(54) + Theme.line,
+    }
+end
+
+-- A row's height: the header, and when it's open, the text and the note
+function Notes:rowHeight(row)
+    local m = self.m
+    local h = m.header_h
+    if not self.open[row.item] then return h end
+    local w = m.col_r - m.type_x
+    if not row.text_box then
+        row.text_box = TextBoxWidget:new{ text = row.item.text or "", face = Theme.face_points(MAIN_PT), width = w }
+    end
+    h = h + row.text_box:getSize().h
+    if row.item.note and row.item.note ~= "" then
+        if not row.note_box then
+            row.note_box = TextBoxWidget:new{
+                text = row.item.note, face = Theme.face_points(MAIN_PT), width = w - 2 * fd(22.5),
+            }
+        end
+        -- dp(5.5) between, the pointer above the box, dp(10) + dp(12) around the text
+        local pointer = Icons.widget("note_comment_pointer")
+        h = h + dp(5.5) + (pointer and pointer:getSize().h or 0) + row.note_box:getSize().h + dp(22)
+    end
+    return h + dp(5.5) * 2
+end
+
+function Notes:layout(body)
+    self.body = body
+    self:free()
+    self:load()
+    self.m = self:metrics()
+    self:measure()
+    if not self.scroll then
+        self.scroll = DragScroll:new{
+            area = function() return self.body end,
+            height = function() return self.content_h end,
+            redraw = function(mode) self.screen:redraw(self.body, mode) end,
+        }
+    end
+    self.scroll.offset = self.scroll:clamp(self.scroll.offset)
+end
+
+function Notes:measure()
+    local y = 0
+    for _, row in ipairs(self.rows) do
+        row.y = y
+        row.h = self:rowHeight(row)
+        y = y + row.h
+    end
+    -- Room after the last row for the page buttons, as the firmware's list has
+    self.content_h = y + fd(105)
+end
+
+--- After a row opens or closes, or all do: measured again, the list where it was.
+function Notes:refresh()
+    self:measure()
+    self.scroll.offset = self.scroll:clamp(self.scroll.offset)
+    self.screen:redraw(self.body)
+end
+
+-- Painting ------------------------------------------------------------------------------
+
+-- Fades out the end of a line over FADE: lighter column by column, to white
+local function fadeEnd(bb, x, y, w, h)
+    local f = math.min(dp(FADE), w)
+    for i = 0, f - 1 do
+        local amount = (i + 1) / f
+        bb:lightenRect(x + w - f + i, y, 1, h, amount)
+    end
+end
+
+function Notes:paintBar(bb, row, x, y, h)
+    -- The firmware colours it on colour screens only; elsewhere it's the background
+    if not (Device:hasColorScreen() and Screen.isColorEnabled and Screen:isColorEnabled()) then return end
+    local color = self.ui.highlight and self.ui.highlight:getHighlightColor(row.item.color)
+    if not color then return end
+    if Blitbuffer.isColor8(color) then
+        bb:paintRect(x, y, dp(13), h, color)
+    else
+        bb:paintRectRGB32(x, y, dp(13), h, Screen.night_mode and color:invert() or color)
+    end
+end
+
+function Notes:paintRow(bb, row, ry)
+    local m, b = self.m, self.body
+    local x0 = b.x
+    local open = self.open[row.item]
+    bb:paintRect(x0, ry, b.w, row.h, Theme.WHITE)
+    self:paintBar(bb, row, x0, ry, row.h)
+
+    local hh = m.header_h - Theme.line
+    local arrow = open and "desktop_arrow_down_joystick" or "desktop_arrow_right"
+    if self.pressed and self.pressed.row == row and self.pressed.part == "arrow" then
+        Draw.iconInverted(bb, arrow, Geom:new{ x = x0 + m.arrow_x, y = ry, w = m.arrow_w, h = hh })
+    else
+        Draw.icon(bb, arrow, Geom:new{ x = x0 + m.arrow_x, y = ry, w = m.arrow_w, h = hh })
+    end
+    Draw.icon(bb, row.kind == "note" and "note_comment" or "note_highlight",
+        Geom:new{ x = x0 + m.type_x, y = ry, w = m.icon_w, h = hh })
+
+    -- The page on the right, bold while pressed
+    local page_pressed = self.pressed and self.pressed.row == row and self.pressed.part == "page"
+    local page = row.pageno and ("→ " .. row.pageno) or "→"
+    local face = Theme.face_points(MAIN_PT, page_pressed)
+    local pw = math.max(fd(80), Draw.textWidth(page, face))
+    row.page_rect = Geom:new{ x = x0 + m.col_r - pw, y = ry, w = pw, h = hh }
+
+    -- The line: the text closed, the date open, faded at its end
+    local tx = x0 + m.text_x
+    local tw = row.page_rect.x - fd(22.5) - tx
+    local line = open and noteDate(row.item.datetime) or (row.item.text or ""):gsub("%s+", " ")
+    local lface = open and Theme.face_points(MAIN_PT - 1) or Theme.face_points(MAIN_PT)
+    local TextWidget = require("ui/widget/textwidget")
+    local t = TextWidget:new{ text = line, face = lface }
+    local size = t:getSize()
+    -- Clipped to its space rather than cut short with "…": the end fades out
+    t:paintTo(bb, tx, ry + math.floor((hh - size.h) / 2))
+    t:free()
+    -- Cut off where its space ends (it may have run on to the screen's edge)
+    bb:paintRect(tx + tw, ry, x0 + self.body.w - tx - tw, hh, Theme.WHITE)
+    if size.w > tw then fadeEnd(bb, tx, ry, tw, hh) end
+    -- The page after the line, which may have run under it
+    Draw.text(bb, page, face, row.page_rect, "right")
+
+    if open then
+        local y = ry + m.header_h
+        row.text_box:paintTo(bb, x0 + m.type_x, y)
+        y = y + row.text_box:getSize().h
+        if row.note_box then
+            local pointer = Icons.widget("note_comment_pointer")
+            local ph = pointer and pointer:getSize().h or 0
+            y = y + dp(5.5) + ph
+            local box = Geom:new{ x = x0 + m.type_x, y = y, w = m.col_r - m.type_x, h = row.note_box:getSize().h + dp(22) }
+            -- Rounded unless it starts above the screen: the C corners take unsigned
+            -- coordinates (and it's under the header there anyway)
+            bb:paintBorder(box.x, box.y, box.w, box.h, Theme.line, Theme.BLACK, box.y >= 0 and math.floor(ph / 2) or 0)
+            if pointer then pointer:paintTo(bb, box.x + dp(16), box.y - ph + Theme.line) end
+            row.note_box:paintTo(bb, box.x + fd(22.5), box.y + dp(10))
+        end
+    end
+
+    -- The dotted line along the bottom of the row's column
+    Draw.dottedLine(bb, x0 + m.col_x, ry + row.h - Theme.line, m.col_r - m.col_x, Theme.BLACK)
+    if self.pressed and self.pressed.row == row and self.pressed.part == "row" then
+        -- defaultPressedFrameBorderWidth: 3 px on the Era Color. The same side margin both
+        -- sides (TouchNoteView.qml): only the column stops pixelsFromDesign(26) short
+        bb:paintBorder(x0 + m.col_x, ry, self.body.w - 2 * m.col_x, row.h, math.max(1, math.floor(3 * Theme.dp_scale / 2.175 + 0.5)), Theme.BLACK)
+    end
+end
+
+function Notes:paintEmpty(bb)
+    local b = self.body
+    local side = fd(140)
+    local w = b.w - 2 * side
+    local y = b.y + math.floor(b.h / 2) - dp(40)
+    for i, part in ipairs({ { _("There are no notes yet."), true },
+            { _("Please, long tap on a text in a book to quickly create a note."), false } }) do
+        local tb = TextBoxWidget:new{ text = part[1], face = Theme.face("body", part[2]), width = w, alignment = "center" }
+        tb:paintTo(bb, b.x + side, y)
+        y = y + tb:getSize().h + (i == 1 and dp(10) or 0)
+        tb:free()
+    end
+end
+
+function Notes:anyClosed()
+    for _, row in ipairs(self.rows) do
+        if not self.open[row.item] then return true end
+    end
+    return false
+end
+
+function Notes:buttonRect()
+    if #self.rows == 0 then return nil end
+    local b = self.body
+    local h = fd(105)
+    local w = b.w - 2 * dp(82) - 2 * dp(27)
+    return Geom:new{ x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - h, w = w, h = h }
+end
+
+function Notes:paintTo(bb)
+    local b = self.body
+    bb:paintRect(b.x, b.y, b.w, b.h, Theme.WHITE)
+    if #self.rows == 0 then
+        self:paintEmpty(bb)
+        return
+    end
+    local oy = b.y - self.scroll.offset
+    for _, row in ipairs(self.rows) do
+        local ry = oy + row.y
+        if ry + row.h > b.y and ry < b.y + b.h then self:paintRow(bb, row, ry) end
+    end
+    self.page_buttons = nil
+    if self.content_h > b.h then
+        self.page_buttons = PageButtons:new(b)
+        self.page_buttons:paintTo(bb, self.pressed_page)
+        self.scroll:paintBar(bb, Geom:new{ x = b.x, y = b.y, w = b.w, h = b.h - self.page_buttons.h - dp(2.16) })
+    end
+    local button = self:buttonRect()
+    if button then
+        local pressed = self.pressed_button
+        Draw.topRoundedBox(bb, button, dp(5.4), Theme.BLACK, pressed and Theme.BLACK or Theme.WHITE)
+        local text = self:anyClosed() and _("Expand all") or _("Collapse all")
+        Draw.text(bb, text:upper(), Theme.face("body"), button, nil, pressed and Theme.WHITE or Theme.BLACK)
+    end
+end
+
+-- Gestures ------------------------------------------------------------------------------
+
+function Notes:onTap(pos)
+    if self.scroll.dragging or not hit(self.body, pos) then return end
+    local screen = self.screen
+    local button = self:buttonRect()
+    if button and hit(button, pos) then
+        screen:press(button, function(on) self.pressed_button = on end, function()
+            local open = self:anyClosed()
+            for _, row in ipairs(self.rows) do self.open[row.item] = open or nil end
+            self:refresh()
+        end)
+        return
+    end
+    if self.page_buttons then
+        local which = self.page_buttons:hit(pos)
+        if which then
+            local rect = which == "up" and self.page_buttons.up or self.page_buttons.down
+            screen:press(rect, function(on) self.pressed_page = on and which or nil end, function()
+                local step = self.body.h - self.page_buttons.h
+                self.scroll:scrollTo(self.scroll.offset + (which == "up" and -1 or 1) * step, "partial")
+            end)
+            return
+        end
+    end
+    local oy = self.body.y - self.scroll.offset
+    for _, row in ipairs(self.rows) do
+        local r = Geom:new{ x = self.body.x, y = oy + row.y, w = self.body.w, h = row.h }
+        if hit(r, pos) then
+            if row.page_rect and hit(row.page_rect, pos) and pos.y < r.y + self.m.header_h then
+                -- The page: go to the note
+                screen:press(row.page_rect, function(on) self.pressed = on and { row = row, part = "page" } or nil end,
+                    function() self:goTo(row) end)
+            else
+                local part = pos.x < self.body.x + self.m.type_x and pos.y < r.y + self.m.header_h and "arrow" or "row"
+                screen:press(r, function(on) self.pressed = on and { row = row, part = part } or nil end, function()
+                    self.open[row.item] = not self.open[row.item] or nil
+                    self:refresh()
+                end)
+            end
+            return
+        end
+    end
+end
+
+function Notes:goTo(row)
+    local ui = self.ui
+    self.screen:onClose()
+    if ui.link then ui.link:addCurrentLocationToStack() end
+    ui.bookmark:gotoBookmark(row.item.page, row.item.pos0)
+end
+
+function Notes:onPan(ges) self.scroll:onPan(ges) end
+function Notes:onPanRelease() self.scroll:onPanRelease() end
+function Notes:onSwipe(ges) return self.scroll:onSwipe(ges) end
+function Notes:cancel() if self.scroll then self.scroll:cancel() end end
+
+return Notes
