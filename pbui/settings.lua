@@ -21,6 +21,7 @@ local _ = require("gettext")
 local Screen = Device.screen
 
 local Choice = require("pbui/choice")
+local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local PageButtons = require("pbui/pagebuttons")
@@ -54,6 +55,10 @@ function Settings:init()
         Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
         Hold = { GestureRange:new{ ges = "hold", range = self.dimen } },
         Swipe = { GestureRange:new{ ges = "swipe", range = self.dimen } },
+        Pan = { GestureRange:new{ ges = "pan", range = self.dimen } },
+        PanRelease = { GestureRange:new{ ges = "pan_release", range = self.dimen } },
+        HoldPan = { GestureRange:new{ ges = "hold_pan", range = self.dimen } },
+        HoldRelease = { GestureRange:new{ ges = "hold_release", range = self.dimen } },
     }
     if Device:hasKeys() then
         self.key_events = {
@@ -69,6 +74,15 @@ function Settings:init()
     -- What KOReader's menu callbacks are given as their menu, to refresh or close it
     self.touchmenu = self:makeTouchMenu()
     self:layout()
+    -- The list follows the finger (see dragscroll.lua); each page keeps its own place
+    self.scroll = DragScroll:new{
+        area = function() return self:listArea() end,
+        height = function() return self:contentHeight() end,
+        redraw = function(mode)
+            self:page().offset = self.scroll.offset
+            self:redraw(mode, self:listArea())
+        end,
+    }
 end
 
 function Settings:rootPage()
@@ -171,6 +185,19 @@ local function visibleItems(items)
     return list
 end
 
+function Settings:visibleCount()
+    return #visibleItems(self:page().items)
+end
+
+-- The rows, and when they don't fit, room after them for the page buttons, so the last row
+-- can scroll clear of them
+function Settings:contentHeight()
+    local rows = self:visibleCount() * self.row_h
+    local area = self:listArea()
+    if rows > area.h then rows = rows + PageButtons:new(area).h end
+    return rows
+end
+
 -- Painting ------------------------------------------------------------------------------
 
 function Settings:paintHeader(bb)
@@ -190,6 +217,9 @@ function Settings:paintCrumbs(bb)
     local w = self.dimen.w
     bb:paintRect(0, y, w, h, Theme.WHITE)
     bb:paintRect(0, y + h, w, Theme.line, Theme.BLACK)
+    -- And the pixel's gap under the line: nothing else draws it, so rows scrolled up past
+    -- the list's top would leave their marks there
+    bb:paintRect(0, y + h + Theme.line, w, 1, Theme.WHITE)
     self.crumbs = {}
     local divider = Icons.widget("pbui_crumb_divider")
     local divider_w = divider and divider:getSize().w or dp(9)
@@ -231,7 +261,7 @@ function Settings:rowRects()
     local page = self:page()
     local rows = {}
     for i, item in ipairs(page.visible) do
-        local y = area.y + (i - 1) * self.row_h - page.offset
+        local y = area.y + (i - 1) * self.row_h - self.scroll.offset
         if y + self.row_h > area.y and y < area.y + area.h then
             table.insert(rows, { item = item, index = i, rect = Geom:new{ x = 0, y = y, w = area.w, h = self.row_h } })
         end
@@ -297,11 +327,14 @@ function Settings:paintList(bb)
     for _i, row in ipairs(self:rowRects()) do
         self:paintRow(bb, row, has_icons)
     end
-    -- Page buttons, when the rows don't all fit
+    -- Page buttons and the scroll bar, when the rows don't all fit. The bar stops above
+    -- the buttons.
     self.page_buttons = nil
-    if #page.visible * self.row_h > area.h then
+    if self:contentHeight() > area.h then
         self.page_buttons = PageButtons:new(area)
         self.page_buttons:paintTo(bb, self.pressed_page)
+        local bar_area = Geom:new{ x = area.x, y = area.y, w = area.w, h = area.h - self.page_buttons.h }
+        self.scroll:paintBar(bb, bar_area)
     end
 end
 
@@ -326,18 +359,23 @@ end
 
 --- Back to the book.
 function Settings:close()
+    self.scroll:cancel()
     UIManager:close(self, "ui")
 end
 
 function Settings:openPage(item)
     local sub = item.sub_item_table_func and item.sub_item_table_func() or item.sub_item_table
     if not sub or #sub == 0 then return end
-    table.insert(self.pages, { title = itemText(item), items = sub, offset = 0 })
+    self:switchPage(function()
+        table.insert(self.pages, { title = itemText(item), items = sub, offset = 0 })
+    end)
     self:redraw()
 end
 
 function Settings:goToLevel(level)
-    while #self.pages > math.max(1, level) do table.remove(self.pages) end
+    self:switchPage(function()
+        while #self.pages > math.max(1, level) do table.remove(self.pages) end
+    end)
     self:redraw()
 end
 
@@ -370,19 +408,23 @@ function Settings:press(set, rect, action)
     end)
 end
 
-function Settings:scroll(direction)
-    local page = self:page()
+-- A screenful, from the page buttons or the device's page keys
+function Settings:scrollPage(direction)
     local area = self:listArea()
     local step = area.h - PageButtons:new(area).h
-    local max = math.max(0, #page.visible * self.row_h - area.h)
-    local offset = math.max(0, math.min(max, page.offset + direction * step))
-    if offset ~= page.offset then
-        page.offset = offset
-        self:redraw("partial", area)
-    end
+    self.scroll:scrollTo(self.scroll.offset + direction * step, "partial")
+end
+
+-- Leaving a page for another: the drag ended, its place kept, the other's taken up
+function Settings:switchPage(change)
+    self.scroll:cancel()
+    self:page().offset = self.scroll.offset
+    change()
+    self.scroll.offset = self:page().offset or 0
 end
 
 function Settings:onTap(_, ges)
+    if self.scroll.dragging then return true end
     local pos = ges.pos
     if hit(self.back_rect, pos) then
         self:press(function(on) self.pressed = on and "back" or nil end, self.back_rect, function() self:close() end)
@@ -403,7 +445,7 @@ function Settings:onTap(_, ges)
         if which then
             self:press(function(on) self.pressed_page = on and which or nil end,
                 which == "up" and self.page_buttons.up or self.page_buttons.down,
-                function() self:scroll(which == "up" and -1 or 1) end)
+                function() self:scrollPage(which == "up" and -1 or 1) end)
             return true
         end
     end
@@ -491,15 +533,24 @@ function Settings:onHold(_, ges)
 end
 
 function Settings:onSwipe(_, ges)
-    if ges.direction == "north" then self:scroll(1)
-    elseif ges.direction == "south" then self:scroll(-1)
-    elseif ges.direction == "east" and #self.pages > 1 then self:goToLevel(#self.pages - 1)
+    if ges.direction == "east" and #self.pages > 1 and not self.scroll.dragging then
+        self:goToLevel(#self.pages - 1)
+    else
+        self.scroll:onSwipe(ges)
     end
     return true
 end
 
-function Settings:onNextPage() self:scroll(1) return true end
-function Settings:onPrevPage() self:scroll(-1) return true end
+function Settings:onPan(_, ges) self.scroll:onPan(ges) return true end
+function Settings:onPanRelease() self.scroll:onPanRelease() return true end
+Settings.onHoldPan = Settings.onPan
+function Settings:onHoldRelease(_, ges)
+    if self.scroll.dragging then self.scroll:onPanRelease() end
+    return true
+end
+
+function Settings:onNextPage() self:scrollPage(1) return true end
+function Settings:onPrevPage() self:scrollPage(-1) return true end
 
 function Settings:onBack()
     if #self.pages > 1 then
