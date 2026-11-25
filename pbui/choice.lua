@@ -119,6 +119,7 @@ function Choice:paintTo(bb, x, y)
         if i < #self.choices then
             bb:paintRect(r.x + dp(15), r.y + r.h - 1, r.w - 2 * dp(15), 1, Theme.BLACK)
         end
+        -- Only while pressed, redrawn a moment later (draw.lua, "Two device pitfalls", 2)
         if self.pressed == i then bb:invertRect(r.x, r.y, r.w, r.h - 1) end
     end
 end

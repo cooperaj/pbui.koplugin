@@ -136,7 +136,11 @@ Full screen: system status bar; a header `<TAB> / <FILE NAME>` in capitals, cut 
 "…"; four icon tabs with a line under the chosen one.
 
 - Contents: chapter rows with page numbers; the current chapter white on black.
-  KOReader: `ReaderToc`.
+  KOReader: `ReaderToc`. `contents-nested`: chapters with sections have the theme's
+  `plus`/`minus` before them, one level further in per depth (dp(24)); they start
+  closed but for the current chapter's. A button between the page buttons reads
+  EXPAND ALL while any are closed, COLLAPSE ALL once all are open; it isn't there
+  without sections.
 - Bookmarks: a filled bookmark icon, "Bookmark" and the page. KOReader keeps a snippet
   of text per bookmark, which could be shown instead.
 - Notes: the header gains filter, sort and text size buttons. Rows have a ▶, an icon for

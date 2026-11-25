@@ -12,6 +12,7 @@ local _ = require("gettext")
 
 -- The plugin's folder is only on package.path while this file loads, so every module of
 -- its own is required here, up front
+local Contents = require("pbui/contents")
 local DisplayTab = require("pbui/sheet_display")
 local FontTab = require("pbui/sheet_font")
 local Menu = require("pbui/menu")
@@ -111,18 +112,30 @@ function PBUI:showMenu()
             UIManager:show(InfoMessage:new{ text = _("Not available yet."), timeout = 2 })
         end,
         open_sheet = function(kind) self:showSheet(kind) end,
+        open_contents = function() self:showContents() end,
     }
     self.menu:show()
     return true
 end
 
---- The system panel, from the reading page's status bar.
-function PBUI:showPanel()
+--- The system panel, from a status bar's handle. close: closes the screen it was opened
+--- from, for the panel's actions that go elsewhere.
+function PBUI:showPanel(close)
     Panel:new{
         ui = self.ui,
+        close_menu = close,
         on_unavailable = function()
             UIManager:show(InfoMessage:new{ text = _("Not available yet."), timeout = 2 })
         end,
+    }:show()
+end
+
+--- The Contents screen, on its contents tab.
+function PBUI:showContents(tab)
+    Contents:new{
+        ui = self.ui,
+        tab = tab or "contents",
+        open_panel = function(close) self:showPanel(close) end,
     }:show()
 end
 

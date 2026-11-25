@@ -40,6 +40,8 @@ local Menu = InputContainer:extend{
     on_unavailable = nil,
     -- Opens the Settings ("settings") or Rotate ("rotate") sheet
     open_sheet = nil,
+    -- Opens the Contents screen
+    open_contents = nil,
 }
 
 -- The bottom panel's buttons. The firmware shows Voice too when the device has audio;
@@ -391,7 +393,6 @@ end
 local EVENTS = {
     -- Leaves KOReader for the device's own library, as the firmware's reader does
     back = "Exit",
-    contents = "ShowToc",
     search = "ShowFulltextSearchInput",
     title = "ShowBookInfo",
     go_to = "ShowGotoDialog",
@@ -409,6 +410,11 @@ function Menu:act(id)
     if id == "bookmark" then
         self:onClose()
         self.ui:handleEvent(Event:new("ToggleBookmark"))
+        return
+    end
+    if id == "contents" and self.open_contents then
+        self:onClose()
+        self.open_contents()
         return
     end
     if (id == "settings" or id == "rotate") and self.open_sheet then

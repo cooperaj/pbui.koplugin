@@ -53,7 +53,9 @@ local function getInkView()
     return inkview
 end
 
--- An ibitmap as a greyscale blitbuffer, transparent pixels white. Grey levels (1, 2, 4 or
+-- An ibitmap as a greyscale blitbuffer, transparent pixels white. setPixel is safe here:
+-- the buffer is the icon's own, exactly its size (draw.lua's pitfall 1 is about the
+-- screen's). Grey levels (1, 2, 4 or
 -- 8 bits, high bits first) or colour (24-bit RGB, 32-bit RGBA); bit 15 of depth means a
 -- 1-bit mask follows the pixels. As PBookOrbit's ThemeImageProvider reads them.
 local function fromIBitmap(bmp)
@@ -154,6 +156,38 @@ function Icons.widget(name, w, h)
     widget:getSize()
     widgets[key] = widget
     return widget
+end
+
+local inverted = {}
+
+--- The icon with its colours inverted, as the firmware's image://resource_inv/ gives them:
+--- white on black, for icons on a black row.
+---
+--- Made once, in a greyscale buffer of its own, rather than drawn on the screen and then
+--- inverted there: on the device, inverting a region of the screen's buffer left its last
+--- column partly un-inverted, a dotted line beside the icon (see draw.lua, "Two device
+--- pitfalls", 2). Inverting this small 8-bit buffer is reliable everywhere.
+--- The icon goes on white first: the theme's icons have transparent backgrounds, and
+--- inverted as they are, their black strokes would be lost on the black they're drawn on.
+function Icons.invertedWidget(name)
+    if inverted[name] ~= nil then return inverted[name] or nil end
+    local icon = Icons.widget(name)
+    if not icon then
+        inverted[name] = false
+        return nil
+    end
+    local size = icon:getSize()
+    local bb = Blitbuffer.new(size.w, size.h, Blitbuffer.TYPE_BB8)
+    bb:fill(Blitbuffer.COLOR_WHITE)
+    icon:paintTo(bb, 0, 0)
+    bb:invertRect(0, 0, size.w, size.h)
+    inverted[name] = ImageWidget:new{
+        image = bb,
+        image_disposable = false,
+        original_in_nightmode = false,
+    }
+    inverted[name]:getSize()
+    return inverted[name]
 end
 
 return Icons

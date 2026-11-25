@@ -312,6 +312,7 @@ function Settings:paintRow(bb, row, has_icons)
     Draw.dottedLine(bb, side, r.y + body_h, w - 2 * side, Theme.BLACK)
 
     if self.pressed_row == row.index then
+        -- Only while pressed, redrawn a moment later (draw.lua, "Two device pitfalls", 2)
         bb:invertRect(0, r.y, w, body_h)
     end
 end
