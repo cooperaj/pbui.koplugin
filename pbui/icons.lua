@@ -135,12 +135,16 @@ function Icons.widget(name, w, h)
         widget = ImageWidget:new{
             image = icon.image,
             image_disposable = false,
+            -- Icons invert with the rest of the screen in night mode, as KOReader's do
+            -- (ImageWidget keeps pictures' own colours otherwise)
+            original_in_nightmode = false,
             scale_factor = math.abs(scale - 1) > 0.01 and scale or nil,
         }
     else
         widget = ImageWidget:new{
             file = icon.file,
             alpha = true,
+            original_in_nightmode = false,
             width = w,
             height = h,
             scale_factor = (not w and math.abs(scale - 1) > 0.01) and scale or nil,
