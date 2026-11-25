@@ -1,0 +1,155 @@
+--[[--
+Icons from the system theme, by the firmware's names ("back", "search_inv"...).
+
+On the device they come from the theme itself through InkView's GetResource(), as the
+firmware's apps load them. Elsewhere they come from the PNGs that pocketbook-kit's
+`pb device import` saves (or $PBUI_DEVICE_DIR/icons/png). Icons the theme doesn't have are
+SVGs in the plugin's icons folder.
+
+The theme's icons are drawn for the Era Color's density; they are scaled for others.
+]]
+
+local Blitbuffer = require("ffi/blitbuffer")
+local Device = require("device")
+local ImageWidget = require("ui/widget/imagewidget")
+local lfs = require("libs/libkoreader-lfs")
+local logger = require("logger")
+
+local Theme = require("pbui/theme")
+
+local Icons = {}
+
+-- The icons' own scale: an Era Color's (see theme.lua)
+local THEME_DP_SCALE = 300 * 1.16 / 160
+
+local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/pbui/[^/]*$") or "."
+local png_dir = (os.getenv("PBUI_DEVICE_DIR")
+    or ((os.getenv("HOME") or "") .. "/.local/share/pocketbook-kit/device")) .. "/icons/png"
+
+local inkview
+local function getInkView()
+    if inkview == nil then
+        inkview = false
+        if Device:isPocketBook() then
+            local ok, lib = pcall(function()
+                local ffi = require("ffi")
+                local iv = require("ffi/inkview")
+                ffi.cdef[[
+                    typedef struct pbui_ibitmap_s {
+                        unsigned short width;
+                        unsigned short height;
+                        unsigned short depth;
+                        unsigned short scanline;
+                        unsigned char data[];
+                    } pbui_ibitmap;
+                    pbui_ibitmap *GetResource(const char *name, const pbui_ibitmap *deflt);
+                    void free(void *ptr);
+                ]]
+                return iv
+            end)
+            if ok then inkview = lib else logger.warn("pbui: no InkView theme icons:", lib) end
+        end
+    end
+    return inkview
+end
+
+-- An ibitmap as a greyscale blitbuffer, transparent pixels white. Grey levels (1, 2, 4 or
+-- 8 bits, high bits first) or colour (24-bit RGB, 32-bit RGBA); bit 15 of depth means a
+-- 1-bit mask follows the pixels. As PBookOrbit's ThemeImageProvider reads them.
+local function fromIBitmap(bmp)
+    local depth = bit.band(bmp.depth, 0xff)
+    local has_mask = bit.band(bmp.depth, 0x8000) ~= 0
+    local w, h, scanline = bmp.width, bmp.height, bmp.scanline
+    local known = depth == 1 or depth == 2 or depth == 4 or depth == 8 or depth == 24 or depth == 32
+    local min_scanline = math.floor((w * depth + 7) / 8)
+    if not known or w == 0 or h == 0 or w > 4096 or h > 4096
+            or scanline < min_scanline or scanline > min_scanline + 8 then
+        return nil -- a resource that isn't an image
+    end
+    local bb = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+    local mask_scanline = math.floor((w + 7) / 8)
+    local mask = bmp.data + h * scanline
+    for y = 0, h - 1 do
+        local row = bmp.data + scanline * y
+        for x = 0, w - 1 do
+            local grey
+            if depth <= 8 then
+                local b = x * depth
+                local value = bit.band(bit.rshift(row[math.floor(b / 8)], 8 - depth - b % 8), bit.lshift(1, depth) - 1)
+                grey = math.floor(value * 255 / (bit.lshift(1, depth) - 1))
+            else
+                local n = depth / 8
+                local r, g, b = row[x * n], row[x * n + 1], row[x * n + 2]
+                grey = math.floor(0.299 * r + 0.587 * g + 0.114 * b + 0.5)
+            end
+            if has_mask and bit.band(bit.rshift(mask[mask_scanline * y + math.floor(x / 8)], 7 - x % 8), 1) == 0 then
+                grey = 255
+            end
+            bb:setPixel(x, y, Blitbuffer.Color8(grey))
+        end
+    end
+    return bb
+end
+
+local cache = {}
+
+local function load(name)
+    local iv = getInkView()
+    if iv then
+        local bmp = iv.GetResource(name, nil)
+        if bmp ~= nil then
+            local bb = fromIBitmap(bmp)
+            require("ffi").C.free(bmp)
+            if bb then return { image = bb } end
+        end
+    end
+    local png = png_dir .. "/" .. name .. ".png"
+    if lfs.attributes(png, "mode") == "file" then
+        return { file = png }
+    end
+    local svg = plugin_dir .. "/icons/" .. name .. ".svg"
+    if lfs.attributes(svg, "mode") == "file" then
+        return { file = svg, svg = true }
+    end
+    logger.warn("pbui: no icon", name)
+    return false
+end
+
+local widgets = {}
+
+--- An ImageWidget for the icon, or nil if there's no such icon. Widgets are kept and
+-- shared, so the icon is only loaded and scaled once: don't free them.
+-- SVGs are drawn at their own size in the Era Color's pixels; give w and h to override.
+function Icons.widget(name, w, h)
+    local key = name .. "|" .. tostring(w) .. "|" .. tostring(h)
+    if widgets[key] ~= nil then return widgets[key] or nil end
+    if cache[name] == nil then cache[name] = load(name) end
+    local icon = cache[name]
+    if not icon then
+        widgets[key] = false
+        return nil
+    end
+    local scale = Theme.dp_scale / THEME_DP_SCALE
+    local widget
+    if icon.image then
+        widget = ImageWidget:new{
+            image = icon.image,
+            image_disposable = false,
+            scale_factor = math.abs(scale - 1) > 0.01 and scale or nil,
+        }
+    else
+        widget = ImageWidget:new{
+            file = icon.file,
+            alpha = true,
+            width = w,
+            height = h,
+            scale_factor = (not w and math.abs(scale - 1) > 0.01) and scale or nil,
+        }
+    end
+    -- Load and scale it now, not on its first paint
+    widget:getSize()
+    widgets[key] = widget
+    return widget
+end
+
+return Icons
