@@ -16,7 +16,8 @@ Sizes come from the reader's QML (`reference/reader-qml/`, shared values in
 3. Settings and Rotate sheets.
 4. Contents screen: contents, bookmarks, info, then notes.
 5. Reading page: bookmark flag, footer lines, status bar.
-6. Selection and highlight popup, dictionary mode and panel, search box.
+6. Selection and highlight popup, dictionary mode and panel, the comment dialog, search
+   box.
 7. Lower: the notes filter, Note mode (marker and comment), Customize controls, the
    keyboard.
 
@@ -202,8 +203,8 @@ them (`pbui/options.lua`):
 - Dictionary turns on a mode (with a one-time explanation dialog) where a single tap on a
   word looks it up. KOReader needs a long press; the plugin can send taps to the lookup
   while the mode is on.
-- The definition is a panel docked at the bottom, always, even over the word (as the
-  device's reader keeps it, though `DictionaryView.qml` has an `isOnTop`), the word underlined in the
+- The definition is a panel docked at the bottom, even over the word (in dictionary mode
+  it goes to the top for a word in the lower half: `DictionaryView.qml`'s `isOnTop`), the word underlined in the
   text. Its toolbar: speak (leave out), the word with a pencil (left out), marker, choose dictionary,
   pin (mode only), ··· and exit. KOReader: `DictQuickLookup`.
 - What the stock buttons do (`Dictionary.qml`, `DictionaryMain.qml`), and what the plugin maps
@@ -237,9 +238,21 @@ them (`pbui/options.lua`):
     last, with KOReader's extras: Wikipedia, Translate, Search (in the book), Copy.
   - Left out: the speaker, its volume, pinch to change the size, the tips and the morphology
     download offer.
-- Wikipedia and KOReader's no-results offers keep KOReader's windows. Not yet: dictionary
-  mode, its message, the pin; the stock look for the remove-note question and the
-  dictionary list.
+- Dictionary mode (`DictionaryView.qml`; in the plugin `pbui/dictmode.lua`): the menu's
+  Dictionary button turns it on, with the stock message once each time a book is opened
+  until "Got it. Do not show this message again" is ticked (`DictionaryModeNotification.qml`,
+  `pbui/dictnotice.lua`; "translate" said as "look it up"). A tap on a word looks it up (the
+  plugin selects it as KOReader's long press does); a tap on the page closes the panel and
+  stays in the mode; long presses do nothing; a page turn closes the panel. The pin
+  (`dic_sticked`, the stock lock view) keeps the panel through taps on other words, which
+  it then shows, and through page turns. The panel's exit icon leaves the mode. While it's
+  on, every tap goes to it, as the stock tapInterceptor takes them: the menu opens again
+  once it's left. In the mode the panel goes to the top for a word in the lower half
+  (`isOnTop`), pinned or not; the pin only decides whether a tap on the page closes it or
+  looks up the word tapped. Left out: the stock reader lays the page out above a pinned
+  panel, which in KOReader means laying the whole book out again at each pin and unpin.
+- Wikipedia and KOReader's no-results offers keep KOReader's windows. Not yet: the stock
+  look for the remove-note question and the dictionary list.
 
 ## Selection
 
@@ -270,6 +283,25 @@ In the plugin (`pbui/selection.lua`, `pbui/selectionpopup.lua`), from
   selection snapping to words as it follows; on release the marks settle and the panel
   returns. A highlight's ends move the same way, except in PDFs. Not yet: holding a
   handle at the page's edge to turn the page (the firmware's holdPointer).
+
+## Comment dialog
+
+`stock-comment-view`
+
+The selection popup's comment button opens the stock comment dialog
+(`reader-qml/notes/NotesViewComment.qml`) over the faded page, above the system keyboard:
+a thick black rounded border; "Comments" in bold with ✕, over a line; a bordered text box;
+on colour devices the four highlight colours, the highlight's ringed; then CANCEL | SAVE
+across the bottom, split by a line, SAVE greyed until there's text. KOReader: the note
+editor `ReaderHighlight:editNote` opens (an `InputDialog`), from `addNote` for a new
+selection and `editNote` for a highlight.
+
+Its states: Create (empty); View (the comment shown, with Delete and Edit); Edit (CANCEL,
+Delete, SAVE); and ViewTranslation, EditTranslation and EditContext for a saved
+translation's parts ("Saved translation", "Edit saved translation", "Edit context").
+To map: the plugin's own dialog for the comment button, saving through KOReader's note,
+the colours recolouring the highlight, Delete removing the note. The keyboard stays
+KOReader's until it's restyled (step 7).
 
 ## Search
 

@@ -408,6 +408,11 @@ function Menu:act(id)
         self.ui:handleEvent(Event:new("ToggleBookmark"))
         return
     end
+    if id == "dictionary" and self.open_dictionary_mode then
+        self:onClose()
+        self.open_dictionary_mode()
+        return
+    end
     if id == "contents" and self.open_contents then
         self:onClose()
         self.open_contents()

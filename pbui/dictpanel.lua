@@ -1,10 +1,10 @@
 --[[--
 The firmware's dictionary panel (DictionaryMain.qml, Dictionary.qml,
 DictionaryCustomPanel.qml), in place of KOReader's quick lookup window for dictionary
-results: docked across the bottom of the screen, dp(226) high, with a white fade dp(30) deep
-over the page above it. Always at the bottom, even over the word, as the firmware's reader
-is seen to keep it (DictionaryView.qml has an isOnTop for a word in the lower half, but the
-device's reader doesn't move there).
+results: docked across the screen, dp(226) high, with a white fade dp(30) deep over the page
+beside it. A lookup puts it at the bottom, even over the word, as the firmware's reader
+does; in dictionary mode it goes to the top for a word in the lower half, so the word
+stays in sight (DictionaryView.qml's isOnTop), pinned or not.
 
 - Its frame (DictionaryCustomPanel): a black line at its outer edge (3 px at the top, 4 at
   the bottom), the header, a line, the body, a line; at the header's right, after a line,
@@ -58,6 +58,10 @@ local DictPanel = InputContainer:extend{
     on_action = nil,
     -- Called when it's closed
     on_close = nil,
+    -- Dictionary mode's: a tap and a swipe on the page beside the panel go to the mode
+    -- (dictmode.lua) instead of closing it
+    on_page_tap = nil,
+    on_page_gesture = nil,
 }
 
 local PANEL_H = 226     -- dp
@@ -107,8 +111,9 @@ end
 
 function DictPanel:layout()
     local sw, sh = self.dimen.w, self.dimen.h
-    -- Always at the bottom (see above); at_top stays for the panel's own drawing
-    self.at_top = false
+    -- At the bottom; in dictionary mode at the top for a word in the lower half (see above)
+    local word_y = self.boxes and self.boxes[1] and self.boxes[1].y
+    self.at_top = self.mode and word_y ~= nil and word_y > sh / 2 or false
     local ph = dp(PANEL_H)
     local py = self.at_top and 0 or sh - ph
     self.panel = Geom:new{ x = 0, y = py, w = sw, h = ph }
@@ -390,6 +395,10 @@ function DictPanel:onTap(_, ges)
     if self.scroll.dragging then return true end
     local pos = ges.pos
     if not inside(pos, self.panel) then
+        if self.on_page_tap then
+            self.on_page_tap(ges)
+            return true
+        end
         return self:onClose()
     end
     for _, b in ipairs(self.buttons) do
@@ -406,7 +415,8 @@ function DictPanel:onTap(_, ges)
 end
 
 function DictPanel:onHold(_, ges)
-    if inside(ges.pos, self.panel) then return true end
+    -- In dictionary mode a long press does nothing, as the firmware's
+    if inside(ges.pos, self.panel) or self.mode then return true end
     return self:onClose()
 end
 
@@ -426,8 +436,28 @@ end
 
 function DictPanel:onSwipe(_, ges)
     if self.scroll:onSwipe(ges) then return true end
-    if not inside(ges.pos, self.panel) then return self:onClose() end
+    if not inside(ges.pos, self.panel) then
+        if self.on_page_gesture then
+            self.on_page_gesture(ges)
+            return true
+        end
+        return self:onClose()
+    end
     return true
+end
+
+--- Dictionary mode's pin, on or off
+function DictPanel:setPinned(pinned)
+    self.pinned = pinned
+    if not self.font_mode then self:layoutHeader() end
+    self:redraw(self.header)
+end
+
+--- After the page turns under a pinned panel: the word's underline is gone with it
+function DictPanel:forgetWord()
+    local old = self:region()
+    self.boxes = nil
+    UIManager:setDirty(nil, "ui", old)
 end
 
 function DictPanel:onSetDimensions()

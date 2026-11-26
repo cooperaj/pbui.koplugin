@@ -16,6 +16,7 @@ local A2 = require("pbui/a2")
 local BookmarkFlag = require("pbui/bookmarkflag")
 local Contents = require("pbui/contents")
 local Dictionary = require("pbui/dictionary")
+local DictMode = require("pbui/dictmode")
 local DisplayTab = require("pbui/sheet_display")
 local FontTab = require("pbui/sheet_font")
 local Menu = require("pbui/menu")
@@ -88,7 +89,29 @@ function PBUI:registerZones()
             overrides = { "tap_forward", "tap_backward" },
             handler = function() return self:showMenu() end,
         },
+        -- Dictionary mode takes every tap and long press, before anything else does
+        {
+            id = "pbui_dictmode_tap",
+            ges = "tap",
+            screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
+            overrides = { "readerhighlight_tap_select_mode", "readerhighlight_tap", "tap_link",
+                          "readermenu_tap", "pbui_status_bar_tap", "readerfooter_tap",
+                          "readerconfigmenu_tap", "readerconfigmenu_ext_tap", "tap_forward", "tap_backward" },
+            handler = function(ges) return DictMode.onTap(self.ui, ges) end,
+        },
+        {
+            id = "pbui_dictmode_hold",
+            ges = "hold",
+            screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
+            overrides = { "readerhighlight_hold" },
+            handler = function() return DictMode.state(self.ui) ~= nil end,
+        },
     })
+end
+
+-- Dictionary mode: a page turn closes its panel, unless it's pinned
+function PBUI:onPageUpdate()
+    DictMode.onPageUpdate(self.ui)
 end
 
 function PBUI:onReaderReady()
@@ -126,6 +149,7 @@ function PBUI:showMenu()
         end,
         open_sheet = function(kind) self:showSheet(kind) end,
         open_contents = function() self:showContents() end,
+        open_dictionary_mode = function() DictMode.enter(self.ui) end,
     }
     self.menu:show()
     return true

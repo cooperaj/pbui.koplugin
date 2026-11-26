@@ -263,6 +263,8 @@ function Dictionary.show(ui, word, results, boxes, opts)
         has_note = Dictionary.noteIndex(ui) ~= nil,
         mode = opts.mode,
         pinned = opts.pinned,
+        on_page_tap = opts.on_page_tap,
+        on_page_gesture = opts.on_page_gesture,
         on_action = function(action, b)
             if action == "marker" then marker(ui, panel)
             elseif action == "choose" then chooseDictionary(ui, panel)
@@ -296,9 +298,23 @@ function Dictionary.install(ui)
         end
         d:dismissLookupInfo()
         local found = not results[1].no_result
-        Dictionary.show(d.ui, word, found and results or nil, boxes, {
-            on_close = dict_close_callback,
+        local reader = d.ui
+        local DictMode = require("pbui/dictmode")
+        local m = DictMode.state(reader)
+        local panel
+        panel = Dictionary.show(reader, word, found and results or nil, boxes, {
+            on_close = function()
+                if m and m.panel == panel then m.panel = nil end
+                if dict_close_callback then dict_close_callback() end
+            end,
+            -- Dictionary mode's pin and exit, and the page beside the panel
+            mode = m ~= nil,
+            pinned = m and m.pinned,
+            on_action = m and function(action, p) DictMode.onAction(reader, action, p) end,
+            on_page_tap = m and function(ges) DictMode.onPageTap(reader, ges) end,
+            on_page_gesture = m and function(ges) DictMode.onPageGesture(reader, ges) end,
         })
+        if m then m.panel = panel end
     end
 end
 
