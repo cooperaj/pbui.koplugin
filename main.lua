@@ -12,6 +12,7 @@ local _ = require("gettext")
 
 -- The plugin's folder is only on package.path while this file loads, so every module of
 -- its own is required here, up front
+local A2 = require("pbui/a2")
 local BookmarkFlag = require("pbui/bookmarkflag")
 local Contents = require("pbui/contents")
 local DisplayTab = require("pbui/sheet_display")
@@ -94,7 +95,13 @@ function PBUI:onReaderReady()
 end
 
 function PBUI:onCloseDocument()
+    A2.finish()
     self.page:free()
+end
+
+-- Never asleep in A2 (see a2.lua)
+function PBUI:onSuspend()
+    A2.finish()
 end
 
 function PBUI:onSetDimensions()
