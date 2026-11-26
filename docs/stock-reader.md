@@ -333,11 +333,18 @@ restyled (step 7).
   aren't marked. A small bordered box in the bottom-right corner, beside the page
   counter, has previous, search again and next. KOReader: `ReaderSearch`, replacing its
   previous/next dialog with this box.
-- To try: the selection menu's Search (`ReaderHighlight:onHighlightSearch` →
-  `ReaderSearch:searchText`) already behaves like the stock search: it goes straight to
-  the first match and shows KOReader's previous/next controls under it. The toolbar's
-  search could feed its text box into the same path, and the stock corner box replace
-  those controls, for both ways in.
+- In the plugin (`pbui/search.lua`): the toolbar's search opens the stock bar (measured
+  from `search`: about dp(56.5) high, a 3 px box with the magnifier, a line and the text,
+  "Search" in grey while empty, × in a thin cell) above KOReader's keyboard over the faded
+  page. Enter searches (KOReader's search, case-insensitive) and shows the stock box
+  (`SearchView.qml`: dp(72) × dp(50.7) cells, a dp(2) border, dp(21) from the right and
+  dp(5) from the bottom): ◀ and ▶ for the previous and next match, the magnifier reopening
+  the bar with the text, a tap elsewhere leaving the search. The selection menu's Search
+  (`ReaderSearch:searchText`) gets the box too. The stock reader steps through the matches
+  one at a time and marks only the current one, white on black (`search-device-now`); so
+  does the plugin for EPUBs, from KOReader's find all, starting at the first match on the
+  page or after it. PDFs keep KOReader's search by page, its matches shaded as KOReader
+  shades them.
 
 ## Dialogs
 
