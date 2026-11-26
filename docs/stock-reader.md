@@ -127,6 +127,22 @@ separate sections. Swipes left and up go forward a page, right and down go back;
 dragging the left edge changes warmth and the right edge brightness, as KOReader already
 does.
 
+## The way back
+
+`stock-jump-back`: after a jump far from where you were (a search, a link), and after
+turning several pages quickly, two buttons at the bottom left: ↶ (`up_folder`) with the
+page to go back to, and ×. ↶ goes back there; × forgets it (`BackFromLink.qml`, placed by
+`PageDecorator.qml`: dp(5.87) in from the left and bottom, dp(46) high, 3 px borders, 6
+while pressed, over the page whitened 60 %; hidden during a search).
+
+In the plugin (`pbui/jumpback.lua`): the places come from KOReader's location stack
+(ReaderLink: links, search, the contents and go-to-page add to it). As the stock reader's,
+once shown the buttons keep that first place until ↶ goes back there, × forgets it, or
+the page is reached another way; later jumps and turns don't change it. The
+stock reader decides natively what counts as quick turning; here three turns in a row,
+each within 1.5 s of the last (`JumpBack.QUICK_TURNS`, `QUICK_GAP`), keep the page they
+started from.
+
 ## Gestures
 
 Out of scope: gestures stay as KOReader has them, as configured in KOReader. The one that
@@ -162,10 +178,11 @@ Full screen: system status bar; a header `<TAB> / <BOOK TITLE>` in capitals, cut
 `stock-notes-row-menu`: a long press on a row in the notes tab opens a popup beside it,
 pointing at the row (the firmware's popup menu: thick rounded border, dotted lines between
 items, an icon before each): Add comment, Rename quote, Delete note, Select Multiple….
-To map: Delete note only (KOReader's `deleteHighlight`, the row gone from the list). Add
-comment, Rename quote and Select Multiple are left out: KOReader's annotations don't carry
-a second comment, renaming the quote would change the highlighted text, and there's no
-multiple selection to act on.
+In the plugin (`pbui/notes.lua`): Delete note only, in the popup beside the row
+(KOReader's `deleteHighlight`, the list redrawn without it). Add comment, Rename quote and
+Select Multiple are left out: KOReader's annotations don't carry a second comment,
+renaming the quote would change the highlighted text, and there's no multiple selection
+to act on.
 
 ## Settings and Rotate
 

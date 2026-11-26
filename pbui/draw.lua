@@ -24,6 +24,7 @@ its tests can't catch them by looking at the result. Keep to the helpers here.
    looks, which are redrawn a moment later, so a stray column doesn't stay on screen.
 ]]
 
+local Blitbuffer = require("ffi/blitbuffer")
 local TextWidget = require("ui/widget/textwidget")
 
 local Icons = require("pbui/icons")
@@ -36,6 +37,23 @@ function Draw.icon(bb, name, rect)
     if not icon then return false end
     local size = icon:getSize()
     icon:paintTo(bb, rect.x + math.floor((rect.w - size.w) / 2), rect.y + math.floor((rect.h - size.h) / 2))
+    return true
+end
+
+--- Draws a theme icon centred in rect, cut to it: for an icon bigger than its place. On the
+--- device the theme's icons come with a background of their own, which would otherwise
+--- cover what's around (a button's border).
+function Draw.iconClipped(bb, name, rect)
+    local icon = Icons.widget(name)
+    if not icon then return false end
+    local x, y, w, h = bb:getBoundedRect(rect.x, rect.y, rect.w, rect.h)
+    if w <= 0 or h <= 0 then return false end
+    local size = icon:getSize()
+    local tmp = Blitbuffer.new(w, h, bb:getType())
+    tmp:blitFrom(bb, 0, 0, x, y, w, h)
+    icon:paintTo(tmp, math.floor((rect.w - size.w) / 2) - (x - rect.x), math.floor((rect.h - size.h) / 2) - (y - rect.y))
+    bb:blitFrom(tmp, x, y, 0, 0, w, h)
+    tmp:free()
     return true
 end
 

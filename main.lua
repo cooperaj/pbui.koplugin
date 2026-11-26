@@ -19,13 +19,14 @@ local Dictionary = require("pbui/dictionary")
 local DictMode = require("pbui/dictmode")
 local DisplayTab = require("pbui/sheet_display")
 local FontTab = require("pbui/sheet_font")
+local JumpBack = require("pbui/jumpback")
 local Menu = require("pbui/menu")
 local Options = require("pbui/options")
 local Page = require("pbui/page")
 local PageTab = require("pbui/sheet_page")
 local Panel = require("pbui/panel")
-local Search = require("pbui/search")
 local RotateTab = require("pbui/sheet_rotate")
+local Search = require("pbui/search")
 local Selection = require("pbui/selection")
 local Sheet = require("pbui/sheet")
 local Theme = require("pbui/theme")
@@ -56,6 +57,7 @@ function PBUI:init()
     Selection.install(self.ui)
     Dictionary.install(self.ui)
     Search.install(self.ui)
+    JumpBack.install(self.ui, self.page)
     Options.applyKoreaderFooter(self.ui, false)
     self:guardKoreaderFooter()
 end
@@ -91,12 +93,21 @@ function PBUI:registerZones()
             overrides = { "tap_forward", "tap_backward" },
             handler = function() return self:showMenu() end,
         },
+        -- The way back's buttons, at the bottom left, when they show
+        {
+            id = "pbui_jumpback_tap",
+            ges = "tap",
+            screen_zone = { ratio_x = 0, ratio_y = 0.8, ratio_w = 0.6, ratio_h = 0.2 },
+            overrides = { "readerhighlight_tap", "tap_link", "readermenu_tap", "pbui_status_bar_tap",
+                          "readerfooter_tap", "tap_left_bottom_corner", "tap_forward", "tap_backward" },
+            handler = function(ges) return JumpBack.onTap(self.ui, ges) end,
+        },
         -- Dictionary mode takes every tap and long press, before anything else does
         {
             id = "pbui_dictmode_tap",
             ges = "tap",
             screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
-            overrides = { "readerhighlight_tap_select_mode", "readerhighlight_tap", "tap_link",
+            overrides = { "readerhighlight_tap_select_mode", "readerhighlight_tap", "tap_link", "pbui_jumpback_tap",
                           "readermenu_tap", "pbui_status_bar_tap", "readerfooter_tap",
                           "readerconfigmenu_tap", "readerconfigmenu_ext_tap", "tap_forward", "tap_backward" },
             handler = function(ges) return DictMode.onTap(self.ui, ges) end,
@@ -111,9 +122,11 @@ function PBUI:registerZones()
     })
 end
 
--- Dictionary mode: a page turn closes its panel, unless it's pinned
-function PBUI:onPageUpdate()
+-- Dictionary mode: a page turn closes its panel, unless it's pinned. Quick turns in a row
+-- keep the way back to where they started
+function PBUI:onPageUpdate(page)
     DictMode.onPageUpdate(self.ui)
+    if page then JumpBack.onPageUpdate(self.ui, page) end
 end
 
 function PBUI:onReaderReady()
