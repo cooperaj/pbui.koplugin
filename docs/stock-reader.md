@@ -353,16 +353,39 @@ the colours, ··· (the plugin's own) opens KOReader's extras from its note edi
 box in the stock popup menu: Paste highlighted text, Paste, Copy all, Delete all, Undo
 last deletion. The
 View and translation states aren't used: a highlight's note opens from the popup, and
-dictionary notes are shown on the notes tab. The keyboard stays KOReader's until it's
-restyled (step 7).
+dictionary notes are shown on the notes tab. The keyboard is drawn as the firmware's (see
+Keyboard).
+
+## Keyboard
+
+`stock-comment-view`
+
+- The firmware draws its keyboard natively, not in QML, so it's measured from the capture:
+  white, a black line along its top; a strip of word suggestions 108 px high under it
+  (empty until you type, `stock-keyboard-suggest`) and a #555555 line, the keys 20 px
+  below; keys 106 × 121 px, 18 apart and 21 from the edges,
+  white with a 1 px #A3A3A3 border and 4 px rounded corners; letters bold, about 10 pt;
+  four rows (letters, then ?123, the globe, the space bar with the language in #555555,
+  full stop and a black Enter). The theme has its icons (keyboard_shift, _caps_lock,
+  _backspace, _language, _return, each with a pressed _inv).
+- In the plugin (`pbui/keyboard.lua`): KOReader's keyboard drawn that way, while a book is
+  open. English has the firmware's four rows and its two symbol pages
+  (`pbui/keyboard_en.lua`, from `stock-keyboard-symbols` and `-symbols2`) in place of
+  KOReader's layout; other languages keep KOReader's. Its SYM key reads ?123 (ABC on the
+  symbols). Shift tapped once changes only the letters, for one letter; tapped twice (or
+  held) it's caps lock, shown with keyboard_caps_lock (`stock-keyboard-caps`). Enter reads
+  "Search" in the search bar. The suggestions strip is left out (KOReader has none): the
+  black line, then the keys 21 px below. The rest of its behaviour stays KOReader's
+  (swipes, holds, every language).
+- Not yet captured from the stock keyboard: a held key's popup, a pressed key and the
+  globe's menu.
 
 ## Search
 
 `search`, `search-results`
 
 - The toolbar's search opens a bar (magnifier, text box, ✕) just above the system
-  keyboard, with the page faded behind. KOReader draws its own keyboard; restyling that
-  is separate and low priority.
+  keyboard, with the page faded behind.
 - Searching goes straight to the first match, white on black; other matches on the page
   aren't marked. A small bordered box in the bottom-right corner, beside the page
   counter, has previous, search again and next. KOReader: `ReaderSearch`, replacing its

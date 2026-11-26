@@ -2,3 +2,6 @@
 /reference/
 /build/
 *.zip
+
+# Drafts for upstream issues and PRs, not part of the plugin
+/docs/upstream/

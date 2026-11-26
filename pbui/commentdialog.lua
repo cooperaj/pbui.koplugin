@@ -19,7 +19,7 @@ border (dp(4.32), rounded):
 Its frame's bottom is dp(20) above the keyboard (frame_keyboard_offset; dp(13.33) with the
 status bar). A tap beside it does nothing; × closes it as CANCEL does.
 
-The keyboard is KOReader's, until it's restyled.
+The keyboard is KOReader's, drawn as the firmware's (keyboard.lua).
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

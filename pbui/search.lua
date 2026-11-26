@@ -83,6 +83,8 @@ function SearchBar:init()
         scroll = false,
         parent = self,
         enter_callback = function() self:search() end,
+        -- The keyboard's Enter reads "Search", as the firmware's does here (keyboard.lua)
+        pbui_enter_label = _("Search"),
     }
     self[1] = self.input
     self.text_x = text_x
@@ -92,7 +94,10 @@ end
 function SearchBar:place()
     local kb = self.input:getKeyboardDimen()
     local kb_top = (kb and kb.h > 0) and (self.dimen.h - kb.h) or self.dimen.h
-    self.bar = Geom:new{ x = 0, y = kb_top - self.bar_h, w = self.dimen.w, h = self.bar_h }
+    -- The bar's last row is the keyboard's black top line, as the firmware's
+    -- (`stock-keyboard`)
+    local overlap = (kb and kb.h > 0) and 1 or 0
+    self.bar = Geom:new{ x = 0, y = kb_top - self.bar_h + overlap, w = self.dimen.w, h = self.bar_h }
     local ih = self.input:getSize().h
     self.input_pos = { x = self.text_x, y = self.bar.y + math.floor((self.bar_h - ih) / 2) }
     self.input.dimen = Geom:new{ x = self.input_pos.x, y = self.input_pos.y, w = self.input:getSize().w, h = ih }
@@ -113,9 +118,10 @@ function SearchBar:paintTo(bb)
     self.input:paintTo(bb, self.input_pos.x, self.input_pos.y)
     -- ×, in a cell with a thin border
     local c = self.close_rect
-    Draw.fill(bb, c.x, c.y + t - 1, c.w, 1, Theme.BLACK)
-    Draw.fill(bb, c.x, c.y + c.h - t, c.w, 1, Theme.BLACK)
-    Draw.fill(bb, c.x + c.w - 1, c.y + t - 1, 1, c.h - 2 * t + 2, Theme.BLACK)
+    -- (its lines level with the box's outer edges, `stock-keyboard`)
+    Draw.fill(bb, c.x, c.y, c.w, 1, Theme.BLACK)
+    Draw.fill(bb, c.x, c.y + c.h - 1, c.w, 1, Theme.BLACK)
+    Draw.fill(bb, c.x + c.w - 1, c.y, 1, c.h, Theme.BLACK)
     Draw.icon(bb, self.pressed and "close_inv" or "close", c)
 end
 
