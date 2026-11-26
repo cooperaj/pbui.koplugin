@@ -18,8 +18,8 @@ Sizes come from the reader's QML (`reference/reader-qml/`, shared values in
 5. Reading page: bookmark flag, footer lines, status bar.
 6. Selection and highlight popup, dictionary mode and panel, the comment dialog, search
    box.
-7. Lower: the notes filter, Note mode (marker and comment), Customize controls, the
-   keyboard.
+7. Lower: the notes filter, a notes row's long-press menu, Note mode (marker and
+   comment), Customize controls, the keyboard.
 
 Left out: Voice, the morphology banner, the `◀7` markers, gestures beyond the centre tap.
 
@@ -156,6 +156,16 @@ Full screen: system status bar; a header `<TAB> / <BOOK TITLE>` in capitals, cut
   low priority.
 - Info: the same book info page PBookOrbit copies, with a heart (KOReader: favorites)
   and a "CHOOSE ACTION" button.
+
+### A notes row's long press
+
+`stock-notes-row-menu`: a long press on a row in the notes tab opens a popup beside it,
+pointing at the row (the firmware's popup menu: thick rounded border, dotted lines between
+items, an icon before each): Add comment, Rename quote, Delete note, Select Multiple….
+To map: Delete note only (KOReader's `deleteHighlight`, the row gone from the list). Add
+comment, Rename quote and Select Multiple are left out: KOReader's annotations don't carry
+a second comment, renaming the quote would change the highlighted text, and there's no
+multiple selection to act on.
 
 ## Settings and Rotate
 
@@ -299,9 +309,18 @@ selection and `editNote` for a highlight.
 Its states: Create (empty); View (the comment shown, with Delete and Edit); Edit (CANCEL,
 Delete, SAVE); and ViewTranslation, EditTranslation and EditContext for a saved
 translation's parts ("Saved translation", "Edit saved translation", "Edit context").
-To map: the plugin's own dialog for the comment button, saving through KOReader's note,
-the colours recolouring the highlight, Delete removing the note. The keyboard stays
-KOReader's until it's restyled (step 7).
+In the plugin (`pbui/commentdialog.lua`, from `pbui/selection.lua`): the popup's comment
+button opens it, Create for a selection or a highlight without a comment, Edit (prefilled,
+DELETE | SAVE) for one with a comment, as the stock reader goes straight to these from the
+popup. SAVE saves a selection as a highlight in the colour chosen with the comment as its
+note, or sets a highlight's note and colour (as KOReader's own note editor does); DELETE
+removes the note and keeps the highlight; CANCEL and × leave a selection unsaved. After
+the colours, ··· (the plugin's own) opens KOReader's extras from its note editor and text
+box in the stock popup menu: Paste highlighted text, Paste, Copy all, Delete all, Undo
+last deletion. The
+View and translation states aren't used: a highlight's note opens from the popup, and
+dictionary notes are shown on the notes tab. The keyboard stays KOReader's until it's
+restyled (step 7).
 
 ## Search
 

@@ -69,12 +69,16 @@ local function start(UIManager)
         d.wait(0.5)
     end
     -- A long press held down, and let go, for looking at what shows in between
+    local press_x, press_y
     function d.press(x, y)
+        press_x, press_y = x, y
         gesture{ ges = "hold", pos = point(x, y) }
         d.wait(0.5)
     end
+    -- As KOReader's: where the press started, and how far from it
     function d.hold_move(x, y)
-        gesture{ ges = "hold_pan", pos = point(x, y) }
+        gesture{ ges = "hold_pan", pos = point(x, y), start_pos = point(press_x or x, press_y or y),
+                 relative = { x = x - (press_x or x), y = y - (press_y or y) } }
         d.wait(0.5)
     end
     function d.lift(x, y)

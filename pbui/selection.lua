@@ -36,6 +36,7 @@ local C_ = _.pgettext
 local Screen = Device.screen
 
 local Choice = require("pbui/choice")
+local CommentDialog = require("pbui/commentdialog")
 local SelectionPopup = require("pbui/selectionpopup")
 
 local Selection = {}
@@ -137,6 +138,54 @@ local function indexOf(hl, item)
     end
 end
 
+-- The highlight's colour changed, as ReaderHighlight:editHighlightColor
+local function recolor(hl, item, color)
+    if item.color == color then return end
+    hl:writePdfAnnotation("delete", item)
+    item.color = color
+    if hl.ui.paging then
+        hl:writePdfAnnotation("save", item)
+        if item.note then hl:writePdfAnnotation("content", item, item.note) end
+    end
+    UIManager:setDirty(hl.dialog, "ui")
+    hl.ui:handleEvent(Event:new("AnnotationsModified", { item }))
+end
+
+-- A highlight's note set (nil: removed), as ReaderBookmark:setBookmarkNote's Save
+local function setNote(hl, item, text)
+    local ui = hl.ui
+    if text and not text:match("%S") then text = nil end
+    local before = ui.bookmark.getBookmarkType(item)
+    item.note = text
+    hl:writePdfAnnotation("content", item, text or "")
+    local after = ui.bookmark.getBookmarkType(item)
+    if before ~= after then
+        if before == "highlight" then
+            ui:handleEvent(Event:new("AnnotationsModified", { item, nb_highlights_added = -1, nb_notes_added = 1 }))
+        else
+            ui:handleEvent(Event:new("AnnotationsModified", { item, nb_highlights_added = 1, nb_notes_added = -1 }))
+        end
+    else
+        ui.annotation:onAnnotationsModified({ item })
+    end
+    UIManager:setDirty(hl.dialog, "ui")
+end
+
+-- The firmware's comment dialog (commentdialog.lua), for a highlight or a new selection
+local function commentDialog(hl, args)
+    CommentDialog:new{
+        text = args.text,
+        editing = args.text ~= nil and args.text ~= "",
+        colors = Selection.COLORS,
+        color = args.color,
+        paint_color = function(name) return hl:getHighlightColor(name, nil, true) end,
+        highlighted_text = args.highlighted_text,
+        on_save = args.on_save,
+        on_delete = args.on_delete,
+        on_cancel = args.on_cancel,
+    }:show()
+end
+
 local function popup(hl, args)
     if hl.pbui_popup then hl.pbui_popup:close() end
     local hl_panel
@@ -197,7 +246,20 @@ function Selection.showForSelection(hl, original_menu)
                 hl:saveHighlight(true)
                 hl:clear()
             elseif action == "comment" then
-                hl:addNote()
+                -- A comment and a colour: saved as a highlight with its note
+                commentDialog(hl, {
+                    color = hl.view.highlight.saved_color,
+                    highlighted_text = sel.text,
+                    on_save = function(text, chosen)
+                        sel.note = text
+                        sel.color = chosen
+                        hl.view.highlight.saved_color = chosen
+                        G_reader_settings:saveSetting("highlight_color", chosen)
+                        hl:saveHighlight(true)
+                        hl:clear()
+                    end,
+                    on_cancel = function() hl:clear() end,
+                })
             elseif action == "more" then
                 Selection.moreMenu(hl, nil, hl.pbui_last_panel)
             elseif action == "web" then
@@ -266,7 +328,17 @@ function Selection.showForHighlight(hl, index, original_dialog)
                 UIManager:setDirty(hl.dialog, "ui")
                 hl.ui:handleEvent(Event:new("AnnotationsModified", { item }))
             elseif action == "comment" then
-                hl:editNote(index)
+                commentDialog(hl, {
+                    text = item.note,
+                    highlighted_text = item.text,
+                    color = item.color,
+                    on_save = function(text, chosen)
+                        recolor(hl, item, chosen)
+                        setNote(hl, item, text)
+                    end,
+                    -- Removes the comment; the highlight stays
+                    on_delete = function() setNote(hl, item, nil) end,
+                })
             elseif action == "more" then
                 Selection.moreMenu(hl, index, hl.pbui_last_panel)
             elseif action == "web" then
