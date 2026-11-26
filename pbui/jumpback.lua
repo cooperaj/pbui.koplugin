@@ -117,7 +117,7 @@ function JumpBack.paint(ui, bb)
     state.layout = l
     local thin = px(3)
     for _, r in ipairs({ l.back, l.close }) do
-        bb:lightenRect(r.x, r.y, r.w, r.h, 0.6)
+        Draw.lighten(bb, r.x, r.y, r.w, r.h, 0.6)
     end
     -- ↶ and the page, then the borders over them (the theme's icon may be taller than the
     -- button, with a background of its own)

@@ -12,7 +12,6 @@ KOReader has no automatic brightness, and its automatic warmth is a plugin of it
 the sliders' Auto boxes are left out for now.
 ]]
 
-local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
@@ -213,7 +212,7 @@ function Panel:paintHeader(bb)
     Draw.text(bb, dateText(), Theme.face("body"), hd.date, "left")
     Draw.icon(bb, self.pressed == "settings" and "desktop_app_settings_f" or "desktop_app_settings", hd.settings)
     Draw.icon(bb, self.pressed == "more" and "more_inv" or "more", hd.more)
-    bb:paintRect(0, hd.rect.h - 1, hd.rect.w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, hd.rect.h - 1, hd.rect.w, Theme.line, Theme.BLACK)
 end
 
 function Panel:paintShortcuts(bb)
@@ -252,7 +251,7 @@ function Panel:paintFooter(bb)
     Draw.dottedLine(bb, 0, r.y, r.w, Theme.BLACK)
     Draw.icon(bb, self.pressed == "close" and "ctrl_panel_wrapper_f" or "ctrl_panel_wrapper",
         Geom:new{ x = 0, y = r.y + 1, w = r.w, h = r.h - 1 })
-    bb:paintRect(0, r.y + r.h - 1, r.w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, r.y + r.h - 1, r.w, Theme.line, Theme.BLACK)
 end
 
 -- What's beneath fades, as the firmware lays half-transparent white (#80FFFFFF) over it.
@@ -263,11 +262,11 @@ function Panel:paintFade(bb)
     local y, w, h = self.rect.h, self.dimen.w, self.dimen.h - self.rect.h
     if h <= 0 then return end
     if not self.fade then
-        bb:lightenRect(0, y, w, h, 0x80 / 0xFF)
-        self.fade = Blitbuffer.new(w, h, bb:getType())
-        self.fade:blitFrom(bb, 0, 0, 0, y, w, h)
+        Draw.lighten(bb, 0, y, w, h, 0x80 / 0xFF)
+        self.fade = Draw.buffer(w, h, bb)
+        Draw.blitFrom(self.fade, bb, 0, 0, 0, y, w, h)
     else
-        bb:blitFrom(self.fade, 0, y, 0, 0, w, h)
+        Draw.blitFrom(bb, self.fade, 0, y, 0, 0, w, h)
     end
 end
 
@@ -283,7 +282,7 @@ function Panel:onSetNightMode() self:freeFade() end
 
 function Panel:paintTo(bb, x, y)
     self:paintFade(bb)
-    bb:paintRect(0, 0, self.rect.w, self.rect.h, Theme.WHITE)
+    Draw.fill(bb, 0, 0, self.rect.w, self.rect.h, Theme.WHITE)
     self:paintHeader(bb)
     self:paintShortcuts(bb)
     if self.has_frontlight then self:paintFrontlight(bb) end

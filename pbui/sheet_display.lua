@@ -93,7 +93,7 @@ end
 
 function DisplayTab:paintRow(bb, item, r)
     local icon = Theme.icon_size
-    bb:paintRect(r.x, r.y, r.w, r.h, Theme.WHITE)
+    Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.WHITE)
     local on = enabled(item)
     local color = on and Theme.BLACK or Theme.GREY
     local icon_rect = Geom:new{ x = dp(26), y = r.y, w = icon, h = icon }
@@ -110,7 +110,7 @@ function DisplayTab:paintRow(bb, item, r)
     local tx = icon_rect.x + icon + dp(12)
     Draw.text(bb, item.text, Theme.face("body"), Geom:new{ x = tx, y = r.y, w = sx - dp(12) - tx, h = icon }, "left", color)
 
-    bb:paintRect(dp(17), r.y + r.h - Theme.line, r.w - 2 * dp(17), Theme.line, Theme.BLACK)
+    Draw.fill(bb, dp(17), r.y + r.h - Theme.line, r.w - 2 * dp(17), Theme.line, Theme.BLACK)
 end
 
 function DisplayTab:paintTo(bb)

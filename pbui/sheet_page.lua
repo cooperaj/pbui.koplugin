@@ -145,7 +145,7 @@ end
 
 function PageTab:paintSize(bb)
     local r = self.size_row
-    bb:paintRect(r.x, r.y, r.w, r.h, Theme.WHITE)
+    Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.WHITE)
     Draw.icon(bb, self.pressed == "minus" and "minus_inv" or "minus", self.minus_rect)
     Draw.icon(bb, self.pressed == "plus" and "plus_inv" or "plus", self.plus_rect)
     local pt = self:points()

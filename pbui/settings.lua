@@ -203,10 +203,10 @@ end
 function Settings:paintHeader(bb)
     local w = self.dimen.w
     self.status_bar:paintTo(bb, 0, 0)
-    bb:paintRect(0, self.header.y, w, self.header.h, Theme.WHITE)
+    Draw.fill(bb, 0, self.header.y, w, self.header.h, Theme.WHITE)
     Draw.icon(bb, self.pressed == "back" and "back_inv" or "back", self.back_rect)
     Draw.text(bb, _("Settings"):upper(), Theme.face("body"), self.header)
-    bb:paintRect(0, self.header_line_y, w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, self.header_line_y, w, Theme.line, Theme.BLACK)
 end
 
 -- "··· › Page › Page ›": the first crumb goes back to the top, the others to their page.
@@ -215,11 +215,11 @@ function Settings:paintCrumbs(bb)
     local y = self.header_line_y + 1
     local h = self.crumb_h - 1
     local w = self.dimen.w
-    bb:paintRect(0, y, w, h, Theme.WHITE)
-    bb:paintRect(0, y + h, w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, y, w, h, Theme.WHITE)
+    Draw.fill(bb, 0, y + h, w, Theme.line, Theme.BLACK)
     -- And the pixel's gap under the line: nothing else draws it, so rows scrolled up past
     -- the list's top would leave their marks there
-    bb:paintRect(0, y + h + Theme.line, w, 1, Theme.WHITE)
+    Draw.fill(bb, 0, y + h + Theme.line, w, 1, Theme.WHITE)
     self.crumbs = {}
     local divider = Icons.widget("pbui_crumb_divider")
     local divider_w = divider and divider:getSize().w or dp(9)
@@ -319,7 +319,7 @@ end
 
 function Settings:paintList(bb)
     local area = self:listArea()
-    bb:paintRect(area.x, area.y, area.w, area.h, Theme.WHITE)
+    Draw.fill(bb, area.x, area.y, area.w, area.h, Theme.WHITE)
     local page = self:page()
     local has_icons = false
     for _i, item in ipairs(page.visible) do

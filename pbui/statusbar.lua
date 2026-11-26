@@ -12,6 +12,7 @@ local Geom = require("ui/geometry")
 local TextWidget = require("ui/widget/textwidget")
 local Widget = require("ui/widget/widget")
 
+local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Theme = require("pbui/theme")
 
@@ -58,8 +59,8 @@ end
 function StatusBar:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     local h = Theme.status_bar_height
-    bb:paintRect(x, y, self.width, h, Theme.WHITE)
-    bb:paintRect(x, y + h, self.width, Theme.line, Theme.BLACK)
+    Draw.fill(bb, x, y, self.width, h, Theme.WHITE)
+    Draw.fill(bb, x, y + h, self.width, Theme.line, Theme.BLACK)
 
     local time = TextWidget:new{
         text = os.date("%a %H:%M"),

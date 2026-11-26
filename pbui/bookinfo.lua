@@ -233,7 +233,7 @@ function Info:paintField(bb, b, oy)
         for i, line in ipairs(b.value.vertical_string_list or {}) do
             local lw = line.width or 0
             local uy = vy + i * lh - math.max(1, math.floor(lh / 8))
-            bb:paintRect(self.body.x + b.x, uy, lw, Theme.line, Theme.BLACK)
+            Draw.fill(bb, self.body.x + b.x, uy, lw, Theme.line, Theme.BLACK)
             last_w = lw
         end
         local lines = #(b.value.vertical_string_list or {})
@@ -293,7 +293,7 @@ end
 
 function Info:paintTo(bb)
     local b = self.body
-    bb:paintRect(b.x, b.y, b.w, b.h, Theme.WHITE)
+    Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
     local oy = b.y - self.scroll.offset
 
     -- The cover, with a thin frame
@@ -302,7 +302,7 @@ function Info:paintTo(bb)
     if cover then
         local cw, ch = cover:getWidth(), cover:getHeight()
         local cx, cy = b.x + c.x + math.floor((c.w - cw) / 2), oy + c.y
-        bb:blitFrom(cover, cx, cy, 0, 0, cw, ch)
+        Draw.blitFrom(bb, cover, cx, cy, 0, 0, cw, ch)
         bb:paintBorder(cx, cy, cw, ch, Theme.line, Theme.BLACK)
     else
         bb:paintBorder(b.x + c.x, oy + c.y, c.w, c.h, Theme.line, Theme.BLACK)

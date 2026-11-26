@@ -95,7 +95,7 @@ end
 
 function Sheet:paintTabs(bb)
     local w = self.rect.w
-    bb:paintRect(0, self.rect.y, w, self.body.y - self.rect.y, Theme.WHITE)
+    Draw.fill(bb, 0, self.rect.y, w, self.body.y - self.rect.y, Theme.WHITE)
     local icon = Theme.icon_size
     local face = Theme.face("body", true)
     for i, tab in ipairs(self.tabs) do
@@ -106,8 +106,8 @@ function Sheet:paintTabs(bb)
         end
     end
     -- The lines over the icons' white edges, then the chosen tab's line over them
-    bb:paintRect(0, self.rect.y, w, Theme.line, Theme.BLACK)
-    bb:paintRect(0, self.bottom_line_y, w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, self.rect.y, w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, self.bottom_line_y, w, Theme.line, Theme.BLACK)
     local b = self.tabs[self.current].button
     local lh = dp(self.underline)
     lh = lh + lh % 2
@@ -115,7 +115,7 @@ function Sheet:paintTabs(bb)
 end
 
 function Sheet:paintTo(bb, x, y)
-    bb:paintRect(self.body.x, self.body.y, self.body.w, self.body.h, Theme.WHITE)
+    Draw.fill(bb, self.body.x, self.body.y, self.body.w, self.body.h, Theme.WHITE)
     self.tabs[self.current]:paintTo(bb)
     self:paintTabs(bb)
 end

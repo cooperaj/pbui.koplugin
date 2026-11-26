@@ -81,7 +81,7 @@ end
 
 function DictNotice:paintTo(bb)
     if not self.faded then
-        bb:lightenRect(0, 0, self.dimen.w, self.dimen.h, 0.5)
+        Draw.lighten(bb, 0, 0, self.dimen.w, self.dimen.h, 0.5)
         self.faded = true
     end
     local d = self.dialog
@@ -97,11 +97,11 @@ function DictNotice:paintTo(bb)
         w = self.close_rel.x - inset - dp(13), h = th }, "left")
     local c = self.close_rel
     Draw.icon(bb, self.pressed == "close" and "close_inv" or "close", Geom:new{ x = d.x + c.x, y = d.y + c.y, w = c.w, h = c.h })
-    bb:paintRect(d.x + inset, d.y + self.line1_y, d.w - 2 * inset, 1, Theme.BLACK)
+    Draw.fill(bb, d.x + inset, d.y + self.line1_y, d.w - 2 * inset, 1, Theme.BLACK)
     local i = self.icon_rel
     Draw.icon(bb, "desktop_app_dictionary", Geom:new{ x = d.x + i.x, y = d.y + i.y, w = i.w, h = i.h })
     self.message:paintTo(bb, d.x + inset, d.y + self.message_y)
-    bb:paintRect(d.x + border, d.y + self.line2_y, d.w - 2 * border, 1, Theme.BLACK)
+    Draw.fill(bb, d.x + border, d.y + self.line2_y, d.w - 2 * border, 1, Theme.BLACK)
     local r = self.check_rel
     local box = size("checkbox_off")
     Draw.icon(bb, self.checked and "checkbox_on" or "checkbox_off",

@@ -28,14 +28,14 @@ end
 local function paintButton(bb, rect, inner_left, icon, pressed)
     local r = Theme.dp(5.4)
     -- Half white over what's beneath (black shows as 128 grey), then the lines
-    bb:lightenRect(rect.x, rect.y, rect.w, rect.h, 0x80 / 0xFF)
+    Draw.lighten(bb, rect.x, rect.y, rect.w, rect.h, 0x80 / 0xFF)
     -- The pressed look is redrawn a moment later, so inverting the screen here is fine
     -- (see draw.lua, "Two device pitfalls", 2)
     if pressed then bb:invertRect(rect.x, rect.y, rect.w, rect.h) end
     local color = Theme.BLACK
-    bb:paintRect(rect.x, rect.y, rect.w, 1, color)
+    Draw.fill(bb, rect.x, rect.y, rect.w, 1, color)
     local side_x = inner_left and rect.x or rect.x + rect.w - 1
-    bb:paintRect(side_x, rect.y, 1, rect.h, color)
+    Draw.fill(bb, side_x, rect.y, 1, rect.h, color)
     -- Round the corner where they meet: clear the square corner, draw a quarter circle.
     -- Pixel by pixel through Draw.pixel, which clips: the buttons sit at the bottom of the
     -- screen, and an unclipped pixel past it crashes KOReader on the device (draw.lua,

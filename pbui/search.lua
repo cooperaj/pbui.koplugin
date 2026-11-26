@@ -26,7 +26,6 @@ is kept from showing and the box takes its place, ◀ and ▶ calling that dialo
 previous and next, the matches shaded as KOReader shades them.
 ]]
 
-local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
@@ -102,21 +101,21 @@ end
 
 function SearchBar:paintTo(bb)
     if not self.faded then
-        bb:lightenRect(0, 0, self.dimen.w, self.bar.y, 0.5)
+        Draw.lighten(bb, 0, 0, self.dimen.w, self.bar.y, 0.5)
         self.faded = true
     end
     local b, t = self.bar, self.thick
-    bb:paintRect(b.x, b.y, b.w, b.h, Theme.WHITE)
+    Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
     -- The box: magnifier, line, text
     bb:paintBorder(b.x, b.y, self.box_w, b.h, t, Theme.BLACK)
     Draw.icon(bb, "search", Geom:new{ x = b.x + t, y = b.y, w = self.mag_w - t, h = b.h })
-    bb:paintRect(b.x + self.mag_w, b.y + t, 1, b.h - 2 * t, Theme.BLACK)
+    Draw.fill(bb, b.x + self.mag_w, b.y + t, 1, b.h - 2 * t, Theme.BLACK)
     self.input:paintTo(bb, self.input_pos.x, self.input_pos.y)
     -- ×, in a cell with a thin border
     local c = self.close_rect
-    bb:paintRect(c.x, c.y + t - 1, c.w, 1, Theme.BLACK)
-    bb:paintRect(c.x, c.y + c.h - t, c.w, 1, Theme.BLACK)
-    bb:paintRect(c.x + c.w - 1, c.y + t - 1, 1, c.h - 2 * t + 2, Theme.BLACK)
+    Draw.fill(bb, c.x, c.y + t - 1, c.w, 1, Theme.BLACK)
+    Draw.fill(bb, c.x, c.y + c.h - t, c.w, 1, Theme.BLACK)
+    Draw.fill(bb, c.x + c.w - 1, c.y + t - 1, 1, c.h - 2 * t + 2, Theme.BLACK)
     Draw.icon(bb, self.pressed and "close_inv" or "close", c)
 end
 
@@ -205,9 +204,9 @@ function SearchBox:paintTo(bb)
     bb:paintRoundedRect(b.x, b.y, b.w, b.h, Theme.BLACK, r + self.border)
     bb:paintRoundedRect(b.x + self.border, b.y + self.border, b.w - 2 * self.border, b.h - 2 * self.border, Theme.WHITE, r)
     for i, c in ipairs(self.cells) do
-        if i > 1 then bb:paintRect(c.rect.x - 1, c.rect.y, 1, c.rect.h, Theme.BLACK) end
+        if i > 1 then Draw.fill(bb, c.rect.x - 1, c.rect.y, 1, c.rect.h, Theme.BLACK) end
         if self.pressed == c then
-            bb:paintRect(c.rect.x, c.rect.y, c.rect.w, c.rect.h, Theme.BLACK)
+            Draw.fill(bb, c.rect.x, c.rect.y, c.rect.w, c.rect.h, Theme.BLACK)
             Draw.iconInverted(bb, c.icon, c.rect)
         else
             Draw.icon(bb, c.icon, c.rect)
@@ -298,10 +297,10 @@ local function paintMatch(ui, bb)
     for _, box in ipairs(boxes or {}) do
         local x, y, w, h = bb:getBoundedRect(box.x, box.y, box.w, box.h)
         if w > 0 and h > 0 then
-            local tmp = Blitbuffer.new(w, h, bb:getType())
-            tmp:blitFrom(bb, 0, 0, x, y, w, h)
+            local tmp = Draw.buffer(w, h, bb)
+            Draw.blitFrom(tmp, bb, 0, 0, x, y, w, h)
             tmp:invertRect(0, 0, w, h)
-            bb:blitFrom(tmp, x, y, 0, 0, w, h)
+            Draw.blitFrom(bb, tmp, x, y, 0, 0, w, h)
             tmp:free()
         end
     end

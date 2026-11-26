@@ -40,6 +40,56 @@ function Draw.icon(bb, name, rect)
     return true
 end
 
+-- Night mode, and KOReader's C blitter -------------------------------------------------
+--
+-- KOReader shows night mode by flagging the screen's buffer inverted. Its C blitter (on the
+-- device's KOReader) only works on buffers with that flag off, and between buffers whose
+-- flags match; anything else falls back to Lua, pixel by pixel, each pixel's place worked
+-- out through the screen's rotation. A popup's full-screen fade that way froze the Era Color
+-- for minutes (the watchdog's trace: lightenRect -> paintRect -> setter ->
+-- getPhysicalCoordinates). So the plugin's own buffers keep the flag off, and what touches
+-- the screen in bulk goes through these, which clear the screen's flag for a moment and do
+-- the same thing to its raw pixels in C.
+
+--- A buffer to draw in off the screen: the type of `like` (the screen's), the flag off, so
+--- everything drawn in it goes through the C blitter. Blit it with Draw.blitFrom.
+function Draw.buffer(w, h, like)
+    return Blitbuffer.new(w, h, like:getType())
+end
+
+--- dst:blitFrom(src, ...) for buffers whose inverted flags may differ (one of them the
+--- screen in night mode): what shows is the same as KOReader's own, done in C. Copying
+--- between a flagged buffer and an unflagged one is an inverting copy of the raw pixels.
+function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
+    local di, si = dst:getInverse(), src:getInverse()
+    if di == si then
+        return dst:blitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h)
+    end
+    dst:setInverse(0)
+    src:setInverse(0)
+    dst:invertblitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h)
+    dst:setInverse(di)
+    src:setInverse(si)
+end
+
+--- bb:lightenRect, in C on a flagged buffer: lightening what shows is darkening the raw
+--- pixels by the same amount (255 - (255 - r)(1 - by) shown is r(1 - by) stored).
+function Draw.lighten(bb, x, y, w, h, by)
+    if bb:getInverse() == 0 then return bb:lightenRect(x, y, w, h, by) end
+    bb:setInverse(0)
+    bb:darkenRect(x, y, w, h, by)
+    bb:setInverse(1)
+end
+
+--- bb:paintRect with a grey, in C on a flagged buffer: the raw pixels get the colour inverted.
+function Draw.fill(bb, x, y, w, h, color)
+    color = color or Blitbuffer.COLOR_BLACK
+    if bb:getInverse() == 0 then return bb:paintRect(x, y, w, h, color) end
+    bb:setInverse(0)
+    bb:paintRect(x, y, w, h, color:invert())
+    bb:setInverse(1)
+end
+
 --- Draws a theme icon centred in rect, cut to it: for an icon bigger than its place. On the
 --- device the theme's icons come with a background of their own, which would otherwise
 --- cover what's around (a button's border).
@@ -49,10 +99,10 @@ function Draw.iconClipped(bb, name, rect)
     local x, y, w, h = bb:getBoundedRect(rect.x, rect.y, rect.w, rect.h)
     if w <= 0 or h <= 0 then return false end
     local size = icon:getSize()
-    local tmp = Blitbuffer.new(w, h, bb:getType())
-    tmp:blitFrom(bb, 0, 0, x, y, w, h)
+    local tmp = Draw.buffer(w, h, bb)
+    Draw.blitFrom(tmp, bb, 0, 0, x, y, w, h)
     icon:paintTo(tmp, math.floor((rect.w - size.w) / 2) - (x - rect.x), math.floor((rect.h - size.h) / 2) - (y - rect.y))
-    bb:blitFrom(tmp, x, y, 0, 0, w, h)
+    Draw.blitFrom(bb, tmp, x, y, 0, 0, w, h)
     tmp:free()
     return true
 end
@@ -66,6 +116,33 @@ function Draw.iconInverted(bb, name, rect)
     if not icon then return false end
     local size = icon:getSize()
     icon:paintTo(bb, rect.x + math.floor((rect.w - size.w) / 2), rect.y + math.floor((rect.h - size.h) / 2))
+    return true
+end
+
+--- Draws a theme icon inverted inside a black circle filling rect, as the firmware's
+--- image://resource_inv_circle/ provider gives a pressed header button. Inverted in a buffer
+--- of its own (see "Two device pitfalls" (2)), and only the circle copied to bb.
+function Draw.iconInvertedCircle(bb, name, rect)
+    local w, h = rect.w, rect.h
+    local tmp = Draw.buffer(w, h, bb)
+    tmp:fill(Blitbuffer.COLOR_WHITE)
+    local icon = Icons.widget(name)
+    if icon then
+        local size = icon:getSize()
+        icon:paintTo(tmp, math.floor((w - size.w) / 2), math.floor((h - size.h) / 2))
+    end
+    tmp:invertRect(0, 0, w, h)
+    local r = math.min(w, h) / 2
+    local cy = h / 2
+    for y = 0, h - 1 do
+        local dy = y + 0.5 - cy
+        if math.abs(dy) < r then
+            local half = math.floor(math.sqrt(r * r - dy * dy) + 0.5)
+            local x0 = math.floor(w / 2 - half)
+            if half > 0 then Draw.blitFrom(bb, tmp, rect.x + x0, rect.y + y, x0, y, 2 * half, 1) end
+        end
+    end
+    tmp:free()
     return true
 end
 

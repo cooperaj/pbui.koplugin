@@ -99,7 +99,7 @@ end
 
 function FontTab:paintList(bb)
     local l = self.list
-    bb:paintRect(l.x, l.y, l.w, l.h, Theme.WHITE)
+    Draw.fill(bb, l.x, l.y, l.w, l.h, Theme.WHITE)
     local current = self.chosen or Options.font(self.ui)
     local icon = Theme.icon_size
     local pt = Theme.font_size.body
@@ -113,12 +113,12 @@ function FontTab:paintList(bb)
         Draw.text(bb, displayName(f), face, Geom:new{ x = tx, y = r.y, w = r.x + r.w - dp(20) - tx, h = r.h }, "left")
         local line_y = r.y + r.h - 1
         if line_y < l.y + l.h then
-            bb:paintRect(r.x + dp(20), line_y, r.w - dp(40), Theme.line, Theme.BLACK)
+            Draw.fill(bb, r.x + dp(20), line_y, r.w - dp(40), Theme.line, Theme.BLACK)
         end
     end
     self.scroll:paintBar(bb)
     -- The line between the list and the weights
-    bb:paintRect(l.x + l.w, l.y, Theme.line, l.h, Theme.BLACK)
+    Draw.fill(bb, l.x + l.w, l.y, Theme.line, l.h, Theme.BLACK)
 end
 
 function FontTab:paintWeights(bb)
@@ -131,10 +131,10 @@ function FontTab:paintWeights(bb)
     for _, b in ipairs(self.weights) do
         local r = b.rect
         if b.id == weight then
-            bb:paintRect(r.x, r.y, r.w, r.h, Theme.BLACK)
+            Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.BLACK)
             Draw.text(bb, b.text, faces[b.id], r, nil, Theme.WHITE)
         else
-            bb:paintRect(r.x, r.y, r.w, r.h, Theme.WHITE)
+            Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.WHITE)
             bb:paintBorder(r.x, r.y, r.w, r.h, Theme.line, Theme.BLACK)
             Draw.text(bb, b.text, faces[b.id], r, nil, b.disabled and Theme.GREY or Theme.BLACK)
         end

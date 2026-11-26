@@ -245,7 +245,7 @@ function DictPanel:renderContent()
         widget = TextBoxWidget:new{ text = r.definition or "", face = face, width = cw, line_height = DEF_LINE }
         h = widget:getSize().h
     end
-    local bb = Blitbuffer.new(cw, math.max(1, h), Screen.bb:getType())
+    local bb = Draw.buffer(cw, math.max(1, h), Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
     widget:paintTo(bb, 0, r and 0 or dp(40))
     widget:free()
@@ -286,7 +286,7 @@ end
 function DictPanel:paintTo(bb)
     -- The word, underlined in the text
     for _, box in ipairs(self.boxes or {}) do
-        bb:paintRect(box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
+        Draw.fill(bb, box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
     end
     -- The fade over the page beside it: lighter toward the panel (#20FFFFFF to #D0FFFFFF)
     local f = self.fade
@@ -294,13 +294,13 @@ function DictPanel:paintTo(bb)
         local t = (i + 0.5) / f.h
         local alpha = (0x20 + (0xD0 - 0x20) * t) / 255
         local y = self.at_top and f.y + f.h - 1 - i or f.y + i
-        bb:lightenRect(f.x, y, f.w, 1, alpha)
+        Draw.lighten(bb, f.x, y, f.w, 1, alpha)
     end
     local p = self.panel
-    bb:paintRect(p.x, p.y, p.w, p.h, Theme.WHITE)
-    for _, l in ipairs(self.lines) do bb:paintRect(l.x, l.y, l.w, l.h, Theme.BLACK) end
+    Draw.fill(bb, p.x, p.y, p.w, p.h, Theme.WHITE)
+    for _, l in ipairs(self.lines) do Draw.fill(bb, l.x, l.y, l.w, l.h, Theme.BLACK) end
     local e = self.exit_line
-    bb:paintRect(e.x, e.y, e.w, e.h, Theme.BLACK)
+    Draw.fill(bb, e.x, e.y, e.w, e.h, Theme.BLACK)
     self:paintHeader(bb)
     -- The body's slice
     local body = self.body
@@ -311,7 +311,7 @@ function DictPanel:paintTo(bb)
         local dst_y = body.y + math.max(0, top)
         local h = math.min(c:getHeight() - src_y, body.y + body.h - dst_y)
         if h > 0 then
-            bb:blitFrom(c, body.x + self.pad_h, dst_y, 0, src_y, c:getWidth(), h)
+            Draw.blitFrom(bb, c, body.x + self.pad_h, dst_y, 0, src_y, c:getWidth(), h)
         end
     end
     self.scroll:paintBar(bb, body)

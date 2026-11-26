@@ -27,6 +27,7 @@ local Screen = Device.screen
 local _ = require("gettext")
 local T = require("ffi/util").template
 
+local Draw = require("pbui/draw")
 local Options = require("pbui/options")
 local StatusBar = require("pbui/statusbar")
 local Theme = require("pbui/theme")
@@ -124,7 +125,7 @@ function Page:paintPager(bb, x, y, w, h)
     local strip_h = Theme.pager_height
     local bottom = y + h - self:koreaderFooterHeight()
     local strip_y = bottom - strip_h
-    bb:paintRect(x, strip_y, w, strip_h, Theme.WHITE)
+    Draw.fill(bb, x, strip_y, w, strip_h, Theme.WHITE)
     local cx = x + math.floor(w / 2)
 
     local counter_face = Theme.face("body_small")

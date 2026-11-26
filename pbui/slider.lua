@@ -11,6 +11,7 @@ drawn the same way at different sizes.
 
 local Geom = require("ui/geometry")
 
+local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Theme = require("pbui/theme")
 
@@ -58,10 +59,10 @@ function Slider:paintTo(bb, fraction, pointer_x, hide_pointer)
     bb:paintCircle(x0 + radius, cy, radius, color)
     bb:paintCircle(x1 - radius, cy, radius, color)
     local inset = Theme.dp(2)
-    bb:paintRect(x0 + inset, cy - math.floor(thin / 2), x1 - x0 - 2 * inset, thin, color)
+    Draw.fill(bb, x0 + inset, cy - math.floor(thin / 2), x1 - x0 - 2 * inset, thin, color)
     local px = pointer_x or self:xAt(fraction)
     if px > x0 + inset then
-        bb:paintRect(x0 + inset, cy - math.floor(thick / 2), px - x0 - inset, thick, color)
+        Draw.fill(bb, x0 + inset, cy - math.floor(thick / 2), px - x0 - inset, thick, color)
     end
     if not hide_pointer then
         local icon = Icons.widget(self.enabled and self.pointer or (self.pointer_disabled or self.pointer))

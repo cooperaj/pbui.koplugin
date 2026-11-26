@@ -117,7 +117,7 @@ function DefSelect:renderContent()
         it.y, it.h = y, h
         y = y + h
     end
-    local bb = Blitbuffer.new(cw, math.max(1, y), Screen.bb:getType())
+    local bb = Draw.buffer(cw, math.max(1, y), Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
     for _, p in ipairs(parts) do
         if p.widget then

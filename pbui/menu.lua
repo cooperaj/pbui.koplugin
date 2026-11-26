@@ -161,9 +161,9 @@ function Menu:paintTop(bb)
     local w = self.dimen.w
     self.status_bar:paintTo(bb, 0, 0)
     local hd = self.header
-    bb:paintRect(0, hd.line_y, w, Theme.line, Theme.BLACK)
-    bb:paintRect(0, hd.body_y, w, hd.body_h, Theme.WHITE)
-    bb:paintRect(0, hd.bottom_line_y, w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, hd.line_y, w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, hd.body_y, w, hd.body_h, Theme.WHITE)
+    Draw.fill(bb, 0, hd.bottom_line_y, w, Theme.line, Theme.BLACK)
     for _, b in ipairs(self.top_buttons) do
         local name = b.icon
         if b.id == "bookmark" and self.bookmarked then name = "bookmark_on" end
@@ -182,8 +182,8 @@ end
 
 function Menu:paintBottom(bb)
     local w, h = self.dimen.w, self.dimen.h
-    bb:paintRect(0, self.bottom_line_y, w, Theme.line, Theme.BLACK)
-    bb:paintRect(0, self.bottom_line_y + Theme.line, w, h - self.bottom_line_y - Theme.line, Theme.WHITE)
+    Draw.fill(bb, 0, self.bottom_line_y, w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, self.bottom_line_y + Theme.line, w, h - self.bottom_line_y - Theme.line, Theme.WHITE)
 
     if self.drag_page then
         -- The chapter and the page it would go to, in place of the buttons

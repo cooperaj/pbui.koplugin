@@ -26,6 +26,7 @@ local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
 local A2 = require("pbui/a2")
+local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Theme = require("pbui/theme")
 
@@ -151,7 +152,7 @@ end
 -- The marks: a bar under each line, and the handles
 function SelectionPopup:paintMarks(bb)
     for _, box in ipairs(self.boxes) do
-        bb:paintRect(box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
+        Draw.fill(bb, box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
     end
     for _, h in ipairs({ self.begin, self["end"] }) do
         if h.widget then h.widget:paintTo(bb, h.rect.x, h.rect.y) end
@@ -295,7 +296,7 @@ function SelectionPopup:paintTo(bb, x, y)
     bb:paintRoundedRect(p.x, p.y, p.w, p.h, Theme.BLACK, radius)
     bb:paintRoundedRect(p.x + border, p.y + border, p.w - 2 * border, p.h - 2 * border, Theme.WHITE, math.max(0, radius - border))
     -- The line across the middle
-    bb:paintRect(p.x + border, p.y + math.floor((p.h - 1) / 2), p.w - 2 * border, 1, Theme.BLACK)
+    Draw.fill(bb, p.x + border, p.y + math.floor((p.h - 1) / 2), p.w - 2 * border, 1, Theme.BLACK)
     for _, b in ipairs(self.buttons) do
         local icon = self.pressed == b and b.pressed or b.icon
         local w = Icons.widget(icon)

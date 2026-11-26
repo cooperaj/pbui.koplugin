@@ -21,7 +21,6 @@ inside it above and below, rows dp(51) high split by thin lines, the radio's cen
 and the text 155 px from the left edge, and what's beneath faded from black to grey 176.
 ]]
 
-local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
@@ -131,16 +130,16 @@ function Choice:paintFade(bb)
     if not self.fade then
         if self.area then
             local a = self.area
-            bb:lightenRect(a.x, a.y, a.w, a.h, FADE)
+            Draw.lighten(bb, a.x, a.y, a.w, a.h, FADE)
         else
             local r = self.row
-            bb:lightenRect(0, 0, self.dimen.w, r.y, FADE)
-            bb:lightenRect(0, r.y + r.h, self.dimen.w, self.dimen.h - r.y - r.h, FADE)
+            Draw.lighten(bb, 0, 0, self.dimen.w, r.y, FADE)
+            Draw.lighten(bb, 0, r.y + r.h, self.dimen.w, self.dimen.h - r.y - r.h, FADE)
         end
-        self.fade = Blitbuffer.new(self.dimen.w, self.dimen.h, bb:getType())
-        self.fade:blitFrom(bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
+        self.fade = Draw.buffer(self.dimen.w, self.dimen.h, bb)
+        Draw.blitFrom(self.fade, bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
     else
-        bb:blitFrom(self.fade, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
+        Draw.blitFrom(bb, self.fade, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
     end
 end
 
@@ -157,7 +156,7 @@ function Choice:paintTo(bb, x, y)
         local half = dp(7.4)
         for i = 0, tip do
             local span = math.floor(half * (tip - i) / tip)
-            bb:paintRect(p.x - i, self.pointer_y - span, 1, 2 * span + 1, Theme.BLACK)
+            Draw.fill(bb, p.x - i, self.pointer_y - span, 1, 2 * span + 1, Theme.BLACK)
         end
     end
     local face = Theme.face("body")
@@ -183,7 +182,7 @@ function Choice:paintTo(bb, x, y)
         end
         Draw.text(bb, c.text, face, Geom:new{ x = p.x + self.text_x, y = r.y, w = text_r - (p.x + self.text_x), h = r.h }, "left")
         if i < #self.choices then
-            bb:paintRect(r.x + dp(15), r.y + r.h - 1, r.w - 2 * dp(15), 1, Theme.BLACK)
+            Draw.fill(bb, r.x + dp(15), r.y + r.h - 1, r.w - 2 * dp(15), 1, Theme.BLACK)
         end
         -- Only while pressed, redrawn a moment later (draw.lua, "Two device pitfalls", 2)
         if self.pressed == i then bb:invertRect(r.x, r.y, r.w, r.h - 1) end
