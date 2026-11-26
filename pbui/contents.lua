@@ -404,7 +404,12 @@ function Contents:onSwipe(_, ges)
     return true
 end
 
-function Contents:onHold() return true end
+-- A long press: the tab's, if it has one for it (the notes' row menu)
+function Contents:onHold(_, ges)
+    local list = self.tabs[self.current].list
+    if list and list.onHold then list:onHold(ges.pos) end
+    return true
+end
 
 -- The tabs' lists -----------------------------------------------------------------------
 

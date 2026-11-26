@@ -23,8 +23,12 @@ icon and the word; open, each sense saved under the dictionary icon, its part of
 above it, then after a line the text around the word under the quote icon, wrapping as
 any text does, the word inverted where it falls. Only while its note is as it was saved; edited, it's a plain note.
 
-Not yet: the header's filter, sort and text size, a long press's actions, and the saved
-senses' own ▶ (each opens and closes on the firmware's).
+A long press on a row flashes its pressed frame, then opens the firmware's popup beside it
+(`stock-notes-row-menu`), with only Delete note: its Add comment, Rename quote and Select Multiple have nothing to act on
+in KOReader's annotations.
+
+Not yet: the header's filter, sort and text size, and the saved senses' own ▶ (each opens
+and closes on the firmware's).
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -34,6 +38,7 @@ local TextBoxWidget = require("ui/widget/textboxwidget")
 local _ = require("gettext")
 local Screen = Device.screen
 
+local Choice = require("pbui/choice")
 local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
@@ -441,6 +446,43 @@ function Notes:onTap(pos)
             return
         end
     end
+end
+
+-- A long press on a row: the firmware's popup beside it, with Delete note
+function Notes:onHold(pos)
+    if self.scroll.dragging or not hit(self.body, pos) then return end
+    local oy = self.body.y - self.scroll.offset
+    for _i, row in ipairs(self.rows) do
+        local r = Geom:new{ x = self.body.x, y = oy + row.y, w = self.body.w, h = row.h }
+        if hit(r, pos) then
+            -- Kept on the screen: a row taller than the list points at its part in sight
+            local top = math.max(r.y, self.body.y)
+            local bottom = math.min(r.y + r.h, self.body.y + self.body.h)
+            -- The row's pressed frame flashes first, as on a tap (the firmware's)
+            self.screen:press(r, function(on) self.pressed = on and { row = row, part = "row" } or nil end, function()
+                self.screen:redraw(r)
+                Choice:new{
+                    row = Geom:new{ x = r.x, y = top, w = r.w, h = bottom - top },
+                    choices = { { text = _("Delete note"), icon = "trash" } },
+                    on_choose = function() self:delete(row) end,
+                }:show()
+            end)
+            return
+        end
+    end
+end
+
+function Notes:delete(row)
+    local ui = self.ui
+    for i, a in ipairs(ui.annotation.annotations) do
+        if a == row.item then
+            ui.highlight:deleteHighlight(i)
+            break
+        end
+    end
+    self.open[row.item] = nil
+    self:layout(self.body)
+    self.screen:redraw(self.body)
 end
 
 function Notes:goTo(row)

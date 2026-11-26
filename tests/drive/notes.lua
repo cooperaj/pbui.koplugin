@@ -55,6 +55,31 @@ return function(d)
     d.wait(1)
     d.check(not notes.open[notes.rows[1].item] and not notes.open[notes.rows[2].item], "all closed")
 
+    -- A long press on a row: the stock popup beside it, Delete note
+    ry = notes.body.y - notes.scroll.offset + notes.rows[2].y
+    -- Its pressed frame first, briefly
+    local frames = {}
+    local own_press = c.press
+    c.press = function(self, rect, set, action)
+        table.insert(frames, rect)
+        return own_press(self, rect, set, action)
+    end
+    d.hold(600, ry + 40)
+    d.wait(0.5)
+    c.press = own_press
+    d.check(#frames == 1 and frames[1].y <= ry + 40 and frames[1].y + frames[1].h >= ry + 40, "the row's frame flashed first")
+    d.check(notes.pressed == nil, "and gone again")
+    local menu = top()
+    d.check(menu.name == "pbui_choice" and #menu.choices == 1 and menu.choices[1].text == require("gettext")("Delete note"),
+        "the row's menu: Delete note")
+    d.check(menu.row and menu.pointer_y >= ry and menu.pointer_y <= ry + notes.rows[2].h, "pointing at the row")
+    d.shot("notes-row-menu")
+    local item = menu:itemRect(1)
+    d.tap(item.x + 100, item.y + item.h / 2)
+    d.wait(1)
+    d.check(top() == c and #notes.rows == 1 and #ui.annotation.annotations == 1, "deleted, the list redrawn")
+    d.shot("notes-deleted")
+
     -- The page goes to the note
     local p = notes.rows[1].page_rect
     d.tap(p.x + p.w - 20, p.y + p.h / 2)
