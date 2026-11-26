@@ -27,8 +27,21 @@ A long press on a row flashes its pressed frame, then opens the firmware's popup
 (`stock-notes-row-menu`), with only Delete note: its Add comment, Rename quote and Select Multiple have nothing to act on
 in KOReader's annotations.
 
-Not yet: the header's filter, sort and text size, and the saved senses' own ▶ (each opens
-and closes on the firmware's).
+The header's filter (NotesFilterPopup.qml, filterpopup.lua): All Notes, Highlights (and,
+on colour screens, by colour: All, then KOReader's four), Comments, and Dictionary notes
+(the firmware's Translations), each with its count, the chosen one ticked; the header's
+icon shows it (empik_filter, filtered_highlights with the colour's spot, filtered_comment,
+filtered_translations). It starts at All Notes each time the tab is shown, as the
+firmware's (its Reseter). Screenshots and Pencils are left out: KOReader has neither.
+Nothing to show: the firmware's message for the filter, under its icon.
+
+The header's sort (NotesComplexSortReceipt.qml), kept between books: by page 1-99 or 99-1,
+newest or oldest first, or by chapter: by page, under a heading for each chapter (the shared
+controls' SectionHeader: listElementHeight, Heading5 grey in capitals, centred a little
+low, its start faded when cut short, a line under it, dp(15) in).
+
+Not yet: the header's text size, and the saved senses' own ▶ (each opens and closes on the
+firmware's).
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -40,6 +53,7 @@ local Screen = Device.screen
 
 local Choice = require("pbui/choice")
 local DragScroll = require("pbui/dragscroll")
+local FilterPopup = require("pbui/filterpopup")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local PageButtons = require("pbui/pagebuttons")
@@ -66,22 +80,99 @@ end
 
 -- The notes ------------------------------------------------------------------------------
 
+-- What the filter shows: "all", "highlight", "comment" or "dict"; for highlights, a colour
+-- or nil for all of them
+Notes.SORT_SETTING = "pbui_notes_sort"
+Notes.SORTS = {
+    { "page_asc", _("By page: 1-99") },
+    { "page_desc", _("By page: 99-1") },
+    { "newest", _("Newest first") },
+    { "oldest", _("Oldest first") },
+    { "chapter", _("By chapter") },
+}
+Notes.COLORS = { "blue", "purple", "yellow", "green" }
+
+function Notes.sortMode()
+    return G_reader_settings:readSetting(Notes.SORT_SETTING) or "page_asc"
+end
+
+local function group(row)
+    if row.dict then return "dict" end
+    return row.kind == "note" and "comment" or "highlight"
+end
+
+function Notes:matches(row)
+    local f = self.filter or "all"
+    if f == "all" then return true end
+    if group(row) ~= f then return false end
+    return not (f == "highlight" and self.filter_color) or row.item.color == self.filter_color
+end
+
 function Notes:load()
     local ui = self.ui
-    local rows = {}
+    local all = {}
     if ui.annotation and ui.bookmark then
-        for _, item in ipairs(ui.annotation.annotations or {}) do
+        for i, item in ipairs(ui.annotation.annotations or {}) do
             local kind = ui.bookmark.getBookmarkType(item)
             if kind == "highlight" or kind == "note" then
                 local pageno = item.pageno or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
                 local dict = item.pbui_dict
                 if dict and dict.note ~= item.note then dict = nil end
-                table.insert(rows, { item = item, kind = kind, pageno = pageno, dict = dict })
+                table.insert(all, { item = item, kind = kind, pageno = pageno, dict = dict, index = i })
             end
         end
     end
-    table.sort(rows, function(a, b) return (a.pageno or 0) < (b.pageno or 0) end)
+    -- The filter's counts
+    local counts = { all = #all, highlight = 0, comment = 0, dict = 0, colors = {} }
+    for _i, row in ipairs(all) do
+        local g = group(row)
+        counts[g] = counts[g] + 1
+        if g == "highlight" and row.item.color then
+            counts.colors[row.item.color] = (counts.colors[row.item.color] or 0) + 1
+        end
+    end
+    self.counts, self.total = counts, #all
+    local rows = {}
+    for _i, row in ipairs(all) do
+        if self:matches(row) then table.insert(rows, row) end
+    end
+    local mode = Notes.sortMode()
+    local function byPage(a, b)
+        if (a.pageno or 0) ~= (b.pageno or 0) then return (a.pageno or 0) < (b.pageno or 0) end
+        return a.index < b.index
+    end
+    local cmp = byPage
+    if mode == "page_desc" then
+        cmp = function(a, b) return byPage(b, a) end
+    elseif mode == "newest" or mode == "oldest" then
+        cmp = function(a, b)
+            local da, db = a.item.datetime or "", b.item.datetime or ""
+            if da == db then return byPage(a, b) end
+            if mode == "newest" then return da > db end
+            return da < db
+        end
+    end
+    table.sort(rows, cmp)
+    -- By chapter: a heading before each chapter's notes
+    if mode == "chapter" then
+        local with = {}
+        local last
+        for _i, row in ipairs(rows) do
+            local chapter = row.item.chapter or ""
+            if chapter ~= last then
+                table.insert(with, { header = chapter })
+                last = chapter
+            end
+            table.insert(with, row)
+        end
+        rows = with
+    end
     self.rows = rows
+end
+
+--- Called when the tab is shown: the filter starts at All Notes, as the firmware's
+function Notes:onShown()
+    self.filter, self.filter_color = "all", nil
 end
 
 -- "November 25, 2026, 11:57", from KOReader's "2026-11-25 11:57:03"
@@ -159,7 +250,7 @@ function Notes:renderContext(c, w)
     local before, word = c.before, c.word
     local tb = TextBoxWidget:new{ text = before .. word .. c.after, face = Theme.face_points(MAIN_PT), width = w }
     local h = tb:getSize().h
-    local bb = Blitbuffer.new(w, h, Screen.bb:getType())
+    local bb = Draw.buffer(w, h, Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
     tb:paintTo(bb, 0, 0)
     local first = #util.splitToChars(before) + 1
@@ -178,6 +269,7 @@ end
 
 -- A row's height: the header, and when it's open, the text and the note
 function Notes:rowHeight(row)
+    if row.header then return dp(56) end -- listElementHeight
     local m = self.m
     local h = m.header_h
     if not self.open[row.item] then return h end
@@ -241,7 +333,7 @@ local function fadeEnd(bb, x, y, w, h)
     local f = math.min(dp(FADE), w)
     for i = 0, f - 1 do
         local amount = (i + 1) / f
-        bb:lightenRect(x + w - f + i, y, 1, h, amount)
+        Draw.lighten(bb, x + w - f + i, y, 1, h, amount)
     end
 end
 
@@ -251,17 +343,45 @@ function Notes:paintBar(bb, row, x, y, h)
     local color = self.ui.highlight and self.ui.highlight:getHighlightColor(row.item.color)
     if not color then return end
     if Blitbuffer.isColor8(color) then
-        bb:paintRect(x, y, dp(13), h, color)
+        Draw.fill(bb, x, y, dp(13), h, color)
     else
         bb:paintRectRGB32(x, y, dp(13), h, Screen.night_mode and color:invert() or color)
     end
 end
 
+-- A chapter's heading (the shared controls' SectionHeader)
+function Notes:paintHeading(bb, row, ry)
+    local b = self.body
+    local side = dp(15)
+    Draw.fill(bb, b.x, ry, b.w, row.h, Theme.WHITE)
+    local face = Theme.face_points(8.16) -- Heading5
+    local text = (row.header ~= "" and row.header or _("Without a chapter")):upper()
+    local TextWidget = require("ui/widget/textwidget")
+    local t = TextWidget:new{ text = text, face = face, fgcolor = Blitbuffer.gray(0.5) }
+    local size = t:getSize()
+    local w = b.w - 2 * side
+    local ty = ry + math.floor((row.h - size.h) / 2) + fd(10)
+    if size.w <= w then
+        t:paintTo(bb, b.x + side + math.floor((w - size.w) / 2), ty)
+    else
+        -- Cut short at its start, which fades in
+        t:paintTo(bb, b.x + side + w - size.w, ty)
+        Draw.fill(bb, b.x, ry, side, row.h - 1, Theme.WHITE)
+        local f = math.min(dp(FADE), w)
+        for i = 0, f - 1 do
+            Draw.lighten(bb, b.x + side + i, ry, 1, row.h - 1, 1 - (i + 1) / f)
+        end
+    end
+    t:free()
+    Draw.fill(bb, b.x + side, ry + row.h - 1, w, 1, Theme.BLACK)
+end
+
 function Notes:paintRow(bb, row, ry)
+    if row.header then return self:paintHeading(bb, row, ry) end
     local m, b = self.m, self.body
     local x0 = b.x
     local open = self.open[row.item]
-    bb:paintRect(x0, ry, b.w, row.h, Theme.WHITE)
+    Draw.fill(bb, x0, ry, b.w, row.h, Theme.WHITE)
     self:paintBar(bb, row, x0, ry, row.h)
 
     local hh = m.header_h - Theme.line
@@ -293,7 +413,7 @@ function Notes:paintRow(bb, row, ry)
     t:paintTo(bb, tx, ry + math.floor((hh - size.h) / 2))
     t:free()
     -- Cut off where its space ends (it may have run on to the screen's edge)
-    bb:paintRect(tx + tw, ry, x0 + self.body.w - tx - tw, hh, Theme.WHITE)
+    Draw.fill(bb, tx + tw, ry, x0 + self.body.w - tx - tw, hh, Theme.WHITE)
     if size.w > tw then fadeEnd(bb, tx, ry, tw, hh) end
     -- The page after the line, which may have run under it
     Draw.text(bb, page, face, row.page_rect, "right")
@@ -340,11 +460,11 @@ function Notes:paintDict(bb, row, ry)
     end
     local c = row.dict.context
     if not c then return end
-    bb:paintRect(x0 + m.type_x - dp(5), y, m.col_r - m.type_x + dp(5), Theme.line, Theme.BLACK)
+    Draw.fill(bb, x0 + m.type_x - dp(5), y, m.col_r - m.type_x + dp(5), Theme.line, Theme.BLACK)
     y = y + Theme.line + dp(10)
     Draw.icon(bb, "note_context_quote", Geom:new{ x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w })
     local cb = row.context_bb
-    bb:blitFrom(cb, x0 + text_x, y, 0, 0, cb:getWidth(), cb:getHeight())
+    Draw.blitFrom(bb, cb, x0 + text_x, y, 0, 0, cb:getWidth(), cb:getHeight())
 end
 
 function Notes:paintEmpty(bb)
@@ -352,8 +472,19 @@ function Notes:paintEmpty(bb)
     local side = fd(140)
     local w = b.w - 2 * side
     local y = b.y + math.floor(b.h / 2) - dp(40)
-    for i, part in ipairs({ { _("There are no notes yet."), true },
-            { _("Please, long tap on a text in a book to quickly create a note."), false } }) do
+    local parts = { { _("There are no notes yet."), true },
+        { _("Please, long tap on a text in a book to quickly create a note."), false } }
+    if (self.total or 0) > 0 then
+        -- Some notes, none the filter shows: its message, under its icon
+        local f = Notes.FILTERS[self.filter or "all"]
+        parts = { { f.empty, true } }
+        local icon = Icons.widget(f.icon)
+        if icon then
+            local size = icon:getSize()
+            icon:paintTo(bb, b.x + math.floor((b.w - size.w) / 2), y - size.h - dp(10))
+        end
+    end
+    for i, part in ipairs(parts) do
         local tb = TextBoxWidget:new{ text = part[1], face = Theme.face("body", part[2]), width = w, alignment = "center" }
         tb:paintTo(bb, b.x + side, y)
         y = y + tb:getSize().h + (i == 1 and dp(10) or 0)
@@ -363,7 +494,7 @@ end
 
 function Notes:anyClosed()
     for _, row in ipairs(self.rows) do
-        if not self.open[row.item] then return true end
+        if row.item and not self.open[row.item] then return true end
     end
     return false
 end
@@ -378,7 +509,7 @@ end
 
 function Notes:paintTo(bb)
     local b = self.body
-    bb:paintRect(b.x, b.y, b.w, b.h, Theme.WHITE)
+    Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
     if #self.rows == 0 then
         self:paintEmpty(bb)
         return
@@ -412,7 +543,9 @@ function Notes:onTap(pos)
     if button and hit(button, pos) then
         screen:press(button, function(on) self.pressed_button = on end, function()
             local open = self:anyClosed()
-            for _, row in ipairs(self.rows) do self.open[row.item] = open or nil end
+            for _, row in ipairs(self.rows) do
+                if row.item then self.open[row.item] = open or nil end
+            end
             self:refresh()
         end)
         return
@@ -431,6 +564,7 @@ function Notes:onTap(pos)
     local oy = self.body.y - self.scroll.offset
     for _, row in ipairs(self.rows) do
         local r = Geom:new{ x = self.body.x, y = oy + row.y, w = self.body.w, h = row.h }
+        if row.header and hit(r, pos) then return end
         if hit(r, pos) then
             if row.page_rect and hit(row.page_rect, pos) and pos.y < r.y + self.m.header_h then
                 -- The page: go to the note
@@ -448,12 +582,107 @@ function Notes:onTap(pos)
     end
 end
 
+-- The header's buttons -------------------------------------------------------------------
+
+-- The filter's choices: title, icon in the list, icon in the header, message when empty
+Notes.FILTERS = {
+    all = { title = _("All Notes"), icon = "note", header = "empik_filter" },
+    highlight = { title = _("Highlights"), icon = "marker_tr", header = "filtered_highlights",
+        empty = _("There are no highlights in this book yet.") },
+    comment = { title = _("Comments"), icon = "synopsis_notes_comment", header = "filtered_comment",
+        empty = _("There are no comments in this book yet.") },
+    dict = { title = _("Dictionary notes"), icon = "translation", header = "filtered_translations",
+        empty = _("There are no dictionary notes in this book yet.") },
+}
+local FILTER_ORDER = { "all", "highlight", "comment", "dict" }
+
+function Notes:colorOf(name)
+    local hl = self.ui.highlight
+    return hl and hl:getHighlightColor(name, nil, true) or Theme.BLACK
+end
+
+local COLOR_NAMES = { blue = _("Blue"), purple = _("Purple"), yellow = _("Yellow"), green = _("Green") }
+
+--- The header's buttons: filter, sort, text size
+function Notes:headerButtons()
+    local f = Notes.FILTERS[self.filter or "all"]
+    return {
+        { id = "filter", icon = f.header, inverted = self.popup_open == "filter",
+          badge = self.filter == "highlight" and self.filter_color and self:colorOf(self.filter_color) or nil },
+        { id = "sort", icon = "bookstore_change_sort_order", inverted = self.popup_open == "sort" },
+        { id = "font", icon = "font_size" },
+    }
+end
+
+function Notes:setFilter(filter, color)
+    self.filter, self.filter_color = filter, color
+    self.scroll.offset = 0
+    self:layout(self.body)
+    self.screen:redraw()
+end
+
+function Notes:onHeaderButton(id, rect)
+    if id ~= "filter" and id ~= "sort" then return end
+    local function closed()
+        self.popup_open = nil
+        self.screen:redraw(rect)
+    end
+    self.popup_open = id
+    self.screen:redraw(rect)
+    local choices = {}
+    if id == "filter" then
+        local counts = self.counts or { colors = {} }
+        for _i, key in ipairs(FILTER_ORDER) do
+            local f = Notes.FILTERS[key]
+            local c = { text = f.title, icon = f.icon, count = counts[key] or 0,
+                        checked = (self.filter or "all") == key }
+            if key == "all" then c.count = self.total or 0 end
+            if key == "highlight" then
+                if self.filter == "highlight" and self.filter_color then c.badge = self:colorOf(self.filter_color) end
+                c.callback = function() closed(); self:setFilter("highlight", nil) end
+                if Device:hasColorScreen() then
+                    -- By colour: all of them, then each
+                    local swatches = {}
+                    for _j, name in ipairs(Notes.COLORS) do table.insert(swatches, self:colorOf(name)) end
+                    local sub = { { text = _("All"), swatches = swatches, count = counts.highlight,
+                                    checked = self.filter == "highlight" and not self.filter_color,
+                                    callback = function() closed(); self:setFilter("highlight", nil) end } }
+                    for _j, name in ipairs(Notes.COLORS) do
+                        table.insert(sub, { text = COLOR_NAMES[name], swatches = { self:colorOf(name) },
+                            count = counts.colors[name] or 0,
+                            checked = self.filter == "highlight" and self.filter_color == name,
+                            callback = function() closed(); self:setFilter("highlight", name) end })
+                    end
+                    c.sublist = sub
+                end
+            else
+                c.callback = function() closed(); self:setFilter(key, nil) end
+            end
+            table.insert(choices, c)
+        end
+        FilterPopup:new{ header = _("Filter by"), choices = choices, below = rect, on_cancel = closed }:show()
+    else
+        local mode = Notes.sortMode()
+        for _i, sort in ipairs(Notes.SORTS) do
+            table.insert(choices, { text = sort[2], checked = sort[1] == mode, callback = function()
+                closed()
+                G_reader_settings:saveSetting(Notes.SORT_SETTING, sort[1])
+                self.scroll.offset = 0
+                self:layout(self.body)
+                self.screen:redraw()
+            end })
+        end
+        FilterPopup:new{ choices = choices, plain = true, below = rect, on_cancel = closed }:show()
+    end
+end
+
 -- A long press on a row: the firmware's popup beside it, with Delete note
 function Notes:onHold(pos)
     if self.scroll.dragging or not hit(self.body, pos) then return end
     local oy = self.body.y - self.scroll.offset
     for _i, row in ipairs(self.rows) do
         local r = Geom:new{ x = self.body.x, y = oy + row.y, w = self.body.w, h = row.h }
+        if row.header and hit(r, pos) then return end
         if hit(r, pos) then
             -- Kept on the screen: a row taller than the list points at its part in sight
             local top = math.max(r.y, self.body.y)

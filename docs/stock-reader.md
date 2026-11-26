@@ -18,8 +18,8 @@ Sizes come from the reader's QML (`reference/reader-qml/`, shared values in
 5. Reading page: bookmark flag, footer lines, status bar.
 6. Selection and highlight popup, dictionary mode and panel, the comment dialog, search
    box.
-7. Lower: the notes filter, a notes row's long-press menu, Note mode (marker and
-   comment), Customize controls, the keyboard.
+7. Lower: the notes filter and sort, a notes row's long-press menu, Note mode (marker and
+   comment), Customize controls, the keyboard; the notes' text size later.
 
 Left out: Voice, the morphology banner, the `◀7` markers, gestures beyond the centre tap.
 
@@ -172,6 +172,23 @@ Full screen: system status bar; a header `<TAB> / <BOOK TITLE>` in capitals, cut
   low priority.
 - Info: the same book info page PBookOrbit copies, with a heart (KOReader: favorites)
   and a "CHOOSE ACTION" button.
+
+### The notes' filter and sort
+
+`contents-notes-filter`: the header's filter (`NotesFilterPopup.qml`, a TreePopup under its
+button, the button inverted in a black circle while it's open): "FILTER BY", then All
+Notes, Highlights (on colour screens a sublist by colour), Comments, Screenshots, Pencils
+and Translations, each with a radio button, its icon and its count; the header's icon shows
+the filter (`NotesComplexFilterReceipt.qml`), which goes back to All Notes each time the tab
+is shown. The sort (`NotesSortButton.qml`, `NotesComplexSortReceipt.qml`, kept): by page
+1-99 or 99-1, newest or oldest first, by chapter (by page under a heading per chapter, the
+shared `SectionHeader`).
+
+In the plugin (`pbui/notes.lua`, `pbui/filterpopup.lua`): as the stock reader's, with
+KOReader's kinds: highlights without a note, highlights with one (Comments), and dictionary
+notes (Translations); colours are KOReader's blue, purple, yellow and green. Screenshots and
+Pencils are left out. The sort's popup is the stock real popup menu (`stock-notes-sort`):
+text rows, the chosen one white on a rounded black block, dotted lines between the others.
 
 ### A notes row's long press
 

@@ -92,7 +92,7 @@ end
 
 function List:paintTo(bb)
     local b = self.body
-    bb:paintRect(b.x, b.y, b.w, b.h, Theme.WHITE)
+    Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
     if #self.rows_cache == 0 and self.empty then
         self:paintEmpty(bb)
         return
@@ -224,6 +224,8 @@ function Contents:init()
         if t.list then t.list.screen = self end
     end
     self.current = self.current or 1
+    local shown = self.tabs[self.current].list
+    if shown and shown.onShown then shown:onShown() end
     self:layout()
 end
 
@@ -266,6 +268,24 @@ function Contents:layout()
     self.dithered = (list and list.hasPicture and list:hasPicture()) or nil
 end
 
+-- The tab's own buttons at the header's right (the notes' filter, sort and text size:
+-- NotesTab.qml's headerRow, pixelsFromDesign(20) from the edge, 12 apart). Asked of the tab
+-- each time: their look follows its state
+function Contents:headerButtons()
+    local list = self.tabs[self.current].list
+    if not (list and list.headerButtons) then return {} end
+    local icon = Theme.icon_size
+    local hd = self.header
+    local buttons = list:headerButtons()
+    local bx = self.dimen.w - Theme.fromDesign(20)
+    for i = #buttons, 1, -1 do
+        bx = bx - icon
+        buttons[i].rect = Geom:new{ x = bx, y = hd.y + math.floor((hd.h - icon) / 2), w = icon, h = icon }
+        bx = bx - Theme.fromDesign(12)
+    end
+    return buttons
+end
+
 -- Painting ------------------------------------------------------------------------------
 
 function Contents:paintTo(bb, x, y)
@@ -276,18 +296,35 @@ function Contents:paintTo(bb, x, y)
     -- Over the list's rows scrolled up past its top: the status bar, header and tabs
     self.status_bar:paintTo(bb, 0, 0)
     local hd = self.header
-    bb:paintRect(0, hd.y, w, self.body.y - hd.y, Theme.WHITE)
+    Draw.fill(bb, 0, hd.y, w, self.body.y - hd.y, Theme.WHITE)
     Draw.icon(bb, self.pressed_back and "back_inv" or "back", self.back_rect)
     local title = (self.tabs[self.current].title .. " / " .. Book.title(self.ui)):upper()
     local face = Theme.face("body")
     local left = self.back_rect.x + self.back_rect.w
+    local right = w - left
+    local header_buttons = self:headerButtons()
+    if header_buttons[1] then right = header_buttons[1].rect.x - Theme.fromDesign(12) end
     local tw = Draw.textWidth(title, face)
-    if tw <= w - 2 * left then
+    local cx = math.floor(w / 2)
+    if tw <= 2 * math.min(cx - left, right - cx) then
         Draw.text(bb, title, face, Geom:new{ x = 0, y = hd.y, w = w, h = hd.h - Theme.line })
     else
-        Draw.text(bb, title, face, Geom:new{ x = left, y = hd.y, w = w - left, h = hd.h - Theme.line }, "left")
+        Draw.text(bb, title, face, Geom:new{ x = left, y = hd.y, w = right - left, h = hd.h - Theme.line }, "left")
     end
-    bb:paintRect(0, self.header_line_y, w, Theme.line, Theme.BLACK)
+    -- The tab's buttons: inverted in a black circle while their popup is open
+    for _, b in ipairs(header_buttons) do
+        local r = b.rect
+        if b.inverted or self.pressed_header == b.id then
+            Draw.iconInvertedCircle(bb, b.icon, r)
+        else
+            Draw.icon(bb, b.icon, r)
+        end
+        if b.badge then
+            -- A colour's spot at the icon's top left (the firmware's small_circle)
+            bb:paintCircle(r.x + dp(14), r.y + dp(14), dp(7), b.badge)
+        end
+    end
+    Draw.fill(bb, 0, self.header_line_y, w, Theme.line, Theme.BLACK)
 
     for i, t in ipairs(self.tabs) do
         Draw.icon(bb, t.icon, t.rect)
@@ -297,10 +334,10 @@ function Contents:paintTo(bb, x, y)
             local inner = dp(8 * 0.53333)
             local ly = t.rect.y + t.rect.h - 1 - lh
             bb:paintRoundedRect(t.rect.x, ly, t.rect.w, inner, Theme.BLACK, math.floor(inner / 2))
-            bb:paintRect(t.rect.x, ly + lh, t.rect.w, inner - lh + 1, Theme.WHITE)
+            Draw.fill(bb, t.rect.x, ly + lh, t.rect.w, inner - lh + 1, Theme.WHITE)
         end
     end
-    bb:paintRect(0, self.tabs_line_y, w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, self.tabs_line_y, w, Theme.line, Theme.BLACK)
 end
 
 -- Showing and closing -------------------------------------------------------------------
@@ -361,6 +398,8 @@ function Contents:choose(i)
     local list = self.tabs[self.current].list
     if list then list:cancel() end
     self.current = i
+    local shown = self.tabs[i].list
+    if shown and shown.onShown then shown:onShown() end
     self:layout()
     self:redraw()
 end
@@ -378,6 +417,13 @@ function Contents:onTap(_, ges)
     for i, t in ipairs(self.tabs) do
         if hit(t.rect, pos) then
             self:choose(i)
+            return true
+        end
+    end
+    for _, b in ipairs(self:headerButtons()) do
+        if hit(b.rect, pos) then
+            local list0 = self.tabs[self.current].list
+            if list0 and list0.onHeaderButton then list0:onHeaderButton(b.id, b.rect) end
             return true
         end
     end
@@ -497,7 +543,7 @@ function Contents:contentsList()
             local side = dp(SIDE)
             local is_current = current ~= nil and row.index == current
             if is_current then
-                bb:paintRect(side, r.y, r.w - 2 * side, r.h, Theme.BLACK)
+                Draw.fill(bb, side, r.y, r.w - 2 * side, r.h, Theme.BLACK)
             end
             local body_h = r.h - Theme.line
             if row.has_children then
