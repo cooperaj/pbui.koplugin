@@ -202,10 +202,44 @@ them (`pbui/options.lua`):
 - Dictionary turns on a mode (with a one-time explanation dialog) where a single tap on a
   word looks it up. KOReader needs a long press; the plugin can send taps to the lookup
   while the mode is on.
-- The definition is a panel docked at the top, with the word underlined in the text. Its
-  toolbar: speak (leave out), the word with a pencil to edit it, marker (highlight),
-  choose dictionary, pin, ··· (KOReader's other lookup buttons) and exit (leave the mode).
-  KOReader: `DictQuickLookup`.
+- The definition is a panel docked at the bottom, always, even over the word (as the
+  device's reader keeps it, though `DictionaryView.qml` has an `isOnTop`), the word underlined in the
+  text. Its toolbar: speak (leave out), the word with a pencil (left out), marker, choose dictionary,
+  pin (mode only), ··· and exit. KOReader: `DictQuickLookup`.
+- What the stock buttons do (`Dictionary.qml`, `DictionaryMain.qml`), and what the plugin maps
+  them to (`pbui/dictionary.lua`). The stock reader calls all of this "translation"; the
+  plugin says definition, dictionary and note, as KOReader does.
+  - Pencil, or a tap on the word (`DictionaryWordEdit.qml`): a row above the keyboard with
+    the word, over a list of the dictionary's lexemes for what's typed. KOReader's
+    dictionaries have nothing like it (a pattern search through sdcv was tried, and isn't
+    close), so the plugin leaves the pencil out and a tap on the word does nothing.
+  - Marker: saves the word to the notes. When the word's entry has several parts, it asks
+    which (`TranslationSelectionPanel.qml`: a select-all box, "Select translation to save
+    to your Notes (n)", ✓; the senses under grey italic parts of speech, each with a box).
+    When the word has a saved note, it's the remove marker, which deletes it after asking.
+    The stock notes keep the parts apart (the `stock-translation-notes` capture: the word;
+    each sense under the dictionary icon; the text around the word, the word inverted,
+    under the quote icon). KOReader's dictionaries give one block per word, so only GCIDE's
+    are split (`pbui/gcide.lua`: an entry per paragraph, its part of speech in red
+    italics, numbered senses), with the choice in `pbui/defselect.lua`; for any other
+    dictionary the whole definition is saved. The note is a KOReader highlight whose
+    note is plain text (the senses, then the text around the word); the parts are also kept
+    in the highlight's `pbui_dict`, for the notes tab to show as the stock notes, while
+    the note is as saved.
+  - Choose dictionary (`ChooseDictionary.qml`): every installed dictionary, the current one
+    underlined; the choice is kept and the word looked up in it ("%1 was chosen"). The
+    plugin: KOReader's enabled dictionaries; the one chosen becomes the book's preferred
+    dictionary (KOReader's `preferred_dictionaries`), and its definition is shown.
+  - ··· (`DictionaryMorePopup.qml`, a TreePopup): font size of the translation (a slider
+    over the header: −, slider, +, "11pt", ✓), volume of pronunciation (left out), and "Save
+    translation as a note" opening four choices: only the word; word and translation; word
+    and context; word, translation and context. The plugin adds More, a submenu like the
+    last, with KOReader's extras: Wikipedia, Translate, Search (in the book), Copy.
+  - Left out: the speaker, its volume, pinch to change the size, the tips and the morphology
+    download offer.
+- Wikipedia and KOReader's no-results offers keep KOReader's windows. Not yet: dictionary
+  mode, its message, the pin; the stock look for the remove-note question and the
+  dictionary list.
 
 ## Selection
 
@@ -223,8 +257,8 @@ KOReader: the dialog for an existing highlight (colour, delete, note).
 In the plugin (`pbui/selection.lua`, `pbui/selectionpopup.lua`), from
 `TextSelectionColorPanel.qml`, `ColorPalette.qml` and `TextSelectionElements.qml`:
 - A long press on a word or a dragged selection opens the popup (not the dictionary); a
-  long press or tap on a highlight opens it with the bin (a tap on one with a note still
-  shows KOReader's note). KOReader's grey fill is never drawn (only its Select mode keeps it); from the
+  long press or tap on a highlight opens it with the bin, note or not (its note is
+  reached from the comment button, as the stock comment is, not KOReader's note viewer). KOReader's grey fill is never drawn (only its Select mode keeps it); from the
   moment the long press selects a word, the selection is marked by an 8 px bar under each line and `social_highlighter_first` handles at its ends.
 - Top row: comment, ··· (in the pen's place: KOReader's highlight menu as the firmware's
   popup menu, without Highlight, Add note and Dictionary; Style and Details first for a

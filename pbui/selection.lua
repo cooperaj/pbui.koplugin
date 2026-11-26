@@ -2,7 +2,7 @@
 Selecting text as the firmware's reader does: a long press on a word, or a selection
 dragged out, opens the selection popup (selectionpopup.lua), never KOReader's dialog or
 straight to the dictionary; a long press or tap on a highlight opens it for that highlight,
-with a bin.
+with a bin, whether or not it has a note.
 
 A selection is marked only by the firmware's bar and handles, from the moment the long
 press selects a word: KOReader's grey fill is never drawn (crengine is asked not to draw its
@@ -283,7 +283,7 @@ end
 -- The marks for KOReader's current selection, while there's one and no popup draws them
 local function currentMarks(hl)
     local sel = hl.selected_text
-    if hl.pbui_popup or hl.select_mode or not (sel and hl.hold_pos) then return end
+    if hl.pbui_popup or hl.pbui_dict or hl.select_mode or not (sel and hl.hold_pos) then return end
     local page = type(sel.pos0) == "table" and sel.pos0.page or nil
     local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, page)
     if #boxes == 0 then return end
@@ -334,7 +334,6 @@ function Selection.install(ui)
     end
     local original_menu = hl.onShowHighlightMenu
     local original_dialog = hl.showHighlightDialog
-    local original_note_or_dialog = hl.showHighlightNoteOrDialog
     local original_release = hl.onHoldRelease
 
     -- A selection's menu (KOReader's "ask" action), unless it's for extending a highlight
@@ -344,11 +343,10 @@ function Selection.install(ui)
         return true
     end
 
-    -- A tap on a highlight: its popup, or KOReader's note viewer if it has a note (which
-    -- shows the note, with its own way to the highlight's dialog)
+    -- A tap on a highlight: its popup, note or not, as the firmware's. Its note is reached
+    -- from the popup's comment button (edit_comment when it has one), as the firmware's
+    -- comment is (main.qml's onCreateComment), not from the text
     hl.showHighlightNoteOrDialog = function(h, index)
-        local item = h.ui.annotation.annotations[index]
-        if item and item.note then return original_note_or_dialog(h, index) end
         return Selection.showForHighlight(h, index, original_dialog)
     end
 

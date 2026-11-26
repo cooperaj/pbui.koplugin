@@ -1,0 +1,305 @@
+--[[--
+Dictionary lookups shown in the firmware's panel (dictpanel.lua) instead of KOReader's quick
+lookup window. Wikipedia keeps KOReader's window, as do KOReader's offers when nothing is
+found (fuzzy search, presets); a lookup that still finds nothing shows the panel's
+"No results found".
+
+The panel's buttons, as the firmware's (Dictionary.qml, DictionaryMain.qml), through
+KOReader:
+- the firmware's pencil (and a tap on the word) opens a list of the dictionary's lexemes;
+  KOReader's dictionaries have nothing like it, so it's left out;
+- marker: save the word to the notes, as a highlight whose note is what ···'s "Save as a
+  note" says (the definition, the text around the word, both or neither). For GCIDE the
+  definition's senses can be chosen (defselect.lua, gcide.lua); for other dictionaries the
+  whole definition is saved. When the word has such a note already, the marker removes it.
+- choose dictionary: the dictionaries KOReader looks words up in; the one chosen becomes
+  the book's preferred dictionary (KOReader's), and its definition is shown;
+- ···: the definition's font size, what a note saves, and More: Wikipedia, Translate,
+  Search (in the book) and Copy.
+
+A dictionary note keeps its parts in the highlight's `pbui_dict` field too: the dictionary,
+the senses saved, the text around the word, and the note as written. The notes tab shows
+them as the firmware's notes do while the note is still as written (notes.lua).
+]]
+
+local Device = require("device")
+local Event = require("ui/event")
+local Geom = require("ui/geometry")
+local InfoMessage = require("ui/widget/infomessage")
+local UIManager = require("ui/uimanager")
+local util = require("util")
+local _ = require("gettext")
+local C_ = _.pgettext
+local T = require("ffi/util").template
+local Screen = Device.screen
+
+local Choice = require("pbui/choice")
+local DefSelect = require("pbui/defselect")
+local DictPanel = require("pbui/dictpanel")
+local Gcide = require("pbui/gcide")
+
+local Dictionary = {}
+
+-- What a note saves (DictionaryMorePopup.qml's "Save translation as a note")
+local NOTE_SETTING = "pbui_dict_note"
+Dictionary.NOTE_MODES = {
+    { "word", _("Word only") },
+    { "definition", _("Word and definition") },
+    { "context", _("Word and context") },
+    { "all", _("Word, definition and context") },
+}
+local CONTEXT_WORDS = 8 -- either side of the word
+
+function Dictionary.noteMode()
+    return G_reader_settings:readSetting(NOTE_SETTING) or "all"
+end
+
+local function plain(result)
+    if not result then return "" end
+    local text = result.definition or ""
+    if result.is_html then text = util.htmlToPlainText(text) end
+    return util.trim(text)
+end
+
+--- Text on one line: runs of spaces and line breaks become a space.
+function Dictionary.oneLine(text)
+    return ((text or ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
+end
+
+-- Notes ----------------------------------------------------------------------------------
+
+local function samePos(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    return a.page == b.page and a.x == b.x and a.y == b.y
+end
+
+--- The index of the dictionary note on the current selection, if there is one.
+function Dictionary.noteIndex(ui)
+    local hl = ui.highlight
+    local sel = hl and hl.selected_text
+    if not (sel and sel.pos0 and ui.annotation) then return nil end
+    for i, a in ipairs(ui.annotation.annotations) do
+        if a.pbui_dict and samePos(a.pos0, sel.pos0) and samePos(a.pos1, sel.pos1) then return i end
+    end
+end
+
+--- The text around the word, flowing as one paragraph: line breaks and runs of spaces
+--- become single spaces, one each side of the word.
+function Dictionary.context(before, word, after)
+    before = Dictionary.oneLine(before)
+    after = Dictionary.oneLine(after)
+    return {
+        before = before ~= "" and before .. " " or "",
+        word = Dictionary.oneLine(word),
+        after = after ~= "" and " " .. after or "",
+    }
+end
+
+-- The note's text: the senses (each under its part of speech) and the text around the word
+function Dictionary.noteText(senses, context)
+    local parts = {}
+    for _, s in ipairs(senses or {}) do
+        table.insert(parts, s.pos and (s.pos .. ": " .. s.text) or s.text)
+    end
+    if context then
+        table.insert(parts, "“…" .. context.before .. context.word .. context.after .. "…”")
+    end
+    if #parts == 0 then return nil end
+    return table.concat(parts, "\n\n")
+end
+
+local function save(ui, panel, senses)
+    local hl = ui.highlight
+    local mode = Dictionary.noteMode()
+    local context
+    if mode == "context" or mode == "all" then
+        local before, after = hl:getSelectedWordContext(CONTEXT_WORDS)
+        if before or after then
+            context = Dictionary.context(before, hl.selected_text.text, after)
+        end
+    end
+    if mode == "word" or mode == "context" then senses = nil end
+    local note = Dictionary.noteText(senses, context)
+    hl.selected_text.note = note
+    local index = hl:saveHighlight()
+    local item = index and ui.annotation.annotations[index]
+    if item then
+        local r = panel:result()
+        item.pbui_dict = { dict = r and r.dict, senses = senses, context = context, note = note }
+    end
+    UIManager:setDirty(hl.dialog, "ui")
+    panel:setHasNote(true)
+    UIManager:show(InfoMessage:new{
+        text = T(_("“%1” has been saved to your notes."), panel.word), timeout = 3,
+    })
+end
+
+local function marker(ui, panel)
+    local hl = ui.highlight
+    if panel.has_note then
+        local ConfirmBox = require("ui/widget/confirmbox")
+        UIManager:show(ConfirmBox:new{
+            text = _("Delete this note?"),
+            ok_text = _("Delete"),
+            ok_callback = function()
+                local index = Dictionary.noteIndex(ui)
+                if index then hl:deleteHighlight(index) end
+                panel:setHasNote(false)
+            end,
+        })
+        return
+    end
+    if not (hl and hl.selected_text and hl.selected_text.pos0) then
+        UIManager:show(InfoMessage:new{ text = _("Select a word in the book to save it to your notes."), timeout = 3 })
+        return
+    end
+    local result = panel:result()
+    local mode = Dictionary.noteMode()
+    local wants_definition = result and (mode == "definition" or mode == "all")
+    if not wants_definition then
+        return save(ui, panel, nil)
+    end
+    local groups = Gcide.parse(result)
+    if groups and Gcide.count(groups) > 1 then
+        DefSelect:new{
+            word = panel.word,
+            groups = groups,
+            boxes = panel.boxes,
+            on_done = function(senses) save(ui, panel, senses) end,
+        }:show()
+    elseif groups then
+        save(ui, panel, { { pos = groups[1].pos, text = groups[1].senses[1] } })
+    else
+        save(ui, panel, { { text = plain(result) } })
+    end
+end
+
+-- Choose dictionary: KOReader's dictionaries, the one shown ticked; the one chosen becomes
+-- the book's preferred dictionary
+local function chooseDictionary(ui, panel)
+    local dict = ui.dictionary
+    local current = panel:result() and panel:result().dict
+    local choices = {}
+    for _, name in ipairs(dict.enabled_dict_names or {}) do
+        table.insert(choices, { text = name, checked = name == current })
+    end
+    if #choices == 0 then return end
+    Choice:new{
+        choices = choices,
+        area = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
+        center = panel.at_top and Geom:new{ x = 0, y = panel.panel.y + panel.panel.h, w = Screen:getWidth(), h = Screen:getHeight() - panel.panel.h }
+            or Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = panel.panel.y },
+        on_choose = function(i)
+            local name = choices[i].text
+            local preferred = { name }
+            for _, p in ipairs(dict.preferred_dictionaries or {}) do
+                if p ~= name then table.insert(preferred, p) end
+            end
+            dict.preferred_dictionaries = preferred
+            ui.doc_settings:saveSetting("preferred_dictionaries", preferred)
+            dict:updateSdcvDictNamesOptions()
+            local index
+            for j, r in ipairs(panel.results or {}) do
+                if r.dict == name and not r.no_result then index = j end
+            end
+            panel:showResult(index or 0)
+            UIManager:show(InfoMessage:new{ text = T(_("%1 was chosen"), name), timeout = 2 })
+        end,
+    }:show()
+end
+
+local function more(ui, panel)
+    local word = panel.word
+    local mode = Dictionary.noteMode()
+    local note_choices = {}
+    for _, m in ipairs(Dictionary.NOTE_MODES) do
+        table.insert(note_choices, { text = m[2], checked = m[1] == mode, callback = function()
+            G_reader_settings:saveSetting(NOTE_SETTING, m[1])
+        end })
+    end
+    local extras = {
+        { text = _("Wikipedia"), callback = function()
+            panel:onClose()
+            ui:handleEvent(Event:new("LookupWikipedia", word))
+        end },
+        { text = _("Translate"), callback = function()
+            require("ui/translator"):showTranslation(word, true)
+        end },
+        { text = _("Search"), callback = function()
+            panel:onClose()
+            ui.search:searchText(word)
+        end },
+    }
+    if Device:hasClipboard() then
+        table.insert(extras, { text = C_("Text", "Copy"), callback = function()
+            Device.input.setClipboardText(word)
+            UIManager:show(InfoMessage:new{ text = _("Selection copied to clipboard."), timeout = 2 })
+        end })
+    end
+    Choice:new{
+        choices = {
+            { text = _("Font size of the definition"), icon = "font_size", callback = function()
+                panel:setFontMode(true)
+            end },
+            { text = _("Save as a note"), icon = "marker_settings", sublist = note_choices },
+            { text = _("More"), icon = "more", sublist = extras, plain_sublist = true },
+        },
+        area = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
+        center = panel.panel,
+    }:show()
+end
+
+--- Shows a lookup in the panel. Returns it.
+function Dictionary.show(ui, word, results, boxes, opts)
+    opts = opts or {}
+    -- A selection over several lines comes with its line breaks: the header has one line
+    word = Dictionary.oneLine(word)
+    local hl = ui.highlight
+    local panel
+    panel = DictPanel:new{
+        word = word,
+        results = results,
+        boxes = boxes,
+        has_note = Dictionary.noteIndex(ui) ~= nil,
+        mode = opts.mode,
+        pinned = opts.pinned,
+        on_action = function(action, b)
+            if action == "marker" then marker(ui, panel)
+            elseif action == "choose" then chooseDictionary(ui, panel)
+            elseif action == "more" then more(ui, panel)
+            elseif opts.on_action then opts.on_action(action, panel, b)
+            end
+        end,
+        on_close = function()
+            if hl then
+                hl.pbui_dict = nil
+                if hl.hold_pos or hl.selected_text then hl:clear() end
+            end
+            if opts.on_close then opts.on_close() end
+        end,
+    }
+    -- The panel underlines the word: the selection's own marks stand aside
+    if hl then hl.pbui_dict = panel end
+    panel:show()
+    return panel
+end
+
+--- Hooks the reader's ReaderDictionary
+function Dictionary.install(ui)
+    local dict = ui.dictionary
+    if not dict or dict.pbui_dictionary then return end
+    dict.pbui_dictionary = true
+    local original_show = dict.showDict
+    dict.showDict = function(d, word, results, boxes, link, dict_close_callback)
+        if d.is_wiki or not results or not results[1] then
+            return original_show(d, word, results, boxes, link, dict_close_callback)
+        end
+        d:dismissLookupInfo()
+        local found = not results[1].no_result
+        Dictionary.show(d.ui, word, found and results or nil, boxes, {
+            on_close = dict_close_callback,
+        })
+    end
+end
+
+return Dictionary

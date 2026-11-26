@@ -170,6 +170,27 @@ return function(d)
     d.wait(1)
     d.check(count() == before, "deleted again")
 
+    -- A tap on a highlight with a note: its popup too, the comment button its edit_comment
+    d.hold(x, y)
+    d.wait(0.5)
+    r = top():cellRect(top().cells[2])
+    d.tap(r.x + r.w / 2, r.y + r.h / 2)
+    d.wait(1)
+    local noted
+    for i, a in ipairs(ui.annotation.annotations) do
+        if a.drawer and a.color == "purple" then noted = i end
+    end
+    ui.annotation.annotations[noted].note = "A note."
+    d.tap(x, y)
+    d.wait(0.8)
+    p = top()
+    d.check(p.name == "pbui_selection_popup" and p.existing, "a tap on a highlight with a note: the popup")
+    d.check(p.buttons[1].icon == "edit_comment", "its comment button edits the note: " .. tostring(p.buttons[1].icon))
+    local tr2 = p.trash
+    d.tap(p.panel.x + tr2.dx + tr2.size / 2, p.panel.y + tr2.dy + tr2.size / 2)
+    d.wait(1)
+    d.check(count() == before, "deleted")
+
     -- A tap elsewhere closes it and clears the selection
     d.hold(x, y)
     d.wait(0.5)

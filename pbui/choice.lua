@@ -8,6 +8,13 @@ dp(280) wide; or centred on `center` (kept in the area). Choices with an icon sh
 the radio button would be; with `plain`, choices are text alone, from the left margin
 (TreePopup's internalLeftMargin).
 
+A choice with a `sublist` opens it in its place, under the choice's text as a title, as the
+firmware's TreePopup does (placingMethod Substitute, DictionaryMorePopup.qml): the title
+in BodySBold, pixelsFromDesign(95) high with its text 20 from the bottom. A choice's own
+`callback` is called instead of on_choose. A choice with a sublist shows the firmware's arrow
+(desktop_arrow_right) at its row's end, dp(12) after the text (ListPopup.qml's arrowImage,
+with DictionaryMorePopup's internalSpacing), pixelsFromDesign(28) in from the edge.
+
 Measured from the Era Color's Settings (Complete Page Refresh): a border of the firmware's
 dialogs (defaultDialogBorderThickness, dp(4.32), with defaultDialogBorderRadius), 15 px
 inside it above and below, rows dp(51) high split by thin lines, the radio's centre 97 px
@@ -23,6 +30,7 @@ local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
 local Draw = require("pbui/draw")
+local Icons = require("pbui/icons")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
@@ -39,6 +47,8 @@ local Choice = InputContainer:extend{
     center = nil,
     -- Text alone, no radio buttons or icons
     plain = false,
+    -- A title above the choices (a sublist's)
+    title = nil,
     -- Called with a choice's index
     on_choose = nil,
     -- Called when it's closed without a choice
@@ -74,13 +84,21 @@ function Choice:init()
     if self.plain then self.text_x = border + Theme.fromDesign(28) end
     local face = Theme.face("body")
     local text_w = 0
+    local arrow = Icons.widget("desktop_arrow_right")
+    self.arrow_w = arrow and arrow:getSize().w or dp(25)
     for _i, c in ipairs(self.choices) do
-        text_w = math.max(text_w, Draw.textWidth(c.text, face))
+        text_w = math.max(text_w, Draw.textWidth(c.text, face) + (c.sublist and dp(12) + self.arrow_w + Theme.fromDesign(28) - dp(27) or 0))
     end
     local right_pad = dp(27)
     local min_w = self.area and dp(280) or dp(235)
     local pw = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
-    local ph = 2 * border + 2 * pad + #self.choices * self.item_h
+    -- The text_w check below may widen it for a title
+    self.title_h = self.title and Theme.fromDesign(95) or 0
+    if self.title then
+        text_w = math.max(text_w, Draw.textWidth(self.title, Theme.face("body_small", true)) - self.text_x + border + dp(10))
+        pw = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
+    end
+    local ph = 2 * border + 2 * pad + self.title_h + #self.choices * self.item_h
     if self.area then
         local a = self.area
         local c = self.center or a
@@ -103,7 +121,7 @@ end
 function Choice:itemRect(i)
     local p = self.popup
     return Geom:new{
-        x = p.x + self.border, y = p.y + self.border + self.pad + (i - 1) * self.item_h,
+        x = p.x + self.border, y = p.y + self.border + self.pad + self.title_h + (i - 1) * self.item_h,
         w = p.w - 2 * self.border, h = self.item_h,
     }
 end
@@ -144,13 +162,26 @@ function Choice:paintTo(bb, x, y)
     end
     local face = Theme.face("body")
     local radio = Theme.icon_size
+    if self.title then
+        local tf = Theme.face("body_small", true)
+        local tx = p.x + border + dp(10)
+        local th = math.floor(tf.size * 1.4)
+        Draw.text(bb, self.title, tf, Geom:new{ x = tx, y = p.y + border + self.pad + self.title_h - Theme.fromDesign(20) - th,
+            w = p.x + p.w - border - dp(10) - tx, h = th }, "left")
+    end
     for i, c in ipairs(self.choices) do
         local r = self:itemRect(i)
         if not self.plain then
             Draw.icon(bb, c.icon or (c.checked and "radiobtn_checked" or "radiobtn"),
                 Geom:new{ x = p.x + self.radio_x - math.floor(radio / 2), y = r.y, w = radio, h = r.h })
         end
-        Draw.text(bb, c.text, face, Geom:new{ x = p.x + self.text_x, y = r.y, w = p.x + p.w - border - dp(10) - (p.x + self.text_x), h = r.h }, "left")
+        local text_r = p.x + p.w - border - dp(10)
+        if c.sublist then
+            local ax = p.x + p.w - border - Theme.fromDesign(28) - self.arrow_w
+            Draw.icon(bb, "desktop_arrow_right", Geom:new{ x = ax, y = r.y, w = self.arrow_w, h = r.h })
+            text_r = ax - dp(12)
+        end
+        Draw.text(bb, c.text, face, Geom:new{ x = p.x + self.text_x, y = r.y, w = text_r - (p.x + self.text_x), h = r.h }, "left")
         if i < #self.choices then
             bb:paintRect(r.x + dp(15), r.y + r.h - 1, r.w - 2 * dp(15), 1, Theme.BLACK)
         end
@@ -184,13 +215,34 @@ function Choice:onTap(_, ges)
             UIManager:forceRePaint()
             UIManager:scheduleIn(0.1, function()
                 self:onClose()
-                if self.on_choose then self.on_choose(i) end
+                local c = self.choices[i]
+                if c.sublist then
+                    self:openSublist(c)
+                elseif c.callback then
+                    c.callback()
+                elseif self.on_choose then
+                    self.on_choose(i)
+                end
             end)
             return true
         end
     end
     -- Anywhere else closes it unchanged
     return self:onCancel()
+end
+
+-- A choice's sublist, in the popup's place
+function Choice:openSublist(c)
+    Choice:new{
+        choices = c.sublist,
+        title = c.text,
+        plain = c.plain_sublist,
+        row = self.row,
+        area = self.area,
+        center = self.popup,
+        on_choose = self.on_choose,
+        on_cancel = self.on_cancel,
+    }:show()
 end
 
 function Choice:onCancel()

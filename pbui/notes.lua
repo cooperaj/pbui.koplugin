@@ -17,7 +17,14 @@ and its reader's tabs/NotesTab.qml, checked against the captures (`contents-note
   EXPAND ALL / COLLAPSE ALL between the page buttons.
 - It scrolls with the finger, with a scroll bar and the page buttons.
 
-Not yet: the header's filter, sort and text size, and a long press's actions.
+A dictionary note (saved from the dictionary panel's marker, dictionary.lua) shows as the
+firmware's saved translations do (the `stock-translation-notes` capture): the translation
+icon and the word; open, each sense saved under the dictionary icon, its part of speech
+above it, then after a line the text around the word under the quote icon, wrapping as
+any text does, the word inverted where it falls. Only while its note is as it was saved; edited, it's a plain note.
+
+Not yet: the header's filter, sort and text size, a long press's actions, and the saved
+senses' own ▶ (each opens and closes on the firmware's).
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -62,7 +69,9 @@ function Notes:load()
             local kind = ui.bookmark.getBookmarkType(item)
             if kind == "highlight" or kind == "note" then
                 local pageno = item.pageno or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
-                table.insert(rows, { item = item, kind = kind, pageno = pageno })
+                local dict = item.pbui_dict
+                if dict and dict.note ~= item.note then dict = nil end
+                table.insert(rows, { item = item, kind = kind, pageno = pageno, dict = dict })
             end
         end
     end
@@ -85,7 +94,9 @@ function Notes:free()
     for _, row in ipairs(self.rows or {}) do
         if row.text_box then row.text_box:free() end
         if row.note_box then row.note_box:free() end
-        row.text_box, row.note_box = nil, nil
+        for _, b in ipairs(row.sense_boxes or {}) do b:free() end
+        if row.context_bb then row.context_bb:free() end
+        row.text_box, row.note_box, row.sense_boxes, row.context_bb = nil, nil, nil, nil
     end
 end
 
@@ -105,11 +116,67 @@ function Notes:metrics()
     }
 end
 
+-- An open dictionary note: its senses' column, a level in from the row's
+function Notes:dictColumns()
+    local m = self.m
+    local icon_x = m.type_x + (m.type_x - m.arrow_x)
+    return icon_x, icon_x + m.icon_w + fd(28)
+end
+
+function Notes:dictHeight(row)
+    local m = self.m
+    local _, text_x = self:dictColumns()
+    local w = m.col_r - text_x
+    local h = m.header_h
+    if not row.sense_boxes then
+        row.sense_boxes = {}
+        for _, s in ipairs(row.dict.senses or {}) do
+            local text = s.pos and (s.pos .. "\n" .. s.text) or s.text
+            table.insert(row.sense_boxes, TextBoxWidget:new{ text = text, face = Theme.face_points(MAIN_PT), width = w })
+        end
+    end
+    for _, b in ipairs(row.sense_boxes) do
+        h = h + b:getSize().h + 2 * dp(10)
+    end
+    if row.dict.context then
+        if not row.context_bb then row.context_bb = self:renderContext(row.dict.context, w) end
+        h = h + Theme.line + row.context_bb:getHeight() + 2 * dp(10)
+    end
+    return h
+end
+
+-- The text around the word, wrapped, into a buffer of its own with the word inverted (not
+-- on the screen's: draw.lua, "Two device pitfalls", 2)
+function Notes:renderContext(c, w)
+    local util = require("util")
+    -- Spaced as saved now, for notes saved before
+    c = require("pbui/dictionary").context(c.before, c.word, c.after)
+    local before, word = c.before, c.word
+    local tb = TextBoxWidget:new{ text = before .. word .. c.after, face = Theme.face_points(MAIN_PT), width = w }
+    local h = tb:getSize().h
+    local bb = Blitbuffer.new(w, h, Screen.bb:getType())
+    bb:fill(Blitbuffer.COLOR_WHITE)
+    tb:paintTo(bb, 0, 0)
+    local first = #util.splitToChars(before) + 1
+    local last = first + #util.splitToChars(word) -- the character after it
+    local lh = tb.line_height_px
+    -- Character by character, so a word broken over two lines is inverted on both
+    for i = first, last - 1 do
+        local x1, y1 = tb:_getXYForCharPos(i)
+        local x2, y2 = tb:_getXYForCharPos(i + 1)
+        if y2 ~= y1 or x2 <= x1 then x2 = x1 + Draw.textWidth(util.splitToChars(word)[i - first + 1] or "", tb.face) end
+        bb:invertRect(x1, y1, math.max(0, math.min(w, x2) - x1), lh)
+    end
+    tb:free()
+    return bb
+end
+
 -- A row's height: the header, and when it's open, the text and the note
 function Notes:rowHeight(row)
     local m = self.m
     local h = m.header_h
     if not self.open[row.item] then return h end
+    if row.dict then return self:dictHeight(row) end
     local w = m.col_r - m.type_x
     if not row.text_box then
         row.text_box = TextBoxWidget:new{ text = row.item.text or "", face = Theme.face_points(MAIN_PT), width = w }
@@ -199,7 +266,7 @@ function Notes:paintRow(bb, row, ry)
     else
         Draw.icon(bb, arrow, Geom:new{ x = x0 + m.arrow_x, y = ry, w = m.arrow_w, h = hh })
     end
-    Draw.icon(bb, row.kind == "note" and "note_comment" or "note_highlight",
+    Draw.icon(bb, row.dict and "note_translation" or (row.kind == "note" and "note_comment" or "note_highlight"),
         Geom:new{ x = x0 + m.type_x, y = ry, w = m.icon_w, h = hh })
 
     -- The page on the right, bold while pressed
@@ -212,7 +279,7 @@ function Notes:paintRow(bb, row, ry)
     -- The line: the text closed, the date open, faded at its end
     local tx = x0 + m.text_x
     local tw = row.page_rect.x - fd(22.5) - tx
-    local line = open and noteDate(row.item.datetime) or (row.item.text or ""):gsub("%s+", " ")
+    local line = (open and not row.dict) and noteDate(row.item.datetime) or (row.item.text or ""):gsub("%s+", " ")
     local lface = open and Theme.face_points(MAIN_PT - 1) or Theme.face_points(MAIN_PT)
     local TextWidget = require("ui/widget/textwidget")
     local t = TextWidget:new{ text = line, face = lface }
@@ -226,7 +293,9 @@ function Notes:paintRow(bb, row, ry)
     -- The page after the line, which may have run under it
     Draw.text(bb, page, face, row.page_rect, "right")
 
-    if open then
+    if open and row.dict then
+        self:paintDict(bb, row, ry)
+    elseif open then
         local y = ry + m.header_h
         row.text_box:paintTo(bb, x0 + m.type_x, y)
         y = y + row.text_box:getSize().h
@@ -250,6 +319,27 @@ function Notes:paintRow(bb, row, ry)
         -- sides (TouchNoteView.qml): only the column stops pixelsFromDesign(26) short
         bb:paintBorder(x0 + m.col_x, ry, self.body.w - 2 * m.col_x, row.h, math.max(1, math.floor(3 * Theme.dp_scale / 2.175 + 0.5)), Theme.BLACK)
     end
+end
+
+-- An open dictionary note's senses and the text around the word
+function Notes:paintDict(bb, row, ry)
+    local m, b = self.m, self.body
+    local x0 = b.x
+    local icon_x, text_x = self:dictColumns()
+    local y = ry + m.header_h
+    for _, box in ipairs(row.sense_boxes) do
+        y = y + dp(10)
+        Draw.icon(bb, "note_dictionary", Geom:new{ x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w })
+        box:paintTo(bb, x0 + text_x, y)
+        y = y + box:getSize().h + dp(10)
+    end
+    local c = row.dict.context
+    if not c then return end
+    bb:paintRect(x0 + m.type_x - dp(5), y, m.col_r - m.type_x + dp(5), Theme.line, Theme.BLACK)
+    y = y + Theme.line + dp(10)
+    Draw.icon(bb, "note_context_quote", Geom:new{ x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w })
+    local cb = row.context_bb
+    bb:blitFrom(cb, x0 + text_x, y, 0, 0, cb:getWidth(), cb:getHeight())
 end
 
 function Notes:paintEmpty(bb)
