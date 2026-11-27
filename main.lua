@@ -33,6 +33,7 @@ local RotateTab = require("pbui/sheet_rotate")
 local Search = require("pbui/search")
 local Selection = require("pbui/selection")
 local Sheet = require("pbui/sheet")
+local SystemNight = require("pbui/systemnight")
 local Theme = require("pbui/theme")
 
 local PBUI = WidgetContainer:extend{
@@ -64,6 +65,8 @@ function PBUI:init()
     JumpBack.install(self.ui, self.page)
     Keyboard.install()
     FastBlit.install()
+    -- KOReader's night mode as the system's dark mode, both ways
+    SystemNight.install(self.ui)
     Options.applyKoreaderFooter(self.ui, false)
     self:guardKoreaderFooter()
     self:followFont()
@@ -185,6 +188,11 @@ end
 -- Never asleep in A2 (see a2.lua)
 function PBUI:onSuspend()
     A2.finish()
+end
+
+-- Awake again: the system's dark mode, if it changed meanwhile
+function PBUI:onResume()
+    SystemNight.follow(self.ui)
 end
 
 function PBUI:onSetDimensions()

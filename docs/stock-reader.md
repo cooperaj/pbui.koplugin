@@ -89,7 +89,7 @@ the top of the screen, the menu faded below it.
 |---|---|
 | Wi-Fi | Wi-Fi on/off |
 | Bluetooth | None |
-| Dark mode | Night mode |
+| Dark mode | Night mode, kept the same as the system's DARKmode both ways (libinkview's `hw_*screen_mode_inverted`): taken when a book opens and on waking, set on every change |
 | Flight mode | Wi-Fi off, perhaps; to decide |
 | Sync | Progress sync (KOSync) |
 | Frontlight, Brightness, SMARTlight | The frontlight, its brightness and warmth |
