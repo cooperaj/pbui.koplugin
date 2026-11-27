@@ -97,6 +97,39 @@ return function(d)
         d.tap(1100, 450)
         d.wait(0.5)
         d.check(powerd:isFrontlightOn(), "the switch turns it back on from there")
+
+        -- Off a PocketBook, brightness has no Auto box, and warmth's is KOReader's auto warmth
+        d.check(not c.auto, "brightness has no Auto box here")
+        local w = panel.controls[2]
+        local aw = panel.ui.autowarmth
+        if w and aw then
+            d.check(w.auto ~= nil, "warmth has an Auto box")
+            if aw.activate ~= 0 and aw.control_warmth then
+                d.tap(w.auto.box.x + w.auto.box.w / 2, w.auto.box.y + w.auto.box.h / 2)
+                d.wait(0.5)
+            end
+            d.check(aw.activate == 0 or not aw.control_warmth, "auto warmth is off to begin")
+            d.check(panel:controlEnabled(w), "and the warmth slider works")
+            d.tap(w.auto.text.x + w.auto.text.w / 2, w.auto.text.y + w.auto.text.h / 2)
+            d.wait(0.5)
+            d.check(aw.activate ~= 0 and aw.control_warmth, "Auto turned auto warmth on (mode " .. aw.activate .. ")")
+            d.check(not panel:controlEnabled(w), "and greyed the warmth slider")
+            d.shot("panel-auto")
+            local warmth = powerd:frontlightWarmth()
+            d.tap(w.plus.x + 50, w.plus.y + 50)
+            d.wait(0.3)
+            d.check(powerd:frontlightWarmth() == warmth, "plus does nothing while it's on")
+            local mode = aw.activate
+            d.tap(w.auto.box.x + w.auto.box.w / 2, w.auto.box.y + w.auto.box.h / 2)
+            d.wait(0.5)
+            d.check(aw.activate == 0 or not aw.control_warmth, "and Auto turned it off")
+            d.check(panel:controlEnabled(w), "the warmth slider works again")
+            d.tap(w.auto.box.x + w.auto.box.w / 2, w.auto.box.y + w.auto.box.h / 2)
+            d.wait(0.5)
+            d.check(aw.activate == mode, "on again, in the mode it had")
+            d.tap(w.auto.box.x + w.auto.box.w / 2, w.auto.box.y + w.auto.box.h / 2)
+            d.wait(0.5)
+        end
     end
 
     -- The handle at the bottom closes it, back to the menu

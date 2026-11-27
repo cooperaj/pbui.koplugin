@@ -8,8 +8,9 @@ Layout from the firmware's control_panel_mgr (Main.qml, PanelHeader.qml, Shortcu
 FrontlightView.qml and the rest), portrait, checked against a capture from the Era Color.
 Most of its sizes are design pixels (Theme.fromDesign).
 
-KOReader has no automatic brightness, and its automatic warmth is a plugin of its own, so
-the sliders' Auto boxes are left out for now.
+Each slider has an Auto box, as the firmware's has, which greys the slider while it's on.
+On a PocketBook they're the firmware's own Auto settings, kept when KOReader exits; elsewhere
+only warmth has one, KOReader's auto warmth plugin (light.lua).
 ]]
 
 local Device = require("device")
@@ -23,6 +24,7 @@ local Screen = Device.screen
 
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Light = require("pbui/light")
 local Settings = require("pbui/settings")
 local Shortcuts = require("pbui/shortcuts")
 local Slider = require("pbui/slider")
@@ -66,6 +68,7 @@ function Panel:init()
         self.drag_scheduled = false
         if self.dragging then self:applyDrag() end
     end
+    self.redrawLater = function() self:redraw() end
 end
 
 function Panel:layout(w)
@@ -140,6 +143,21 @@ function Panel:layout(w)
                 id = id, title = title, label = label, minus = minus, plus = plus, slider = slider,
                 icons = icons, rect = Geom:new{ x = 0, y = y, w = w, h = fd(64) + icon },
             }
+            -- Its Auto box at the label row's right, then "Auto"
+            if Light.hasAuto(id, self.ui) then
+                local box_icon = Icons.widget("marginless_checkbox_square_off")
+                local box = box_icon and box_icon:getSize() or { w = icon, h = icon }
+                local text_w = Draw.textWidth(_("Auto"), Theme.face("body_small"))
+                -- Qt's measure of "Auto" ends a pixel further right, and its box sits a pixel nearer
+                local text = Geom:new{ x = label.x + label.w - text_w + 1, y = y, w = text_w, h = label.h }
+                local box_rect = Geom:new{ x = text.x - fd(15) - box.w + 1, y = y + math.floor((label.h - box.h) / 2), w = box.w, h = box.h }
+                label.w = box_rect.x - label.x
+                c.auto = {
+                    box = box_rect, text = text,
+                    -- Box and word, a little taller than the row, to tap
+                    hit = Geom:new{ x = box_rect.x - fd(10), y = y, w = text.x + text.w - box_rect.x + fd(20), h = label.h },
+                }
+            end
             table.insert(self.controls, c)
             y = row_y + icon
         end
@@ -195,9 +213,20 @@ function Panel:fraction(id)
     return (self:value(id) - lo) / (hi - lo)
 end
 
--- Brightness can only change while the light is on; warmth too, as the firmware has it
-function Panel:controlEnabled()
-    return self:lightOn()
+-- A slider can only change while the light is on, as the firmware has it, and its Auto is off
+function Panel:controlEnabled(c)
+    return self:lightOn() and not (c.auto and Light.isAuto(c.id, self.ui))
+end
+
+function Panel:toggleAuto(c)
+    Light.setAuto(c.id, not Light.isAuto(c.id, self.ui), self.ui)
+    self:redraw(c.rect)
+    -- Turned on, the firmware sets the light to its own level soon after
+    if Light.isSystem() then
+        UIManager:unschedule(self.redrawLater)
+        UIManager:scheduleIn(0.5, self.redrawLater)
+        UIManager:scheduleIn(1.5, self.redrawLater)
+    end
 end
 
 -- Painting ------------------------------------------------------------------------------
@@ -234,9 +263,14 @@ function Panel:paintFrontlight(bb)
     local side = fd(48)
     Draw.dottedLine(bb, side, f.line_y, self.dimen.w - 2 * side, Theme.BLACK)
 
-    local enabled = self:controlEnabled()
     for _i, c in ipairs(self.controls) do
+        local enabled = self:controlEnabled(c)
         Draw.text(bb, c.title, Theme.face("body_small"), c.label, "left")
+        if c.auto then
+            local auto = Light.isAuto(c.id, self.ui)
+            Draw.icon(bb, auto and "marginless_checkbox_square_on" or "marginless_checkbox_square_off", c.auto.box)
+            Draw.text(bb, _("Auto"), Theme.face("body_small"), c.auto.text, "left")
+        end
         local suffix = enabled and "" or "_disabled"
         Draw.icon(bb, c.icons .. "_minus" .. (self.pressed == c.id .. "_minus" and "_inv" or suffix), c.minus)
         Draw.icon(bb, c.icons .. "_plus" .. (self.pressed == c.id .. "_plus" and "_inv" or suffix), c.plus)
@@ -298,6 +332,7 @@ end
 
 function Panel:onClose()
     self:stopDrag()
+    UIManager:unschedule(self.redrawLater)
     UIManager:close(self)
     self:freeFade()
     UIManager:setDirty(nil, "ui", self.dimen)
@@ -376,8 +411,14 @@ function Panel:onTap(_, ges)
             UIManager:nextTick(function() self:redraw() end)
             return true
         end
-        if self:controlEnabled() then
-            for _i, c in ipairs(self.controls) do
+        for _i, c in ipairs(self.controls) do
+            if c.auto and hit(c.auto.hit, pos) then
+                self:toggleAuto(c)
+                return true
+            end
+        end
+        for _i, c in ipairs(self.controls) do
+            if self:controlEnabled(c) then
                 local lo, hi = self:range(c.id)
                 local step = math.max(1, (hi - lo) / 100)
                 if hit(c.minus, pos) then
@@ -395,12 +436,12 @@ function Panel:onTap(_, ges)
                     return true
                 end
             end
-            local c = self:controlAt(pos)
-            if c then
-                self:setFraction(c, c.slider:fractionAt(pos.x))
-                self:redraw(c.rect)
-                return true
-            end
+        end
+        local c = self:controlAt(pos)
+        if c and self:controlEnabled(c) then
+            self:setFraction(c, c.slider:fractionAt(pos.x))
+            self:redraw(c.rect)
+            return true
         end
     end
     if hit(self.footer.rect, pos) then
@@ -429,9 +470,9 @@ end
 -- Dragging a slider changes the light as it goes, at most every DRAG_INTERVAL
 function Panel:onPan(_, ges)
     if not self.dragging then
-        if not self:controlEnabled() then return true end
-        self.dragging = self:controlAt(ges.pos)
-        if not self.dragging then return true end
+        local c = self:controlAt(ges.pos)
+        if not (c and self:controlEnabled(c)) then return true end
+        self.dragging = c
     end
     local x0, x1 = self.dragging.slider:ends()
     self.drag_x = math.max(x0, math.min(x1, math.floor(ges.pos.x + 0.5)))
@@ -471,8 +512,8 @@ function Panel:onHoldRelease(_, ges) return self:endDrag(ges.pos.x) end
 
 function Panel:onSwipe(_, ges)
     if self.dragging then return self:endDrag((ges.end_pos or ges.pos).x) end
-    local c = self:controlEnabled() and self:controlAt(ges.pos)
-    if c then
+    local c = self:controlAt(ges.pos)
+    if c and self:controlEnabled(c) then
         self.dragging = c
         return self:endDrag((ges.end_pos or ges.pos).x)
     end
