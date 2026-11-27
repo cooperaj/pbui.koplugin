@@ -11,7 +11,7 @@ and its reader's tabs/NotesTab.qml, checked against the captures (`contents-note
 - A row: the highlight's colour down its left edge, dp(13) wide (colour screens only);
   then, dp(24) in, ▶ (▼ when open), the kind of note's icon and one line of text, faded
   at its end over dp(44); "→ 7", the page, on the right. A dotted line under it.
-  Closed, the line is the highlighted text; open, it's the date, a point smaller, and
+  Closed, the line is the highlighted text; open, it's the date, a size smaller, and
   the whole text follows, then the note in a rounded box with a pointer.
 - The rows start closed. A tap on a row opens or closes it; a tap on its page goes there.
   EXPAND ALL / COLLAPSE ALL between the page buttons.
@@ -40,8 +40,11 @@ newest or oldest first, or by chapter: by page, under a heading for each chapter
 controls' SectionHeader: listElementHeight, Heading5 grey in capitals, centred a little
 low, its start faded when cut short, a line under it, dp(15) in).
 
-Not yet: the header's text size, and the saved senses' own ▶ (each opens and closes on the
-firmware's).
+The header's text size (NotesFontSizeSettingsPanel.qml, the `stock-notes-textsize`
+capture): Contents' size panel over the header and tabs, its slider one of five sizes
+(Notes.TEXT_SIZES), the list following it; ✓ keeps it, × goes back.
+
+Not yet: the saved senses' own ▶ (each opens and closes on the firmware's).
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -62,7 +65,7 @@ local Theme = require("pbui/theme")
 local dp = Theme.dp
 local fd = Theme.fromDesign
 
-local MAIN_PT = 8      -- the notes' text: GlobalValues.defaultFontSize
+local MAIN_PT = 8      -- GlobalValues.defaultFontSize: the page, whatever the text size
 local FADE = 44        -- appHeaderFadeSize, in dp
 
 local function hit(rect, pos)
@@ -71,6 +74,18 @@ end
 
 local Notes = {}
 Notes.__index = Notes
+
+-- The header's text size (NotesFontSizeSettingsPanel.qml): five sizes, in points from its
+-- design pixels (x 72 / 300), for the text and for the line of an open row. The firmware's
+-- first is its default. Kept between books, as its SynchronizedSettings are.
+Notes.TEXT_SIZE_SETTING = "pbui_notes_text_size"
+Notes.TEXT_SIZES = {
+    { main = 7.2, header = 6.24 },
+    { main = 7.68, header = 6.72 },
+    { main = 8.16, header = 7.2 },
+    { main = 9.6, header = 8.64 },
+    { main = 11.04, header = 9.6 },
+}
 
 function Notes:new(o)
     o = setmetatable(o, self)
@@ -228,7 +243,7 @@ function Notes:dictHeight(row)
         row.sense_boxes = {}
         for _, s in ipairs(row.dict.senses or {}) do
             local text = s.pos and (s.pos .. "\n" .. s.text) or s.text
-            table.insert(row.sense_boxes, TextBoxWidget:new{ text = text, face = Theme.face_points(MAIN_PT), width = w })
+            table.insert(row.sense_boxes, TextBoxWidget:new{ text = text, face = Theme.face_points(self:mainPt()), width = w })
         end
     end
     for _, b in ipairs(row.sense_boxes) do
@@ -248,7 +263,7 @@ function Notes:renderContext(c, w)
     -- Spaced as saved now, for notes saved before
     c = require("pbui/dictionary").context(c.before, c.word, c.after)
     local before, word = c.before, c.word
-    local tb = TextBoxWidget:new{ text = before .. word .. c.after, face = Theme.face_points(MAIN_PT), width = w }
+    local tb = TextBoxWidget:new{ text = before .. word .. c.after, face = Theme.face_points(self:mainPt()), width = w }
     local h = tb:getSize().h
     local bb = Draw.buffer(w, h, Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
@@ -276,13 +291,13 @@ function Notes:rowHeight(row)
     if row.dict then return self:dictHeight(row) end
     local w = m.col_r - m.type_x
     if not row.text_box then
-        row.text_box = TextBoxWidget:new{ text = row.item.text or "", face = Theme.face_points(MAIN_PT), width = w }
+        row.text_box = TextBoxWidget:new{ text = row.item.text or "", face = Theme.face_points(self:mainPt()), width = w }
     end
     h = h + row.text_box:getSize().h
     if row.item.note and row.item.note ~= "" then
         if not row.note_box then
             row.note_box = TextBoxWidget:new{
-                text = row.item.note, face = Theme.face_points(MAIN_PT), width = w - 2 * fd(22.5),
+                text = row.item.note, face = Theme.face_points(self:mainPt()), width = w - 2 * fd(22.5),
             }
         end
         -- dp(5.5) between, the pointer above the box, dp(10) + dp(12) around the text
@@ -405,7 +420,8 @@ function Notes:paintRow(bb, row, ry)
     local tx = x0 + m.text_x
     local tw = row.page_rect.x - fd(22.5) - tx
     local line = (open and not row.dict) and noteDate(row.item.datetime) or (row.item.text or ""):gsub("%s+", " ")
-    local lface = open and Theme.face_points(MAIN_PT - 1) or Theme.face_points(MAIN_PT)
+    local sizes = Notes.TEXT_SIZES[self:textSize()]
+    local lface = Theme.face_points(open and sizes.header or sizes.main)
     local TextWidget = require("ui/widget/textwidget")
     local t = TextWidget:new{ text = line, face = lface }
     local size = t:getSize()
@@ -602,6 +618,32 @@ function Notes:colorOf(name)
 end
 
 local COLOR_NAMES = { blue = _("Blue"), purple = _("Purple"), yellow = _("Yellow"), green = _("Green") }
+
+-- The text size ---------------------------------------------------------------------------
+
+--- The text size's step, 1 to 5: one being tried in the header's panel, else the kept one.
+function Notes:textSize()
+    if self.trying_size then return self.trying_size end
+    local i = G_reader_settings:readSetting(Notes.TEXT_SIZE_SETTING) or 1
+    return math.max(1, math.min(#Notes.TEXT_SIZES, i))
+end
+
+function Notes:mainPt()
+    return Notes.TEXT_SIZES[self:textSize()].main
+end
+
+--- Shows the list at a step (the panel's slider), the list where it was. keep: kept as the
+--- text size from now on (the panel's ✓); nil step: back to the kept one (its ×).
+function Notes:setTextSize(step, keep)
+    if keep then
+        G_reader_settings:saveSetting(Notes.TEXT_SIZE_SETTING, step)
+        self.trying_size = nil
+    else
+        self.trying_size = step
+    end
+    self:free() -- the rows' text, made again at the size
+    if self.body then self:refresh() end
+end
 
 --- The header's buttons: filter, sort, text size
 function Notes:headerButtons()

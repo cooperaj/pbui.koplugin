@@ -7,6 +7,10 @@ drawn the same way at different sizes.
     local slider = Slider:new{ rect = ..., pointer = "fw2_slider_icon", dot = dp(4), thin = 1 }
     slider:paintTo(bb, fraction)       -- fraction of the way along, 0 to 1
     slider:fractionAt(x)               -- the fraction under a point
+
+With steps (a number of steps between the ends), a tick across the track at each step
+between them, as the shared controls' GradationScroller: pixelsFromDesign(21) high, the
+track's thickness wide.
 ]]
 
 local Geom = require("ui/geometry")
@@ -63,6 +67,13 @@ function Slider:paintTo(bb, fraction, pointer_x, hide_pointer)
     local px = pointer_x or self:xAt(fraction)
     if px > x0 + inset then
         Draw.fill(bb, x0 + inset, cy - math.floor(thick / 2), px - x0 - inset, thick, color)
+    end
+    if self.steps and self.steps > 1 then
+        local tick_h = Theme.fromDesign(21)
+        for i = 1, self.steps - 1 do
+            local tx = self:xAt(i / self.steps)
+            Draw.fill(bb, tx - math.floor(thin / 2), cy - math.floor(tick_h / 2), thin, tick_h, color)
+        end
     end
     if not hide_pointer then
         local icon = Icons.widget(self.enabled and self.pointer or (self.pointer_disabled or self.pointer))

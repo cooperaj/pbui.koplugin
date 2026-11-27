@@ -16,6 +16,14 @@ and BookmarksTab.qml, and the shared controls' AppHeader.qml and GlobalValues.qm
   they don't fit, and room after the last row for the buttons.
 
 The notes tab is notes.lua, book info bookinfo.lua.
+
+The notes' text size (its header's A+): the firmware's NotesFontSizeSettingsPanel, the
+shared controls' TallScrollerSubmitPanel (`stock-notes-textsize`). It lies over the header
+and the tabs, the list staying where it was: × at the left and ✓ at the right, dp(10) in as
+back is, FONT SIZE between them; under the header's line, − and + dp(16) in with the
+shared controls' slider between them (GradationScroller: five steps, a tick at each step
+between its ends). The list follows the slider as it moves; ✓ keeps the size, × puts the
+kept one back.
 ]]
 
 local Device = require("device")
@@ -32,7 +40,9 @@ local BookInfo = require("pbui/bookinfo")
 local Notes = require("pbui/notes")
 local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
+local Icons = require("pbui/icons")
 local PageButtons = require("pbui/pagebuttons")
+local Slider = require("pbui/slider")
 local StatusBar = require("pbui/statusbar")
 local Theme = require("pbui/theme")
 
@@ -266,6 +276,122 @@ function Contents:layout()
     -- adjustAreaDefault() over the screen before refreshing it: the saturation and
     -- brightness boost the firmware gives covers, without which they look washed out.
     self.dithered = (list and list.hasPicture and list:hasPicture()) or nil
+    if self.size_panel then self:layoutSizePanel() end
+end
+
+-- The notes' text size panel -------------------------------------------------------------
+
+local function panelIconRect(name, x, cy)
+    local icon = Icons.widget(name)
+    local size = icon and icon:getSize() or Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
+    return Geom:new{ x = x, y = cy - math.floor(size.h / 2), w = size.w, h = size.h }
+end
+
+function Contents:layoutSizePanel()
+    local p = self.size_panel
+    local w, hd = self.dimen.w, self.header
+    local cy = hd.y + math.floor((hd.h - Theme.line) / 2)
+    p.close_rect = panelIconRect("close", dp(10), cy)
+    local done = panelIconRect("done", 0, cy)
+    done.x = w - dp(10) - done.w
+    p.done_rect = done
+    -- The slider's row, where the tabs are
+    local row_y = self.header_line_y + Theme.line
+    p.row = Geom:new{ x = 0, y = row_y, w = w, h = self.tabs_line_y - row_y }
+    local rcy = row_y + math.floor(p.row.h / 2)
+    p.minus_rect = panelIconRect("minus", dp(16), rcy)
+    local plus = panelIconRect("plus", 0, rcy)
+    plus.x = w - dp(16) - plus.w
+    p.plus_rect = plus
+    local slider = Slider:new{
+        pointer = "fw2_slider_icon", dot = Theme.fromDesign(10), thin = math.floor(dp(1.6) + 0.5),
+        steps = #Notes.TEXT_SIZES - 1, rect = Geom:new{},
+    }
+    local ph = slider.pointer_size.h
+    local sx = p.minus_rect.x + p.minus_rect.w
+    slider.rect = Geom:new{ x = sx, y = rcy - math.floor(ph / 2), w = plus.x - sx, h = ph }
+    p.slider = slider
+end
+
+--- Opens the panel for a list with textSize() and setTextSize(step, keep) (the notes').
+function Contents:openSizePanel(list)
+    self.size_panel = { list = list }
+    self:layoutSizePanel()
+    self:redraw(self:sizePanelArea())
+end
+
+function Contents:sizePanelArea()
+    local hd = self.header
+    return Geom:new{ x = 0, y = hd.y, w = self.dimen.w, h = self.body.y - hd.y }
+end
+
+--- Closes the panel: keep, the size shown is kept; else the kept one comes back.
+function Contents:closeSizePanel(keep)
+    local p = self.size_panel
+    if not p then return end
+    self.size_panel = nil
+    if keep then
+        p.list:setTextSize(p.list:textSize(), true)
+    else
+        p.list:setTextSize(nil)
+    end
+    self:redraw(self:sizePanelArea())
+end
+
+-- The step under a point on the slider, 1 to the number of sizes
+function Contents:sizeStepAt(x)
+    local p = self.size_panel
+    local steps = p.slider.steps
+    return math.floor(p.slider:fractionAt(x) * steps + 0.5) + 1
+end
+
+function Contents:trySize(step)
+    local p = self.size_panel
+    step = math.max(1, math.min(#Notes.TEXT_SIZES, step))
+    if step == p.list:textSize() then return end
+    p.list:setTextSize(step)
+    self:redraw(p.row)
+end
+
+function Contents:paintSizePanel(bb)
+    local p = self.size_panel
+    local w, hd = self.dimen.w, self.header
+    Draw.fill(bb, 0, hd.y, w, self.body.y - hd.y, Theme.WHITE)
+    for _, b in ipairs({ { "close", p.close_rect }, { "done", p.done_rect } }) do
+        if p.pressed == b[1] then
+            Draw.iconInvertedCircle(bb, b[1], b[2])
+        else
+            Draw.icon(bb, b[1], b[2])
+        end
+    end
+    Draw.text(bb, _("Font size"):upper(), Theme.face("body"), Geom:new{ x = 0, y = hd.y, w = w, h = hd.h - Theme.line })
+    Draw.fill(bb, 0, self.header_line_y, w, Theme.line, Theme.BLACK)
+    Draw.icon(bb, p.pressed == "minus" and "minus_inv" or "minus", p.minus_rect)
+    Draw.icon(bb, p.pressed == "plus" and "plus_inv" or "plus", p.plus_rect)
+    p.slider:paintTo(bb, (p.list:textSize() - 1) / p.slider.steps)
+    Draw.fill(bb, 0, self.tabs_line_y, w, Theme.line, Theme.BLACK)
+end
+
+-- A tap while the panel's open, anywhere over it. Returns true if it took it.
+function Contents:sizePanelTap(pos)
+    local p = self.size_panel
+    local function press(name, rect, action)
+        self:press(rect, function(on) p.pressed = on and name or nil end, action)
+    end
+    if hit(p.close_rect, pos) then
+        press("close", p.close_rect, function() self:closeSizePanel(false) end)
+    elseif hit(p.done_rect, pos) then
+        press("done", p.done_rect, function() self:closeSizePanel(true) end)
+    elseif hit(p.minus_rect, pos) then
+        press("minus", p.minus_rect, function() self:trySize(p.list:textSize() - 1) self:redraw(p.minus_rect) end)
+    elseif hit(p.plus_rect, pos) then
+        press("plus", p.plus_rect, function() self:trySize(p.list:textSize() + 1) self:redraw(p.plus_rect) end)
+    elseif hit(p.row, pos) then
+        self:trySize(self:sizeStepAt(pos.x))
+    elseif not hit(self:sizePanelArea(), pos) then
+        return false
+    end
+    return true
 end
 
 -- The tab's own buttons at the header's right (the notes' filter, sort and text size:
@@ -338,6 +464,7 @@ function Contents:paintTo(bb, x, y)
         end
     end
     Draw.fill(bb, 0, self.tabs_line_y, w, Theme.line, Theme.BLACK)
+    if self.size_panel then self:paintSizePanel(bb) end
 end
 
 -- Showing and closing -------------------------------------------------------------------
@@ -351,6 +478,10 @@ function Contents:redraw(rect, mode)
 end
 
 function Contents:onClose()
+    if self.size_panel then
+        self.size_panel.list:setTextSize(nil)
+        self.size_panel = nil
+    end
     for _, t in ipairs(self.tabs) do
         if t.list then
             t.list:cancel()
@@ -410,6 +541,7 @@ function Contents:onTap(_, ges)
         if self.open_panel then self.open_panel(function() self:onClose() end) end
         return true
     end
+    if self.size_panel and self:sizePanelTap(pos) then return true end
     if hit(self.back_rect, pos) then
         self:press(self.back_rect, function(on) self.pressed_back = on end, function() self:onClose() end)
         return true
@@ -423,7 +555,11 @@ function Contents:onTap(_, ges)
     for _, b in ipairs(self:headerButtons()) do
         if hit(b.rect, pos) then
             local list0 = self.tabs[self.current].list
-            if list0 and list0.onHeaderButton then list0:onHeaderButton(b.id, b.rect) end
+            if b.id == "font" and list0 and list0.setTextSize then
+                self:openSizePanel(list0)
+            elseif list0 and list0.onHeaderButton then
+                list0:onHeaderButton(b.id, b.rect)
+            end
             return true
         end
     end
@@ -439,10 +575,29 @@ local function forward(method)
         return true
     end
 end
-Contents.onPan = forward("onPan")
-Contents.onPanRelease = forward("onPanRelease")
-Contents.onHoldPan = forward("onPan")
-Contents.onHoldRelease = forward("onPanRelease")
+local forwardPan, forwardRelease = forward("onPan"), forward("onPanRelease")
+
+-- A drag that starts on the size panel's slider moves it, a step at a time
+function Contents:onPan(arg, ges)
+    local p = self.size_panel
+    if p and (p.dragging or hit(p.row, ges.pos)) then
+        p.dragging = true
+        self:trySize(self:sizeStepAt(ges.pos.x))
+        return true
+    end
+    return forwardPan(self, arg, ges)
+end
+
+function Contents:onPanRelease(arg, ges)
+    local p = self.size_panel
+    if p and p.dragging then
+        p.dragging = nil
+        return true
+    end
+    return forwardRelease(self, arg, ges)
+end
+Contents.onHoldPan = Contents.onPan
+Contents.onHoldRelease = Contents.onPanRelease
 
 function Contents:onSwipe(_, ges)
     local list = self.tabs[self.current].list
