@@ -21,6 +21,7 @@ local DisplayTab = require("pbui/sheet_display")
 local FontTab = require("pbui/sheet_font")
 local JumpBack = require("pbui/jumpback")
 local Keyboard = require("pbui/keyboard")
+local LightGestures = require("pbui/lightgestures")
 local Menu = require("pbui/menu")
 local NightPage = require("pbui/nightpage")
 local Options = require("pbui/options")
@@ -169,6 +170,8 @@ end
 
 function PBUI:onReaderReady()
     self:registerZones()
+    -- Once every plugin is in, the Gestures plugin among them
+    LightGestures.install(self.ui)
     self.page:updateStatusBar()
 end
 
