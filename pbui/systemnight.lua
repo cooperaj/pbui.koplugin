@@ -6,6 +6,9 @@ DARKmode, `screen_mode_inverted` in global.cfg), both ways:
   schedule), the system's is set the same, so going back to the system isn't a sudden
   change.
 
+While the system's panel is open over KOReader, its dark mode is checked a few times a
+second and taken at once (watch), rather than only when KOReader is back in front.
+
 libinkview exports the system's setting, though its headers don't (6.10, from its
 disassembly), as it does the light's Auto flags (light.lua):
 - `int hw_is_screen_mode_inverted(void)`: non-zero when dark, from the shared state InkView
@@ -22,6 +25,7 @@ directly, not the SetNightMode event, which auto warmth answers with a warning d
 ]]
 
 local Device = require("device")
+local UIManager = require("ui/uimanager")
 local logger = require("logger")
 
 local SystemNight = {}
@@ -77,6 +81,35 @@ function SystemNight.follow(ui)
     local listener = ui and ui.devicelistener
     if listener then
         listener:onSetNightMode(dark)
+    end
+end
+
+-- While the system's panel is open over KOReader (systempanel.lua), checked this often, so
+-- a dark mode changed in it is KOReader's before the panel closes: taken only on coming
+-- back, the page showed light for a moment first
+SystemNight.WATCH_S = 0.25
+-- And for no longer than this, should KOReader not hear that it's back
+SystemNight.WATCH_MAX_S = 300
+
+local watch
+
+--- Watches the system's dark mode while its panel is open, until KOReader's back (stop)
+function SystemNight.watch(ui)
+    if not getSystem() then return end
+    SystemNight.stop()
+    local checks = math.floor(SystemNight.WATCH_MAX_S / SystemNight.WATCH_S)
+    watch = function()
+        SystemNight.follow(ui)
+        checks = checks - 1
+        if checks > 0 then UIManager:scheduleIn(SystemNight.WATCH_S, watch) else watch = nil end
+    end
+    UIManager:scheduleIn(SystemNight.WATCH_S, watch)
+end
+
+function SystemNight.stop()
+    if watch then
+        UIManager:unschedule(watch)
+        watch = nil
     end
 end
 

@@ -39,6 +39,19 @@ return function(d)
     d.wait(1)
     d.check(not night(), "taken from the system on waking")
 
+    -- While the system's panel is open (watch): a change there taken at once, not only on
+    -- coming back
+    d.check(not night(), "light before the panel")
+    SystemNight.watch(ui)
+    dark = 1
+    d.wait(1)
+    d.check(night(), "dark mode taken while the panel's open")
+    UIManager:broadcastEvent(Event:new("Resume"))
+    d.wait(0.5)
+    dark = 0
+    d.wait(1)
+    d.check(night(), "no longer watched once KOReader's back")
+
     SystemNight.stand_in = nil
     if night() ~= was then ui.devicelistener:onSetNightMode(was) end
     d.wait(0.5)

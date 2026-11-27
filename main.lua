@@ -217,6 +217,7 @@ end
 
 -- Awake again: the system's dark mode, if it changed meanwhile
 function PBUI:onResume()
+    SystemNight.stop()
     SystemNight.follow(self.ui)
 end
 
@@ -257,7 +258,11 @@ end
 --- whose changes persist, or off a PocketBook the plugin's copy of it (panel.lua). close:
 --- closes the screen it was opened from, for the copy's actions that go elsewhere.
 function PBUI:showPanel(close)
-    if SystemPanel.open() then return end
+    if SystemPanel.open() then
+        -- Its dark mode followed while it's open, not only once it's closed
+        SystemNight.watch(self.ui)
+        return
+    end
     Panel:new{
         ui = self.ui,
         close_menu = close,
