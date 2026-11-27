@@ -183,14 +183,17 @@ function PBUI:takeMenuGestures()
     if not menu or menu.pbui_settings then return end
     menu.pbui_settings = true
     local ui = self.ui
+    local function open()
+        Settings:new{ ui = ui, open_panel = function(close) self:showPanel(close) end }:show()
+    end
     menu.onTapShowMenu = function(m)
         if m.activation_menu == "swipe" then return end
-        Settings:new{ ui = ui }:show()
+        open()
         return true
     end
     menu.onSwipeShowMenu = function(m, ges)
         if m.activation_menu == "tap" or ges.direction ~= "south" then return end
-        Settings:new{ ui = ui }:show()
+        open()
         ui:handleEvent(require("ui/event"):new("HandledAsSwipe")) -- cancel any pan scroll made
         return true
     end

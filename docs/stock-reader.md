@@ -116,7 +116,9 @@ header, then rows of icon, label and "…". The plugin opens KOReader's settings
 instead, in the same style: the main menu's tabs as rows, their menus as pages under
 them. With the customisable toggles, this is how every KOReader menu stays reachable.
 The system's settings have no way back to the book on screen, so the plugin's put a back
-chevron where the home button is, returning to the book.
+chevron where the home button is, returning to the book. Its status bar has the system
+panel's ﹀, as the system's settings do, opening the firmware's panel (whose own gear is the
+way to the device's Settings; the plugin's settings have no row for them).
 
 `system-panel-customize` (low priority): Cancel, "CUSTOMIZE CONTROLS" and ✓ across the
 top; the five slots, each with a radio button to choose the one to change (the chosen

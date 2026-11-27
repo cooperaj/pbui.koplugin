@@ -5,7 +5,8 @@ the right, "..." for a page of its own, a switch, or the current value.
 
 The first page has a row for each of KOReader's main menu tabs; the pages under them are
 that menu's items, so every one of KOReader's settings is here. The firmware's header has a
-home button and no way back to the book; this one has a back chevron that returns to it.
+home button and no way back to the book; this one has a back chevron that returns to it. The
+status bar's handle opens the system panel, as everywhere (main.lua's showPanel).
 
 The Settings app isn't Qt, so its layout was measured from captures of the Era Color.
 ]]
@@ -45,6 +46,8 @@ local TABS = {
 local Settings = InputContainer:extend{
     name = "pbui_settings",
     ui = nil,
+    -- Opens the system panel, given a function closing the settings; without it, no handle
+    open_panel = nil,
 }
 
 function Settings:init()
@@ -67,9 +70,9 @@ function Settings:init()
             PrevPage = { { Device.input.group.PgBack } },
         }
     end
-    -- The firmware's Settings shows the panel's handle too; here it would only lead back
-    -- to where the settings were opened from, so it's left out
-    self.status_bar = StatusBar:new{ width = w, show_handle = false }
+    -- The panel's handle, as the firmware's Settings shows it: the system panel (open_panel),
+    -- whose own gear is the way to the device's Settings
+    self.status_bar = StatusBar:new{ width = w, show_handle = self.open_panel ~= nil }
     self.pages = { self:rootPage() }
     -- What KOReader's menu callbacks are given as their menu, to refresh or close it
     self.touchmenu = self:makeTouchMenu()
@@ -100,31 +103,7 @@ function Settings:rootPage()
         end
         table.insert(items, item)
     end
-    if Settings.canOpenDeviceSettings() then
-        table.insert(items, {
-            text = _("Device settings"),
-            -- The gear the firmware's panel opens its Settings with
-            pbui_icon = "desktop_app_settings",
-            callback = function() Settings.openDeviceSettings() end,
-        })
-    end
     return { title = _("Settings"), items = items, offset = 0 }
-end
-
--- The device's own Settings app, which runs beside KOReader as the firmware's apps do
-local SETTINGS_APP = "/ebrmain/bin/settings.app"
-
-function Settings.canOpenDeviceSettings()
-    if not Device:isPocketBook() then return false end
-    local ok, supported = pcall(function()
-        return require("ffi/inkview").MultitaskingSupported() ~= 0
-    end)
-    return ok and supported and require("util").pathExists(SETTINGS_APP)
-end
-
-function Settings.openDeviceSettings()
-    -- As KOReader opens the device's browser (PocketBook:openLink)
-    require("ffi/inkview").OpenBook(SETTINGS_APP, "", 0)
 end
 
 function Settings:layout()
@@ -427,6 +406,10 @@ end
 function Settings:onTap(_, ges)
     if self.scroll.dragging then return true end
     local pos = ges.pos
+    if self.open_panel and hit(self.status_bar:getHandleArea(), pos) then
+        self.open_panel(function() self:close() end)
+        return true
+    end
     if hit(self.back_rect, pos) then
         self:press(function(on) self.pressed = on and "back" or nil end, self.back_rect, function() self:close() end)
         return true

@@ -5,6 +5,7 @@
 return function(d)
     local UIManager = require("ui/uimanager")
     local SystemPanel = require("pbui/systempanel")
+    local _ = require("gettext")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local opened = 0
     SystemPanel.stand_in = { OpenControlPanel = function() opened = opened + 1 end }
@@ -27,6 +28,18 @@ return function(d)
     d.wait(1)
     d.check(top().name == "pbui_settings", "a tap at the top: KOReader's settings: " .. tostring(top().name))
     d.shot("systempanel-top-tap")
+    -- Its status bar has the handle, to the system panel; no Device settings row (the system
+    -- panel's gear is the way there)
+    local settings = top()
+    local handle = settings.status_bar:getHandleArea()
+    d.check(settings.status_bar.show_handle, "the settings' status bar has the handle")
+    for _i, item in ipairs(settings.pages[1].items) do
+        d.check(item.text ~= _("Device settings"), "no Device settings row")
+    end
+    local before = opened
+    d.tap(handle.x + handle.w / 2, handle.y + handle.h / 2)
+    d.wait(0.5)
+    d.check(opened == before + 1 and top() == settings, "its handle opens the system panel")
     top():close()
     d.wait(0.5)
     -- A swipe down from the top too, with KOReader set to open its menu by swipe
