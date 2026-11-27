@@ -57,19 +57,40 @@ function Draw.buffer(w, h, like)
     return Blitbuffer.new(w, h, like:getType())
 end
 
+-- A buffer of the screen's type for Draw.blitFrom's copies from another type, kept for
+-- the next one (the page's, every turn: nightpage.lua)
+local scratch
+
 --- dst:blitFrom(src, ...) for buffers whose inverted flags may differ (one of them the
 --- screen in night mode): what shows is the same as KOReader's own, done in C. Copying
 --- between a flagged buffer and an unflagged one is an inverting copy of the raw pixels.
+--- KOReader's C inverting copy only takes two buffers of one type (others end the
+--- process), so from another type (the book's page, RGB32 or 8-bit grey, to the Era
+--- Color's RGB24 screen) the pixels are first copied, in C too, into a buffer of dst's type.
 function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
     local di, si = dst:getInverse(), src:getInverse()
     if di == si then
         return dst:blitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h)
     end
-    dst:setInverse(0)
     src:setInverse(0)
+    if src:getType() ~= dst:getType() then
+        offs_x, offs_y = offs_x or 0, offs_y or 0
+        w = math.min(w or src:getWidth(), src:getWidth() - offs_x)
+        h = math.min(h or src:getHeight(), src:getHeight() - offs_y)
+        if w <= 0 or h <= 0 then src:setInverse(si) return end
+        if not (scratch and scratch:getType() == dst:getType()
+                and scratch:getWidth() == w and scratch:getHeight() == h) then
+            if scratch then scratch:free() end
+            scratch = Blitbuffer.new(w, h, dst:getType())
+        end
+        scratch:blitFrom(src, 0, 0, offs_x, offs_y, w, h)
+        src:setInverse(si)
+        src, offs_x, offs_y = scratch, 0, 0
+    end
+    dst:setInverse(0)
     dst:invertblitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h)
     dst:setInverse(di)
-    src:setInverse(si)
+    if src ~= scratch then src:setInverse(si) end
 end
 
 --- bb:lightenRect, in C on a flagged buffer: lightening what shows is darkening the raw

@@ -109,6 +109,7 @@ function CommentDialog:init()
         allow_newline = true,
         parent = self,
         edit_callback = function() self:changed() end,
+        scroll_callback = function() self:scrolled() end,
     }
     self[1] = self.input
     self:delayClipboard()
@@ -169,6 +170,25 @@ function CommentDialog:abs(r)
     return Geom:new{ x = self.frame.x + r.x, y = self.frame.y + r.y, w = r.w, h = r.h }
 end
 
+-- Where the text's scroll bar runs: inside the box's 1 px border, at its right, with the
+-- same gap above its bottom border as below its top (dp(2.16)): ending on the border, the
+-- bar looked tight against it on the device
+function CommentDialog:barTrack()
+    local b = self:abs(self.box_rel)
+    local w = dp(4.31)
+    local top = b.y + 1 + dp(2.16)
+    local bottom = b.y + b.h - 1 - dp(2.16)
+    return Geom:new{ x = b.x + b.w - 1 - 2 * w, y = top, w = w, h = bottom - top }
+end
+
+-- The text scrolled: KOReader refreshes its own scroll bar's column, so the bar's track at
+-- the box's edge is refreshed here too
+function CommentDialog:scrolled()
+    if not self.frame then return end
+    local track = self:barTrack()
+    UIManager:setDirty(self, function() return "ui", track end)
+end
+
 function CommentDialog:canSave()
     local text = self.input:getText() or ""
     if not text:match("%S") then return false end
@@ -207,9 +227,10 @@ function CommentDialog:paintTo(bb)
     -- The text box
     local b = self:abs(self.box_rel)
     -- KOReader's scroll bar (a framed box) gives way to the firmware's: a thin black bar,
-    -- its length the share of the text in sight, as the lists' (ScrollBar.qml;
-    -- dragscroll.lua). It's drawn in the column KOReader keeps for its own, which is what
-    -- KOReader refreshes when the text scrolls
+    -- its length the share of the text in sight, as the lists' (dragscroll.lua). Placed as
+    -- ScrollBar.qml places it on the text: dp(4.31) wide, dp(4.31) in from the box's right
+    -- edge, from dp(2.16) below its top to as far above its bottom (barTrack), not in
+    -- KOReader's column inside the text's padding. scrolled() refreshes it there
     local tw = self.input.text_widget
     local sb = tw and tw.v_scroll_bar
     local overflow = sb and sb.enable
@@ -217,15 +238,17 @@ function CommentDialog:paintTo(bb)
     self.input:paintTo(bb, self.input_pos.x, self.input_pos.y)
     if sb then sb.enable = overflow end
     bb:paintBorder(b.x, b.y, b.w, b.h, 1, Theme.BLACK)
-    if overflow and tw.dimen and tw.text_widget and tw.text_widget.getVisibleHeightRatios then
+    if overflow and tw.text_widget and tw.text_widget.getVisibleHeightRatios then
+        -- Scrolled to a last page that's only partly filled, KOReader's share in sight runs
+        -- past the text's end (high > 1: a page of lines from the top one), which put the
+        -- bar below the box on the device. Capped at the end, and the bar kept in its track
         local low, high = tw.text_widget:getVisibleHeightRatios()
-        local col = tw.dimen
-        local bar_w = dp(4)
-        local avail = col.h
-        local bar_h = math.max(dp(20), math.floor(avail * (high - low)))
-        local bar_y = col.y + math.floor((avail - bar_h) * (low / math.max(0.0001, 1 - (high - low))))
-        local bar_x = col.x + col.w - math.floor((sb.width + bar_w) / 2)
-        bb:paintRoundedRect(bar_x, bar_y, bar_w, bar_h, Theme.BLACK, math.floor(bar_w / 2))
+        high = math.min(1, high)
+        local track = self:barTrack()
+        local bar_h = math.min(track.h, math.max(dp(25), math.floor(track.h * (high - low))))
+        local at = 1 - (high - low) > 0 and math.min(1, math.max(0, low / (1 - (high - low)))) or 0
+        local bar_y = track.y + math.floor((track.h - bar_h) * at)
+        bb:paintRoundedRect(track.x, bar_y, track.w, bar_h, Theme.BLACK, math.floor(track.w / 2))
     end
     -- The colours, the chosen one ringed
     for _, c in ipairs(self.cells or {}) do

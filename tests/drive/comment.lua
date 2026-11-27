@@ -4,6 +4,7 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
+    local Theme = require("pbui/theme")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local function find(name)
         for _, w in ipairs(UIManager._window_stack) do
@@ -65,14 +66,52 @@ return function(d)
     local box = c:abs(c.box_rel)
     d.check(isz.h <= box.h and isz.w <= box.w, "the text stays in its box: " .. isz.w .. "x" .. isz.h .. " in " .. box.w .. "x" .. box.h)
     d.shot("comment-long")
-    -- A swipe down scrolls back up; the bar is drawn where KOReader refreshes its own
     local tw = c.input.text_widget
+    -- Scrolled to a last page only partly filled (two lines in sight): the bar at the
+    -- bottom of the text, not past it (on the device, with a short note, it went below
+    -- the box)
+    local tb = tw.text_widget
+    local was = tb.virtual_line_num
+    tb.virtual_line_num = #tb.vertical_string_list - 1
+    tb:_updateLayout()
+    UIManager:setDirty("all", "ui")
+    d.wait(0.5)
+    local Screen = require("device").screen
+    local track = c:barTrack()
+    local function dark(px, py) return Screen.bb:getPixel(px, py):getColor8().a < 128 end
+    local below = 0
+    for py = box.y + box.h, box.y + box.h + 40 do
+        for px = track.x, track.x + track.w - 1 do
+            if dark(px, py) then below = below + 1 end
+        end
+    end
+    local mid = track.x + math.floor(track.w / 2)
+    d.check(below == 0 and dark(mid, track.y + track.h - 3),
+        "a partly filled last page: the bar at the box's bottom, not past it (" .. below .. " dark pixels below)")
+    d.shot("comment-long-end")
+    tb.virtual_line_num = was
+    tb:_updateLayout()
+    UIManager:setDirty("all", "ui")
+    d.wait(0.5)
+    -- A swipe down scrolls back up; the bar is drawn where KOReader refreshes its own
     local low = tw.text_widget:getVisibleHeightRatios()
     d.swipe(box.x + 200, box.y + 60, box.x + 200, box.y + box.h - 20)
     d.wait(0.8)
     tw = c.input.text_widget
     d.check(tw.text_widget:getVisibleHeightRatios() < low, "scrolled up by a swipe")
-    d.check(tw.dimen.x + tw.dimen.w <= box.x + box.w, "the bar's column inside the box")
+    -- The bar as the firmware's: dp(4.31) wide, dp(4.31) in from the box's right edge
+    local bar_rows = 0
+    for py = track.y, track.y + track.h - 1 do
+        if dark(mid, py) then bar_rows = bar_rows + 1 end
+    end
+    local gap_clear = true
+    for px = track.x + track.w, box.x + box.w - 2 do
+        for py = track.y, track.y + track.h - 1 do
+            if dark(px, py) then gap_clear = false end
+        end
+    end
+    d.check(bar_rows >= Theme.dp(25) and gap_clear and track.x + 2 * track.w == box.x + box.w - 1,
+        "the bar at the box's right edge: " .. bar_rows .. " rows, " .. (box.x + box.w - 1 - track.x - track.w) .. " px in")
     d.shot("comment-long-scrolled")
     -- A slow drag scrolls it too, with the finger, wherever it's let go
     low = tw.text_widget:getVisibleHeightRatios()
