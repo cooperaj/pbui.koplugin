@@ -45,6 +45,8 @@ local Menu = InputContainer:extend{
     open_contents = nil,
     -- Enters Note mode
     open_note_mode = nil,
+    -- Opens the system panel, given a function closing the menu
+    open_panel = nil,
 }
 
 -- The bottom panel's buttons. The firmware shows Voice too when the device has audio;
@@ -397,6 +399,10 @@ local EVENTS = {
 }
 
 function Menu:act(id)
+    if id == "panel" and self.open_panel then
+        self.open_panel(function() self:onClose() end)
+        return
+    end
     if id == "panel" then
         Panel:new{
             ui = self.ui,

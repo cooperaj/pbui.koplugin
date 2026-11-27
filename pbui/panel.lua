@@ -9,8 +9,11 @@ FrontlightView.qml and the rest), portrait, checked against a capture from the E
 Most of its sizes are design pixels (Theme.fromDesign).
 
 Each slider has an Auto box, as the firmware's has, which greys the slider while it's on.
-On a PocketBook they're the firmware's own Auto settings, kept when KOReader exits; elsewhere
-only warmth has one, KOReader's auto warmth plugin (light.lua).
+On a PocketBook they're the firmware's own Auto settings; elsewhere only warmth has one,
+KOReader's auto warmth plugin (light.lua).
+
+On a PocketBook the status bar's handle opens the firmware's own panel instead
+(systempanel.lua), whose changes persist; this copy is what opens elsewhere.
 ]]
 
 local Device = require("device")

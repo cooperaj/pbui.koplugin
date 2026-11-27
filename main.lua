@@ -32,8 +32,10 @@ local Panel = require("pbui/panel")
 local RotateTab = require("pbui/sheet_rotate")
 local Search = require("pbui/search")
 local Selection = require("pbui/selection")
+local Settings = require("pbui/settings")
 local Sheet = require("pbui/sheet")
 local SystemNight = require("pbui/systemnight")
+local SystemPanel = require("pbui/systempanel")
 local Theme = require("pbui/theme")
 
 local PBUI = WidgetContainer:extend{
@@ -172,7 +174,30 @@ function PBUI:startPresets(config, opened_before)
     if not config:has("pbui_line_spacing") then Options.setLineSpacing(self.ui, "middle") end
 end
 
+-- KOReader's own way to its menu, a tap at the top of the page (or a swipe down from it, if
+-- KOReader's set to swipes), opens the plugin's KOReader settings instead (settings.lua):
+-- the status bar's handle opens the firmware's panel, whose settings are the firmware's.
+-- As ReaderMenu's handlers, without the bottom settings bar they also show.
+function PBUI:takeMenuGestures()
+    local menu = self.ui.menu
+    if not menu or menu.pbui_settings then return end
+    menu.pbui_settings = true
+    local ui = self.ui
+    menu.onTapShowMenu = function(m)
+        if m.activation_menu == "swipe" then return end
+        Settings:new{ ui = ui }:show()
+        return true
+    end
+    menu.onSwipeShowMenu = function(m, ges)
+        if m.activation_menu == "tap" or ges.direction ~= "south" then return end
+        Settings:new{ ui = ui }:show()
+        ui:handleEvent(require("ui/event"):new("HandledAsSwipe")) -- cancel any pan scroll made
+        return true
+    end
+end
+
 function PBUI:onReaderReady()
+    self:takeMenuGestures()
     self:registerZones()
     -- Once every plugin is in, the Gestures plugin among them
     LightGestures.install(self.ui)
@@ -218,6 +243,7 @@ function PBUI:showMenu()
         open_sheet = function(kind) self:showSheet(kind) end,
         open_contents = function() self:showContents() end,
         open_dictionary_mode = function() DictMode.enter(self.ui) end,
+        open_panel = function(close) self:showPanel(close) end,
         open_note_mode = function()
             DictMode.exit(self.ui)
             NoteMode.enter(self.ui, { open_contents = function(tab) self:showContents(tab) end })
@@ -227,9 +253,11 @@ function PBUI:showMenu()
     return true
 end
 
---- The system panel, from a status bar's handle. close: closes the screen it was opened
---- from, for the panel's actions that go elsewhere.
+--- The system panel, from a status bar's handle: the PocketBook's own (systempanel.lua),
+--- whose changes persist, or off a PocketBook the plugin's copy of it (panel.lua). close:
+--- closes the screen it was opened from, for the copy's actions that go elsewhere.
 function PBUI:showPanel(close)
+    if SystemPanel.open() then return end
     Panel:new{
         ui = self.ui,
         close_menu = close,

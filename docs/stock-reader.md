@@ -67,9 +67,11 @@ Drawn over the page; the text doesn't move.
 | Settings, Rotate | The bottom sheets below |
 | Note | Note mode, below: marker, comment and eraser on highlights; pencil and snapshot left out |
 | Dictionary | Dictionary mode, below |
-| Voice | PocketBook's TTS; no equivalent, leave out |
+| Voice | PocketBook's TTS; no equivalent, left out |
 
-KOReader's own menus stay reachable through the system panel (below).
+KOReader's own menus stay reachable the way KOReader reaches them: a tap at the top of the
+page (KOReader's top zone, the middle half across, or a swipe down if it's set to swipes)
+opens KOReader's settings laid out like the system's (below), in place of KOReader's menu.
 
 ## System panel
 
@@ -79,6 +81,14 @@ KOReader's own menus stay reachable through the system panel (below).
 
 The ﹀ in the status bar (with the menu open) drops down the system's control panel over
 the top of the screen, the menu faded below it.
+
+In the plugin, on a PocketBook, every ﹀ (the page's status bar, the menu's, the Contents
+screen's) opens the firmware's own panel over KOReader (libinkview's `OpenControlPanel`,
+`pbui/systempanel.lua`), as the stock reader does: changes made in it are the system's and
+persist. A copy of it drawn by the plugin (`pbui/panel.lua`) set the light through the same
+firmware functions, but the system panel keeps its own Auto settings and put them back when
+KOReader exited. The copy, as described below, is what opens off a PocketBook; there its gear
+opens KOReader's settings and its ··· the custom controls.
 
 - Header: the full date and time, a gear (settings) and ··· (more).
 - Round toggles, black when on: Wi-Fi, Bluetooth, Dark mode, Flight mode, Sync.
