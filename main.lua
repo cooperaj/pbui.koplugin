@@ -149,12 +149,20 @@ function PBUI:onPageUpdate(page)
     if page then JumpBack.onPageUpdate(self.ui, page) end
 end
 
--- A book starts on the firmware's middle margins and line spacing, as the firmware's
--- books do, the first time it's opened with the plugin (it has no preset kept: see
--- options.lua). After KOReader's modules have read the book's settings, before it's laid
--- out. One set any other way later stays as it is.
+-- A new book starts on the firmware's middle margins and line spacing, as the firmware's
+-- books do: after KOReader's modules have read its settings, before it's laid out. Not a
+-- book opened before (it has a sidecar): it keeps its own, with no preset chosen until one
+-- is tapped. Changing a laid-out book's margins as it opened left the device's KOReader
+-- (v2026.07.2) reloading the old layout after the next margin change's background
+-- rendering, the page drawn cut off against the new margins until they changed again.
 function PBUI:onReadSettings(config)
-    if not (self.ui.rolling and self.ui.typeset and self.ui.font) then return end
+    local doc = self.ui.document
+    local opened_before = doc and doc.file and require("docsettings"):hasSidecarFile(doc.file)
+    self:startPresets(config, opened_before)
+end
+
+function PBUI:startPresets(config, opened_before)
+    if opened_before or not (self.ui.rolling and self.ui.typeset and self.ui.font) then return end
     if not config:has("pbui_margins") then Options.setMargins(self.ui, "middle") end
     if not config:has("pbui_line_spacing") then Options.setLineSpacing(self.ui, "middle") end
 end

@@ -1,4 +1,5 @@
--- The Page tab's presets as the firmware's (options.lua): a new book on the middle ones; the middle margins 4% of the
+-- The Page tab's presets as the firmware's (options.lua): a book opened before keeps its
+-- own, a new one starts on the middle ones; the middle margins 4% of the
 -- width plus 21 px; the line spacing 132% of the font size in
 -- KOReader's percent of the font's line height; recomputed with the status bar and a new
 -- font, still chosen; set through KOReader's own menus, none chosen.
@@ -9,7 +10,12 @@ return function(d)
     local Screen = require("device").screen
     local ui = d.reader()
     local c = ui.document.configurable
-    -- A book opened for the first time with the plugin: the middle presets, as the firmware
+    -- The test book has been opened before (its sidecar): its own margins, none chosen
+    d.check(Options.margins(ui) == nil and Options.lineSpacing(ui) == nil,
+        "a book opened before keeps its own: " .. tostring(Options.margins(ui)) .. ", " .. tostring(Options.lineSpacing(ui)))
+    -- A new one: the middle presets, as the firmware
+    ui.pbui:startPresets(ui.doc_settings, false)
+    d.wait(1.5)
     d.check(Options.margins(ui) == "middle" and Options.lineSpacing(ui) == "middle",
         "a new book on the middle presets: " .. tostring(Options.margins(ui)) .. ", " .. tostring(Options.lineSpacing(ui)))
     local status_was = Options.statusBar()

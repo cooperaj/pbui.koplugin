@@ -105,6 +105,7 @@ end
 function Options.lineSpacing(ui)
     local s = stored(ui, "pbui_line_spacing")
     if s and s.percent == configurable(ui).line_spacing then return s.name end
+    return nil
 end
 
 function Options.setLineSpacing(ui, name)
@@ -143,6 +144,7 @@ end
 function Options.margins(ui)
     local s = stored(ui, "pbui_margins")
     if s and s.values and same(s.values, currentMargins(ui)) then return s.name end
+    return nil
 end
 
 -- As KOReader's bottom menu does: the settings it saves, then the margins themselves
