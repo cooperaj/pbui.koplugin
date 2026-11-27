@@ -93,7 +93,7 @@ the top of the screen, the menu faded below it.
 | Flight mode | Wi-Fi off, perhaps; to decide |
 | Sync | Progress sync (KOSync) |
 | Frontlight, Brightness, SMARTlight | The frontlight, its brightness and warmth |
-| Auto | The firmware's own Auto flags (libinkview's `hw_*frontlight*auto*`), so they hold after KOReader exits; off a PocketBook, warmth's is the auto warmth plugin |
+| Auto | The firmware's own Auto flags (libinkview's `hw_*frontlight*auto*`); off a PocketBook, warmth's is the auto warmth plugin. As for the firmware's own apps (its slideshow does the same), the system panel puts its Auto settings back when KOReader exits, while a brightness or warmth set meanwhile is kept |
 | Gear | KOReader's settings, laid out like the system's (below) |
 | ··· | "Customize controls": choose which KOReader actions (Dispatcher) are toggles |
 

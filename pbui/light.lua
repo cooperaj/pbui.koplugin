@@ -1,8 +1,9 @@
 --[[--
 The frontlight's Auto settings, as the system panel's Auto boxes show them.
 
-On a PocketBook they're the firmware's own: the same flags its control panel sets, so they
-hold after KOReader exits, and the firmware keeps managing the light while it runs.
+On a PocketBook they're the firmware's own: the same flags its control panel sets, so the
+firmware keeps managing the light while KOReader runs (on exit, though, the system panel
+puts its own back: see below).
 KOReader already shares the brightness and warmth with the firmware (its PocketBook powerd
 reads and sets them through InkView), but it knows nothing of the Auto flags, so with them
 on, a change made in KOReader is undone on exit, sometimes far from where it was.
@@ -19,6 +20,14 @@ libinkview exports them, though its headers don't (6.10, from its disassembly):
 
 They read the shared state InkView maps for its apps (as GetFrontlightEnabled, which
 KOReader calls, does), so they only work inside an InkView app like KOReader.
+
+The firmware treats an app's Auto changes as the app's own: the system panel keeps its own
+Auto settings and puts them back when the app exits (nothing is written to a file), while a
+brightness or warmth set meanwhile is kept (it's saved as FrontLightLastState and
+FrontLightLastColor in global.cfg). So Auto turned off in KOReader and the light lowered
+comes back on exit as Auto on at the lower level, until Auto is toggled in the system
+panel. The firmware's own slideshow (digital_frame.app) does the same; it's left as it is.
+While Auto is on, the firmware's SetFrontlightState only stores a brightness, not applies it.
 
 Elsewhere, or on firmware without them, brightness has no Auto (KOReader has none), and
 warmth's is KOReader's auto warmth plugin.
