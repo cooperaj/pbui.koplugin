@@ -75,5 +75,50 @@ return function(d)
     d.wait(1)
     l = state().layout
     d.check(l and l.text == tostring(from), "after it: ↶ " .. tostring(from) .. ": " .. tostring(l and l.text))
+
+    -- With the book's own page numbers on: labelled as the page counter labels the page (the
+    -- last label starting on it, or the one before), not by KOReader's page number. A
+    -- stand-in page map: labels starting on pages 1, 3, 3 and 6, offset from where the
+    -- jump starts
+    local Options = require("pbui/options")
+    local doc = ui.document
+    local base = 20
+    local own_labels, own_map = Options.pageLabels, doc.getPageMap
+    local pm = ui.pagemap
+    local own_current, own_last = pm.getCurrentPageLabel, pm.getLastPageLabel
+    -- The page counter's labels too, which this book hasn't got
+    pm.getCurrentPageLabel = function() return "x" end
+    pm.getLastPageLabel = function() return "y" end
+    Options.pageLabels = function() return true end
+    doc.getPageMap = function()
+        return { { label = "i", page = base + 1 }, { label = "ii", page = base + 3 },
+                 { label = "iii", page = base + 3 }, { label = "iv", page = base + 6 } }
+    end
+    local want = { [base] = tostring(base), [base + 1] = "i", [base + 2] = "i", [base + 3] = "iii",
+                   [base + 5] = "iii", [base + 6] = "iv", [base + 9] = "iv" }
+    local wrong = {}
+    for page, label in pairs(want) do
+        if JumpBack.label(ui, page) ~= label then
+            table.insert(wrong, page .. ": " .. JumpBack.label(ui, page))
+        end
+    end
+    d.check(#wrong == 0, "labelled as the counter: " .. table.concat(wrong, ", "))
+    ui.link:onClearLocationStack()
+    JumpBack.forget(ui, true)
+    ui:handleEvent(Event:new("GotoPage", base + 5))
+    d.wait(1)
+    for _ = 1, 3 do
+        ui:handleEvent(Event:new("GotoViewRel", 1))
+        d.wait(0.3)
+    end
+    UIManager:setDirty(ui, "ui")
+    d.wait(1)
+    l = state().layout
+    local kept = state().anchor_page
+    d.check(l and kept and l.text == JumpBack.label(ui, kept) and l.text:match("^[iv]+$") ~= nil,
+        "the way back labelled as the counter would label page " .. tostring(kept) .. ": " .. tostring(l and l.text))
+    Options.pageLabels, doc.getPageMap = own_labels, own_map
+    pm.getCurrentPageLabel, pm.getLastPageLabel = own_current, own_last
+    JumpBack.forget(ui, true)
     UIManager:setDirty(nil, "full")
 end
