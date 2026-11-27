@@ -175,6 +175,20 @@ return function(d)
     d.wait(1)
     d.check(d.reader():getCurrentPage() ~= page and top() == m, "a swipe turned the page, still in the mode")
 
+    -- Quick page turns: the way back shows at the bottom left, and ↶ goes back
+    page = d.reader():getCurrentPage()
+    for _ = 1, 3 do
+        d.swipe(1000, 900, 200, 900)
+        d.wait(0.4)
+    end
+    d.wait(1)
+    local jb = d.reader().pbui_jumpback
+    d.check(jb and jb.layout ~= nil and d.reader():getCurrentPage() ~= page, "the way back shows after quick turns")
+    d.shot("notemode-jumpback")
+    d.tap(center(jb.layout.back))
+    d.wait(1.5)
+    d.check(d.reader():getCurrentPage() == page and top() == m, "↶ went back, still in the mode: " .. d.reader():getCurrentPage())
+
     -- The notes list: the notes tab, and back
     d.tap(center(m:button("list").rect))
     d.wait(1.5)

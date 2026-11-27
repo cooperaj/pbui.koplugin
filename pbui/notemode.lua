@@ -24,8 +24,9 @@ taps (and long presses, the same):
   (books KOReader lays out itself), Comment or View comment, Clean (removes the mark);
   Edit shows the mark's handles to drag, with × ✓ and comment (noteedit.lua);
 - eraser: a tap on a mark removes it, without asking.
-Swipes and the page keys turn pages. The notes list opens the Contents screen's notes tab;
-closing it comes back to the mode.
+Swipes and the page keys turn pages, and the way back (jumpback.lua) answers its taps as on
+the page. The notes list opens the Contents screen's notes tab; closing it comes back to the
+mode.
 
 So the toolbar covers none of the page, the page is shown smaller while the mode is on, as
 the firmware's (PageDecorator.qml): the page above the page counter's strip (dp(42) and
@@ -56,6 +57,7 @@ local Choice = require("pbui/choice")
 local ColorDialog = require("pbui/colordialog")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local JumpBack = require("pbui/jumpback")
 local NoteEdit = require("pbui/noteedit")
 local NoteHelp = require("pbui/notehelp")
 local Selection = require("pbui/selection")
@@ -563,6 +565,9 @@ end
 
 function NoteMode:onTap(_, ges)
     if inside(ges.pos, self.bar) then return self:onBarTap(ges.pos) end
+    -- The way back's buttons (jumpback.lua), at the bottom left in the page counter's strip,
+    -- which isn't made smaller: as on the page
+    if JumpBack.onTap(self.ui, ges) then return true end
     self:onPageTap(ges)
     return true
 end
