@@ -137,9 +137,9 @@ function Choice:paintFade(bb)
             Draw.lighten(bb, 0, r.y + r.h, self.dimen.w, self.dimen.h - r.y - r.h, FADE)
         end
         self.fade = Draw.buffer(self.dimen.w, self.dimen.h, bb)
-        Draw.blitFrom(self.fade, bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
+        Draw.copyRaw(self.fade, bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
     else
-        Draw.blitFrom(bb, self.fade, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
+        Draw.copyRaw(bb, self.fade, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
     end
 end
 

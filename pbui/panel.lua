@@ -298,9 +298,9 @@ function Panel:paintFade(bb)
     if not self.fade then
         Draw.lighten(bb, 0, y, w, h, 0x80 / 0xFF)
         self.fade = Draw.buffer(w, h, bb)
-        Draw.blitFrom(self.fade, bb, 0, 0, 0, y, w, h)
+        Draw.copyRaw(self.fade, bb, 0, 0, 0, y, w, h)
     else
-        Draw.blitFrom(bb, self.fade, 0, y, 0, 0, w, h)
+        Draw.copyRaw(bb, self.fade, 0, y, 0, 0, w, h)
     end
 end
 

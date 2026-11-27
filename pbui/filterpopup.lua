@@ -111,22 +111,22 @@ end
 -- Everything faded but the button it opened from
 function FilterPopup:paintFade(bb)
     if self.fade then
-        Draw.blitFrom(bb, self.fade, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
+        Draw.copyRaw(bb, self.fade, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
         return
     end
     local keep
     local b = self.below
     if b then
         keep = Draw.buffer(b.w, b.h, bb)
-        Draw.blitFrom(keep, bb, 0, 0, b.x, b.y, b.w, b.h)
+        Draw.copyRaw(keep, bb, 0, 0, b.x, b.y, b.w, b.h)
     end
     Draw.lighten(bb, 0, 0, self.dimen.w, self.dimen.h, FADE)
     if keep then
-        Draw.blitFrom(bb, keep, b.x, b.y, 0, 0, b.w, b.h)
+        Draw.copyRaw(bb, keep, b.x, b.y, 0, 0, b.w, b.h)
         keep:free()
     end
     self.fade = Draw.buffer(self.dimen.w, self.dimen.h, bb)
-    Draw.blitFrom(self.fade, bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
+    Draw.copyRaw(self.fade, bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
 end
 
 local function paintSwatches(bb, colors, rect)

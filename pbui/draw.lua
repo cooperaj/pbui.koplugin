@@ -25,8 +25,10 @@ its tests can't catch them by looking at the result. Keep to the helpers here.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local ffi = require("ffi")
 local TextWidget = require("ui/widget/textwidget")
 
+local FastBlit = require("pbui/fastblit")
 local Icons = require("pbui/icons")
 
 local Draw = {}
@@ -58,7 +60,7 @@ function Draw.buffer(w, h, like)
 end
 
 -- A buffer of the screen's type for Draw.blitFrom's copies from another type, kept for
--- the next one (the page's, every turn: nightpage.lua)
+-- the next one
 local scratch
 
 --- dst:blitFrom(src, ...) for buffers whose inverted flags may differ (one of them the
@@ -68,6 +70,8 @@ local scratch
 --- process), so from another type (the book's page, RGB32 or 8-bit grey, to the Era
 --- Color's RGB24 screen) the pixels are first copied, in C too, into a buffer of dst's type.
 function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
+    -- Fast where it can be (fastblit.lua), the same bytes as below
+    if FastBlit.copy(dst, src, dest_x, dest_y, offs_x, offs_y, w, h) then return end
     local di, si = dst:getInverse(), src:getInverse()
     if di == si then
         return dst:blitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h)
@@ -185,6 +189,39 @@ function Draw.textWidth(text, face)
     local w = tw:getSize().w
     tw:free()
     return w
+end
+
+-- Bytes a pixel, by buffer type (not 4-bit grey, two pixels a byte)
+local BYTES = {
+    [Blitbuffer.TYPE_BB8] = 1, [Blitbuffer.TYPE_BB8A] = 2, [Blitbuffer.TYPE_BBRGB16] = 2,
+    [Blitbuffer.TYPE_BBRGB24] = 3, [Blitbuffer.TYPE_BBRGB32] = 4,
+}
+
+--- A copy of the raw pixels, whatever either buffer's inverted flag: what's stored in src
+--- is what's stored in dst. Between buffers of one type, neither turned, a row at a time
+--- (memcpy): KOReader's C copy only does that for 8-bit grey, and goes pixel by pixel
+--- otherwise, about a quarter of a second for a page of the Era Color's RGB24 screen.
+--- Anything else goes through KOReader's copy, with the flags off for it.
+function Draw.copyRaw(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
+    local bytes = BYTES[dst:getType()]
+    if bytes and dst:getType() == src:getType() and dst:getRotation() == 0 and src:getRotation() == 0
+            and dest_x >= 0 and dest_y >= 0 and offs_x >= 0 and offs_y >= 0
+            and dest_x + w <= dst:getWidth() and dest_y + h <= dst:getHeight()
+            and offs_x + w <= src:getWidth() and offs_y + h <= src:getHeight() then
+        local dp = ffi.cast("uint8_t *", dst.data)
+        local sp = ffi.cast("uint8_t *", src.data)
+        local ds, ss, n = dst.stride, src.stride, w * bytes
+        for row = 0, h - 1 do
+            ffi.copy(dp + (dest_y + row) * ds + dest_x * bytes, sp + (offs_y + row) * ss + offs_x * bytes, n)
+        end
+        return
+    end
+    local di, si = dst:getInverse(), src:getInverse()
+    dst:setInverse(0)
+    src:setInverse(0)
+    dst:blitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h)
+    dst:setInverse(di)
+    src:setInverse(si)
 end
 
 --- A pixel, if it's on bb. Blitbuffer's setPixel doesn't check: on the device the screen's
