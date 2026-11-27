@@ -64,6 +64,22 @@ function PBUI:init()
     NightPage.install()
     Options.applyKoreaderFooter(self.ui, false)
     self:guardKoreaderFooter()
+    self:followFont()
+end
+
+-- The line spacing presets are in the font's own units (options.lua): a new font, from
+-- the Font tab or KOReader's menu, sets one in effect again. KOReader's font module takes
+-- the event, so it doesn't reach the plugin's handlers.
+function PBUI:followFont()
+    local font = self.ui.font
+    if not font or font.pbui_follow then return end
+    font.pbui_follow = true
+    local own = font.onSetFont
+    font.onSetFont = function(f, ...)
+        local r = own(f, ...)
+        Options.refreshPresets(self.ui)
+        return r
+    end
 end
 
 -- KOReader's status bar comes back with a tap on the bottom of the page (unless its taps
@@ -133,6 +149,16 @@ function PBUI:onPageUpdate(page)
     if page then JumpBack.onPageUpdate(self.ui, page) end
 end
 
+-- A book starts on the firmware's middle margins and line spacing, as the firmware's
+-- books do, the first time it's opened with the plugin (it has no preset kept: see
+-- options.lua). After KOReader's modules have read the book's settings, before it's laid
+-- out. One set any other way later stays as it is.
+function PBUI:onReadSettings(config)
+    if not (self.ui.rolling and self.ui.typeset and self.ui.font) then return end
+    if not config:has("pbui_margins") then Options.setMargins(self.ui, "middle") end
+    if not config:has("pbui_line_spacing") then Options.setLineSpacing(self.ui, "middle") end
+end
+
 function PBUI:onReaderReady()
     self:registerZones()
     self.page:updateStatusBar()
@@ -156,6 +182,8 @@ function PBUI:onSetDimensions()
     end
     self:registerZones()
     self.page:updateStatusBar()
+    -- The margin presets are in parts of the screen's width
+    Options.refreshPresets(self.ui)
     -- The Rotate sheet stays open as the screen turns
     if self.sheet then self.sheet:relayout() end
 end

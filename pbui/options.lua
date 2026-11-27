@@ -2,8 +2,9 @@
 The reader's settings the Settings and Rotate sheets show, read from and written to
 KOReader as its own menus do.
 
-The firmware has three line spacings and three margins where KOReader has many; each of
-the firmware's is one of KOReader's, and a book set to any other shows none chosen. Font
+The firmware has three line spacings and three margins where KOReader has many. The Page
+tab's buttons set the firmware's, converted to KOReader's units; a book set any other way
+(KOReader's own menus) shows none chosen. Font
 sizes are in points, as the firmware shows them; KOReader's sizes are scaled pixels.
 ]]
 
@@ -12,25 +13,36 @@ local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
+local Theme = require("pbui/theme")
+
 local Options = {}
 
--- Line spacing, in KOReader's percent
-Options.LINE_SPACINGS = {
-    small = G_defaults:readSetting("DCREREADER_CONFIG_LINE_SPACE_PERCENT_SMALL"),
-    middle = G_defaults:readSetting("DCREREADER_CONFIG_LINE_SPACE_PERCENT_MEDIUM"),
-    large = G_defaults:readSetting("DCREREADER_CONFIG_LINE_SPACE_PERCENT_LARGE"),
-}
+-- The firmware's line spacings, in percent of the font size (its
+-- /mnt/ext1/system/reader/linespacing.cfg), as its Page tab's three buttons
+Options.LINE_SPACINGS = { small = 112, middle = 132, large = 180 }
 
--- Margins, in KOReader's unscaled sizes: the middle one is KOReader's default
+-- The firmware's margins (its /mnt/ext1/system/reader/margins.cfg): per side, in percent
+-- of the page's width, as CSS paddings are, by whether its page counter ("pager") and
+-- status bar ("panel") show. The Page tab's buttons are none, normal and large.
 Options.MARGINS = {
-    small = { h = 5, t = 5, b = 5 },
-    middle = {
-        h = G_defaults:readSetting("DCREREADER_CONFIG_H_MARGIN_SIZES_MEDIUM")[1],
-        t = G_defaults:readSetting("DCREREADER_CONFIG_T_MARGIN_SIZES_LARGE"),
-        b = G_defaults:readSetting("DCREREADER_CONFIG_B_MARGIN_SIZES_LARGE"),
+    small = {
+        [""] = { 2, 2, 2, 1 }, pager = { 2, 2, 1.2, 0 },
+        panel = { 2, 2, 0.7, 0 }, ["pager-panel"] = { 2, 2, 0.5, 0 },
     },
-    large = { h = 30, t = 30, b = 30 },
+    middle = {
+        [""] = { 4, 4, 2.2, 2.5 }, pager = { 4, 4, 3, 0 },
+        panel = { 4, 4, 2.5, 0 }, ["pager-panel"] = { 4, 4, 2.4, 0 },
+    },
+    large = {
+        [""] = { 6, 6, 5, 4 }, pager = { 6, 6, 5, 1 },
+        panel = { 6, 6, 4, 1 }, ["pager-panel"] = { 6, 6, 4, 1 },
+    },
 }
+-- Each side is also this much further in: the firmware's text starts 46, 71 and 98 px in
+-- for 2, 4 and 6% of the Era Color's 1264 px (`stock-page-margins-none`, `stock-page-middle`,
+-- `stock-page-margins-large`), 21 px more than the percentages, and the tops move as the
+-- percentages of the width do
+Options.MARGIN_BASE = 9.66 -- dp
 
 -- The firmware's font size range, in points
 Options.MIN_POINTS = 6
@@ -44,41 +56,120 @@ local function send(ui, name, ...)
     ui:handleEvent(Event:new(name, ...))
 end
 
+-- The presets in effect ------------------------------------------------------------------
+-- A book's chosen preset is kept with the values it set. It's in effect while the book's
+-- values are still those: set any other way (KOReader's own menus), none is, and the Page
+-- tab shows none chosen. Recomputed (Options.refreshPresets) when what it depends on
+-- changes: the page counter and status bar, the screen's width, the font.
+
+local function stored(ui, key)
+    return ui.doc_settings and ui.doc_settings:readSetting(key)
+end
+
+local function store(ui, key, value)
+    if ui.doc_settings then ui.doc_settings:saveSetting(key, value) end
+end
+
 -- Line spacing --------------------------------------------------------------------------
 
-function Options.lineSpacing(ui)
-    local value = configurable(ui).line_spacing
-    for name, percent in pairs(Options.LINE_SPACINGS) do
-        if percent == value then return name end
+-- The current font's line height ("normal", what KOReader's percent scales) per pixel of
+-- its size, from FreeType as crengine takes it (lvfntman.cpp: size->metrics.height)
+local heights = {}
+local function lineHeightPerSize(ui)
+    local name = Options.font(ui)
+    if not name then return nil end
+    if heights[name] == nil then
+        heights[name] = false
+        local ok, ratio = pcall(function()
+            local cre = require("document/credocument"):engineInit()
+            local file, index = cre.getFontFaceFilenameAndFaceIndex(name)
+            if not file then file, index = cre.getFontFaceFilenameAndFaceIndex(name, nil, true) end
+            local size = require("ffi/freetype").newFaceSize(file, 1000, index)
+            local h = size:getHeightAndAscender()
+            size:done()
+            return h / 1000
+        end)
+        if ok and ratio and ratio > 0 then heights[name] = ratio end
     end
+    return heights[name] or nil
+end
+
+--- KOReader's percent for a firmware line spacing with the current font: the firmware's
+--- is of the font size, KOReader's of the font's line height. Lines whose height the book
+--- sets are scaled by it too, as KOReader always does.
+function Options.lineSpacingPercent(ui, name)
+    local ratio = lineHeightPerSize(ui) or 1.2
+    return math.floor(Options.LINE_SPACINGS[name] / ratio + 0.5)
+end
+
+function Options.lineSpacing(ui)
+    local s = stored(ui, "pbui_line_spacing")
+    if s and s.percent == configurable(ui).line_spacing then return s.name end
 end
 
 function Options.setLineSpacing(ui, name)
-    send(ui, "SetLineSpace", Options.LINE_SPACINGS[name])
+    local percent = Options.lineSpacingPercent(ui, name)
+    store(ui, "pbui_line_spacing", { name = name, percent = percent })
+    send(ui, "SetLineSpace", percent)
 end
 
 -- Margins -------------------------------------------------------------------------------
 
-function Options.margins(ui)
+--- KOReader's unscaled margins { left, top, right, bottom } for a firmware margin preset,
+--- as the page shows now. The plugin's own lines' room is added on top (page.lua).
+function Options.marginValues(name)
+    local variant = (Options.pages() or Options.pagesLeft()) and "pager" or ""
+    if Options.statusBar() then variant = variant == "" and "panel" or "pager-panel" end
+    local pct = Options.MARGINS[name][variant]
+    local w = Screen:getWidth()
+    local base = Screen:scaleBySize(10000) / 10000
+    local function unscaled(p)
+        return math.floor((p / 100 * w + Theme.dp(Options.MARGIN_BASE)) / base + 0.5)
+    end
+    return { unscaled(pct[1]), unscaled(pct[3]), unscaled(pct[2]), unscaled(pct[4]) }
+end
+
+local function currentMargins(ui)
     local c = configurable(ui)
     local h = c.h_page_margins or {}
-    for name, m in pairs(Options.MARGINS) do
-        if h[1] == m.h and h[2] == m.h and c.t_page_margin == m.t and c.b_page_margin == m.b then
-            return name
-        end
-    end
+    return { h[1], c.t_page_margin, h[2], c.b_page_margin }
+end
+
+local function same(a, b)
+    for i = 1, 4 do if a[i] ~= b[i] then return false end end
+    return true
+end
+
+function Options.margins(ui)
+    local s = stored(ui, "pbui_margins")
+    if s and s.values and same(s.values, currentMargins(ui)) then return s.name end
 end
 
 -- As KOReader's bottom menu does: the settings it saves, then the margins themselves
 function Options.setMargins(ui, name)
-    local m = Options.MARGINS[name]
+    local m = Options.marginValues(name)
+    store(ui, "pbui_margins", { name = name, values = m })
     local c = configurable(ui)
-    c.h_page_margins = { m.h, m.h }
-    c.t_page_margin = m.t
-    c.b_page_margin = m.b
-    local margins = { m.h, m.t, m.h, m.b }
-    if ui.typeset then ui.typeset.unscaled_margins = margins end
-    send(ui, "SetPageMargins", margins)
+    c.h_page_margins = { m[1], m[3] }
+    c.t_page_margin = m[2]
+    c.b_page_margin = m[4]
+    if ui.typeset then ui.typeset.unscaled_margins = m end
+    send(ui, "SetPageMargins", m)
+end
+
+--- The presets in effect set again for what they depend on now. Returns whether the
+--- margins were (they lay the book out again themselves).
+function Options.refreshPresets(ui)
+    local spacing = Options.lineSpacing(ui)
+    if spacing and Options.lineSpacingPercent(ui, spacing) ~= configurable(ui).line_spacing then
+        Options.setLineSpacing(ui, spacing)
+    end
+    local margins = Options.margins(ui)
+    if margins and not same(Options.marginValues(margins), currentMargins(ui)) then
+        Options.setMargins(ui, margins)
+        return true
+    end
+    return false
 end
 
 -- Hyphenation ---------------------------------------------------------------------------

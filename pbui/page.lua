@@ -79,6 +79,9 @@ end
 --- After a Display switch: the book laid out again for the lines, and redrawn.
 function Page:apply()
     self:updateStatusBar()
+    -- The margin presets depend on these lines: one in effect is set again, which lays
+    -- the book out itself
+    if Options.refreshPresets(self.ui) then return end
     if self.hooked and self.ui.typeset and self.ui.typeset.unscaled_margins then
         self.ui:handleEvent(Event:new("SetPageMargins", self.ui.typeset.unscaled_margins))
     else
