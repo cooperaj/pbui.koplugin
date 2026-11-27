@@ -24,6 +24,7 @@ local JumpBack = require("pbui/jumpback")
 local Keyboard = require("pbui/keyboard")
 local LightGestures = require("pbui/lightgestures")
 local Menu = require("pbui/menu")
+local NoteMode = require("pbui/notemode")
 local Options = require("pbui/options")
 local Page = require("pbui/page")
 local PageTab = require("pbui/sheet_page")
@@ -176,6 +177,7 @@ function PBUI:onReaderReady()
 end
 
 function PBUI:onCloseDocument()
+    NoteMode.exit(self.ui)
     A2.finish()
     self.page:free()
 end
@@ -208,6 +210,10 @@ function PBUI:showMenu()
         open_sheet = function(kind) self:showSheet(kind) end,
         open_contents = function() self:showContents() end,
         open_dictionary_mode = function() DictMode.enter(self.ui) end,
+        open_note_mode = function()
+            DictMode.exit(self.ui)
+            NoteMode.enter(self.ui, { open_contents = function(tab) self:showContents(tab) end })
+        end,
     }
     self.menu:show()
     return true

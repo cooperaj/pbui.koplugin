@@ -65,6 +65,12 @@ local function highlightAt(hl, page_pos)
     end
 end
 
+--- The highlight under a point on the screen, if any
+function Selection.highlightAtScreen(hl, pos)
+    local page_pos = hl.view:screenToPageTransform(pos)
+    return page_pos and highlightAt(hl, page_pos)
+end
+
 local function webSearch(text)
     if not (text and Device:canOpenLink()) then return end
     Device:openLink("https://www.google.com/search?q=" .. util.urlEncode(util.cleanupSelectedText(text)))
@@ -113,7 +119,7 @@ end
 
 -- The text between two points on the screen, as KOReader's own selection gives it, and its
 -- boxes on the screen; nil if there's none there (or, in a PDF, they're on different pages)
-local function textBetween(hl, p0, p1)
+function Selection.textBetween(hl, p0, p1)
     local doc = hl.ui.document
     local sel, page
     if hl.ui.rolling then
@@ -131,11 +137,20 @@ local function textBetween(hl, p0, p1)
     return sel, boxes
 end
 
--- Where a highlight is now in the list (which changes as highlights are added or moved)
-local function indexOf(hl, item)
+--- Where a highlight is now in the list (which changes as highlights are added or moved)
+function Selection.indexOf(hl, item)
     for i, a in ipairs(hl.ui.annotation.annotations) do
         if a == item then return i end
     end
+end
+local indexOf = Selection.indexOf
+
+--- A highlight's boxes on the screen
+function Selection.highlightBoxes(hl, index)
+    local item = hl.ui.annotation.annotations[index]
+    if not item then return {} end
+    local page = hl.ui.paging and item.pos0.page or nil
+    return screenBoxes(hl, hl:getHighlightVisibleBoxes(index), page)
 end
 
 -- The highlight's colour changed, as ReaderHighlight:editHighlightColor
@@ -152,7 +167,7 @@ local function recolor(hl, item, color)
 end
 
 -- A highlight's note set (nil: removed), as ReaderBookmark:setBookmarkNote's Save
-local function setNote(hl, item, text)
+function Selection.setNote(hl, item, text)
     local ui = hl.ui
     if text and not text:match("%S") then text = nil end
     local before = ui.bookmark.getBookmarkType(item)
@@ -171,8 +186,38 @@ local function setNote(hl, item, text)
     UIManager:setDirty(hl.dialog, "ui")
 end
 
+--- A highlight moved to a new selection's ends, as KOReader's own Select mode extends one
+--- (ReaderHighlight:extendSelection, then saveHighlight): the highlight deleted and saved
+--- again over the new ends, keeping its date, style, colour and note, so KOReader fills
+--- in the rest as it does for its own (chapter, epubcfi, PDF annotation, events). The
+--- plugin's own fields on it (a dictionary note's pbui_dict) come across too. Returns the
+--- highlight as saved, a new item in KOReader's list.
+function Selection.moveHighlight(hl, item, sel)
+    local index = indexOf(hl, item)
+    if not index then return item end
+    hl:deleteHighlight(index)
+    hl.selected_text = {
+        is_extended = true,
+        datetime = item.datetime,
+        drawer = item.drawer,
+        color = item.color,
+        note = item.note,
+        text = sel.text,
+        pos0 = sel.pos0,
+        pos1 = sel.pos1,
+        pboxes = sel.pboxes,
+    }
+    local new_index = hl:saveHighlight()
+    hl.selected_text = nil
+    local new = new_index and hl.ui.annotation.annotations[new_index]
+    if not new then return item end
+    new.pbui_dict = item.pbui_dict
+    UIManager:setDirty(hl.dialog, "ui")
+    return new
+end
+
 -- The firmware's comment dialog (commentdialog.lua), for a highlight or a new selection
-local function commentDialog(hl, args)
+function Selection.commentDialog(hl, args)
     CommentDialog:new{
         text = args.text,
         editing = args.text ~= nil and args.text ~= "",
@@ -184,6 +229,21 @@ local function commentDialog(hl, args)
         on_delete = args.on_delete,
         on_cancel = args.on_cancel,
     }:show()
+end
+
+--- The comment dialog for a highlight: its comment and colour saved, or its comment removed
+--- (the highlight stays)
+function Selection.editComment(hl, item)
+    Selection.commentDialog(hl, {
+        text = item.note,
+        highlighted_text = item.text,
+        color = item.color,
+        on_save = function(text, chosen)
+            recolor(hl, item, chosen)
+            Selection.setNote(hl, item, text)
+        end,
+        on_delete = function() Selection.setNote(hl, item, nil) end,
+    })
 end
 
 local function popup(hl, args)
@@ -232,7 +292,7 @@ function Selection.showForSelection(hl, original_menu)
         boxes = boxes,
         color = hl.view.highlight.saved_color,
         on_drag = function(p0, p1)
-            local new, new_boxes = textBetween(hl, p0, p1)
+            local new, new_boxes = Selection.textBetween(hl, p0, p1)
             if not new then return end
             hl.selected_text = new
             return new_boxes
@@ -247,7 +307,7 @@ function Selection.showForSelection(hl, original_menu)
                 hl:clear()
             elseif action == "comment" then
                 -- A comment and a colour: saved as a highlight with its note
-                commentDialog(hl, {
+                Selection.commentDialog(hl, {
                     color = hl.view.highlight.saved_color,
                     highlighted_text = sel.text,
                     on_save = function(text, chosen)
@@ -286,7 +346,7 @@ function Selection.showForHighlight(hl, index, original_dialog)
     local on_drag, on_drop
     if hl.ui.rolling then
         on_drag = function(p0, p1)
-            local new, new_boxes = textBetween(hl, p0, p1)
+            local new, new_boxes = Selection.textBetween(hl, p0, p1)
             if not new then return end
             pending = new
             boxes = new_boxes
@@ -294,18 +354,8 @@ function Selection.showForHighlight(hl, index, original_dialog)
         end
         on_drop = function()
             if not pending then return end
-            local doc = hl.ui.document
-            local before = util.tableDeepCopy(item)
-            item.pos0, item.pos1 = pending.pos0, pending.pos1
-            item.page = pending.pos0
-            item.pageno = doc:getPageFromXPointer(pending.pos0)
-            item.chapter = hl:getHighlightChapter(pending.pos0)
-            item.epubcfi = doc:getEPubCFIRangeFromXPointers(pending.pos0, pending.pos1)
-            item.text = util.cleanupSelectedText(pending.text)
+            item = Selection.moveHighlight(hl, item, pending)
             pending = nil
-            -- As ReaderHighlight:updateHighlight
-            hl.ui:handleEvent(Event:new("AnnotationsModified", { item, before }))
-            UIManager:setDirty(hl.dialog, "ui")
         end
     end
     popup(hl, {
@@ -328,17 +378,7 @@ function Selection.showForHighlight(hl, index, original_dialog)
                 UIManager:setDirty(hl.dialog, "ui")
                 hl.ui:handleEvent(Event:new("AnnotationsModified", { item }))
             elseif action == "comment" then
-                commentDialog(hl, {
-                    text = item.note,
-                    highlighted_text = item.text,
-                    color = item.color,
-                    on_save = function(text, chosen)
-                        recolor(hl, item, chosen)
-                        setNote(hl, item, text)
-                    end,
-                    -- Removes the comment; the highlight stays
-                    on_delete = function() setNote(hl, item, nil) end,
-                })
+                Selection.editComment(hl, item)
             elseif action == "more" then
                 Selection.moreMenu(hl, index, hl.pbui_last_panel)
             elseif action == "web" then

@@ -18,8 +18,8 @@ Sizes come from the reader's QML (`reference/reader-qml/`, shared values in
 5. Reading page: bookmark flag, footer lines, status bar.
 6. Selection and highlight popup, dictionary mode and panel, the comment dialog, search
    box.
-7. Lower: the notes filter and sort, a notes row's long-press menu, Note mode (marker and
-   comment), Customize controls, the keyboard; the notes' text size later.
+7. Lower: the notes filter and sort, a notes row's long-press menu, Note mode (marker,
+   comment and eraser), Customize controls, the keyboard; the notes' text size later.
 
 Left out: Voice, the morphology banner, the `◀7` markers, gestures beyond the centre tap.
 
@@ -65,7 +65,7 @@ Drawn over the page; the text doesn't move.
 | Search | `ReaderSearch` |
 | Bookmark | `ReaderBookmark` toggle |
 | Settings, Rotate | The bottom sheets below |
-| Note | Low priority: marker and comment map to highlights and notes; pencil, eraser and snapshot have no equivalent |
+| Note | Note mode, below: marker, comment and eraser on highlights; pencil and snapshot left out |
 | Dictionary | Dictionary mode, below |
 | Voice | PocketBook's TTS; no equivalent, leave out |
 
@@ -239,6 +239,43 @@ them (`pbui/options.lua`):
 - Rotate's tiles are KOReader's rotation modes 0 to 3; Auto is the G-sensor
   (`ToggleGSensor`), shown only on devices that have one, with the firmware's smaller
   `rotate_N_g` tiles. Without one the firmware's larger `rotate_N` tiles are used.
+
+## Note mode
+
+`note`, `note-edit`, `note-colors`
+
+From the menu's Note button (`reader-qml/notes/NotesModeView.qml`,
+`notes/color/NotesColorModePanel.qml`): a toolbar replaces the status bar across the top
+(dp(57), lines along its top and bottom). It holds marker, comment, pencil, eraser, snapshot
+and the notes list, then a line, ? and ×. A bar dp(3) thick sits under the chosen tool. On
+colour devices the marker's icon has an arrow and a dot of its colour, and a tap on the
+marker while it's chosen opens the colour popup (`ChooseColorDialog.qml`, under the button
+and pointing at it). The marker is chosen each time the mode is entered.
+
+"Creating notes" (`NotesModeHelp.qml`) shows on entering until its "Do not show" is ticked,
+and from ?. It has a row per tool, an icon and a line of text each, and only × closes it.
+
+On the page (found on the Era Color) nothing is dragged out: the tools work by taps.
+- Marker: a tap on a word marks it. Comment: a tap on a word opens the comment dialog for it;
+  CANCEL leaves nothing marked.
+- With either, a tap on a mark opens a popup menu (`NotesModeMenu.qml`), centred on the page:
+  Edit, Comment (View comment when it has one), Clean. Only Edit makes a mark span more than a word: the mark
+  gets the selection's bar and handles to drag (the mark still drawn under them), and a
+  square-bordered box of × ✓ and comment (`NotesConfirmationPanel.qml`, placed by
+  `TextSelectionElements.qml`'s setApplyPanel). ✓ moves the mark; comment moves it and
+  opens the comment dialog.
+- Eraser: a tap on a mark removes it, without asking.
+- The notes list opens the notes tab; closing it comes back to the mode.
+
+In the plugin (`pbui/notemode.lua`, `pbui/notehelp.lua`, `pbui/colordialog.lua`,
+`pbui/noteedit.lua`): as the firmware's, with KOReader's highlights as the marks and their
+notes as the comments. The toolbar has marker, comment, eraser and the list, spread as the
+firmware spreads four buttons. The pencil and snapshot are left out, as the firmware leaves
+the pencil and eraser out on devices without a pen. The help keeps the rows for those tools,
+its eraser text without "pencil lines". The marker's colour is the selection popup's.
+Long presses do what taps do; swipes and the page keys turn pages. Edit is only for books
+KOReader lays out itself. Later, maybe: snapshots, saved as images beside the book and
+shown on the notes tab as the dictionary's notes are.
 
 ## Dictionary
 

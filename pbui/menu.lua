@@ -43,6 +43,8 @@ local Menu = InputContainer:extend{
     open_sheet = nil,
     -- Opens the Contents screen
     open_contents = nil,
+    -- Enters Note mode
+    open_note_mode = nil,
 }
 
 -- The bottom panel's buttons. The firmware shows Voice too when the device has audio;
@@ -411,6 +413,11 @@ function Menu:act(id)
     if id == "dictionary" and self.open_dictionary_mode then
         self:onClose()
         self.open_dictionary_mode()
+        return
+    end
+    if id == "note" and self.open_note_mode then
+        self:onClose()
+        self.open_note_mode()
         return
     end
     if id == "contents" and self.open_contents then

@@ -104,7 +104,13 @@ return function(d)
     d.drag(e.x + e.w / 2, e.y + e.h / 2, e.x + e.w / 2 + 200, e.y + e.h / 2)
     d.release(e.x + e.w / 2 + 200, e.y + e.h / 2)
     d.wait(1)
-    d.check(#added.text > #text_before, "highlight extended: " .. added.text)
+    -- Saved again over its new ends, as KOReader's Select mode extends a highlight
+    local extended
+    for _, a in ipairs(ui.annotation.annotations) do
+        if a.color == "blue" and a.drawer then extended = a end
+    end
+    d.check(extended and #extended.text > #text_before, "highlight extended: " .. tostring(extended and extended.text))
+    d.check(extended and extended.datetime == added.datetime, "its date kept")
     d.check(count() == before + 1, "still one highlight")
     p:close()
     d.wait(0.5)
