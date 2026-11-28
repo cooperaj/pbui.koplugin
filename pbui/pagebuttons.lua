@@ -15,9 +15,14 @@ local PageButtons = {}
 PageButtons.__index = PageButtons
 
 --- area: the list's area; the buttons sit in its bottom corners.
+--- The buttons' height, whatever the area.
+function PageButtons.height()
+    return Theme.fromDesign(105)
+end
+
 function PageButtons:new(area)
     local o = setmetatable({}, self)
-    o.h = Theme.fromDesign(105)
+    o.h = PageButtons.height()
     o.w = Theme.dp(82)
     local y = area.y + area.h - o.h
     o.up = Geom:new{ x = area.x, y = y, w = o.w, h = o.h }

@@ -40,6 +40,7 @@ local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Overlay = require("pbui/overlay")
+local PageButtons = require("pbui/pagebuttons")
 local ScrollList = require("pbui/scrolllist")
 local Slider = require("pbui/slider")
 local StatusBar = require("pbui/statusbar")
@@ -76,7 +77,7 @@ function List:layout(body)
         self.scroll = DragScroll:new{
             area = function() return self.body end,
             -- Room after the last row for the page buttons, as the firmware's lists have
-            height = function() return #self.rows_cache * self.row_h + Theme.fromDesign(105) end,
+            height = function() return #self.rows_cache * self.row_h + PageButtons.height() end,
             redraw = function(mode) self.screen:redraw(self.body, mode) end,
         }
         local first = self.first and self.first() or 1

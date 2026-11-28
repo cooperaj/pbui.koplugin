@@ -61,7 +61,7 @@ function ScrollList:buttonRect()
     local text = self:buttonText()
     if not text then return nil end
     local b = self.body
-    local h = Theme.fromDesign(105)
+    local h = PageButtons.height()
     local w = b.w - 2 * dp(82) - 2 * dp(27)
     return Geom:new{ x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - h, w = w, h = h }, text
 end

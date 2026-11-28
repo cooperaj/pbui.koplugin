@@ -149,16 +149,28 @@ local function visibleItems(items)
     return list
 end
 
+-- The page's items as shown, and whether any has an icon: worked out at each paint (a
+-- setting's callback can hide or show others), and read in between, as at every move
+-- of a drag
+function Settings:updateVisible()
+    local page = self:page()
+    page.visible = visibleItems(page.items)
+    page.has_icons = false
+    for _i, item in ipairs(page.visible) do
+        if item.pbui_icon then page.has_icons = true end
+    end
+    return page.visible
+end
+
 function Settings:visibleCount()
-    return #visibleItems(self:page().items)
+    return #(self:page().visible or self:updateVisible())
 end
 
 -- The rows, and when they don't fit, room after them for the page buttons, so the last row
 -- can scroll clear of them
 function Settings:contentHeight()
     local rows = self:visibleCount() * self.row_h
-    local area = self:listArea()
-    if rows > area.h then rows = rows + PageButtons:new(area).h end
+    if rows > self:listArea().h then rows = rows + PageButtons.height() end
     return rows
 end
 
@@ -287,12 +299,8 @@ function Settings:paintList(bb)
     local area = self:listArea()
     Draw.fill(bb, area.x, area.y, area.w, area.h, Theme.WHITE)
     local page = self:page()
-    local has_icons = false
-    for _i, item in ipairs(page.visible) do
-        if item.pbui_icon then has_icons = true end
-    end
     for _i, row in ipairs(self:rowRects()) do
-        self:paintRow(bb, row, has_icons)
+        self:paintRow(bb, row, page.has_icons)
     end
     -- Page buttons and the scroll bar, when the rows don't all fit. The bar stops above
     -- the buttons.
@@ -306,8 +314,7 @@ function Settings:paintList(bb)
 end
 
 function Settings:paintTo(bb, x, y)
-    local page = self:page()
-    page.visible = visibleItems(page.items)
+    self:updateVisible()
     -- The list first: rows scrolled up past its top go under the header
     self:paintList(bb)
     self:paintHeader(bb)
@@ -359,7 +366,7 @@ end
 -- A screenful, from the page buttons or the device's page keys
 function Settings:scrollPage(direction)
     local area = self:listArea()
-    local step = area.h - PageButtons:new(area).h
+    local step = area.h - PageButtons.height()
     self.scroll:scrollTo(self.scroll.offset + direction * step, "partial")
 end
 
