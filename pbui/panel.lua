@@ -111,48 +111,9 @@ function Panel:layout(w)
 
         -- Brightness, then SMARTlight: a label, then minus, a slider and plus
         self.controls = {}
-        local function control(id, top_margin, title, icons, pointer)
-            y = y + top_margin
-            local label = Geom:new{ x = fd(76), y = y, w = w - fd(76) - fd(71), h = fd(64) }
-            local row_y = y + fd(64)
-            -- Qt's layout puts this row a pixel lower than its sizes add up to
-            local items_y = row_y + 1
-            local left, right = fd(70), w - fd(68)
-            local minus = Geom:new{ x = left, y = items_y, w = icon, h = icon }
-            local plus = Geom:new{ x = right - icon, y = items_y, w = icon, h = icon }
-            local slider = Slider:new{
-                pointer = pointer, pointer_disabled = pointer .. "_gray",
-                dot = fd(10), thin = math.floor(dp(1.6) + 0.5), rect = Geom:new{},
-            }
-            local ph = slider.pointer_size.h
-            slider.rect = Geom:new{
-                x = minus.x + icon + fd(10), y = items_y + math.floor((icon - ph) / 2),
-                w = plus.x - fd(10) - (minus.x + icon + fd(10)), h = ph,
-            }
-            local c = {
-                id = id, title = title, label = label, minus = minus, plus = plus, slider = slider,
-                icons = icons, rect = Geom:new{ x = 0, y = y, w = w, h = fd(64) + icon },
-            }
-            -- Its Auto box at the label row's right, then "Auto"
-            if Light.hasAuto(id, self.ui) then
-                local box = Icons.size("marginless_checkbox_square_off", icon)
-                local text_w = Draw.textWidth(_("Auto"), Theme.face("body_small"))
-                -- Qt's measure of "Auto" ends a pixel further right, and its box sits a pixel nearer
-                local text = Geom:new{ x = label.x + label.w - text_w + 1, y = y, w = text_w, h = label.h }
-                local box_rect = Geom:new{ x = text.x - fd(15) - box.w + 1, y = y + math.floor((label.h - box.h) / 2), w = box.w, h = box.h }
-                label.w = box_rect.x - label.x
-                c.auto = {
-                    box = box_rect, text = text,
-                    -- Box and word, a little taller than the row, to tap
-                    hit = Geom:new{ x = box_rect.x - fd(10), y = y, w = text.x + text.w - box_rect.x + fd(20), h = label.h },
-                }
-            end
-            table.insert(self.controls, c)
-            y = row_y + icon
-        end
-        control("brightness", fd(20), _("Brightness"), "frontlight", "ctrl_panel_fl_regulator_dual")
+        y = self:layoutControl(y, w, icon, "brightness", fd(20), _("Brightness"), "frontlight", "ctrl_panel_fl_regulator_dual")
         if Device:hasNaturalLight() then
-            control("warmth", fd(5), _("SMARTlight"), "smartlight", "ctrl_panel_fl_regulator_dual")
+            y = self:layoutControl(y, w, icon, "warmth", fd(5), _("SMARTlight"), "smartlight", "ctrl_panel_fl_regulator_dual")
         end
     end
 
@@ -161,6 +122,48 @@ function Panel:layout(w)
     self.footer = { rect = Geom:new{ x = 0, y = y, w = w, h = footer_h } }
     y = y + footer_h
     self.rect = Geom:new{ x = 0, y = 0, w = w, h = y }
+end
+
+-- A light control laid out from y on a panel w wide, its icons icon square: a label (and
+-- its Auto box, where there's one), then −, a slider and +. Returns the y after it.
+function Panel:layoutControl(y, w, icon, id, top_margin, title, icons, pointer)
+    y = y + top_margin
+    local label = Geom:new{ x = fd(76), y = y, w = w - fd(76) - fd(71), h = fd(64) }
+    local row_y = y + fd(64)
+    -- Qt's layout puts this row a pixel lower than its sizes add up to
+    local items_y = row_y + 1
+    local left, right = fd(70), w - fd(68)
+    local minus = Geom:new{ x = left, y = items_y, w = icon, h = icon }
+    local plus = Geom:new{ x = right - icon, y = items_y, w = icon, h = icon }
+    local slider = Slider:new{
+        pointer = pointer, pointer_disabled = pointer .. "_gray",
+        dot = fd(10), thin = math.floor(dp(1.6) + 0.5), rect = Geom:new{},
+    }
+    local ph = slider.pointer_size.h
+    slider.rect = Geom:new{
+        x = minus.x + icon + fd(10), y = items_y + math.floor((icon - ph) / 2),
+        w = plus.x - fd(10) - (minus.x + icon + fd(10)), h = ph,
+    }
+    local c = {
+        id = id, title = title, label = label, minus = minus, plus = plus, slider = slider,
+        icons = icons, rect = Geom:new{ x = 0, y = y, w = w, h = fd(64) + icon },
+    }
+    -- Its Auto box at the label row's right, then "Auto"
+    if Light.hasAuto(id, self.ui) then
+        local box = Icons.size("marginless_checkbox_square_off", icon)
+        local text_w = Draw.textWidth(_("Auto"), Theme.face("body_small"))
+        -- Qt's measure of "Auto" ends a pixel further right, and its box sits a pixel nearer
+        local text = Geom:new{ x = label.x + label.w - text_w + 1, y = y, w = text_w, h = label.h }
+        local box_rect = Geom:new{ x = text.x - fd(15) - box.w + 1, y = y + math.floor((label.h - box.h) / 2), w = box.w, h = box.h }
+        label.w = box_rect.x - label.x
+        c.auto = {
+            box = box_rect, text = text,
+            -- Box and word, a little taller than the row, to tap
+            hit = Geom:new{ x = box_rect.x - fd(10), y = y, w = text.x + text.w - box_rect.x + fd(20), h = label.h },
+        }
+    end
+    table.insert(self.controls, c)
+    return row_y + icon
 end
 
 -- The frontlight's values, as fractions of their ranges -----------------------------------
@@ -380,19 +383,15 @@ function Panel:onTap(_, ges)
             if self:controlEnabled(c) then
                 local lo, hi = self:range(c.id)
                 local step = math.max(1, (hi - lo) / 100)
-                if pos:intersectWith(c.minus) then
-                    self:press(c.id .. "_minus", c.minus, function()
-                        self:setValue(c.id, self:value(c.id) - step)
-                        self:redraw(c.rect)
-                    end)
-                    return true
-                end
-                if pos:intersectWith(c.plus) then
-                    self:press(c.id .. "_plus", c.plus, function()
-                        self:setValue(c.id, self:value(c.id) + step)
-                        self:redraw(c.rect)
-                    end)
-                    return true
+                -- − and + a step down and up
+                for _j, b in ipairs({ { c.minus, "_minus", -1 }, { c.plus, "_plus", 1 } }) do
+                    if pos:intersectWith(b[1]) then
+                        self:press(c.id .. b[2], b[1], function()
+                            self:setValue(c.id, self:value(c.id) + b[3] * step)
+                            self:redraw(c.rect)
+                        end)
+                        return true
+                    end
                 end
             end
         end
