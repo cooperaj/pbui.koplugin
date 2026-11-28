@@ -13,7 +13,6 @@ go to, and the page only turns when it's let go.
 local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
-local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local _ = require("gettext")
@@ -23,7 +22,6 @@ local A2 = require("pbui/a2")
 local Book = require("pbui/book")
 local Draw = require("pbui/draw")
 local Overlay = require("pbui/overlay")
-local Panel = require("pbui/panel")
 local Slider = require("pbui/slider")
 local StatusBar = require("pbui/statusbar")
 local Theme = require("pbui/theme")
@@ -145,8 +143,6 @@ end
 
 -- Painting ------------------------------------------------------------------------------
 
-local paintIcon = Draw.icon
-local paintText = Draw.text
 
 function Menu:paintTop(bb)
     local w = self.dimen.w
@@ -159,10 +155,10 @@ function Menu:paintTop(bb)
         local name = b.icon
         if b.id == "bookmark" and self.bookmarked then name = "bookmark_on" end
         if self.pressed == b.id then name = b.id == "bookmark" and self.bookmarked and "bookmark_on_inv" or b.pressed end
-        paintIcon(bb, name, b.rect)
+        Draw.icon(bb, name, b.rect)
     end
     local title = Book.title(self.ui)
-    paintText(bb, title, Theme.face("body"), self.title_rect)
+    Draw.text(bb, title, Theme.face("body"), self.title_rect)
 end
 
 -- While it's dragged the bar follows the finger exactly, not the page's position, and
@@ -179,24 +175,20 @@ function Menu:paintBottom(bb)
     if self.drag_page then
         -- The chapter and the page it would go to, in place of the buttons
         local row = self.row_rect
-        local page_face = Theme.facePoints(10)
-        local page_text = TextWidget:new{ text = string.format("%d / %d", self.drag_page, self.page_count), face = page_face }
-        local ps = page_text:getSize()
+        local ps = Draw.text(bb, string.format("%d / %d", self.drag_page, self.page_count), Theme.facePoints(10), row)
         local py = row.y + math.floor((row.h - ps.h) / 2)
-        page_text:paintTo(bb, row.x + math.floor((row.w - ps.w) / 2), py)
-        page_text:free()
         local chapter = self.ui.toc and self.ui.toc:getTocTitleByPage(self.drag_page) or ""
         if chapter ~= "" then
-            local ct = TextWidget:new{ text = chapter, face = Theme.facePoints(9), max_width = row.w }
-            local cs = ct:getSize()
-            ct:paintTo(bb, row.x + math.floor((row.w - cs.w) / 2), py - dp(10) - cs.h)
-            ct:free()
+            -- Above the page, dp(10) apart
+            local face = Theme.facePoints(9)
+            local ch = Theme.faceLineHeight(face)
+            Draw.text(bb, chapter, face, Geom:new{ x = row.x, y = py - dp(10) - ch, w = row.w, h = ch })
         end
     else
         for _, b in ipairs(self.bottom_buttons) do
-            paintIcon(bb, self.pressed == b.id and b.pressed or b.icon, b.rect)
+            Draw.icon(bb, self.pressed == b.id and b.pressed or b.icon, b.rect)
             local label = Geom:new{ x = b.cell.x, y = b.rect.y + b.rect.h + dp(8), w = b.cell.w, h = Theme.lineHeight("body") }
-            paintText(bb, b.text, Theme.face("body"), label)
+            Draw.text(bb, b.text, Theme.face("body"), label)
         end
     end
 
@@ -206,7 +198,7 @@ function Menu:paintBottom(bb)
         -- The firmware anchors the number by its bottom, which puts it a little lower
         -- than centring a line of text does
         local r = self.pager_rect
-        paintText(bb, string.format("%d / %d", self.page, self.page_count), Theme.face("body_small"),
+        Draw.text(bb, string.format("%d / %d", self.page, self.page_count), Theme.face("body_small"),
             Geom:new{ x = r.x, y = r.y + dp(2.3), w = r.w, h = r.h })
     end
 end
@@ -357,6 +349,7 @@ end
 -- Actions -------------------------------------------------------------------------------
 
 local EVENTS = {
+    bookmark = "ToggleBookmark",
     -- Leaves KOReader for the device's own library, as the firmware's reader does
     back = "Exit",
     search = "ShowFulltextSearchInput",
@@ -364,42 +357,26 @@ local EVENTS = {
     go_to = "ShowGotoDialog",
 }
 
+-- What the menu's own buttons open, through the callbacks it's given: { callback, its
+-- argument }
+local OPENS = {
+    dictionary = { "open_dictionary_mode" },
+    note = { "open_note_mode" },
+    contents = { "open_contents" },
+    settings = { "open_sheet", "settings" },
+    rotate = { "open_sheet", "rotate" },
+}
+
 function Menu:act(id)
+    -- The panel opens over the menu, which it closes if its action goes elsewhere
     if id == "panel" and self.open_panel then
         self.open_panel(function() self:onClose() end)
         return
     end
-    if id == "panel" then
-        Panel:new{
-            ui = self.ui,
-            close_menu = function() self:onClose() end,
-            on_unavailable = self.on_unavailable,
-        }:show()
-        return
-    end
-    if id == "bookmark" then
+    local open = OPENS[id]
+    if open and self[open[1]] then
         self:onClose()
-        self.ui:handleEvent(Event:new("ToggleBookmark"))
-        return
-    end
-    if id == "dictionary" and self.open_dictionary_mode then
-        self:onClose()
-        self.open_dictionary_mode()
-        return
-    end
-    if id == "note" and self.open_note_mode then
-        self:onClose()
-        self.open_note_mode()
-        return
-    end
-    if id == "contents" and self.open_contents then
-        self:onClose()
-        self.open_contents()
-        return
-    end
-    if (id == "settings" or id == "rotate") and self.open_sheet then
-        self:onClose()
-        self.open_sheet(id)
+        self[open[1]](open[2])
         return
     end
     local event = EVENTS[id]
