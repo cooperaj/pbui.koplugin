@@ -49,8 +49,6 @@ local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 local ffi = require("ffi")
 require("ffi/posix_h") -- memcmp
-local logger = require("logger")
-local time = require("ui/time")
 local _ = require("gettext")
 
 local Choice = require("pbui/choice")
@@ -153,9 +151,7 @@ end
 function NoteMode:paintPage(own, v, bb, x, y)
     local sw, sh = bb:getWidth(), bb:getHeight()
     local p = self.page
-    local start = time.now()
     local buf, scaled = self.last_buf, self.scaled
-    local drawn, scaled_at = start, start
     -- Frozen (Edit's handles up: the page doesn't change under them), the last picture
     -- again, rather than drawing and scaling the page at every move of a handle
     local frozen = self.frozen and buf and scaled and buf:getWidth() == sw and buf:getHeight() == sh
@@ -172,7 +168,6 @@ function NoteMode:paintPage(own, v, bb, x, y)
         Draw.fill(buf, 0, 0, sw, sh, Theme.WHITE)
         own(v, buf, 0, 0)
         self.draws = (self.draws or 0) + 1
-        drawn = time.now()
         -- Most repaints don't change the page (a menu or dialog closing over it): the last
         -- scaled picture, if it's the same, saves scaling it again
         if not (scaled and last and last:getWidth() == sw and last:getHeight() == sh
@@ -182,23 +177,12 @@ function NoteMode:paintPage(own, v, bb, x, y)
             self.scaled = scaled
             self.scales = (self.scales or 0) + 1
         end
-        scaled_at = time.now()
     end
     -- Beside the smaller page, the page's background; then the page, and the counter's strip
     Draw.fill(bb, x, y + p.y, p.x, p.h, Theme.WHITE)
     Draw.fill(bb, x + p.x + p.w, y + p.y, sw - p.x - p.w, p.h, Theme.WHITE)
-    local filled = time.now()
     Draw.copyRaw(bb, scaled, x + p.x, y + p.y, 0, 0, p.w, p.h)
-    local copied = time.now()
     Draw.copyRaw(bb, buf, x, y + p.area_h, 0, p.area_h, sw, sh - p.area_h)
-    local ms = time.to_ms(time.since(start))
-    if ms > 200 then
-        logger.info("pbui slow: note mode's smaller page took", ms, "ms:", frozen and "frozen," or "",
-            "drawing", time.to_ms(drawn - start), "scaling", time.to_ms(scaled_at - drawn),
-            "filling", time.to_ms(filled - scaled_at), "copying page", time.to_ms(copied - filled),
-            "copying strip", time.to_ms(time.since(copied)), "screen", bb:getType(), bb:getRotation(),
-            "page", scaled:getType(), scaled:getRotation())
-    end
 end
 
 --- The buffers the smaller page uses, freed

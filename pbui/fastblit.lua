@@ -40,8 +40,6 @@ ReaderView, not the document, because crengine's call cache copies a page it alr
 drawCurrentView. KOReader's buffers' methods live in tables local to ffi/blitbuffer.lua
 (ffi.metatype), so blitFrom itself can't be replaced from outside.
 
-A page's copy over FastBlit.SLOW_MS is logged, saying whether it went the fast way.
-
 Self-contained (ffi, and KOReader's own modules only), to share: as a KOReader user patch,
 copy this file to koreader/patches/2-fast-page-blit.lua; run that way (dofile, no module
 name), it installs itself. From a plugin, require it and call FastBlit.install().
@@ -49,8 +47,6 @@ name), it installs itself. From a plugin, require it and call FastBlit.install()
 
 local ffi = require("ffi")
 local Blitbuffer = require("ffi/blitbuffer")
-local logger = require("logger")
-local time = require("ui/time")
 
 local FastBlit = {}
 
@@ -202,29 +198,15 @@ function FastBlit.copy(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
     return true
 end
 
--- A page's copy slower than this is logged (crash.log on a PocketBook), with how it went
-FastBlit.SLOW_MS = 50
-
-local function logSlow(start, fast, dst, src)
-    local ms = time.to_ms(time.since(start))
-    if ms > FastBlit.SLOW_MS then
-        logger.info("fastblit: page copy took", ms, "ms,", fast and "fast" or "left to KOReader",
-            "from type", src:getType(), "flag", src:getInverse(), "to type", dst:getType(),
-            "flag", dst:getInverse(), "rotation", dst:getRotation())
-    end
-end
-
 -- A stand-in for the target buffer: its blitFrom fast when it can be, everything else the
 -- target's own
 local function standIn(target)
     return setmetatable({
         blitFrom = function(_, src, dest_x, dest_y, offs_x, offs_y, w, h, setter, ...)
-            local start = time.now()
             if setter == nil and FastBlit.copy(target, src, dest_x, dest_y, offs_x, offs_y, w, h) then
-                return logSlow(start, true, target, src)
+                return
             end
             target:blitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h, setter, ...)
-            logSlow(start, false, target, src)
         end,
     }, {
         __index = function(_, k)

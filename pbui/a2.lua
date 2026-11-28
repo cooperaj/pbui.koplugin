@@ -15,7 +15,7 @@ artefacts". Drags redraw every 50 ms, and calling it that often filled InkView's
 containers ("mt_push_mtsection_to_current_container: full container" in crash.log), in the
 sessions before the display driver crashed (a kernel oops in eink_is_busy, freezing the
 device). So A2 updates are at least GAP apart: one that comes sooner is merged with any
-other waiting and sent once the last has had its time. Each drag logs how many it sent.
+other waiting and sent once the last has had its time.
 ]]
 
 local Device = require("device")
@@ -55,11 +55,9 @@ local active = false
 local own_imp
 local last_sent -- time of the last DynamicUpdateA2
 local pending -- {x, y, w, h}, physical: waiting for its GAP
-local sent, merged = 0, 0
 
 local function send(x, y, w, h)
     last_sent = time.now()
-    sent = sent + 1
     inkview.DynamicUpdateA2(x, y, w, h)
 end
 
@@ -81,7 +79,6 @@ local function refreshA2Imp(fb, x, y, w, h)
         send(x, y, w, h)
         return
     end
-    merged = merged + 1
     if pending then
         local x1 = math.min(x, pending[1])
         local y1 = math.min(y, pending[2])
@@ -98,7 +95,6 @@ end
 function A2.begin()
     if active or not getInkView() then return end
     active = true
-    sent, merged = 0, 0
     own_imp = rawget(Screen, "refreshA2Imp")
     Screen.refreshA2Imp = refreshA2Imp
 end
@@ -113,9 +109,7 @@ function A2.finish()
         pending = nil
     end
     Screen.refreshA2Imp = own_imp -- nil: the framebuffer's own again
-    local in_a2 = inkview.IsInA2Update() ~= 0
-    if in_a2 then inkview.ExitUpdateA2() end
-    logger.info("pbui: A2 drag:", sent, "updates,", merged, "merged; exited", in_a2)
+    if inkview.IsInA2Update() ~= 0 then inkview.ExitUpdateA2() end
 end
 
 return A2
