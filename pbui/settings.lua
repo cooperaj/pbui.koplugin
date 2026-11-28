@@ -224,8 +224,10 @@ function Settings:rowRects()
     local area = self:listArea()
     local page = self:page()
     local rows = {}
-    for i, item in ipairs(page.visible) do
-        local y = area.y + (i - 1) * self.row_h - self.scroll.offset
+    local off, h = self.scroll.offset, self.row_h
+    for i = math.max(1, math.floor(off / h) + 1), math.min(#page.visible, math.ceil((area.h + off) / h)) do
+        local item = page.visible[i]
+        local y = area.y + (i - 1) * h - off
         if y + self.row_h > area.y and y < area.y + area.h then
             table.insert(rows, { item = item, index = i, rect = Geom:new{ x = 0, y = y, w = area.w, h = self.row_h } })
         end
