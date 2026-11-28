@@ -75,7 +75,6 @@ function FontTab:layout(body)
     end
 end
 
--- Painting ------------------------------------------------------------------------------
 -- Rows cut off at the top of the list run up under the tabs, which the sheet draws after
 
 local function displayName(font)
@@ -145,8 +144,6 @@ function FontTab:paintTo(bb)
     self:paintList(bb)
     self:paintWeights(bb)
 end
-
--- Gestures ------------------------------------------------------------------------------
 
 
 function FontTab:onTap(pos)

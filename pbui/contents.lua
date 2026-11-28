@@ -138,8 +138,6 @@ function Contents:headerButtons()
     return buttons
 end
 
--- Painting ------------------------------------------------------------------------------
-
 function Contents:paintTo(bb, x, y)
     local w = self.dimen.w
     local list = self.tabs[self.current].list
@@ -193,8 +191,6 @@ function Contents:paintTo(bb, x, y)
     if self.size_panel then self.size_panel:paintTo(bb) end
 end
 
--- Showing and closing -------------------------------------------------------------------
-
 function Contents:show()
     UIManager:show(self, "ui")
 end
@@ -232,8 +228,6 @@ function Contents:goTo(page, xpointer)
         self.ui:handleEvent(Event:new("GotoPage", page))
     end
 end
-
--- Gestures ------------------------------------------------------------------------------
 
 function Contents:choose(i)
     if i == self.current then return end

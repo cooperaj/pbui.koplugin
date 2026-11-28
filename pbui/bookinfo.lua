@@ -106,8 +106,6 @@ function BookInfo:toggleFavorite()
     end
 end
 
--- Layout --------------------------------------------------------------------------------
-
 -- Text wrapped to a width; freed by BookInfo:free()
 function BookInfo:textBox(text, face, w, opts)
     local tb = TextBoxWidget:new{
@@ -177,7 +175,6 @@ function BookInfo:layout(body)
     } })
     y = y + dp(82) + dp(16)
 
-    -- The annotation
     if d.description ~= "" then
         local label = self:textBox(_("Annotation"), label_face, w)
         local value = self:textBox(d.description, Theme.face("body_large"), w, { justified = true })
@@ -198,8 +195,6 @@ function BookInfo:layout(body)
     end
     self.scroll.offset = self.scroll:clamp(self.scroll.offset)
 end
-
--- Painting ------------------------------------------------------------------------------
 
 -- Whether there's a cover, for dithered refreshes (Contents:layout)
 function BookInfo:hasPicture()
@@ -344,8 +339,6 @@ function BookInfo:chooseAction()
         end,
     }:show()
 end
-
--- Gestures ------------------------------------------------------------------------------
 
 function BookInfo:onTap(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end

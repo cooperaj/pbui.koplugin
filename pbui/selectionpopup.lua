@@ -271,8 +271,6 @@ function SelectionPopup:region()
     return self:marksRegion():combine(self.panel):combine(self.pointer.rect)
 end
 
--- Painting -------------------------------------------------------------------------------
-
 function SelectionPopup:paintTo(bb, x, y)
     self:paintMarks(bb)
     -- The panel, unless a handle is being dragged: the dialogs' border and corners
@@ -291,7 +289,6 @@ function SelectionPopup:paintTo(bb, x, y)
         local w = Icons.widget(self.pressed == t and t.pressed or t.icon)
         if w then w:paintTo(bb, p.x + t.dx, p.y + t.dy) end
     end
-    -- The colours, the current one ringed
     for _, c in ipairs(self.cells) do
         Draw.swatch(bb, self:cellRect(c), self.paint_color(c.name),
             c.name == self.current_color or self.pressed == c)
@@ -301,8 +298,6 @@ function SelectionPopup:paintTo(bb, x, y)
         self.pointer.widget:paintTo(bb, self.pointer.rect.x, self.pointer.rect.y)
     end
 end
-
--- Showing and closing --------------------------------------------------------------------
 
 function SelectionPopup:show()
     UIManager:show(self, "ui", self:region())

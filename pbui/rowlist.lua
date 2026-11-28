@@ -71,7 +71,6 @@ function RowList:paintTo(bb)
         local row, r = self.rows_cache[i], self:rowRect(i)
         if r.y + r.h > b.y and r.y < b.y + b.h then
             self.paintRow(bb, row, r, self.pressed == i and self.pressed_part or nil)
-            -- The dotted line, clipped to the screen (Draw.dottedLine)
             Draw.dottedLine(bb, dp(SIDE), r.y + r.h - Theme.line, r.w - 2 * dp(SIDE), Theme.BLACK)
         end
     end

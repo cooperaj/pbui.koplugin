@@ -174,8 +174,6 @@ function SettingsScreen:contentHeight()
     return rows
 end
 
--- Painting ------------------------------------------------------------------------------
-
 function SettingsScreen:paintHeader(bb)
     local w = self.dimen.w
     self.status_bar:paintTo(bb, 0, 0)
@@ -285,7 +283,6 @@ function SettingsScreen:paintRow(bb, row, has_icons)
     local gap = right_w > 0 and dp(10) or 0
     Draw.text(bb, itemText(item), Theme.face("body"), Geom:new{ x = text_x, y = r.y, w = right - right_w - gap - text_x, h = body_h }, "left", color)
 
-    -- The row's dotted line
     local side = dp(25.3)
     Draw.dottedLine(bb, side, r.y + body_h, w - 2 * side, Theme.BLACK)
 
@@ -320,8 +317,6 @@ function SettingsScreen:paintTo(bb, x, y)
     self:paintHeader(bb)
     if #self.pages > 1 then self:paintCrumbs(bb) end
 end
-
--- Showing and closing -------------------------------------------------------------------
 
 function SettingsScreen:show()
     UIManager:show(self, "ui")
@@ -360,8 +355,6 @@ function SettingsScreen:makeTouchMenu()
         onClose = function() settings:close() end,
     }
 end
-
--- Gestures ------------------------------------------------------------------------------
 
 -- A screenful, from the page buttons or the device's page keys
 function SettingsScreen:scrollPage(direction)

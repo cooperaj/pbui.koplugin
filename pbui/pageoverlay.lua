@@ -89,8 +89,6 @@ function PageOverlay:relayout()
     end
 end
 
--- Painting ------------------------------------------------------------------------------
-
 -- The counter, and its total: the book's own page numbers when it has them and they're on
 function PageOverlay:counter()
     local ui = self.ui

@@ -217,7 +217,6 @@ function Icons.turnedWidget(name, turn, mirror)
     local tw, th = w, h
     if turn % 2 == 1 then tw, th = h, w end
     local bb = Blitbuffer.new(tw, th, src:getType())
-    -- Where each pixel goes
     local function place(x, y)
         local mx = mirror and (w - 1 - x) or x
         if turn == 0 then return mx, y

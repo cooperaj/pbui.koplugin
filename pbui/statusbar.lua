@@ -75,7 +75,6 @@ function StatusBar:paintTo(bb, x, y)
         self.handle_icon:paintTo(bb, x + math.floor((self.width - isize.w) / 2), y + math.floor((h - isize.h) / 2))
     end
 
-    -- Right to left: battery, frontlight, Wi-Fi
     local right = x + self.width - Theme.dp(15.2)
     local names = { batteryIcon(), frontlightIcon(), wifiIcon() }
     for i = 1, 3 do

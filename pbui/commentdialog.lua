@@ -184,8 +184,6 @@ function CommentDialog:changed()
     UIManager:setDirty(self, function() return "ui", r end)
 end
 
--- Painting -------------------------------------------------------------------------------
-
 function CommentDialog:paintButton(bb, rel, text, enabled, pressed)
     local r = self:abs(rel)
     if pressed then Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.BLACK) end
@@ -201,11 +199,9 @@ function CommentDialog:paintTo(bb)
     local f = self.frame
     local border = self.border
     Draw.dialogFrame(bb, f, border)
-    -- Header
     Draw.text(bb, _("Comments"), Theme.face("body_small", true), self:abs(self.title_rel), "left")
     Draw.icon(bb, self.pressed == "close" and "close_inv" or "close", self:abs(self.close_rel))
     Draw.fill(bb, f.x + dp(13), f.y + self.line_y, f.w - 2 * dp(13), 1, Theme.BLACK)
-    -- The text box
     local b = self:abs(self.box_rel)
     -- KOReader's scroll bar (a framed box) gives way to the firmware's: a thin black bar,
     -- its length the share of the text in sight, as the lists' (dragscroll.lua). Placed as
@@ -245,8 +241,6 @@ function CommentDialog:paintTo(bb)
     Draw.fill(bb, rr.x, rr.y, 1, rr.h, Theme.BLACK)
 end
 
--- Showing and closing --------------------------------------------------------------------
-
 function CommentDialog:show()
     UIManager:show(self)
     self.input:onShowKeyboard()
@@ -270,8 +264,6 @@ function CommentDialog:onClose()
     if self.on_cancel then self.on_cancel() end
     return true
 end
-
--- Input ----------------------------------------------------------------------------------
 
 function CommentDialog:onTap(_, ges)
     local pos = ges.pos

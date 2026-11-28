@@ -79,8 +79,6 @@ function Sheet:layout()
     self.tabs[self.current]:layout(self.body)
 end
 
--- Painting ------------------------------------------------------------------------------
-
 function Sheet:paintTabs(bb)
     local w = self.rect.w
     Draw.fill(bb, 0, self.rect.y, w, self.body.y - self.rect.y, Theme.WHITE)
@@ -107,8 +105,6 @@ function Sheet:paintTo(bb, x, y)
     self.tabs[self.current]:paintTo(bb)
     self:paintTabs(bb)
 end
-
--- Showing and closing -------------------------------------------------------------------
 
 function Sheet:show()
     UIManager:show(self)
@@ -140,8 +136,6 @@ function Sheet:relayout()
     self:layout()
     self:redraw(self.dimen)
 end
-
--- Gestures ------------------------------------------------------------------------------
 
 function Sheet:choose(i)
     if i == self.current then return end

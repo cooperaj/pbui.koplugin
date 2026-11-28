@@ -101,8 +101,6 @@ function PageTab:layout(body)
     }
 end
 
--- Painting ------------------------------------------------------------------------------
-
 -- Pending choices show before the book is laid out again with them
 function PageTab:chosen(button)
     local pending = self.pending and self.pending[button.kind]
@@ -158,8 +156,6 @@ function PageTab:paintTo(bb)
     Draw.icon(bb, self:hyphenation() and "switch_on" or "switch_off", self.switch_rect)
     self:paintSize(bb)
 end
-
--- Gestures ------------------------------------------------------------------------------
 
 -- The slider's row is easier to hit than its pointer
 function PageTab:inSlider(pos)

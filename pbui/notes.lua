@@ -134,7 +134,6 @@ function Notes:collectRows()
             end
         end
     end
-    -- The filter's counts
     local counts = { all = #all, highlight = 0, comment = 0, dict = 0, colors = {} }
     for _i, row in ipairs(all) do
         local g = group(row)
@@ -195,8 +194,6 @@ local function noteDate(datetime)
     if not y then return datetime or "" end
     return string.format("%s %d, %s, %s:%s", _(MONTHS[tonumber(m)]), tonumber(d), y, hh, mm)
 end
-
--- Layout --------------------------------------------------------------------------------
 
 function Notes:free()
     for _, row in ipairs(self.rows or {}) do
@@ -338,8 +335,6 @@ function Notes:refresh()
     self.scroll.offset = self.scroll:clamp(self.scroll.offset)
     self.screen:redraw(self.body)
 end
-
--- Painting ------------------------------------------------------------------------------
 
 -- Fades out the end of a line over FADE: lighter column by column, to white
 local function fadeEnd(bb, x, y, w, h)
@@ -538,8 +533,6 @@ function Notes:paintTo(bb)
     self:paintPager(bb, self.content_h)
     self:paintButton(bb)
 end
-
--- Gestures ------------------------------------------------------------------------------
 
 function Notes:onTap(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end

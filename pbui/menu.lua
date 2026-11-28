@@ -141,8 +141,6 @@ function Menu:pageFraction(page)
     return (page - 1) / (self.page_count - 1)
 end
 
--- Painting ------------------------------------------------------------------------------
-
 
 function Menu:paintTop(bb)
     local w = self.dimen.w
@@ -211,8 +209,6 @@ function Menu:paintTo(bb, x, y)
     self:paintBottom(bb)
 end
 
--- Showing and closing -------------------------------------------------------------------
-
 function Menu:show()
     UIManager:show(self)
     UIManager:setDirty(nil, "ui", self.top_rect)
@@ -230,8 +226,6 @@ end
 function Menu:refresh(rect, mode)
     UIManager:setDirty(self, function() return mode or "ui", rect end)
 end
-
--- Gestures ------------------------------------------------------------------------------
 
 -- The slider is easier to hit than the pointer: its whole row
 function Menu:inSlider(pos)
@@ -345,8 +339,6 @@ function Menu:goToPage(page)
     self:readPages()
     self:refresh(self.bottom_rect)
 end
-
--- Actions -------------------------------------------------------------------------------
 
 local EVENTS = {
     bookmark = "ToggleBookmark",

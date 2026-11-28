@@ -221,8 +221,6 @@ function Panel:toggleAuto(c)
     end
 end
 
--- Painting ------------------------------------------------------------------------------
-
 local function dateText()
     -- "WEDNESDAY NOVEMBER 25, 12:20", as the firmware's header shows it
     return (os.date("%A %B ") .. tonumber(os.date("%d")) .. os.date(", %H:%M")):upper()
@@ -300,8 +298,6 @@ function Panel:paintTo(bb, x, y)
     self:paintFooter(bb)
 end
 
--- Showing and closing -------------------------------------------------------------------
-
 function Panel:show()
     UIManager:show(self)
     UIManager:setDirty(nil, "ui", self.dimen)
@@ -330,8 +326,6 @@ end
 function Panel:onNetworkConnected() self:redraw() end
 function Panel:onNetworkDisconnected() self:redraw() end
 function Panel:onFrontlightStateChanged() self:redraw() end
-
--- Gestures ------------------------------------------------------------------------------
 
 function Panel:controlAt(pos)
     for _i, c in ipairs(self.controls or {}) do
@@ -474,8 +468,6 @@ function Panel:onSwipe(_, ges)
 end
 
 function Panel:onHold() return true end
-
--- Actions -------------------------------------------------------------------------------
 
 function Panel:runAction(id)
     if id == "settings" then

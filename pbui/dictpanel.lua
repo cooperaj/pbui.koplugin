@@ -241,8 +241,6 @@ function DictPanel:renderContent()
     self.content = bb
 end
 
--- Painting -------------------------------------------------------------------------------
-
 function DictPanel:region()
     local r = self.panel:combine(self.fade)
     for _, box in ipairs(self.boxes or {}) do
@@ -291,7 +289,6 @@ function DictPanel:paintTo(bb)
     local e = self.exit_line
     Draw.fill(bb, e.x, e.y, e.w, e.h, Theme.BLACK)
     self:paintHeader(bb)
-    -- The body's slice
     local body = self.body
     local c = self.content
     if c then
@@ -305,8 +302,6 @@ function DictPanel:paintTo(bb)
     end
     self.scroll:paintBar(bb, body)
 end
-
--- Showing and closing --------------------------------------------------------------------
 
 function DictPanel:show()
     UIManager:show(self, "ui", self:region())
@@ -342,8 +337,6 @@ function DictPanel:setHasNote(has)
     if not self.font_mode then self:layoutHeader() end
     self:redraw(self.header)
 end
-
--- Input ----------------------------------------------------------------------------------
 
 function DictPanel:pressButton(b)
     return self:press(b, b.rect, function()
