@@ -166,6 +166,27 @@ local function recolor(hl, item, color)
     hl.ui:handleEvent(Event:new("AnnotationsModified", { item }))
 end
 
+--- Remembers color as the marker's: KOReader's saved_color, and its setting.
+function Selection.rememberColor(hl, color)
+    hl.view.highlight.saved_color = color
+    G_reader_settings:saveSetting("highlight_color", color)
+end
+
+--- Saves KOReader's selection sel as a highlight in color (remembered as the marker's),
+--- with note if given, and clears the selection.
+function Selection.saveSelection(hl, sel, color, note)
+    if note ~= nil then sel.note = note end
+    sel.color = color
+    Selection.rememberColor(hl, color)
+    hl:saveHighlight(true)
+    hl:clear()
+end
+
+-- The page a selection is on, in a paged document (pos0 a table); nil in a flowing one
+local function selectionPage(sel)
+    return sel.pos0 and type(sel.pos0) == "table" and sel.pos0.page or nil
+end
+
 -- A highlight's note set (nil: removed), as ReaderBookmark:setBookmarkNote's Save
 function Selection.setNote(hl, item, text)
     local ui = hl.ui
@@ -278,8 +299,7 @@ end
 function Selection.showForSelection(hl, original_menu)
     local sel = hl.selected_text
     if not sel then return end
-    local page = sel.pos0 and type(sel.pos0) == "table" and sel.pos0.page or nil
-    local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, page)
+    local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, selectionPage(sel))
     if #boxes == 0 then return original_menu(hl) end
     -- No fill on the selection: only the popup's marks show it
     if hl.ui.rolling then
@@ -300,24 +320,13 @@ function Selection.showForSelection(hl, original_menu)
         on_action = function(action, color)
             sel = hl.selected_text or sel
             if action == "color" then
-                sel.color = color
-                hl.view.highlight.saved_color = color
-                G_reader_settings:saveSetting("highlight_color", color)
-                hl:saveHighlight(true)
-                hl:clear()
+                Selection.saveSelection(hl, sel, color)
             elseif action == "comment" then
                 -- A comment and a colour: saved as a highlight with its note
                 Selection.commentDialog(hl, {
                     color = hl.view.highlight.saved_color,
                     highlighted_text = sel.text,
-                    on_save = function(text, chosen)
-                        sel.note = text
-                        sel.color = chosen
-                        hl.view.highlight.saved_color = chosen
-                        G_reader_settings:saveSetting("highlight_color", chosen)
-                        hl:saveHighlight(true)
-                        hl:clear()
-                    end,
+                    on_save = function(text, chosen) Selection.saveSelection(hl, sel, chosen, text) end,
                     on_cancel = function() hl:clear() end,
                 })
             elseif action == "more" then
@@ -368,15 +377,7 @@ function Selection.showForHighlight(hl, index, original_dialog)
         on_action = function(action, color)
             index = indexOf(hl, item) or index
             if action == "color" then
-                -- As ReaderHighlight:editHighlightColor
-                hl:writePdfAnnotation("delete", item)
-                item.color = color
-                if hl.ui.paging then
-                    hl:writePdfAnnotation("save", item)
-                    if item.note then hl:writePdfAnnotation("content", item, item.note) end
-                end
-                UIManager:setDirty(hl.dialog, "ui")
-                hl.ui:handleEvent(Event:new("AnnotationsModified", { item }))
+                recolor(hl, item, color)
             elseif action == "comment" then
                 Selection.editComment(hl, item)
             elseif action == "more" then
@@ -396,8 +397,7 @@ end
 local function currentMarks(hl)
     local sel = hl.selected_text
     if hl.pbui_popup or hl.pbui_dict or hl.select_mode or not (sel and hl.hold_pos) then return end
-    local page = type(sel.pos0) == "table" and sel.pos0.page or nil
-    local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, page)
+    local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, selectionPage(sel))
     if #boxes == 0 then return end
     return SelectionPopup.marks(boxes)
 end

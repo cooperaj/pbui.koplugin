@@ -347,10 +347,7 @@ function NoteMode:chooseColor()
         paint_color = function(name) return hl:getHighlightColor(name, nil, true) end,
         on_close = function(color)
             self.color_dialog = nil
-            if color then
-                hl.view.highlight.saved_color = color
-                G_reader_settings:saveSetting("highlight_color", color)
-            end
+            if color then Selection.rememberColor(hl, color) end
             self:refreshBar()
         end,
     }
@@ -406,9 +403,7 @@ end
 function NoteMode:markWord(ges)
     local hl = self.ui.highlight
     if not selectWord(hl, ges) then return end
-    hl.selected_text.color = hl.view.highlight.saved_color
-    hl:saveHighlight(true)
-    hl:clear()
+    Selection.saveSelection(hl, hl.selected_text, hl.view.highlight.saved_color)
 end
 
 function NoteMode:commentWord(ges)
@@ -419,12 +414,7 @@ function NoteMode:commentWord(ges)
         color = hl.view.highlight.saved_color,
         highlighted_text = sel.text,
         on_save = function(text, chosen)
-            sel.note = text
-            sel.color = chosen
-            hl.view.highlight.saved_color = chosen
-            G_reader_settings:saveSetting("highlight_color", chosen)
-            hl:saveHighlight(true)
-            hl:clear()
+            Selection.saveSelection(hl, sel, chosen, text)
             self:refreshBar()
         end,
         on_cancel = function()
