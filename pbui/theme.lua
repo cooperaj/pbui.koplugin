@@ -64,12 +64,16 @@ function Theme.pointsToPixels(pt)
     return math.floor(pt * Theme.dp_scale * 160 / 72 + 0.5)
 end
 
--- The system font. The device has it in /ebrmain/fonts; the emulator uses the copy that
--- pocketbook-kit's `pb device import` saves. KOReader's Noto Sans otherwise.
+-- Off the device, where the firmware's files are: what pocketbook-kit's `pb device import`
+-- saves, or $PBUI_DEVICE_DIR
+Theme.device_dir = os.getenv("PBUI_DEVICE_DIR")
+    or (os.getenv("HOME") or "") .. "/.local/share/pocketbook-kit/device"
+
+-- The system font. The device has it in /ebrmain/fonts; elsewhere, the copy in
+-- Theme.device_dir. KOReader's Noto Sans otherwise.
 local font_dirs = {
     "/ebrmain/fonts",
-    (os.getenv("PBUI_DEVICE_DIR") or ((os.getenv("HOME") or "") .. "/.local/share/pocketbook-kit/device"))
-        .. "/system/fonts",
+    Theme.device_dir .. "/system/fonts",
 }
 local function findFont(file, fallback)
     for _, dir in ipairs(font_dirs) do

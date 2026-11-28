@@ -2,9 +2,8 @@
 Icons from the system theme, by the firmware's names ("back", "search_inv"...).
 
 On the device they come from the theme itself through InkView's GetResource(), as the
-firmware's apps load them. Elsewhere they come from the PNGs that pocketbook-kit's
-`pb device import` saves (or $PBUI_DEVICE_DIR/icons/png). Icons the theme doesn't have are
-SVGs in the plugin's icons folder.
+firmware's apps load them. Elsewhere they come from the PNGs in Theme.device_dir (see
+theme.lua). Icons the theme doesn't have are SVGs in the plugin's icons folder.
 
 The theme's icons are drawn for the Era Color's density; they are scaled for others.
 ]]
@@ -20,8 +19,7 @@ local Theme = require("pbui/theme")
 local Icons = {}
 
 local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/pbui/[^/]*$") or "."
-local png_dir = (os.getenv("PBUI_DEVICE_DIR")
-    or ((os.getenv("HOME") or "") .. "/.local/share/pocketbook-kit/device")) .. "/icons/png"
+local png_dir = Theme.device_dir .. "/icons/png"
 
 local function getInkView()
     return InkView.load("theme icons", [[
