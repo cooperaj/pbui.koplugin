@@ -248,17 +248,6 @@ function Menu:inSlider(pos)
     return pos.y >= r.y - dp(10) and pos.y < r.y + r.h + dp(10)
 end
 
--- A button's pressed look first, drawn fast, then its action, as the firmware does
-function Menu:press(id, rect, action)
-    self.pressed = id
-    UIManager:setDirty(self, function() return "fast", rect end)
-    UIManager:forceRePaint()
-    UIManager:scheduleIn(0.1, function()
-        self.pressed = nil
-        action()
-    end)
-end
-
 function Menu:onTap(_, ges)
     local pos = ges.pos
     if pos:intersectWith(self.status_bar:getHandleArea()) then

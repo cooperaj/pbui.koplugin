@@ -131,7 +131,7 @@ function DisplayTab:onTap(pos)
             -- The switch first, then the change, which may lay the book out again
             local on = not item.get()
             self.pending = { item = item, on = on }
-            self.sheet:press(r, function()
+            self.sheet:press(nil, r, function()
                 item.set(on)
                 self.pending = nil
                 self.sheet:redraw(self.body)

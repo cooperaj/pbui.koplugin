@@ -349,7 +349,7 @@ function Info:onTap(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     local screen = self.screen
     if self.button and pos:intersectWith(self.button) then
-        screen:press(self.button, function(on) self.pressed = on and "action" or nil end, function()
+        screen:pressWith(function(on) self.pressed = on and "action" or nil end, self.button, function()
             self:chooseAction()
         end)
         return
@@ -358,7 +358,7 @@ function Info:onTap(pos)
         local which = self.page_buttons:hit(pos)
         if which then
             local rect = which == "up" and self.page_buttons.up or self.page_buttons.down
-            screen:press(rect, function(on) self.pressed_page = on and which or nil end, function()
+            screen:pressWith(function(on) self.pressed_page = on and which or nil end, rect, function()
                 local step = self.body.h - self.page_buttons.h
                 self.scroll:scrollTo(self.scroll.offset + (which == "up" and -1 or 1) * step, "partial")
             end)

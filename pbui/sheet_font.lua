@@ -159,7 +159,7 @@ function FontTab:onTap(pos)
             if name == Options.font(self.ui) then return end
             -- The radio button first, then the book in its new font
             self.chosen = name
-            self.sheet:press(self.list, function()
+            self.sheet:press(nil, self.list, function()
                 self.chosen = nil
                 Options.setFont(self.ui, name)
                 self.sheet:redraw(self.list)
@@ -171,7 +171,7 @@ function FontTab:onTap(pos)
         if pos:intersectWith(b.rect) then
             if b.disabled or b.id == Options.weight(self.ui) then return end
             self.chosen_weight = b.id
-            self.sheet:press(b.rect, function()
+            self.sheet:press(nil, b.rect, function()
                 self.chosen_weight = nil
                 Options.setWeight(self.ui, b.id)
                 self.sheet:redraw(self.body)

@@ -273,17 +273,6 @@ end
 
 -- Input ----------------------------------------------------------------------------------
 
-function CommentDialog:press(which, rect, action)
-    self.pressed = which
-    UIManager:setDirty(self, function() return "fast", rect end)
-    UIManager:forceRePaint()
-    UIManager:scheduleIn(0.1, function()
-        self.pressed = nil
-        action()
-    end)
-    return true
-end
-
 function CommentDialog:onTap(_, ges)
     local pos = ges.pos
     local close = self:abs(self.close_rel)

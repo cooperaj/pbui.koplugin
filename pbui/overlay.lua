@@ -11,6 +11,7 @@ local UIManager = require("ui/uimanager")
 
 local Overlay = InputContainer:extend{
     covers_fullscreen = false,
+    press_delay = 0.1, -- seconds the pressed look shows before the action
 }
 
 -- "hold_pan" -> "HoldPan"
@@ -48,6 +49,24 @@ end
 --- Redraws rect (by default the overlay's area) with refresh mode (by default "ui").
 function Overlay:redraw(rect, mode)
     UIManager:setDirty(self, function() return mode or "ui", rect or self:redrawArea() end)
+end
+
+--- A control's pressed look, then its action: set(true) and rect drawn at once ("fast"),
+--- then after press_delay, set(false) and the action, which may take a while.
+function Overlay:pressWith(set, rect, action)
+    set(true)
+    UIManager:setDirty(self, function() return "fast", rect end)
+    UIManager:forceRePaint()
+    UIManager:scheduleIn(self.press_delay, function()
+        set(false)
+        action()
+    end)
+    return true
+end
+
+--- pressWith, the pressed control's id in self.pressed meanwhile.
+function Overlay:press(id, rect, action)
+    return self:pressWith(function(on) self.pressed = on and id or nil end, rect, action)
 end
 
 return Overlay

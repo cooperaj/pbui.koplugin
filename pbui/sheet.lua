@@ -28,6 +28,7 @@ local Theme = require("pbui/theme")
 local dp = Theme.dp
 
 local Sheet = Overlay:extend{
+    press_delay = 0.05,
     name = "pbui_sheet",
     ui = nil,
     tabs = nil,
@@ -125,14 +126,6 @@ end
 --- Redraws the sheet, or part of it.
 function Sheet:redrawArea()
     return self.rect
-end
-
--- A control's new look first, drawn fast, then its action, which may take a while (the
--- book is laid out again)
-function Sheet:press(rect, action)
-    UIManager:setDirty(self, function() return "fast", rect end)
-    UIManager:forceRePaint()
-    UIManager:scheduleIn(0.05, action)
 end
 
 function Sheet:cancel()

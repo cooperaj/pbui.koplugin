@@ -121,7 +121,7 @@ end
 -- The control's new look first, then the change, which takes a while
 function PageTab:apply(kind, value, rect, action)
     self.pending = { [kind] = value }
-    self.sheet:press(rect, function()
+    self.sheet:press(nil, rect, function()
         action()
         self.pending = nil
         self.sheet:redraw(rect)
@@ -180,7 +180,7 @@ function PageTab:setPoints(pt)
         return
     end
     self.drag_points = pt
-    self.sheet:press(self.size_row, function()
+    self.sheet:press(nil, self.size_row, function()
         self.drag_points = nil
         Options.setFontPoints(self.ui, pt)
         self.sheet:redraw(self.size_row)
@@ -208,7 +208,7 @@ function PageTab:onTap(pos)
         local which = pos:intersectWith(self.minus_rect) and "minus" or "plus"
         local pt = Options.fontPoints(self.ui) + (which == "minus" and -1 or 1)
         self.pressed = which
-        sheet:press(self.size_row, function()
+        sheet:press(nil, self.size_row, function()
             self.pressed = nil
             if pt >= Options.MIN_POINTS and pt <= Options.MAX_POINTS then
                 Options.setFontPoints(self.ui, pt)

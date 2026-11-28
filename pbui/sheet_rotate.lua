@@ -81,7 +81,7 @@ function RotateTab:onTap(pos)
             if t.mode == Options.rotation() and not auto then return end
             -- The tile first, then the screen turns
             self.chosen = t.mode
-            self.sheet:press(self.body, function()
+            self.sheet:press(nil, self.body, function()
                 self.chosen = nil
                 if auto then Options.setAutoRotation(self.ui, false) end
                 Options.setRotation(self.ui, t.mode)

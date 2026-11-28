@@ -171,7 +171,7 @@ function List:onTap(pos)
         local which = self.page_buttons:hit(pos)
         if which then
             local rect = which == "up" and self.page_buttons.up or self.page_buttons.down
-            self.screen:press(rect, function(on) self.pressed_page = on and which or nil end, function()
+            self.screen:pressWith(function(on) self.pressed_page = on and which or nil end, rect, function()
                 local step = self.body.h - self.page_buttons.h
                 self.scroll:scrollTo(self.scroll.offset + (which == "up" and -1 or 1) * step, "partial")
             end)
@@ -180,14 +180,14 @@ function List:onTap(pos)
     end
     local button = self:buttonRect()
     if button and pos:intersectWith(button) then
-        self.screen:press(button, function(on) self.pressed_button = on end, function() self.press_button() end)
+        self.screen:pressWith(function(on) self.pressed_button = on end, button, function() self.press_button() end)
         return
     end
     for i, row in ipairs(self.rows_cache) do
         local r = self:rowRect(i)
         if pos:intersectWith(r) then
             local part = self.part and self.part(row, pos, r) or "row"
-            self.screen:press(r, function(on) self.pressed = on and i or nil; self.pressed_part = on and part or nil end,
+            self.screen:pressWith(function(on) self.pressed = on and i or nil; self.pressed_part = on and part or nil end, r,
                 function() self.select(row, part) end)
             return
         end
@@ -359,7 +359,7 @@ end
 function Contents:sizePanelTap(pos)
     local p = self.size_panel
     local function press(name, rect, action)
-        self:press(rect, function(on) p.pressed = on and name or nil end, action)
+        self:pressWith(function(on) p.pressed = on and name or nil end, rect, action)
     end
     if pos:intersectWith(p.close_rect) then
         press("close", p.close_rect, function() self:closeSizePanel(false) end)
@@ -479,17 +479,6 @@ function Contents:onSetDimensions()
     self:redraw(self.dimen, "full")
 end
 
--- The pressed look first, drawn fast, then the action, as the firmware does
-function Contents:press(rect, set, action)
-    set(true)
-    UIManager:setDirty(self, function() return "fast", rect end)
-    UIManager:forceRePaint()
-    UIManager:scheduleIn(0.1, function()
-        set(false)
-        action()
-    end)
-end
-
 -- Leaves for a place in the book
 function Contents:goTo(page, xpointer)
     self:onClose()
@@ -522,7 +511,7 @@ function Contents:onTap(_, ges)
     end
     if self.size_panel and self:sizePanelTap(pos) then return true end
     if pos:intersectWith(self.back_rect) then
-        self:press(self.back_rect, function(on) self.pressed_back = on end, function() self:onClose() end)
+        self:pressWith(function(on) self.pressed_back = on end, self.back_rect, function() self:onClose() end)
         return true
     end
     for i, t in ipairs(self.tabs) do

@@ -354,17 +354,6 @@ end
 
 -- Gestures ------------------------------------------------------------------------------
 
--- The pressed look first, drawn fast, then the action
-function Settings:press(set, rect, action)
-    set(true)
-    UIManager:setDirty(self, function() return "fast", rect end)
-    UIManager:forceRePaint()
-    UIManager:scheduleIn(0.1, function()
-        set(false)
-        action()
-    end)
-end
-
 -- A screenful, from the page buttons or the device's page keys
 function Settings:scrollPage(direction)
     local area = self:listArea()
@@ -388,7 +377,7 @@ function Settings:onTap(_, ges)
         return true
     end
     if pos:intersectWith(self.back_rect) then
-        self:press(function(on) self.pressed = on and "back" or nil end, self.back_rect, function() self:close() end)
+        self:pressWith(function(on) self.pressed = on and "back" or nil end, self.back_rect, function() self:close() end)
         return true
     end
     if #self.pages > 1 and self.crumbs then
@@ -404,7 +393,7 @@ function Settings:onTap(_, ges)
     if self.page_buttons then
         local which = self.page_buttons:hit(pos)
         if which then
-            self:press(function(on) self.pressed_page = on and which or nil end,
+            self:pressWith(function(on) self.pressed_page = on and which or nil end,
                 which == "up" and self.page_buttons.up or self.page_buttons.down,
                 function() self:scrollPage(which == "up" and -1 or 1) end)
             return true
@@ -413,7 +402,7 @@ function Settings:onTap(_, ges)
     for _i, row in ipairs(self:rowRects()) do
         if pos:intersectWith(row.rect) and pos.y >= area.y then
             if not itemEnabled(row.item) then return true end
-            self:press(function(on) self.pressed_row = on and row.index or nil end, row.rect,
+            self:pressWith(function(on) self.pressed_row = on and row.index or nil end, row.rect,
                 function() self:select(row.item, row.rect) end)
             return true
         end

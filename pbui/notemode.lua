@@ -317,16 +317,11 @@ function NoteMode:onSetDimensions(dimen)
 end
 
 -- The pressed look, drawn fast, then the action
-function NoteMode:press(b, action)
-    self.pressed = b
-    UIManager:setDirty(self, function() return "fast", b.rect end)
-    UIManager:forceRePaint()
-    UIManager:scheduleIn(0.1, function()
-        self.pressed = nil
+function NoteMode:pressButton(b, action)
+    return self:press(b, b.rect, function()
         self:refreshBar("fast")
         if not self.closed then action() end
     end)
-    return true
 end
 
 function NoteMode:choose(tool)
@@ -370,19 +365,19 @@ function NoteMode:onBarTap(pos)
         if pos.x >= r.x - dp(8) and pos.x < r.x + r.w + dp(8) then
             if b.id == "marker" then
                 if self.tool == "marker" and Device:hasColorScreen() then
-                    return self:press(b, function() self:chooseColor() end)
+                    return self:pressButton(b, function() self:chooseColor() end)
                 end
-                return self:press(b, function() self:choose("marker") end)
+                return self:pressButton(b, function() self:choose("marker") end)
             elseif b.id == "comment" or b.id == "eraser" then
-                return self:press(b, function() self:choose(b.id) end)
+                return self:pressButton(b, function() self:choose(b.id) end)
             elseif b.id == "list" then
-                return self:press(b, function()
+                return self:pressButton(b, function()
                     if self.open_contents then self.open_contents("notes") end
                 end)
             elseif b.id == "help" then
-                return self:press(b, function() self:showHelp() end)
+                return self:pressButton(b, function() self:showHelp() end)
             elseif b.id == "close" then
-                return self:press(b, function() self:onClose() end)
+                return self:pressButton(b, function() self:onClose() end)
             end
         end
     end

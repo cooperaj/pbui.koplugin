@@ -439,17 +439,12 @@ end
 function SelectionPopup:onSetDimensions() return self:dismiss() end
 
 -- The pressed look, drawn fast, then the action
-function SelectionPopup:press(what, rect, ...)
+function SelectionPopup:pressAction(what, rect, ...)
     local args = { ... }
-    self.pressed = what
-    UIManager:setDirty(self, function() return "fast", rect end)
-    UIManager:forceRePaint()
-    UIManager:scheduleIn(0.1, function()
-        self.pressed = nil
+    return self:press(what, rect, function()
         self:close()
         self.on_action(unpack(args))
     end)
-    return true
 end
 
 function SelectionPopup:onTap(_, ges)
@@ -464,17 +459,17 @@ function SelectionPopup:onTap(_, ges)
         local nb = self.buttons[i + 1]
         local x1 = nb and p.x + math.floor((b.dx + b.size + nb.dx) / 2) or p.x + p.w
         if pos:intersectWith(Geom:new{ x = x0, y = p.y, w = x1 - x0, h = math.floor(p.h / 2) }) then
-            return self:press(b, self:buttonRect(b), b.action)
+            return self:pressAction(b, self:buttonRect(b), b.action)
         end
     end
     for _, c in ipairs(self.cells) do
         local r = self:cellRect(c)
-        if pos:intersectWith(r) then return self:press(c, r, "color", c.name) end
+        if pos:intersectWith(r) then return self:pressAction(c, r, "color", c.name) end
     end
     if self.trash then
         local t = self.trash
         local r = Geom:new{ x = p.x + t.dx, y = p.y + t.dy, w = t.size, h = t.size }
-        if pos:intersectWith(r) then return self:press(t, r, "delete") end
+        if pos:intersectWith(r) then return self:pressAction(t, r, "delete") end
     end
     return true
 end

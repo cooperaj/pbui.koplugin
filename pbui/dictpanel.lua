@@ -345,16 +345,11 @@ end
 
 -- Input ----------------------------------------------------------------------------------
 
-function DictPanel:press(b)
-    self.pressed = b
-    UIManager:setDirty(self, function() return "fast", b.rect end)
-    UIManager:forceRePaint()
-    UIManager:scheduleIn(0.1, function()
-        self.pressed = nil
+function DictPanel:pressButton(b)
+    return self:press(b, b.rect, function()
         self:redraw(b.rect)
         self:onButton(b)
     end)
-    return true
 end
 
 function DictPanel:onButton(b)
@@ -388,7 +383,7 @@ function DictPanel:onTap(_, ges)
     for _, b in ipairs(self.buttons) do
         -- Each button answers across the header's height
         local r = Geom:new{ x = b.rect.x, y = self.header.y, w = b.rect.w, h = self.header.h }
-        if pos:intersectWith(r) then return self:press(b) end
+        if pos:intersectWith(r) then return self:pressButton(b) end
     end
     if self.font_mode and pos:intersectWith(self.slider.rect) then
         self:setFont(DictPanel.FONT_MIN + self.slider:fractionAt(pos.x) * (DictPanel.FONT_MAX - DictPanel.FONT_MIN))

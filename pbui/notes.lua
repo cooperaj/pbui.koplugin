@@ -553,7 +553,7 @@ function Notes:onTap(pos)
     local screen = self.screen
     local button = self:buttonRect()
     if button and pos:intersectWith(button) then
-        screen:press(button, function(on) self.pressed_button = on end, function()
+        screen:pressWith(function(on) self.pressed_button = on end, button, function()
             local open = self:anyClosed()
             for _, row in ipairs(self.rows) do
                 if row.item then self.open[row.item] = open or nil end
@@ -566,7 +566,7 @@ function Notes:onTap(pos)
         local which = self.page_buttons:hit(pos)
         if which then
             local rect = which == "up" and self.page_buttons.up or self.page_buttons.down
-            screen:press(rect, function(on) self.pressed_page = on and which or nil end, function()
+            screen:pressWith(function(on) self.pressed_page = on and which or nil end, rect, function()
                 local step = self.body.h - self.page_buttons.h
                 self.scroll:scrollTo(self.scroll.offset + (which == "up" and -1 or 1) * step, "partial")
             end)
@@ -580,11 +580,11 @@ function Notes:onTap(pos)
         if pos:intersectWith(r) then
             if row.page_rect and pos:intersectWith(row.page_rect) and pos.y < r.y + self.m.header_h then
                 -- The page: go to the note
-                screen:press(row.page_rect, function(on) self.pressed = on and { row = row, part = "page" } or nil end,
+                screen:pressWith(function(on) self.pressed = on and { row = row, part = "page" } or nil end, row.page_rect,
                     function() self:goTo(row) end)
             else
                 local part = pos.x < self.body.x + self.m.type_x and pos.y < r.y + self.m.header_h and "arrow" or "row"
-                screen:press(r, function(on) self.pressed = on and { row = row, part = part } or nil end, function()
+                screen:pressWith(function(on) self.pressed = on and { row = row, part = part } or nil end, r, function()
                     self.open[row.item] = not self.open[row.item] or nil
                     self:refresh()
                 end)
@@ -726,7 +726,7 @@ function Notes:onHold(pos)
             local top = math.max(r.y, self.body.y)
             local bottom = math.min(r.y + r.h, self.body.y + self.body.h)
             -- The row's pressed frame flashes first, as on a tap (the firmware's)
-            self.screen:press(r, function(on) self.pressed = on and { row = row, part = "row" } or nil end, function()
+            self.screen:pressWith(function(on) self.pressed = on and { row = row, part = "row" } or nil end, r, function()
                 self.screen:redraw(r)
                 Choice:new{
                     row = Geom:new{ x = r.x, y = top, w = r.w, h = bottom - top },

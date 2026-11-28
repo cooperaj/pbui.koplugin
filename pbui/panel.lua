@@ -344,17 +344,6 @@ function Panel:onFrontlightStateChanged() self:redraw() end
 
 -- Gestures ------------------------------------------------------------------------------
 
--- A button's pressed look first, drawn fast, then its action
-function Panel:press(id, rect, action)
-    self.pressed = id
-    UIManager:setDirty(self, function() return "fast", rect end)
-    UIManager:forceRePaint()
-    UIManager:scheduleIn(0.1, function()
-        self.pressed = nil
-        action()
-    end)
-end
-
 function Panel:controlAt(pos)
     for _i, c in ipairs(self.controls or {}) do
         local r = c.slider.rect

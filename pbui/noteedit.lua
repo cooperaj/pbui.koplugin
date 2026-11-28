@@ -108,7 +108,7 @@ function NoteEdit:onTap(_, ges)
     for _, b in ipairs(self.buttons) do
         local r = self:buttonRect(b)
         if pos.x >= r.x and pos.x < r.x + r.w then
-            return self:press(b, r, b.action)
+            return self:pressAction(b, r, b.action)
         end
     end
     return true

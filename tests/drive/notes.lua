@@ -59,14 +59,14 @@ return function(d)
     ry = notes.body.y - notes.scroll.offset + notes.rows[2].y
     -- Its pressed frame first, briefly
     local frames = {}
-    local own_press = c.press
-    c.press = function(self, rect, set, action)
+    local own_press = c.pressWith
+    c.pressWith = function(self, set, rect, action)
         table.insert(frames, rect)
-        return own_press(self, rect, set, action)
+        return own_press(self, set, rect, action)
     end
     d.hold(600, ry + 40)
     d.wait(0.5)
-    c.press = own_press
+    c.pressWith = own_press
     d.check(#frames == 1 and frames[1].y <= ry + 40 and frames[1].y + frames[1].h >= ry + 40, "the row's frame flashed first")
     d.check(notes.pressed == nil, "and gone again")
     local menu = top()

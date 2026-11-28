@@ -146,11 +146,7 @@ end
 
 function SearchBar:onTap(_, ges)
     if ges.pos:intersectWith(self.close_rect) then
-        self.pressed = true
-        UIManager:setDirty(self, function() return "fast", self.close_rect end)
-        UIManager:forceRePaint()
-        UIManager:scheduleIn(0.1, function() self:onClose() end)
-        return true
+        return self:press(true, self.close_rect, function() self:onClose() end)
     end
     if ges.pos:intersectWith(Geom:new{ x = 0, y = self.bar.y, w = self.mag_w, h = self.bar_h }) then
         self:search()
@@ -226,15 +222,10 @@ end
 function SearchBox:onTap(_, ges)
     for _, c in ipairs(self.cells) do
         if ges.pos:intersectWith(c.rect) then
-            self.pressed = c
-            UIManager:setDirty(self, function() return "fast", c.rect end)
-            UIManager:forceRePaint()
-            UIManager:scheduleIn(0.1, function()
-                self.pressed = nil
-                UIManager:setDirty(self, function() return "ui", c.rect end)
+            return self:press(c, c.rect, function()
+                self:redraw(c.rect)
                 self.on_action(c.action)
             end)
-            return true
         end
     end
     if ges.pos:intersectWith(self.box) then return true end
