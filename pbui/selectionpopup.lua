@@ -207,8 +207,6 @@ function SelectionPopup:layoutPanel()
         self.trash = { action = "delete", icon = "trash", pressed = "ps_trash_inv", size = icon,
                        dx = math.floor(pal_x + pal_w + gap), dy = math.floor(pal_y + (cell_h - icon) / 2) }
     end
-    self.circle_r, self.ring_r = dp(18.13), dp(22.13)
-    self.ring_w = math.max(1, dp(1.6))
 end
 
 -- Where the panel goes (TextSelectionElements.qml's setSelectionPanel, TextSelectionView.qml's
@@ -307,13 +305,8 @@ function SelectionPopup:paintTo(bb, x, y)
     end
     -- The colours, the current one ringed
     for _, c in ipairs(self.cells) do
-        local r = self:cellRect(c)
-        local cx, cy = r.x + math.floor(r.w / 2), r.y + math.floor(r.h / 2)
-        if c.name == self.current_color or self.pressed == c then
-            bb:paintCircle(cx, cy, self.ring_r, Theme.BLACK)
-            bb:paintCircle(cx, cy, self.ring_r - self.ring_w, Theme.WHITE)
-        end
-        bb:paintCircle(cx, cy, self.circle_r, self.paint_color(c.name))
+        Draw.swatch(bb, self:cellRect(c), self.paint_color(c.name),
+            c.name == self.current_color or self.pressed == c)
     end
     -- The pointer, over the border
     if self.pointer.widget then

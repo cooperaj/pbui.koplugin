@@ -243,13 +243,7 @@ function CommentDialog:paintTo(bb)
     end
     -- The colours, the chosen one ringed
     for _, c in ipairs(self.cells or {}) do
-        local r = self:abs(c.rel)
-        local cx, cy = r.x + math.floor(r.w / 2), r.y + math.floor(r.h / 2)
-        if c.name == self.color then
-            bb:paintCircle(cx, cy, dp(22.13), Theme.BLACK)
-            bb:paintCircle(cx, cy, dp(22.13) - math.max(1, dp(1.6)), Theme.WHITE)
-        end
-        bb:paintCircle(cx, cy, dp(18.13), self.paint_color(c.name))
+        Draw.swatch(bb, self:abs(c.rel), self.paint_color(c.name), c.name == self.color)
     end
     Draw.icon(bb, self.pressed == "more" and "more_inv" or "more", self:abs(self.more_rel))
     -- The buttons, under a line and split by one

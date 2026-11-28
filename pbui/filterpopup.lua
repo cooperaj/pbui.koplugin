@@ -129,11 +129,11 @@ function FilterPopup:paintFade(bb)
 end
 
 local function paintSwatches(bb, colors, rect)
-    local cx, cy = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
     if #colors == 1 then
-        bb:paintCircle(cx, cy, dp(18.13), colors[1])
+        Draw.swatch(bb, rect, colors[1])
         return
     end
+    local cx, cy = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
     -- Four small ones, a square of them
     local r = dp(9)
     local off = dp(10)

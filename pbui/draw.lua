@@ -248,6 +248,18 @@ function Draw.dialogFrame(bb, rect, border, radius)
         Theme.WHITE, math.max(0, radius - border))
 end
 
+--- A highlight colour's swatch, as the firmware's palettes draw it: a circle centred in
+--- rect, and if ringed, a black ring around it.
+function Draw.swatch(bb, rect, color, ringed)
+    local dp = Theme.dp
+    local cx, cy = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
+    if ringed then
+        bb:paintCircle(cx, cy, dp(22.13), Theme.BLACK)
+        bb:paintCircle(cx, cy, dp(22.13) - math.max(1, dp(1.6)), Theme.WHITE)
+    end
+    bb:paintCircle(cx, cy, dp(18.13), color)
+end
+
 --- A box open at the bottom, its top corners rounded with radius r, as the firmware's
 --- buttons along the bottom of a list are drawn (they run off the screen): filled with
 --- fill, if given, then a 1 px outline in color. Corners drawn pixel by pixel through

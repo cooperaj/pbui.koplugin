@@ -67,8 +67,6 @@ function ColorDialog:init()
         self.cells[i] = { name = name, rect = Geom:new{ x = px + math.floor((i - 1) * cell_w), y = py,
                           w = math.floor(cell_w), h = pal_h } }
     end
-    self.circle_r, self.ring_r = dp(18.13), dp(22.13)
-    self.ring_w = math.max(1, dp(1.6))
 end
 
 function ColorDialog:region()
@@ -79,13 +77,7 @@ function ColorDialog:paintTo(bb)
     local b, border = self.box, self.border
     Draw.dialogFrame(bb, b, border)
     for _, c in ipairs(self.cells) do
-        local r = c.rect
-        local cx, cy = r.x + math.floor(r.w / 2), r.y + math.floor(r.h / 2)
-        if c.name == self.current then
-            bb:paintCircle(cx, cy, self.ring_r, Theme.BLACK)
-            bb:paintCircle(cx, cy, self.ring_r - self.ring_w, Theme.WHITE)
-        end
-        bb:paintCircle(cx, cy, self.circle_r, self.paint_color(c.name))
+        Draw.swatch(bb, c.rect, self.paint_color(c.name), c.name == self.current)
     end
     if self.pointer.widget then
         self.pointer.widget:paintTo(bb, self.pointer.rect.x, self.pointer.rect.y)
