@@ -295,14 +295,7 @@ local function paintMatch(ui, bb)
     local item = m.results[m.current]
     local boxes = ui.document:getScreenBoxesFromPositions(item.start, item["end"], true)
     for _, box in ipairs(boxes or {}) do
-        local x, y, w, h = bb:getBoundedRect(box.x, box.y, box.w, box.h)
-        if w > 0 and h > 0 then
-            local tmp = Draw.buffer(w, h, bb)
-            Draw.blitFrom(tmp, bb, 0, 0, x, y, w, h)
-            tmp:invertRect(0, 0, w, h)
-            Draw.blitFrom(bb, tmp, x, y, 0, 0, w, h)
-            tmp:free()
-        end
+        Draw.invertRegion(bb, box.x, box.y, box.w, box.h)
     end
 end
 

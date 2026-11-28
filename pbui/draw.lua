@@ -123,17 +123,42 @@ end
 --- Draws a theme icon centred in rect, cut to it: for an icon bigger than its place. On the
 --- device the theme's icons come with a background of their own, which would otherwise
 --- cover what's around (a button's border).
+-- A buffer for work on a region of the screen off it, kept and grown as needed: a view of
+-- its corner is handed out, rather than a new buffer for every region
+local region
+local function regionBuffer(w, h, like)
+    if not (region and region:getType() == like:getType()
+            and region:getWidth() >= w and region:getHeight() >= h) then
+        if region and region:getType() == like:getType() then
+            w, h = math.max(w, region:getWidth()), math.max(h, region:getHeight())
+        end
+        if region then region:free() end
+        region = Draw.buffer(w, h, like)
+    end
+    return region:viewport(0, 0, w, h)
+end
+
+--- Inverts a region of bb: in a buffer of its own, as pitfall (2) above says, and copied
+--- back.
+function Draw.invertRegion(bb, x, y, w, h)
+    x, y, w, h = bb:getBoundedRect(x, y, w, h)
+    if w <= 0 or h <= 0 then return end
+    local tmp = regionBuffer(w, h, bb)
+    Draw.blitFrom(tmp, bb, 0, 0, x, y, w, h)
+    tmp:invertRect(0, 0, w, h)
+    Draw.blitFrom(bb, tmp, x, y, 0, 0, w, h)
+end
+
 function Draw.iconClipped(bb, name, rect)
     local icon = Icons.widget(name)
     if not icon then return false end
     local x, y, w, h = bb:getBoundedRect(rect.x, rect.y, rect.w, rect.h)
     if w <= 0 or h <= 0 then return false end
     local size = icon:getSize()
-    local tmp = Draw.buffer(w, h, bb)
+    local tmp = regionBuffer(w, h, bb)
     Draw.blitFrom(tmp, bb, 0, 0, x, y, w, h)
     icon:paintTo(tmp, math.floor((rect.w - size.w) / 2) - (x - rect.x), math.floor((rect.h - size.h) / 2) - (y - rect.y))
     Draw.blitFrom(bb, tmp, x, y, 0, 0, w, h)
-    tmp:free()
     return true
 end
 
