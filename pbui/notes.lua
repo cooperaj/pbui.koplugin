@@ -120,7 +120,7 @@ function Notes:matches(row)
     return not (f == "highlight" and self.filter_color) or row.item.color == self.filter_color
 end
 
-function Notes:load()
+function Notes:collectRows()
     local ui = self.ui
     local all = {}
     if ui.annotation and ui.bookmark then
@@ -226,16 +226,16 @@ end
 
 -- An open dictionary note: its senses' column, a level in from the row's
 function Notes:dictColumns()
-    local m = self.m
-    local icon_x = m.type_x + (m.type_x - m.arrow_x)
-    return icon_x, icon_x + m.icon_w + fd(28)
+    local metrics = self.m
+    local icon_x = metrics.type_x + (metrics.type_x - metrics.arrow_x)
+    return icon_x, icon_x + metrics.icon_w + fd(28)
 end
 
 function Notes:dictHeight(row)
-    local m = self.m
+    local metrics = self.m
     local _, text_x = self:dictColumns()
-    local w = m.col_r - text_x
-    local h = m.header_h
+    local w = metrics.col_r - text_x
+    local h = metrics.header_h
     if not row.sense_boxes then
         row.sense_boxes = {}
         for _, s in ipairs(row.dict.senses or {}) do
@@ -283,11 +283,11 @@ end
 -- A row's height: the header, and when it's open, the text and the note
 function Notes:rowHeight(row)
     if row.header then return dp(56) end -- listElementHeight
-    local m = self.m
-    local h = m.header_h
+    local metrics = self.m
+    local h = metrics.header_h
     if not self.open[row.item] then return h end
     if row.dict then return self:dictHeight(row) end
-    local w = m.col_r - m.type_x
+    local w = metrics.col_r - metrics.type_x
     if not row.text_box then
         row.text_box = TextBoxWidget:new{ text = row.item.text or "", face = Theme.facePoints(self:mainPt()), width = w }
     end
@@ -308,7 +308,7 @@ end
 function Notes:layout(body)
     self.body = body
     self:free()
-    self:load()
+    self:collectRows()
     self.m = self:metrics()
     self:measure()
     if not self.scroll then
@@ -384,31 +384,31 @@ end
 
 function Notes:paintRow(bb, row, ry)
     if row.header then return self:paintHeading(bb, row, ry) end
-    local m, b = self.m, self.body
+    local metrics, b = self.m, self.body
     local x0 = b.x
     local open = self.open[row.item]
     Draw.fill(bb, x0, ry, b.w, row.h, Theme.WHITE)
     self:paintBar(bb, row, x0, ry, row.h)
 
-    local hh = m.header_h - Theme.line
+    local hh = metrics.header_h - Theme.line
     local arrow = open and "desktop_arrow_down_joystick" or "desktop_arrow_right"
     if self.pressed and self.pressed.row == row and self.pressed.part == "arrow" then
-        Draw.iconInverted(bb, arrow, Geom:new{ x = x0 + m.arrow_x, y = ry, w = m.arrow_w, h = hh })
+        Draw.iconInverted(bb, arrow, Geom:new{ x = x0 + metrics.arrow_x, y = ry, w = metrics.arrow_w, h = hh })
     else
-        Draw.icon(bb, arrow, Geom:new{ x = x0 + m.arrow_x, y = ry, w = m.arrow_w, h = hh })
+        Draw.icon(bb, arrow, Geom:new{ x = x0 + metrics.arrow_x, y = ry, w = metrics.arrow_w, h = hh })
     end
     Draw.icon(bb, row.dict and "note_translation" or (row.kind == "note" and "note_comment" or "note_highlight"),
-        Geom:new{ x = x0 + m.type_x, y = ry, w = m.icon_w, h = hh })
+        Geom:new{ x = x0 + metrics.type_x, y = ry, w = metrics.icon_w, h = hh })
 
     -- The page on the right, bold while pressed
     local page_pressed = self.pressed and self.pressed.row == row and self.pressed.part == "page"
     local page = row.pageno and ("→ " .. row.pageno) or "→"
     local face = Theme.facePoints(MAIN_PT, page_pressed)
     local pw = math.max(fd(80), Draw.textWidth(page, face))
-    row.page_rect = Geom:new{ x = x0 + m.col_r - pw, y = ry, w = pw, h = hh }
+    row.page_rect = Geom:new{ x = x0 + metrics.col_r - pw, y = ry, w = pw, h = hh }
 
     -- The line: the text closed, the date open, faded at its end
-    local tx = x0 + m.text_x
+    local tx = x0 + metrics.text_x
     local tw = row.page_rect.x - fd(22.5) - tx
     local line = (open and not row.dict) and noteDate(row.item.datetime) or (row.item.text or ""):gsub("%s+", " ")
     local sizes = Notes.TEXT_SIZES[self:textSize()]
@@ -427,14 +427,14 @@ function Notes:paintRow(bb, row, ry)
     if open and row.dict then
         self:paintDict(bb, row, ry)
     elseif open then
-        local y = ry + m.header_h
-        row.text_box:paintTo(bb, x0 + m.type_x, y)
+        local y = ry + metrics.header_h
+        row.text_box:paintTo(bb, x0 + metrics.type_x, y)
         y = y + row.text_box:getSize().h
         if row.note_box then
             local pointer = Icons.widget("note_comment_pointer")
             local ph = pointer and pointer:getSize().h or 0
             y = y + dp(5.5) + ph
-            local box = Geom:new{ x = x0 + m.type_x, y = y, w = m.col_r - m.type_x, h = row.note_box:getSize().h + dp(22) }
+            local box = Geom:new{ x = x0 + metrics.type_x, y = y, w = metrics.col_r - metrics.type_x, h = row.note_box:getSize().h + dp(22) }
             -- Rounded unless it starts above the screen: the C corners take unsigned
             -- coordinates (and it's under the header there anyway)
             bb:paintBorder(box.x, box.y, box.w, box.h, Theme.line, Theme.BLACK, box.y >= 0 and math.floor(ph / 2) or 0)
@@ -444,31 +444,31 @@ function Notes:paintRow(bb, row, ry)
     end
 
     -- The dotted line along the bottom of the row's column
-    Draw.dottedLine(bb, x0 + m.col_x, ry + row.h - Theme.line, m.col_r - m.col_x, Theme.BLACK)
+    Draw.dottedLine(bb, x0 + metrics.col_x, ry + row.h - Theme.line, metrics.col_r - metrics.col_x, Theme.BLACK)
     if self.pressed and self.pressed.row == row and self.pressed.part == "row" then
         -- defaultPressedFrameBorderWidth: 3 px on the Era Color. The same side margin both
         -- sides (TouchNoteView.qml): only the column stops pixelsFromDesign(26) short
-        bb:paintBorder(x0 + m.col_x, ry, self.body.w - 2 * m.col_x, row.h, Theme.fromEraPx(3), Theme.BLACK)
+        bb:paintBorder(x0 + metrics.col_x, ry, self.body.w - 2 * metrics.col_x, row.h, Theme.fromEraPx(3), Theme.BLACK)
     end
 end
 
 -- An open dictionary note's senses and the text around the word
 function Notes:paintDict(bb, row, ry)
-    local m, b = self.m, self.body
+    local metrics, b = self.m, self.body
     local x0 = b.x
     local icon_x, text_x = self:dictColumns()
-    local y = ry + m.header_h
+    local y = ry + metrics.header_h
     for _, box in ipairs(row.sense_boxes) do
         y = y + dp(10)
-        Draw.icon(bb, "note_dictionary", Geom:new{ x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w })
+        Draw.icon(bb, "note_dictionary", Geom:new{ x = x0 + icon_x, y = y, w = metrics.icon_w, h = metrics.icon_w })
         box:paintTo(bb, x0 + text_x, y)
         y = y + box:getSize().h + dp(10)
     end
     local c = row.dict.context
     if not c then return end
-    Draw.fill(bb, x0 + m.type_x - dp(5), y, m.col_r - m.type_x + dp(5), Theme.line, Theme.BLACK)
+    Draw.fill(bb, x0 + metrics.type_x - dp(5), y, metrics.col_r - metrics.type_x + dp(5), Theme.line, Theme.BLACK)
     y = y + Theme.line + dp(10)
-    Draw.icon(bb, "note_context_quote", Geom:new{ x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w })
+    Draw.icon(bb, "note_context_quote", Geom:new{ x = x0 + icon_x, y = y, w = metrics.icon_w, h = metrics.icon_w })
     local cb = row.context_bb
     Draw.blitFrom(bb, cb, x0 + text_x, y, 0, 0, cb:getWidth(), cb:getHeight())
 end

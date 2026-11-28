@@ -126,12 +126,12 @@ function Contents:headerButtons()
     local list = self.tabs[self.current].list
     if not (list and list.headerButtons) then return {} end
     local icon = Theme.icon_size
-    local hd = self.header
+    local header_rect = self.header
     local buttons = list:headerButtons()
     local bx = self.dimen.w - Theme.fromDesign(20)
     for i = #buttons, 1, -1 do
         bx = bx - icon
-        buttons[i].rect = Geom:new{ x = bx, y = hd.y + math.floor((hd.h - icon) / 2), w = icon, h = icon }
+        buttons[i].rect = Geom:new{ x = bx, y = header_rect.y + math.floor((header_rect.h - icon) / 2), w = icon, h = icon }
         bx = bx - Theme.fromDesign(12)
     end
     return buttons
@@ -146,8 +146,8 @@ function Contents:paintTo(bb, x, y)
 
     -- Over the list's rows scrolled up past its top: the status bar, header and tabs
     self.status_bar:paintTo(bb, 0, 0)
-    local hd = self.header
-    Draw.fill(bb, 0, hd.y, w, self.body.y - hd.y, Theme.WHITE)
+    local header_rect = self.header
+    Draw.fill(bb, 0, header_rect.y, w, self.body.y - header_rect.y, Theme.WHITE)
     Draw.icon(bb, self.pressed_back and "back_inv" or "back", self.back_rect)
     local title = (self.tabs[self.current].title .. " / " .. Book.title(self.ui)):upper()
     local face = Theme.face("body")
@@ -158,9 +158,9 @@ function Contents:paintTo(bb, x, y)
     local tw = Draw.textWidth(title, face)
     local cx = math.floor(w / 2)
     if tw <= 2 * math.min(cx - left, right - cx) then
-        Draw.text(bb, title, face, Geom:new{ x = 0, y = hd.y, w = w, h = hd.h - Theme.line })
+        Draw.text(bb, title, face, Geom:new{ x = 0, y = header_rect.y, w = w, h = header_rect.h - Theme.line })
     else
-        Draw.text(bb, title, face, Geom:new{ x = left, y = hd.y, w = right - left, h = hd.h - Theme.line }, "left")
+        Draw.text(bb, title, face, Geom:new{ x = left, y = header_rect.y, w = right - left, h = header_rect.h - Theme.line }, "left")
     end
     -- The tab's buttons: inverted in a black circle while their popup is open
     for _, b in ipairs(header_buttons) do

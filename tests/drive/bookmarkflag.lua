@@ -11,7 +11,7 @@ return function(d)
     local function toggle() d.reader():handleEvent(Event:new("ToggleBookmark")) end
 
     Options.setStatusBar(false)
-    ui.pbui.page:apply()
+    ui.pbui.page:relayout()
     d.wait(2)
     if ui.view.dogear_visible then toggle() end
     d.wait(1)
@@ -26,7 +26,7 @@ return function(d)
     d.shot("bookmark-flag")
 
     Options.setStatusBar(true)
-    ui.pbui.page:apply()
+    ui.pbui.page:relayout()
     d.wait(2)
     UIManager:setDirty(ui.dialog, "full")
     d.wait(1)
@@ -37,7 +37,7 @@ return function(d)
     -- Back as it was
     toggle()
     Options.setStatusBar(false)
-    ui.pbui.page:apply()
+    ui.pbui.page:relayout()
     d.wait(2)
     d.check(not ui.view.dogear_visible, "bookmark removed")
 end

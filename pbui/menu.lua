@@ -242,24 +242,24 @@ end
 function Menu:onTap(_, ges)
     local pos = ges.pos
     if pos:intersectWith(self.status_bar:getHandleArea()) then
-        self:press(nil, self.top_rect, function() self:act("panel") end)
+        self:press(nil, self.top_rect, function() self:runAction("panel") end)
         return true
     end
     for _, b in ipairs(self.top_buttons) do
         if pos:intersectWith(b.rect) then
-            self:press(b.id, b.rect, function() self:act(b.id) end)
+            self:press(b.id, b.rect, function() self:runAction(b.id) end)
             return true
         end
     end
     if pos:intersectWith(self.title_rect) then
-        self:act("title")
+        self:runAction("title")
         return true
     end
     if pos:intersectWith(self.top_rect) then return true end
 
     for _, b in ipairs(self.bottom_buttons) do
         if pos:intersectWith(b.cell) then
-            self:press(b.id, b.rect, function() self:act(b.id) end)
+            self:press(b.id, b.rect, function() self:runAction(b.id) end)
             return true
         end
     end
@@ -268,7 +268,7 @@ function Menu:onTap(_, ges)
         return true
     end
     if pos:intersectWith(self.pager_rect) then
-        self:act("go_to")
+        self:runAction("go_to")
         return true
     end
     if pos:intersectWith(self.bottom_rect) then return true end
@@ -367,7 +367,7 @@ local OPENS = {
     rotate = { "open_sheet", "rotate" },
 }
 
-function Menu:act(id)
+function Menu:runAction(id)
     -- The panel opens over the menu, which it closes if its action goes elsewhere
     if id == "panel" and self.open_panel then
         self.open_panel(function() self:onClose() end)

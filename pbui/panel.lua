@@ -173,9 +173,9 @@ function Panel:lightOn()
 end
 
 function Panel:range(id)
-    local p = self.powerd
-    if id == "warmth" then return p.fl_warmth_min, p.fl_warmth_max end
-    return p.fl_min, p.fl_max
+    local powerd = self.powerd
+    if id == "warmth" then return powerd.fl_warmth_min, powerd.fl_warmth_max end
+    return powerd.fl_min, powerd.fl_max
 end
 
 function Panel:value(id)
@@ -229,11 +229,11 @@ local function dateText()
 end
 
 function Panel:paintHeader(bb)
-    local hd = self.header
-    Draw.text(bb, dateText(), Theme.face("body"), hd.date, "left")
-    Draw.icon(bb, self.pressed == "settings" and "desktop_app_settings_f" or "desktop_app_settings", hd.settings)
-    Draw.icon(bb, self.pressed == "more" and "more_inv" or "more", hd.more)
-    Draw.fill(bb, 0, hd.rect.h - 1, hd.rect.w, Theme.line, Theme.BLACK)
+    local header = self.header
+    Draw.text(bb, dateText(), Theme.face("body"), header.date, "left")
+    Draw.icon(bb, self.pressed == "settings" and "desktop_app_settings_f" or "desktop_app_settings", header.settings)
+    Draw.icon(bb, self.pressed == "more" and "more_inv" or "more", header.more)
+    Draw.fill(bb, 0, header.rect.h - 1, header.rect.w, Theme.line, Theme.BLACK)
 end
 
 function Panel:paintShortcuts(bb)
@@ -348,13 +348,13 @@ function Panel:onTap(_, ges)
         -- Tapping what's faded closes the panel, back to the menu
         return self:onClose()
     end
-    local hd = self.header
-    if pos:intersectWith(hd.settings) then
-        self:press("settings", hd.settings, function() self:act("settings") end)
+    local header = self.header
+    if pos:intersectWith(header.settings) then
+        self:press("settings", header.settings, function() self:runAction("settings") end)
         return true
     end
-    if pos:intersectWith(hd.more) then
-        self:press("more", hd.more, function() self:act("more") end)
+    if pos:intersectWith(header.more) then
+        self:press("more", header.more, function() self:runAction("more") end)
         return true
     end
     for _i, c in ipairs(self.shortcut_cells) do
@@ -412,9 +412,9 @@ end
 -- KOReader won't turn the light on at its lowest brightness (left there by its own
 -- settings, say), so turn it on at the step above
 function Panel:toggleLight()
-    local p = self.powerd
-    if not self:lightOn() and (p.fl_intensity or p.fl_min) <= p.fl_min then
-        p:setIntensity(p.fl_min + 1)
+    local powerd = self.powerd
+    if not self:lightOn() and (powerd.fl_intensity or powerd.fl_min) <= powerd.fl_min then
+        powerd:setIntensity(powerd.fl_min + 1)
     else
         UIManager:broadcastEvent(Event:new("ToggleFrontlight"))
     end
@@ -477,7 +477,7 @@ function Panel:onHold() return true end
 
 -- Actions -------------------------------------------------------------------------------
 
-function Panel:act(id)
+function Panel:runAction(id)
     if id == "settings" then
         -- KOReader's settings, in place of the firmware's Settings app
         self:closeAll()

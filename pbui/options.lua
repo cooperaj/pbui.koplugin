@@ -118,7 +118,7 @@ end
 
 --- KOReader's unscaled margins { left, top, right, bottom } for a firmware margin preset,
 --- as the page shows now. The plugin's own lines' room is added on top (pageoverlay.lua).
-function Options.marginValues(name)
+function Options.presetMargins(name)
     local variant = (Options.pages() or Options.pagesLeft()) and "pager" or ""
     if Options.statusBar() then variant = variant == "" and "panel" or "pager-panel" end
     local pct = Options.MARGINS[name][variant]
@@ -149,7 +149,7 @@ end
 
 -- As KOReader's bottom menu does: the settings it saves, then the margins themselves
 function Options.setMargins(ui, name)
-    local m = Options.marginValues(name)
+    local m = Options.presetMargins(name)
     store(ui, "pbui_margins", { name = name, values = m })
     local c = configurable(ui)
     c.h_page_margins = { m[1], m[3] }
@@ -167,7 +167,7 @@ function Options.refreshPresets(ui)
         Options.setLineSpacing(ui, spacing)
     end
     local margins = Options.margins(ui)
-    if margins and not same(Options.marginValues(margins), currentMargins(ui)) then
+    if margins and not same(Options.presetMargins(margins), currentMargins(ui)) then
         Options.setMargins(ui, margins)
         return true
     end

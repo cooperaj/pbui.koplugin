@@ -41,12 +41,12 @@ return function(d)
     -- The status bar shown: the panel's margins, still the middle ones
     local top_before = c.t_page_margin
     Options.setStatusBar(true)
-    ui.pbui.page:apply()
+    ui.pbui.page:relayout()
     d.wait(1.5)
     d.check(Options.margins(ui) == "middle" and c.t_page_margin ~= top_before,
         "status bar: the margins recomputed, still middle (" .. top_before .. " -> " .. c.t_page_margin .. ")")
     Options.setStatusBar(false)
-    ui.pbui.page:apply()
+    ui.pbui.page:relayout()
     d.wait(1.5)
 
     -- Another font: the spacing recomputed for it, still middle
@@ -72,7 +72,7 @@ return function(d)
     d.check(Options.margins(ui) == nil and Options.lineSpacing(ui) == nil, "KOReader's own values: none chosen")
     -- ...and the status bar shown then doesn't bring a preset back
     Options.setStatusBar(true)
-    ui.pbui.page:apply()
+    ui.pbui.page:relayout()
     d.wait(1)
     d.check(Options.margins(ui) == nil and c.h_page_margins[1] == 12, "a preset not in effect stays off")
 

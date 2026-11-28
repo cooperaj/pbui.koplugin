@@ -77,7 +77,7 @@ function PageOverlay:hookMargins()
 end
 
 --- After a Display switch: the book laid out again for the lines, and redrawn.
-function PageOverlay:apply()
+function PageOverlay:relayout()
     self:updateStatusBar()
     -- The margin presets depend on these lines: one in effect is set again, which lays
     -- the book out itself

@@ -27,7 +27,7 @@ local DisplayTab = ScrollList.into({})
 DisplayTab.__index = DisplayTab
 
 local function rows(ui, page)
-    local function relayout() if page then page:apply() end end
+    local function relayout() if page then page:relayout() end end
     return {
         {
             icon = "bp_display_pages", text = _("Pages"),
