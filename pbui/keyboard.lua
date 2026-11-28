@@ -151,7 +151,7 @@ local function paintKey(key, frame, bb, x, y)
     if pressed then black = not black end
     local r = dp(1.84)
     roundedBox(bb, x, y, w, h, r, black and Theme.BLACK or BORDER, black and Theme.BLACK or Theme.WHITE)
-    local rect = Geom:new{ x = x, y = y, w = w, h = h }
+    local rect = frame.dimen
     if l.icon then
         local drawn
         if pressed and not l.pressed_icon then
