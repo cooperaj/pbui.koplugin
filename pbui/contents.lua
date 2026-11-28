@@ -54,10 +54,6 @@ local INDENT = 24   -- a contents level
 -- The pressed frame: the shared controls' defaultBorderThickness, 6 px on the Era Color
 local function frameThickness() return Theme.fromEraPx(6, 2) end
 
-local function hit(rect, pos)
-    return pos.x >= rect.x and pos.x < rect.x + rect.w and pos.y >= rect.y and pos.y < rect.y + rect.h
-end
-
 -- A list in a tab ----------------------------------------------------------------------
 
 local List = {}
@@ -171,7 +167,7 @@ function List:paintEmpty(bb)
 end
 
 function List:onTap(pos)
-    if self.scroll.dragging or not hit(self.body, pos) then return end
+    if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     if self.page_buttons then
         local which = self.page_buttons:hit(pos)
         if which then
@@ -184,13 +180,13 @@ function List:onTap(pos)
         end
     end
     local button = self:buttonRect()
-    if button and hit(button, pos) then
+    if button and pos:intersectWith(button) then
         self.screen:press(button, function(on) self.pressed_button = on end, function() self.press_button() end)
         return
     end
     for i, row in ipairs(self.rows_cache) do
         local r = self:rowRect(i)
-        if hit(r, pos) then
+        if pos:intersectWith(r) then
             local part = self.part and self.part(row, pos, r) or "row"
             self.screen:press(r, function(on) self.pressed = on and i or nil; self.pressed_part = on and part or nil end,
                 function() self.select(row, part) end)
@@ -377,17 +373,17 @@ function Contents:sizePanelTap(pos)
     local function press(name, rect, action)
         self:press(rect, function(on) p.pressed = on and name or nil end, action)
     end
-    if hit(p.close_rect, pos) then
+    if pos:intersectWith(p.close_rect) then
         press("close", p.close_rect, function() self:closeSizePanel(false) end)
-    elseif hit(p.done_rect, pos) then
+    elseif pos:intersectWith(p.done_rect) then
         press("done", p.done_rect, function() self:closeSizePanel(true) end)
-    elseif hit(p.minus_rect, pos) then
+    elseif pos:intersectWith(p.minus_rect) then
         press("minus", p.minus_rect, function() self:trySize(p.list:textSize() - 1) self:redraw(p.minus_rect) end)
-    elseif hit(p.plus_rect, pos) then
+    elseif pos:intersectWith(p.plus_rect) then
         press("plus", p.plus_rect, function() self:trySize(p.list:textSize() + 1) self:redraw(p.plus_rect) end)
-    elseif hit(p.row, pos) then
+    elseif pos:intersectWith(p.row) then
         self:trySize(self:sizeStepAt(pos.x))
-    elseif not hit(self:sizePanelArea(), pos) then
+    elseif not pos:intersectWith(self:sizePanelArea()) then
         return false
     end
     return true
@@ -536,23 +532,23 @@ end
 
 function Contents:onTap(_, ges)
     local pos = ges.pos
-    if hit(self.status_bar:getHandleArea(), pos) then
+    if pos:intersectWith(self.status_bar:getHandleArea()) then
         if self.open_panel then self.open_panel(function() self:onClose() end) end
         return true
     end
     if self.size_panel and self:sizePanelTap(pos) then return true end
-    if hit(self.back_rect, pos) then
+    if pos:intersectWith(self.back_rect) then
         self:press(self.back_rect, function(on) self.pressed_back = on end, function() self:onClose() end)
         return true
     end
     for i, t in ipairs(self.tabs) do
-        if hit(t.rect, pos) then
+        if pos:intersectWith(t.rect) then
             self:choose(i)
             return true
         end
     end
     for _, b in ipairs(self:headerButtons()) do
-        if hit(b.rect, pos) then
+        if pos:intersectWith(b.rect) then
             local list0 = self.tabs[self.current].list
             if b.id == "font" and list0 and list0.setTextSize then
                 self:openSizePanel(list0)
@@ -579,7 +575,7 @@ local forwardPan, forwardRelease = forward("onPan"), forward("onPanRelease")
 -- A drag that starts on the size panel's slider moves it, a step at a time
 function Contents:onPan(arg, ges)
     local p = self.size_panel
-    if p and (p.dragging or hit(p.row, ges.pos)) then
+    if p and (p.dragging or ges.pos:intersectWith(p.row)) then
         p.dragging = true
         self:trySize(self:sizeStepAt(ges.pos.x))
         return true

@@ -43,10 +43,6 @@ local Theme = require("pbui/theme")
 local dp = Theme.dp
 local GREY = Blitbuffer.gray(0x80 / 0xFF)
 
-local function hit(rect, pos)
-    return pos.x >= rect.x and pos.x < rect.x + rect.w and pos.y >= rect.y and pos.y < rect.y + rect.h
-end
-
 local Info = {}
 Info.__index = Info
 
@@ -350,9 +346,9 @@ end
 -- Gestures ------------------------------------------------------------------------------
 
 function Info:onTap(pos)
-    if self.scroll.dragging or not hit(self.body, pos) then return end
+    if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     local screen = self.screen
-    if self.button and hit(self.button, pos) then
+    if self.button and pos:intersectWith(self.button) then
         screen:press(self.button, function(on) self.pressed = on and "action" or nil end, function()
             self:chooseAction()
         end)
@@ -369,12 +365,12 @@ function Info:onTap(pos)
             return
         end
     end
-    if self.heart_rect and hit(self.heart_rect, pos) then
+    if self.heart_rect and pos:intersectWith(self.heart_rect) then
         self:toggleFavorite()
         screen:redraw(self.heart_rect)
         return
     end
-    if (self.path_rect and hit(self.path_rect, pos)) or (self.folder and hit(self.folder, pos)) then
+    if (self.path_rect and pos:intersectWith(self.path_rect)) or (self.folder and pos:intersectWith(self.folder)) then
         -- The file in KOReader's file browser, as the firmware's folder opens its library
         -- (as KOReader's own Home does: the reader closed, then the browser on the file)
         local ui, file = self.ui, self.d.file

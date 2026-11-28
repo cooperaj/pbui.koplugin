@@ -38,10 +38,6 @@ function DragScroll:new(o)
     return o
 end
 
-local function hit(rect, pos)
-    return pos.x >= rect.x and pos.x < rect.x + rect.w and pos.y >= rect.y and pos.y < rect.y + rect.h
-end
-
 function DragScroll:max()
     return math.max(0, self.height() - self.area().h)
 end
@@ -75,7 +71,7 @@ end
 --- Returns true if the pan was the list's.
 function DragScroll:onPan(ges)
     if not self.dragging then
-        if self:max() == 0 or not hit(self.area(), ges.start_pos or ges.pos) then return false end
+        if self:max() == 0 or not (ges.start_pos or ges.pos):intersectWith(self.area()) then return false end
         self.dragging = { from = self.offset }
         A2.begin()
     end
@@ -109,7 +105,7 @@ end
 --- A quick flick, perhaps after some pans. Returns true if it was the list's.
 function DragScroll:onSwipe(ges)
     local from = self.dragging and self.dragging.from or self.offset
-    if not self.dragging and (self:max() == 0 or not hit(self.area(), ges.pos)) then return false end
+    if not self.dragging and (self:max() == 0 or not ges.pos:intersectWith(self.area())) then return false end
     self:cancel()
     if ges.direction ~= "north" and ges.direction ~= "south" then
         self:scrollTo(self.offset, "ui")

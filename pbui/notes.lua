@@ -68,10 +68,6 @@ local fd = Theme.fromDesign
 local MAIN_PT = 8      -- GlobalValues.defaultFontSize: the page, whatever the text size
 local FADE = 44        -- appHeaderFadeSize, in dp
 
-local function hit(rect, pos)
-    return pos.x >= rect.x and pos.x < rect.x + rect.w and pos.y >= rect.y and pos.y < rect.y + rect.h
-end
-
 local Notes = {}
 Notes.__index = Notes
 
@@ -553,10 +549,10 @@ end
 -- Gestures ------------------------------------------------------------------------------
 
 function Notes:onTap(pos)
-    if self.scroll.dragging or not hit(self.body, pos) then return end
+    if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     local screen = self.screen
     local button = self:buttonRect()
-    if button and hit(button, pos) then
+    if button and pos:intersectWith(button) then
         screen:press(button, function(on) self.pressed_button = on end, function()
             local open = self:anyClosed()
             for _, row in ipairs(self.rows) do
@@ -580,9 +576,9 @@ function Notes:onTap(pos)
     local oy = self.body.y - self.scroll.offset
     for _, row in ipairs(self.rows) do
         local r = Geom:new{ x = self.body.x, y = oy + row.y, w = self.body.w, h = row.h }
-        if row.header and hit(r, pos) then return end
-        if hit(r, pos) then
-            if row.page_rect and hit(row.page_rect, pos) and pos.y < r.y + self.m.header_h then
+        if row.header and pos:intersectWith(r) then return end
+        if pos:intersectWith(r) then
+            if row.page_rect and pos:intersectWith(row.page_rect) and pos.y < r.y + self.m.header_h then
                 -- The page: go to the note
                 screen:press(row.page_rect, function(on) self.pressed = on and { row = row, part = "page" } or nil end,
                     function() self:goTo(row) end)
@@ -720,12 +716,12 @@ end
 
 -- A long press on a row: the firmware's popup beside it, with Delete note
 function Notes:onHold(pos)
-    if self.scroll.dragging or not hit(self.body, pos) then return end
+    if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     local oy = self.body.y - self.scroll.offset
     for _i, row in ipairs(self.rows) do
         local r = Geom:new{ x = self.body.x, y = oy + row.y, w = self.body.w, h = row.h }
-        if row.header and hit(r, pos) then return end
-        if hit(r, pos) then
+        if row.header and pos:intersectWith(r) then return end
+        if pos:intersectWith(r) then
             -- Kept on the screen: a row taller than the list points at its part in sight
             local top = math.max(r.y, self.body.y)
             local bottom = math.min(r.y + r.h, self.body.y + self.body.h)

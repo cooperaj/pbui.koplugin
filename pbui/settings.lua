@@ -373,10 +373,6 @@ end
 
 -- Gestures ------------------------------------------------------------------------------
 
-local function hit(rect, pos)
-    return pos.x >= rect.x and pos.x < rect.x + rect.w and pos.y >= rect.y and pos.y < rect.y + rect.h
-end
-
 -- The pressed look first, drawn fast, then the action
 function Settings:press(set, rect, action)
     set(true)
@@ -406,24 +402,24 @@ end
 function Settings:onTap(_, ges)
     if self.scroll.dragging then return true end
     local pos = ges.pos
-    if self.open_panel and hit(self.status_bar:getHandleArea(), pos) then
+    if self.open_panel and pos:intersectWith(self.status_bar:getHandleArea()) then
         self.open_panel(function() self:close() end)
         return true
     end
-    if hit(self.back_rect, pos) then
+    if pos:intersectWith(self.back_rect) then
         self:press(function(on) self.pressed = on and "back" or nil end, self.back_rect, function() self:close() end)
         return true
     end
     if #self.pages > 1 and self.crumbs then
         for _i, c in ipairs(self.crumbs) do
-            if hit(c.rect, pos) then
+            if pos:intersectWith(c.rect) then
                 self:goToLevel(c.level)
                 return true
             end
         end
     end
     local area = self:listArea()
-    if not hit(area, pos) then return true end
+    if not pos:intersectWith(area) then return true end
     if self.page_buttons then
         local which = self.page_buttons:hit(pos)
         if which then
@@ -434,7 +430,7 @@ function Settings:onTap(_, ges)
         end
     end
     for _i, row in ipairs(self:rowRects()) do
-        if hit(row.rect, pos) and pos.y >= area.y then
+        if pos:intersectWith(row.rect) and pos.y >= area.y then
             if not itemEnabled(row.item) then return true end
             self:press(function(on) self.pressed_row = on and row.index or nil end, row.rect,
                 function() self:select(row.item, row.rect) end)
@@ -500,7 +496,7 @@ end
 
 function Settings:onHold(_, ges)
     for _i, row in ipairs(self:rowRects()) do
-        if hit(row.rect, ges.pos) and ges.pos.y >= self:listArea().y then
+        if ges.pos:intersectWith(row.rect) and ges.pos.y >= self:listArea().y then
             local item = row.item
             local hold = item.hold_callback_func and item.hold_callback_func() or item.hold_callback
             if hold then

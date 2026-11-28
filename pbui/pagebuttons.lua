@@ -64,11 +64,8 @@ end
 
 --- "up", "down" or nil for a point.
 function PageButtons:hit(pos)
-    local function inside(r)
-        return pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h
-    end
-    if inside(self.up) then return "up" end
-    if inside(self.down) then return "down" end
+    if pos:intersectWith(self.up) then return "up" end
+    if pos:intersectWith(self.down) then return "down" end
 end
 
 return PageButtons

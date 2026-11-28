@@ -254,10 +254,6 @@ end
 
 -- Gestures ------------------------------------------------------------------------------
 
-local function hit(rect, pos)
-    return pos.x >= rect.x and pos.x < rect.x + rect.w and pos.y >= rect.y and pos.y < rect.y + rect.h
-end
-
 -- The slider is easier to hit than the pointer: its whole row
 function Menu:inSlider(pos)
     local r = self.slider_rect
@@ -277,24 +273,24 @@ end
 
 function Menu:onTap(_, ges)
     local pos = ges.pos
-    if hit(self.status_bar:getHandleArea(), pos) then
+    if pos:intersectWith(self.status_bar:getHandleArea()) then
         self:press(nil, self.top_rect, function() self:act("panel") end)
         return true
     end
     for _, b in ipairs(self.top_buttons) do
-        if hit(b.rect, pos) then
+        if pos:intersectWith(b.rect) then
             self:press(b.id, b.rect, function() self:act(b.id) end)
             return true
         end
     end
-    if hit(self.title_rect, pos) then
+    if pos:intersectWith(self.title_rect) then
         self:act("title")
         return true
     end
-    if hit(self.top_rect, pos) then return true end
+    if pos:intersectWith(self.top_rect) then return true end
 
     for _, b in ipairs(self.bottom_buttons) do
-        if hit(b.cell, pos) then
+        if pos:intersectWith(b.cell) then
             self:press(b.id, b.rect, function() self:act(b.id) end)
             return true
         end
@@ -303,11 +299,11 @@ function Menu:onTap(_, ges)
         self:goToPage(self:pageAt(pos.x))
         return true
     end
-    if hit(self.pager_rect, pos) then
+    if pos:intersectWith(self.pager_rect) then
         self:act("go_to")
         return true
     end
-    if hit(self.bottom_rect, pos) then return true end
+    if pos:intersectWith(self.bottom_rect) then return true end
 
     -- Anywhere on the page closes the menu
     return self:onClose()
