@@ -28,7 +28,7 @@ local Fade = require("pbui/fade")
 local Icons = require("pbui/icons")
 local Light = require("pbui/light")
 local Overlay = require("pbui/overlay")
-local Settings = require("pbui/settings")
+local SettingsScreen = require("pbui/settings")
 local Shortcuts = require("pbui/shortcuts")
 local Slider = require("pbui/slider")
 local Theme = require("pbui/theme")
@@ -481,7 +481,7 @@ function Panel:act(id)
     if id == "settings" then
         -- KOReader's settings, in place of the firmware's Settings app
         self:closeAll()
-        Settings:new{ ui = self.ui }:show()
+        SettingsScreen:new{ ui = self.ui }:show()
         return
     end
     if self.on_unavailable then self.on_unavailable(id) end

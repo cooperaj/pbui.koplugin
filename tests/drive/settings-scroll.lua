@@ -2,8 +2,8 @@
 -- and it follows the finger, as the plugin's other lists do; a page keeps its place.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local Settings = require("pbui/settings")
-    local s = Settings:new{ ui = d.reader() }
+    local SettingsScreen = require("pbui/settings")
+    local s = SettingsScreen:new{ ui = d.reader() }
     s:show()
     d.wait(0.5)
     -- Find a tab whose page doesn't fit

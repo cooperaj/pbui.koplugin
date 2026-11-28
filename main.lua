@@ -26,13 +26,13 @@ local LightGestures = require("pbui/lightgestures")
 local Menu = require("pbui/menu")
 local NoteMode = require("pbui/notemode")
 local Options = require("pbui/options")
-local Page = require("pbui/page")
+local PageOverlay = require("pbui/pageoverlay")
 local PageTab = require("pbui/sheet_page")
 local Panel = require("pbui/panel")
 local RotateTab = require("pbui/sheet_rotate")
 local Search = require("pbui/search")
 local Selection = require("pbui/selection")
-local Settings = require("pbui/settings")
+local SettingsScreen = require("pbui/settings")
 local Sheet = require("pbui/sheet")
 local SystemNight = require("pbui/systemnight")
 local SystemPanel = require("pbui/systempanel")
@@ -56,7 +56,7 @@ function PBUI:init()
     logger.info("pbui: loaded, dp scale", Theme.dp_scale)
     -- What the screens' status bar handles open, given the screen's close
     self.open_panel = function(close) self:showPanel(close) end
-    self.page = Page:new{
+    self.page = PageOverlay:new{
         ui = self.ui,
         open_panel = self.open_panel,
     }
@@ -191,7 +191,7 @@ function PBUI:takeMenuGestures()
     menu.pbui_settings = true
     local ui = self.ui
     local function open()
-        Settings:new{ ui = ui, open_panel = self.open_panel }:show()
+        SettingsScreen:new{ ui = ui, open_panel = self.open_panel }:show()
     end
     menu.onTapShowMenu = function(m)
         if m.activation_menu == "swipe" then return end

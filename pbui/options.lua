@@ -117,7 +117,7 @@ end
 -- Margins -------------------------------------------------------------------------------
 
 --- KOReader's unscaled margins { left, top, right, bottom } for a firmware margin preset,
---- as the page shows now. The plugin's own lines' room is added on top (page.lua).
+--- as the page shows now. The plugin's own lines' room is added on top (pageoverlay.lua).
 function Options.marginValues(name)
     local variant = (Options.pages() or Options.pagesLeft()) and "pager" or ""
     if Options.statusBar() then variant = variant == "" and "panel" or "pager-panel" end
@@ -254,7 +254,7 @@ function Options.setWeight(ui, name)
     send(ui, "SetFontBaseWeight", name == "bold" and 1 or 0)
 end
 
--- The reading page (drawn by the plugin, see page.lua) ----------------------------------
+-- The reading page (drawn by the plugin, see pageoverlay.lua) ----------------------------------
 -- Global, as the firmware's are
 
 --- The page counter at the bottom, "7 / 194". On by default, as the firmware's.

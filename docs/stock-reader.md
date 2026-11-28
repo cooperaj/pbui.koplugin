@@ -240,7 +240,7 @@ them (`pbui/options.lua`):
 - Fonts: KOReader's list, sorted as its menu sorts them; there is no "default" entry.
   Italic is always greyed out; Bold is font weight +1, Regular 0.
 - Pages, Pages left and Status Bar are drawn by the plugin on the reading page
-  (`pbui/page.lua`), as the firmware draws them, with the text making room by adding their
+  (`pbui/pageoverlay.lua`), as the firmware draws them, with the text making room by adding their
   height to KOReader's margins. Global settings (`pbui_pages`, `pbui_pages_left`,
   `pbui_status_bar`). Built-in page numbering is the page map's page labels, greyed out
   without one; the counter shows them when it's on.

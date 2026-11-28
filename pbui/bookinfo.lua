@@ -6,7 +6,7 @@ checked against the reader's capture (`contents-info`).
 - The cover on the left, dp(197) x dp(297); beside it, dp(15) on, the favourites heart,
   then Title, Author, Series (only for a book in one) and File name: a bold label over the value (a size smaller),
   with a dotted
-  line under each (spaced to match the capture; see Info:layout). The file name is underlined, with the
+  line under each (spaced to match the capture; see BookInfo:layout). The file name is underlined, with the
   theme's folder after it; tapping it shows the file in KOReader's file browser.
 - dp(18) on, ADDED, SIZE and FORMAT side by side, dp(82) high, between dotted lines, with
   dotted dividers dp(13) short of them; grey capital labels over the values. The file
@@ -44,11 +44,11 @@ local Theme = require("pbui/theme")
 local dp = Theme.dp
 local GREY = Blitbuffer.gray(0x80 / 0xFF)
 
-local Info = ScrollList.into({})
-Info.__index = Info
+local BookInfo = ScrollList.into({})
+BookInfo.__index = BookInfo
 
 --- ui; screen is set by the Contents screen.
-function Info:new(o)
+function BookInfo:new(o)
     return setmetatable(o, self)
 end
 
@@ -66,7 +66,7 @@ local function friendlySize(bytes)
     return bytes .. " B"
 end
 
-function Info:details()
+function BookInfo:details()
     local ui = self.ui
     local props = ui.doc_props or {}
     local file = ui.document and ui.document.file or ""
@@ -89,12 +89,12 @@ function Info:details()
     }
 end
 
-function Info:isFavorite()
+function BookInfo:isFavorite()
     local file = self.ui.document and self.ui.document.file
     return file and ReadCollection:isFileInCollection(file, ReadCollection.default_collection_name) or false
 end
 
-function Info:toggleFavorite()
+function BookInfo:toggleFavorite()
     local file = self.ui.document.file
     local name = ReadCollection.default_collection_name
     if self:isFavorite() then
@@ -107,8 +107,8 @@ end
 
 -- Layout --------------------------------------------------------------------------------
 
--- Text wrapped to a width; freed by Info:free()
-function Info:textBox(text, face, w, opts)
+-- Text wrapped to a width; freed by BookInfo:free()
+function BookInfo:textBox(text, face, w, opts)
     local tb = TextBoxWidget:new{
         text = text ~= "" and text or " ", face = face, width = w,
         justified = opts and opts.justified, fgcolor = opts and opts.color,
@@ -117,7 +117,7 @@ function Info:textBox(text, face, w, opts)
     return tb
 end
 
-function Info:free()
+function BookInfo:free()
     for _, tb in ipairs(self.boxes or {}) do tb:free() end
     self.boxes = {}
     if self.cover_bb then
@@ -126,7 +126,7 @@ function Info:free()
     end
 end
 
-function Info:layout(body)
+function BookInfo:layout(body)
     self.body = body
     self:free()
     local d = self:details()
@@ -201,12 +201,12 @@ end
 -- Painting ------------------------------------------------------------------------------
 
 -- Whether there's a cover, for dithered refreshes (Contents:layout)
-function Info:hasPicture()
+function BookInfo:hasPicture()
     return self:coverImage() ~= nil
 end
 
 -- The cover, fitted into its box, made once
-function Info:coverImage()
+function BookInfo:coverImage()
     if self.cover_bb == nil then
         self.cover_bb = false
         local ok, bb = pcall(function() return self.ui.document:getCoverPageImage() end)
@@ -219,7 +219,7 @@ function Info:coverImage()
     return self.cover_bb or nil
 end
 
-function Info:paintField(bb, b, oy)
+function BookInfo:paintField(bb, b, oy)
     b.label:paintTo(bb, self.body.x + b.x, oy + b.y)
     local vy = oy + b.value_y
     b.value:paintTo(bb, self.body.x + b.x, vy)
@@ -247,7 +247,7 @@ function Info:paintField(bb, b, oy)
     end
 end
 
-function Info:paintCells(bb, b, oy)
+function BookInfo:paintCells(bb, b, oy)
     local x, y = self.body.x + b.x, oy + b.y
     Draw.dottedLine(bb, x, y, b.w, Theme.BLACK)
     Draw.dottedLine(bb, x, y + b.h - Theme.line, b.w, Theme.BLACK)
@@ -266,7 +266,7 @@ function Info:paintCells(bb, b, oy)
     end
 end
 
-function Info:paintButton(bb)
+function BookInfo:paintButton(bb)
     local b = self.body
     local ph = Theme.fromDesign(105)
     local w = dp(384)
@@ -288,7 +288,7 @@ function Info:paintButton(bb)
     end
 end
 
-function Info:paintTo(bb)
+function BookInfo:paintTo(bb)
     local b = self.body
     Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
     local oy = b.y - self.scroll.offset
@@ -325,7 +325,7 @@ end
 -- CHOOSE ACTION's menu: in the firmware's reader, only Add to Collection. It's KOReader's
 -- collections, through the same "Collections…" its file browser offers, so adding and
 -- removing work as they do there; the heart is redrawn after, favorites being one of them.
-function Info:chooseAction()
+function BookInfo:chooseAction()
     local collections = self.ui.collections
     local file = self.d.file
     -- The button unpressed on screen first: the menu fades what's on the screen as it opens
@@ -346,7 +346,7 @@ end
 
 -- Gestures ------------------------------------------------------------------------------
 
-function Info:onTap(pos)
+function BookInfo:onTap(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     local screen = self.screen
     if self.button and pos:intersectWith(self.button) then
@@ -382,4 +382,4 @@ function Info:onTap(pos)
 end
 
 
-return Info
+return BookInfo

@@ -42,14 +42,14 @@ local TABS = {
     ["appbar.menu"] = { title = _("KOReader"), icon = "ci_menu" },
 }
 
-local Settings = Overlay:extend{
+local SettingsScreen = Overlay:extend{
     name = "pbui_settings",
     ui = nil,
     -- Opens the system panel, given a function closing the settings; without it, no handle
     open_panel = nil,
 }
 
-function Settings:init()
+function SettingsScreen:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     self.covers_fullscreen = true
@@ -73,7 +73,7 @@ function Settings:init()
     }
 end
 
-function Settings:rootPage()
+function SettingsScreen:rootPage()
     local menu = self.ui.menu
     if not menu.tab_item_table then menu:setUpdateItemTable() end
     local items = {}
@@ -91,7 +91,7 @@ function Settings:rootPage()
     return { title = _("Settings"), items = items, offset = 0 }
 end
 
-function Settings:layout()
+function SettingsScreen:layout()
     local w = self.dimen.w
     local header_y = Theme.status_bar_height + Theme.line
     -- The Settings app's header is the shared controls' height, a pixel less than the reader's
@@ -103,11 +103,11 @@ function Settings:layout()
     self.row_h = fd(103)
 end
 
-function Settings:page()
+function SettingsScreen:page()
     return self.pages[#self.pages]
 end
 
-function Settings:listArea()
+function SettingsScreen:listArea()
     local top = self.header_line_y + 1
     if #self.pages > 1 then top = top + self.crumb_h + 1 end
     return Geom:new{ x = 0, y = top, w = self.dimen.w, h = self.dimen.h - top }
@@ -152,7 +152,7 @@ end
 -- The page's items as shown, and whether any has an icon: worked out at each paint (a
 -- setting's callback can hide or show others), and read in between, as at every move
 -- of a drag
-function Settings:updateVisible()
+function SettingsScreen:updateVisible()
     local page = self:page()
     page.visible = visibleItems(page.items)
     page.has_icons = false
@@ -162,13 +162,13 @@ function Settings:updateVisible()
     return page.visible
 end
 
-function Settings:visibleCount()
+function SettingsScreen:visibleCount()
     return #(self:page().visible or self:updateVisible())
 end
 
 -- The rows, and when they don't fit, room after them for the page buttons, so the last row
 -- can scroll clear of them
-function Settings:contentHeight()
+function SettingsScreen:contentHeight()
     local rows = self:visibleCount() * self.row_h
     if rows > self:listArea().h then rows = rows + PageButtons.height() end
     return rows
@@ -176,7 +176,7 @@ end
 
 -- Painting ------------------------------------------------------------------------------
 
-function Settings:paintHeader(bb)
+function SettingsScreen:paintHeader(bb)
     local w = self.dimen.w
     self.status_bar:paintTo(bb, 0, 0)
     Draw.fill(bb, 0, self.header.y, w, self.header.h, Theme.WHITE)
@@ -187,7 +187,7 @@ end
 
 -- "··· › Page › Page ›": the first crumb goes back to the top, the others to their page.
 -- When they don't all fit, the nearest ones show.
-function Settings:paintCrumbs(bb)
+function SettingsScreen:paintCrumbs(bb)
     local y = self.header_line_y + 1
     local h = self.crumb_h - 1
     local w = self.dimen.w
@@ -232,7 +232,7 @@ function Settings:paintCrumbs(bb)
     end
 end
 
-function Settings:rowRects()
+function SettingsScreen:rowRects()
     local area = self:listArea()
     local page = self:page()
     local rows = {}
@@ -247,7 +247,7 @@ function Settings:rowRects()
     return rows
 end
 
-function Settings:paintRow(bb, row, has_icons)
+function SettingsScreen:paintRow(bb, row, has_icons)
     local item, r = row.item, row.rect
     local w = r.w
     local body_h = r.h - 1
@@ -295,7 +295,7 @@ function Settings:paintRow(bb, row, has_icons)
     end
 end
 
-function Settings:paintList(bb)
+function SettingsScreen:paintList(bb)
     local area = self:listArea()
     Draw.fill(bb, area.x, area.y, area.w, area.h, Theme.WHITE)
     local page = self:page()
@@ -313,7 +313,7 @@ function Settings:paintList(bb)
     end
 end
 
-function Settings:paintTo(bb, x, y)
+function SettingsScreen:paintTo(bb, x, y)
     self:updateVisible()
     -- The list first: rows scrolled up past its top go under the header
     self:paintList(bb)
@@ -323,17 +323,17 @@ end
 
 -- Showing and closing -------------------------------------------------------------------
 
-function Settings:show()
+function SettingsScreen:show()
     UIManager:show(self, "ui")
 end
 
 --- Back to the book.
-function Settings:close()
+function SettingsScreen:close()
     self.scroll:cancel()
     UIManager:close(self, "ui")
 end
 
-function Settings:openPage(item)
+function SettingsScreen:openPage(item)
     local sub = item.sub_item_table_func and item.sub_item_table_func() or item.sub_item_table
     if not sub or #sub == 0 then return end
     self:switchPage(function()
@@ -342,7 +342,7 @@ function Settings:openPage(item)
     self:redraw()
 end
 
-function Settings:goToLevel(level)
+function SettingsScreen:goToLevel(level)
     self:switchPage(function()
         while #self.pages > math.max(1, level) do table.remove(self.pages) end
     end)
@@ -350,7 +350,7 @@ function Settings:goToLevel(level)
 end
 
 -- The menu KOReader's callbacks expect (TouchMenu's), as far as they use it
-function Settings:makeTouchMenu()
+function SettingsScreen:makeTouchMenu()
     local settings = self
     return {
         show_parent = self,
@@ -364,21 +364,21 @@ end
 -- Gestures ------------------------------------------------------------------------------
 
 -- A screenful, from the page buttons or the device's page keys
-function Settings:scrollPage(direction)
+function SettingsScreen:scrollPage(direction)
     local area = self:listArea()
     local step = area.h - PageButtons.height()
     self.scroll:scrollTo(self.scroll.offset + direction * step, "partial")
 end
 
 -- Leaving a page for another: the drag ended, its place kept, the other's taken up
-function Settings:switchPage(change)
+function SettingsScreen:switchPage(change)
     self.scroll:cancel()
     self:page().offset = self.scroll.offset
     change()
     self.scroll.offset = self:page().offset or 0
 end
 
-function Settings:onTap(_, ges)
+function SettingsScreen:onTap(_, ges)
     if self.scroll.dragging then return true end
     local pos = ges.pos
     if self.open_panel and pos:intersectWith(self.status_bar:getHandleArea()) then
@@ -430,7 +430,7 @@ local function choiceItems(sub)
 end
 
 -- As KOReader's TouchMenu runs an item. row: where it is on screen, for a choice's popup.
-function Settings:select(item, row)
+function SettingsScreen:select(item, row)
     if item.tap_input or item.tap_input_func then
         if not item.keep_menu_open then self:close() end
         -- InputContainer's, as TouchMenu uses
@@ -473,7 +473,7 @@ function Settings:select(item, row)
     end
 end
 
-function Settings:onHold(_, ges)
+function SettingsScreen:onHold(_, ges)
     for _i, row in ipairs(self:rowRects()) do
         if ges.pos:intersectWith(row.rect) and ges.pos.y >= self:listArea().y then
             local item = row.item
@@ -491,7 +491,7 @@ function Settings:onHold(_, ges)
     return true
 end
 
-function Settings:onSwipe(_, ges)
+function SettingsScreen:onSwipe(_, ges)
     if ges.direction == "east" and #self.pages > 1 and not self.scroll.dragging then
         self:goToLevel(#self.pages - 1)
     else
@@ -500,18 +500,18 @@ function Settings:onSwipe(_, ges)
     return true
 end
 
-function Settings:onPan(_, ges) self.scroll:onPan(ges) return true end
-function Settings:onPanRelease() self.scroll:onPanRelease() return true end
-Settings.onHoldPan = Settings.onPan
-function Settings:onHoldRelease(_, ges)
+function SettingsScreen:onPan(_, ges) self.scroll:onPan(ges) return true end
+function SettingsScreen:onPanRelease() self.scroll:onPanRelease() return true end
+SettingsScreen.onHoldPan = SettingsScreen.onPan
+function SettingsScreen:onHoldRelease(_, ges)
     if self.scroll.dragging then self.scroll:onPanRelease() end
     return true
 end
 
-function Settings:onNextPage() self:scrollPage(1) return true end
-function Settings:onPrevPage() self:scrollPage(-1) return true end
+function SettingsScreen:onNextPage() self:scrollPage(1) return true end
+function SettingsScreen:onPrevPage() self:scrollPage(-1) return true end
 
-function Settings:onBack()
+function SettingsScreen:onBack()
     if #self.pages > 1 then
         self:goToLevel(#self.pages - 1)
     else
@@ -521,12 +521,12 @@ function Settings:onBack()
 end
 
 -- KOReader asks its menu to close at times (opening a book, say); this is that menu here
-function Settings:onCloseReaderMenu()
+function SettingsScreen:onCloseReaderMenu()
     self:close()
 end
 
-function Settings:onSetDimensions()
+function SettingsScreen:onSetDimensions()
     self:close()
 end
 
-return Settings
+return SettingsScreen

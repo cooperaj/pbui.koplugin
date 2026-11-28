@@ -87,7 +87,7 @@ function JumpBack.forget(ui, clear)
     state.anchor, state.anchor_page = nil, nil
 end
 
---- The page as the page counter (page.lua) would show it there: with the book's own page
+--- The page as the page counter (pageoverlay.lua) would show it there: with the book's own page
 --- numbers on, the last of them on that page, or the one before if none starts on it
 --- (KOReader's getPageMapCurrentPageLabel for the page shown); otherwise its number
 function JumpBack.label(ui, page)
@@ -210,7 +210,7 @@ function JumpBack.onPageUpdate(ui, page)
     end
 end
 
---- Drawn after the page's own decorations (page.lua): KOReader paints its view modules in
+--- Drawn after the page's own decorations (pageoverlay.lua): KOReader paints its view modules in
 --- no set order (pairs), and the page counter's white strip would otherwise cover them
 --- some of the time
 function JumpBack.install(ui, page)
