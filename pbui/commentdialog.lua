@@ -24,8 +24,6 @@ The keyboard is KOReader's, drawn as the firmware's (keyboard.lua).
 
 local Device = require("device")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local InfoMessage = require("ui/widget/infomessage")
 local InputText = require("ui/widget/inputtext")
 local UIManager = require("ui/uimanager")
@@ -36,11 +34,12 @@ local Choice = require("pbui/choice")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Options = require("pbui/options")
+local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local CommentDialog = InputContainer:extend{
+local CommentDialog = Overlay:extend{
     name = "pbui_comment_dialog",
     -- Gets taps beside the keyboard, as KOReader's input dialogs do
     is_always_active = true,
@@ -65,14 +64,7 @@ local CommentDialog = InputContainer:extend{
 function CommentDialog:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self.covers_fullscreen = false
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
-        Pan = { GestureRange:new{ ges = "pan", range = self.dimen } },
-        PanRelease = { GestureRange:new{ ges = "pan_release", range = self.dimen } },
-        HoldPan = { GestureRange:new{ ges = "hold_pan", range = self.dimen } },
-        HoldRelease = { GestureRange:new{ ges = "hold_release", range = self.dimen } },
-    }
+    self:listen{ "tap", "pan", "pan_release", "hold_pan", "hold_release" }
     if Device:hasKeys() then
         self.key_events = { Close = { { Device.input.group.Back } } }
     end

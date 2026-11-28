@@ -20,19 +20,18 @@ settle on the new selection (on_drop) and the panel comes back.
 
 local Device = require("device")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
 local A2 = require("pbui/a2")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local SelectionPopup = InputContainer:extend{
+local SelectionPopup = Overlay:extend{
     name = "pbui_selection_popup",
     -- The selection's boxes on the screen, in reading order
     boxes = nil,
@@ -62,18 +61,9 @@ local BAR = 8                 -- the bar under the selection, px on the Era Colo
 function SelectionPopup:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self.covers_fullscreen = false
     -- The colour circles get InkView's colour boost (see Contents:layout)
     self.dithered = true
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
-        Hold = { GestureRange:new{ ges = "hold", range = self.dimen } },
-        Swipe = { GestureRange:new{ ges = "swipe", range = self.dimen } },
-        Pan = { GestureRange:new{ ges = "pan", range = self.dimen } },
-        PanRelease = { GestureRange:new{ ges = "pan_release", range = self.dimen } },
-        HoldPan = { GestureRange:new{ ges = "hold_pan", range = self.dimen } },
-        HoldRelease = { GestureRange:new{ ges = "hold_release", range = self.dimen } },
-    }
+    self:listen{ "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
     if Device:hasKeys() then
         self.key_events = { Close = { { Device.input.group.Back } } }
     end

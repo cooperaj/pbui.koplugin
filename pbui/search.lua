@@ -28,8 +28,6 @@ previous and next, the matches shaded as KOReader shades them.
 
 local Device = require("device")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local InfoMessage = require("ui/widget/infomessage")
 local InputText = require("ui/widget/inputtext")
 local UIManager = require("ui/uimanager")
@@ -37,6 +35,7 @@ local Screen = Device.screen
 local _ = require("gettext")
 
 local Draw = require("pbui/draw")
+local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
@@ -47,7 +46,7 @@ local px = Theme.fromEraPx
 
 -- The bar ---------------------------------------------------------------------------------
 
-local SearchBar = InputContainer:extend{
+local SearchBar = Overlay:extend{
     name = "pbui_search_bar",
     -- Gets taps beside the keyboard, as KOReader's input dialogs do
     is_always_active = true,
@@ -58,8 +57,7 @@ local SearchBar = InputContainer:extend{
 function SearchBar:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self.covers_fullscreen = false
-    self.ges_events = { Tap = { GestureRange:new{ ges = "tap", range = self.dimen } } }
+    self:listen{ "tap" }
     if Device:hasKeys() then
         self.key_events = { Close = { { Device.input.group.Back } } }
     end
@@ -167,7 +165,7 @@ end
 
 -- The results' box ------------------------------------------------------------------------
 
-local SearchBox = InputContainer:extend{
+local SearchBox = Overlay:extend{
     name = "pbui_search_box",
     -- Called with "prev", "again", "next"; and when it's left
     on_action = nil,
@@ -177,12 +175,7 @@ local SearchBox = InputContainer:extend{
 function SearchBox:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self.covers_fullscreen = false
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
-        Hold = { GestureRange:new{ ges = "hold", range = self.dimen } },
-        Swipe = { GestureRange:new{ ges = "swipe", range = self.dimen } },
-    }
+    self:listen{ "tap", "hold", "swipe" }
     if Device:hasKeys() then
         self.key_events = { Close = { { Device.input.group.Back } } }
     end

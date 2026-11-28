@@ -29,8 +29,6 @@ kept one back.
 local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 local Screen = Device.screen
@@ -41,6 +39,7 @@ local Notes = require("pbui/notes")
 local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Overlay = require("pbui/overlay")
 local PageButtons = require("pbui/pagebuttons")
 local Slider = require("pbui/slider")
 local StatusBar = require("pbui/statusbar")
@@ -202,7 +201,7 @@ function List:cancel() if self.scroll then self.scroll:cancel() end end
 
 -- The screen ----------------------------------------------------------------------------
 
-local Contents = InputContainer:extend{
+local Contents = Overlay:extend{
     name = "pbui_contents",
     ui = nil,
     -- Called with an action name for what isn't wired up yet
@@ -238,16 +237,7 @@ end
 function Contents:layout()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
-    local range = self.dimen
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = range } },
-        Hold = { GestureRange:new{ ges = "hold", range = range } },
-        Pan = { GestureRange:new{ ges = "pan", range = range } },
-        PanRelease = { GestureRange:new{ ges = "pan_release", range = range } },
-        Swipe = { GestureRange:new{ ges = "swipe", range = range } },
-        HoldPan = { GestureRange:new{ ges = "hold_pan", range = range } },
-        HoldRelease = { GestureRange:new{ ges = "hold_release", range = range } },
-    }
+    self:listen{ "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
     if self.status_bar.width ~= w then self.status_bar = StatusBar:new{ width = w } end
     local icon = Theme.icon_size
     local header_y = Theme.status_bar_height + Theme.line

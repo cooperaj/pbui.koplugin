@@ -13,9 +13,7 @@ The Settings app isn't Qt, so its layout was measured from captures of the Era C
 
 local Device = require("device")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
 local InfoMessage = require("ui/widget/infomessage")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local _ = require("gettext")
@@ -25,6 +23,7 @@ local Choice = require("pbui/choice")
 local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Overlay = require("pbui/overlay")
 local PageButtons = require("pbui/pagebuttons")
 local StatusBar = require("pbui/statusbar")
 local Theme = require("pbui/theme")
@@ -43,7 +42,7 @@ local TABS = {
     ["appbar.menu"] = { title = _("KOReader"), icon = "ci_menu" },
 }
 
-local Settings = InputContainer:extend{
+local Settings = Overlay:extend{
     name = "pbui_settings",
     ui = nil,
     -- Opens the system panel, given a function closing the settings; without it, no handle
@@ -54,15 +53,7 @@ function Settings:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     self.covers_fullscreen = true
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
-        Hold = { GestureRange:new{ ges = "hold", range = self.dimen } },
-        Swipe = { GestureRange:new{ ges = "swipe", range = self.dimen } },
-        Pan = { GestureRange:new{ ges = "pan", range = self.dimen } },
-        PanRelease = { GestureRange:new{ ges = "pan_release", range = self.dimen } },
-        HoldPan = { GestureRange:new{ ges = "hold_pan", range = self.dimen } },
-        HoldRelease = { GestureRange:new{ ges = "hold_release", range = self.dimen } },
-    }
+    self:listen{ "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
     if Device:hasKeys() then
         self.key_events = {
             Back = { { Device.input.group.Back } },

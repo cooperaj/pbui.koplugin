@@ -27,9 +27,7 @@ The speaker (text-to-speech) is left out; the pin and the exit icon are dictiona
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
 local HtmlBoxWidget = require("ui/widget/htmlboxwidget")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
@@ -37,12 +35,13 @@ local _ = require("gettext")
 
 local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
+local Overlay = require("pbui/overlay")
 local Slider = require("pbui/slider")
 local Theme = require("pbui/theme")
 
 local dp, fd = Theme.dp, Theme.fromDesign
 
-local DictPanel = InputContainer:extend{
+local DictPanel = Overlay:extend{
     name = "pbui_dict_panel",
     -- The word looked up, and KOReader's results for it (nil: none found)
     word = nil,
@@ -82,15 +81,7 @@ end
 function DictPanel:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self.covers_fullscreen = false
-    local range = self.dimen
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = range } },
-        Hold = { GestureRange:new{ ges = "hold", range = range } },
-        Pan = { GestureRange:new{ ges = "pan", range = range } },
-        PanRelease = { GestureRange:new{ ges = "pan_release", range = range } },
-        Swipe = { GestureRange:new{ ges = "swipe", range = range } },
-    }
+    self:listen{ "tap", "hold", "pan", "pan_release", "swipe" }
     if Device:hasKeys() then
         self.key_events = { Close = { { Device.input.group.Back } } }
     end

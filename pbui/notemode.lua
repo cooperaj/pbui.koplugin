@@ -42,8 +42,6 @@ Each time the mode is entered the marker is chosen. × or Back leaves it.
 local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local RenderImage = require("ui/renderimage")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
@@ -58,12 +56,13 @@ local Icons = require("pbui/icons")
 local JumpBack = require("pbui/jumpback")
 local NoteEdit = require("pbui/noteedit")
 local NoteHelp = require("pbui/notehelp")
+local Overlay = require("pbui/overlay")
 local Selection = require("pbui/selection")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local NoteMode = InputContainer:extend{
+local NoteMode = Overlay:extend{
     name = "pbui_note_mode",
     ui = nil,
     -- Opens the Contents screen on a tab
@@ -95,19 +94,10 @@ end
 function NoteMode:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self.covers_fullscreen = false
     -- The marker's colour dot gets InkView's colour boost
     self.dithered = true
     self.tool = "marker"
-    local range = self.dimen
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = range } },
-        Hold = { GestureRange:new{ ges = "hold", range = range } },
-        HoldRelease = { GestureRange:new{ ges = "hold_release", range = range } },
-        Swipe = { GestureRange:new{ ges = "swipe", range = range } },
-        Pan = { GestureRange:new{ ges = "pan", range = range } },
-        PanRelease = { GestureRange:new{ ges = "pan_release", range = range } },
-    }
+    self:listen{ "tap", "hold", "hold_release", "swipe", "pan", "pan_release" }
     if Device:hasKeys() then
         self.key_events = {
             Close = { { Device.input.group.Back } },

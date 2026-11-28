@@ -23,18 +23,17 @@ and the text 155 px from the left edge, and what's beneath faded from black to g
 
 local Device = require("device")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local Choice = InputContainer:extend{
+local Choice = Overlay:extend{
     name = "pbui_choice",
     -- The choices: { text = ..., checked = bool } or { text = ..., icon = name }
     choices = nil,
@@ -68,10 +67,7 @@ end
 function Choice:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
-    self.covers_fullscreen = false
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
-    }
+    self:listen{ "tap" }
     if Device:hasKeys() then
         self.key_events = { Cancel = { { Device.input.group.Back } } }
     end

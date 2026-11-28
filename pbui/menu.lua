@@ -13,8 +13,6 @@ go to, and the page only turns when it's let go.
 local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
@@ -24,6 +22,7 @@ local Screen = Device.screen
 local A2 = require("pbui/a2")
 local Book = require("pbui/book")
 local Draw = require("pbui/draw")
+local Overlay = require("pbui/overlay")
 local Panel = require("pbui/panel")
 local Slider = require("pbui/slider")
 local StatusBar = require("pbui/statusbar")
@@ -34,7 +33,7 @@ local dp = Theme.dp
 -- The shortest time between redraws of the panel while the slider is dragged (seconds)
 local DRAG_INTERVAL = 0.05
 
-local Menu = InputContainer:extend{
+local Menu = Overlay:extend{
     name = "pbui_menu",
     ui = nil,
     -- Called with an action name for buttons that aren't wired up yet
@@ -62,18 +61,9 @@ local BUTTONS = {
 function Menu:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
-    self.covers_fullscreen = false
 
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
-        Pan = { GestureRange:new{ ges = "pan", range = self.dimen } },
-        PanRelease = { GestureRange:new{ ges = "pan_release", range = self.dimen } },
-        Swipe = { GestureRange:new{ ges = "swipe", range = self.dimen } },
-        Hold = { GestureRange:new{ ges = "hold", range = self.dimen } },
-        -- A drag that starts with a pause comes as a hold, hold_pans and a hold_release
-        HoldPan = { GestureRange:new{ ges = "hold_pan", range = self.dimen } },
-        HoldRelease = { GestureRange:new{ ges = "hold_release", range = self.dimen } },
-    }
+    -- A drag that starts with a pause comes as a hold, hold_pans and a hold_release
+    self:listen{ "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
     if Device:hasKeys() then
         self.key_events = { Close = { { Device.input.group.Back } } }
     end

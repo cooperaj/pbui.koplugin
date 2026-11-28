@@ -12,8 +12,6 @@ The firmware says "translate"; the message says "look it up", as KOReader does.
 
 local Device = require("device")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
@@ -21,11 +19,12 @@ local _ = require("gettext")
 
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local DictNotice = InputContainer:extend{
+local DictNotice = Overlay:extend{
     name = "pbui_dict_notice",
     -- Called with true when "don't show again" was ticked
     on_close = nil,
@@ -34,8 +33,7 @@ local DictNotice = InputContainer:extend{
 function DictNotice:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self.covers_fullscreen = false
-    self.ges_events = { Tap = { GestureRange:new{ ges = "tap", range = self.dimen } } }
+    self:listen{ "tap" }
     if Device:hasKeys() then
         self.key_events = { Close = { { Device.input.group.Back } } }
     end

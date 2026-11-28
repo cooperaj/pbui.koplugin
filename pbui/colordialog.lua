@@ -8,18 +8,17 @@ of that. The current colour is ringed. A tap on a colour chooses it; anywhere el
 
 local Device = require("device")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local ColorDialog = InputContainer:extend{
+local ColorDialog = Overlay:extend{
     name = "pbui_color_dialog",
     -- The button it's for, on the screen
     anchor = nil,
@@ -37,9 +36,8 @@ local BORDER = 4.32           -- defaultDialogBorderThickness, in dp
 function ColorDialog:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self.covers_fullscreen = false
     self.dithered = true
-    self.ges_events = { Tap = { GestureRange:new{ ges = "tap", range = self.dimen } } }
+    self:listen{ "tap" }
     if Device:hasKeys() then
         self.key_events = { Close = { { Device.input.group.Back } } }
     end

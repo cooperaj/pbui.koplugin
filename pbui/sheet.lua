@@ -18,17 +18,16 @@ Tabs are objects (see sheet_page.lua and the others) with:
 
 local Device = require("device")
 local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
 local Draw = require("pbui/draw")
+local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local Sheet = InputContainer:extend{
+local Sheet = Overlay:extend{
     name = "pbui_sheet",
     ui = nil,
     tabs = nil,
@@ -41,7 +40,6 @@ local Sheet = InputContainer:extend{
 }
 
 function Sheet:init()
-    self.covers_fullscreen = false
     self.current = self.current or 1
     for _, tab in ipairs(self.tabs) do tab.sheet = self end
     if Device:hasKeys() then
@@ -53,16 +51,7 @@ end
 function Sheet:layout()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
-    local range = self.dimen
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = range } },
-        Hold = { GestureRange:new{ ges = "hold", range = range } },
-        Pan = { GestureRange:new{ ges = "pan", range = range } },
-        PanRelease = { GestureRange:new{ ges = "pan_release", range = range } },
-        Swipe = { GestureRange:new{ ges = "swipe", range = range } },
-        HoldPan = { GestureRange:new{ ges = "hold_pan", range = range } },
-        HoldRelease = { GestureRange:new{ ges = "hold_release", range = range } },
-    }
+    self:listen{ "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
 
     local icon = Theme.icon_size
     local top = h - dp(w > h and self.landscape_height or self.height)
