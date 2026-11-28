@@ -144,11 +144,27 @@ local function look(key)
     return { text = label, face = face, alt = key.alt_label }
 end
 
+-- A rounded outline only, 1 px, its corners radius r
+local function outlineBox(bb, x, y, w, h, r, color)
+    Draw.fill(bb, x + r, y, w - 2 * r, 1, color)
+    Draw.fill(bb, x + r, y + h - 1, w - 2 * r, 1, color)
+    Draw.fill(bb, x, y + r, 1, h - 2 * r, color)
+    Draw.fill(bb, x + w - 1, y + r, 1, h - 2 * r, color)
+    Draw.corner(bb, x, y, r, r, false, false, color)
+    Draw.corner(bb, x + w - r, y, r, r, true, false, color)
+    Draw.corner(bb, x, y + h - r, r, r, false, true, color)
+    Draw.corner(bb, x + w - r, y + h - r, r, r, true, true, color)
+end
+
 local function paintKey(key, frame, bb, x, y)
     local w, h = key.width, key.height
     frame.dimen = Geom:new{ x = x, y = y, w = w, h = h }
     local l = key.pbui_look
     local pressed = (frame.inner_bordersize or 0) > 0
+    -- In dark mode the firmware outlines a pressed key rather than filling it: the key
+    -- as it is, a thick outline round it (and less of the screen to change, quicker)
+    local outlined = pressed and Screen.night_mode
+    if outlined then pressed = false end
     local black = l.black
     if pressed then black = not black end
     local r = dp(1.84)
@@ -182,6 +198,12 @@ local function paintKey(key, frame, bb, x, y)
             local th = math.floor(face.size * 1.4)
             Draw.text(bb, l.alt, face, Geom:new{ x = x + dp(2), y = y + dp(1), w = w - dp(5), h = th }, "right",
                 black and Theme.WHITE or SPACE_TEXT)
+        end
+    end
+    if outlined then
+        local color = l.black and Theme.WHITE or Theme.BLACK
+        for k = 0, dp(1.38) - 1 do
+            outlineBox(bb, x + k, y + k, w - 2 * k, h - 2 * k, math.max(0, r - k), color)
         end
     end
 end

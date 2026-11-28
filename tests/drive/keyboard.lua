@@ -149,6 +149,16 @@ return function(d)
     f = q[1].dimen
     d.check(Screen.bb:getInverse() == 1 and 255 - grey(f.x + 10, f.y + 5) == 0, "night mode: the key dark")
     d.shot("keyboard-night")
+    -- Pressed in night mode: outlined, as the firmware's, not filled
+    local inside, edge = grey(f.x + 10, f.y + 10), grey(f.x, f.y + f.h / 2)
+    q:invert(true)
+    d.wait(0.3)
+    d.check(grey(f.x + 10, f.y + 10) == inside and grey(f.x, f.y + f.h / 2) ~= edge
+            and grey(f.x + 2, f.y + f.h / 2) == grey(f.x, f.y + f.h / 2),
+        "night mode: a pressed key outlined, not filled")
+    d.shot("keyboard-night-pressed")
+    q:invert(false)
+    d.wait(0.3)
     UIManager:broadcastEvent(Event:new("ToggleNightMode"))
     d.wait(0.5)
 
