@@ -44,14 +44,15 @@ end
 
 -- Night mode, and KOReader's C blitter -------------------------------------------------
 --
--- KOReader shows night mode by flagging the screen's buffer inverted. Its C blitter (on the
--- device's KOReader) only works on buffers with that flag off, and between buffers whose
--- flags match; anything else falls back to Lua, pixel by pixel, each pixel's place worked
--- out through the screen's rotation. A popup's full-screen fade that way froze the Era Color
--- for minutes (the watchdog's trace: lightenRect -> paintRect -> setter ->
+-- KOReader shows night mode by flagging the screen's buffer inverted. Where its C blitter is
+-- on, it only takes buffers with that flag off, or whose flags match; on 24-bit PocketBooks
+-- (the Era Color) KOReader turns the C blitter off altogether (canUseCBB = no). Operations
+-- on a flagged buffer go to Lua's slowest path, pixel by pixel, each pixel's place worked out
+-- through the screen's rotation. A popup's full-screen fade that way froze the Era Color for
+-- minutes (the watchdog's trace: lightenRect -> paintRect -> setter ->
 -- getPhysicalCoordinates). So the plugin's own buffers keep the flag off, and what touches
 -- the screen in bulk goes through these, which clear the screen's flag for a moment and do
--- the same thing to its raw pixels in C.
+-- the same thing to its raw pixels by KOReader's unflagged paths (C where it has them).
 
 --- A buffer to draw in off the screen: the type of `like` (the screen's), the flag off, so
 --- everything drawn in it goes through the C blitter. Blit it with Draw.blitFrom.
@@ -64,16 +65,19 @@ end
 local scratch
 
 --- dst:blitFrom(src, ...) for buffers whose inverted flags may differ (one of them the
---- screen in night mode): what shows is the same as KOReader's own, done in C. Copying
+--- screen in night mode): what shows is the same as KOReader's own. Copying
 --- between a flagged buffer and an unflagged one is an inverting copy of the raw pixels.
 --- KOReader's C inverting copy only takes two buffers of one type (others end the
 --- process), so from another type (the book's page, RGB32 or 8-bit grey, to the Era
---- Color's RGB24 screen) the pixels are first copied, in C too, into a buffer of dst's type.
+--- Color's RGB24 screen) the pixels are first copied into a buffer of dst's type. Only
+--- reached for what FastBlit.copy doesn't take (rotated buffers, other types) and KOReader
+--- would otherwise copy per pixel.
 function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
-    -- Fast where it can be (fastblit.lua), the same bytes as below
+    -- Fast where KOReader's own would be per pixel (fastblit.lua), the same bytes as below
     if FastBlit.copy(dst, src, dest_x, dest_y, offs_x, offs_y, w, h) then return end
     local di, si = dst:getInverse(), src:getInverse()
-    if di == si then
+    -- KOReader's own when the flags match, or when it has better than per pixel for the pair
+    if di == si or not FastBlit.generic(dst, src) then
         return dst:blitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h)
     end
     src:setInverse(0)
@@ -97,7 +101,7 @@ function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
     if src ~= scratch then src:setInverse(si) end
 end
 
---- bb:lightenRect, in C on a flagged buffer: lightening what shows is darkening the raw
+--- bb:lightenRect on a flagged buffer, by KOReader's unflagged path: lightening what shows is darkening the raw
 --- pixels by the same amount (255 - (255 - r)(1 - by) shown is r(1 - by) stored).
 function Draw.lighten(bb, x, y, w, h, by)
     if bb:getInverse() == 0 then return bb:lightenRect(x, y, w, h, by) end
@@ -106,7 +110,7 @@ function Draw.lighten(bb, x, y, w, h, by)
     bb:setInverse(1)
 end
 
---- bb:paintRect with a grey, in C on a flagged buffer: the raw pixels get the colour inverted.
+--- bb:paintRect with a grey on a flagged buffer, by KOReader's unflagged path: the raw pixels get the colour inverted.
 function Draw.fill(bb, x, y, w, h, color)
     color = color or Blitbuffer.COLOR_BLACK
     if bb:getInverse() == 0 then return bb:paintRect(x, y, w, h, color) end
