@@ -250,7 +250,7 @@ function PBUI:showMenu()
         ui = self.ui,
         on_unavailable = notAvailable,
         open_sheet = function(kind) self:showSheet(kind) end,
-        open_contents = function() self:showContents() end,
+        open_contents = function(tab) self:showContents(tab) end,
         open_dictionary_mode = function() DictMode.enter(self.ui) end,
         open_panel = self.open_panel,
         open_note_mode = function()

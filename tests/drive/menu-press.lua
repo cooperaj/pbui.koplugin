@@ -50,6 +50,23 @@ return function(d)
     d.reader():handleEvent(Event:new("ToggleBookmark"))
     d.wait(0.5)
 
+    -- The title: pressed on touch (inverted), and the plugin's Book info tab on the tap
+    d.tap(632, 840)
+    d.wait(1)
+    menu = top()
+    x, y = centre(menu.title_rect)
+    d.touch(x, y)
+    d.check(menu.pressed == "title", "title pressed on touch")
+    d.shot("menu-press-title")
+    d.tap(x, y)
+    d.wait(1)
+    local contents = top()
+    d.check(not UIManager:isWidgetShown(menu) and contents.tabs and contents.tabs[contents.current].id == "info",
+        "the title opens the Contents screen's book info")
+    d.shot("menu-press-title-info")
+    contents:onClose()
+    d.wait(1)
+
     -- A tap with no touch before it still shows the press, as before
     d.tap(632, 840)
     d.wait(1)

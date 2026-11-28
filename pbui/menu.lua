@@ -156,7 +156,10 @@ function Menu:paintTop(bb)
         Draw.icon(bb, name, b.rect)
     end
     local title = Book.title(self.ui)
-    Draw.text(bb, title, Theme.face("body"), self.title_rect)
+    local tr = self.title_rect
+    Draw.text(bb, title, Theme.face("body"), tr)
+    -- Pressed, the firmware's TextButton: white on black across the toolbar's height
+    if self.pressed == "title" then Draw.invertRegion(bb, tr.x, tr.y, tr.w, tr.h) end
 end
 
 -- While it's dragged the bar follows the finger exactly, not the page's position, and
@@ -233,12 +236,15 @@ function Menu:inSlider(pos)
     return pos.y >= r.y - dp(10) and pos.y < r.y + r.h + dp(10)
 end
 
--- The toolbar's buttons show pressed as the finger comes down (Overlay:onTouch)
+-- The toolbar's buttons and title show pressed as the finger comes down (Overlay:onTouch)
 function Menu:pressAt(pos)
     for _, b in ipairs(self.top_buttons) do
         if pos:intersectWith(b.rect) then
             return function(on) self.pressed = on and b.id or nil end, b.rect
         end
+    end
+    if pos:intersectWith(self.title_rect) then
+        return function(on) self.pressed = on and "title" or nil end, self.title_rect
     end
 end
 
@@ -255,8 +261,7 @@ function Menu:onTap(_, ges)
         end
     end
     if pos:intersectWith(self.title_rect) then
-        self:runAction("title")
-        return true
+        return self:press("title", self.title_rect, function() self:runAction("title") end)
     end
     if pos:intersectWith(self.top_rect) then return true end
 
@@ -354,7 +359,6 @@ local EVENTS = {
     -- Leaves KOReader for the device's own library, as the firmware's reader does
     back = "Exit",
     search = "ShowFulltextSearchInput",
-    title = "ShowBookInfo",
     go_to = "ShowGotoDialog",
 }
 
@@ -364,6 +368,8 @@ local OPENS = {
     dictionary = { "open_dictionary_mode" },
     note = { "open_note_mode" },
     contents = { "open_contents" },
+    -- The book's title: the plugin's Book info, as the firmware's
+    title = { "open_contents", "info" },
     settings = { "open_sheet", "settings" },
     rotate = { "open_sheet", "rotate" },
 }
