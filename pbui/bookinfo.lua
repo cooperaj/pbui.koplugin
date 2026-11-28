@@ -295,7 +295,9 @@ function BookInfo:paintTo(bb)
     if cover then
         local cw, ch = cover:getWidth(), cover:getHeight()
         local cx, cy = b.x + c.x + math.floor((c.w - cw) / 2), oy + c.y
-        Draw.blitFrom(bb, cover, cx, cy, 0, 0, cw, ch)
+        -- Its own colours in night mode too, as KOReader shows pictures (ImageWidget's
+        -- original_in_nightmode): the raw pixels, not inverted with the screen
+        Draw.copyRaw(bb, cover, cx, cy, 0, 0, cw, ch)
         bb:paintBorder(cx, cy, cw, ch, Theme.line, Theme.BLACK)
     else
         bb:paintBorder(b.x + c.x, oy + c.y, c.w, c.h, Theme.line, Theme.BLACK)

@@ -12,6 +12,39 @@ return function(d)
     d.check(c.dithered == (info:coverImage() ~= nil), "dithered with a cover: " .. tostring(c.dithered))
     d.shot("bookinfo")
 
+    -- In night mode the cover keeps its own colours, as KOReader's pictures do: on the
+    -- screen, whose flag inverts what's drawn, its raw pixels are the cover's own
+    local cover = info:coverImage()
+    if cover then
+        local Event = require("ui/event")
+        local Screen = require("device").screen
+        UIManager:broadcastEvent(Event:new("ToggleNightMode"))
+        d.wait(1)
+        local b, cv = info.body, info.cover
+        local x0 = b.x + cv.x + math.floor((cv.w - cover:getWidth()) / 2)
+        local y0 = b.y - info.scroll.offset + cv.y
+        local inv = Screen.bb:getInverse()
+        -- Points across the cover clearly light or dark (mid-grey looks the same inverted)
+        local checked, wrong = 0, 0
+        Screen.bb:setInverse(0)
+        for i = 1, 9 do
+            for j = 1, 9 do
+                local x, y = math.floor(cover:getWidth() * i / 10), math.floor(cover:getHeight() * j / 10)
+                local own = cover:getPixel(x, y):getColor8().a
+                if math.abs(own - 128) > 40 then
+                    checked = checked + 1
+                    if math.abs(Screen.bb:getPixel(x0 + x, y0 + y):getColor8().a - own) > 1 then wrong = wrong + 1 end
+                end
+            end
+        end
+        Screen.bb:setInverse(inv)
+        d.check(inv == 1 and checked > 0 and wrong == 0,
+            ("night mode: the cover's own colours (%d of %d points wrong)"):format(wrong, checked))
+        d.shot("bookinfo-night")
+        UIManager:broadcastEvent(Event:new("ToggleNightMode"))
+        d.wait(1)
+    end
+
     -- The heart: a favourite, then not
     local was = info:isFavorite()
     local h = info.heart_rect
