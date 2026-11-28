@@ -18,6 +18,8 @@ local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Theme = require("pbui/theme")
 
+local fd = Theme.fromDesign
+
 local Slider = {}
 Slider.__index = Slider
 
@@ -73,7 +75,7 @@ function Slider:paintTo(bb, fraction, pointer_x, hide_pointer)
         Draw.fill(bb, x0 + inset, cy - math.floor(thick / 2), px - x0 - inset, thick, color)
     end
     if self.steps and self.steps > 1 then
-        local tick_h = Theme.fromDesign(21)
+        local tick_h = fd(21)
         for i = 1, self.steps - 1 do
             local tx = self:xAt(i / self.steps)
             Draw.fill(bb, tx - math.floor(thin / 2), cy - math.floor(tick_h / 2), thin, tick_h, color)

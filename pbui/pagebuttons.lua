@@ -11,13 +11,15 @@ local Geom = require("ui/geometry")
 local Draw = require("pbui/draw")
 local Theme = require("pbui/theme")
 
+local fd = Theme.fromDesign
+
 local PageButtons = {}
 PageButtons.__index = PageButtons
 
 --- area: the list's area; the buttons sit in its bottom corners.
 --- The buttons' height, whatever the area.
 function PageButtons.height()
-    return Theme.fromDesign(105)
+    return fd(105)
 end
 
 function PageButtons:new(area)

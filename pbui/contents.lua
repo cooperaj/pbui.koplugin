@@ -44,6 +44,7 @@ local TextSizePanel = require("pbui/textsizepanel")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
+local fd = Theme.fromDesign
 
 local SIDE = 18     -- separatorSideOffset
 local INDENT = 24   -- a contents level
@@ -128,11 +129,11 @@ function Contents:headerButtons()
     local icon = Theme.icon_size
     local header_rect = self.header
     local buttons = list:headerButtons()
-    local bx = self.dimen.w - Theme.fromDesign(20)
+    local bx = self.dimen.w - fd(20)
     for i = #buttons, 1, -1 do
         bx = bx - icon
         buttons[i].rect = Geom:new{ x = bx, y = header_rect.y + math.floor((header_rect.h - icon) / 2), w = icon, h = icon }
-        bx = bx - Theme.fromDesign(12)
+        bx = bx - fd(12)
     end
     return buttons
 end
@@ -154,7 +155,7 @@ function Contents:paintTo(bb, x, y)
     local left = self.back_rect.x + self.back_rect.w
     local right = w - left
     local header_buttons = self:headerButtons()
-    if header_buttons[1] then right = header_buttons[1].rect.x - Theme.fromDesign(12) end
+    if header_buttons[1] then right = header_buttons[1].rect.x - fd(12) end
     local tw = Draw.textWidth(title, face)
     local cx = math.floor(w / 2)
     if tw <= 2 * math.min(cx - left, right - cx) then

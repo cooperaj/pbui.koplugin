@@ -42,6 +42,7 @@ local ScrollList = require("pbui/scrolllist")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
+local fd = Theme.fromDesign
 local GREY = Blitbuffer.gray(0x80 / 0xFF)
 
 local BookInfo = ScrollList.into({})
@@ -187,7 +188,7 @@ function BookInfo:layout(body)
         y = y + block.h
     end
 
-    self.content_h = y + dp(26) + Theme.fromDesign(105)
+    self.content_h = y + dp(26) + fd(105)
     if not self.scroll then
         self.scroll = DragScroll:new{
             area = function() return self.body end,
@@ -268,7 +269,7 @@ end
 
 function BookInfo:paintButton(bb)
     local b = self.body
-    local ph = Theme.fromDesign(105)
+    local ph = fd(105)
     local w = dp(384)
     local rect = Geom:new{ x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - ph, w = w, h = ph }
     self.button = rect

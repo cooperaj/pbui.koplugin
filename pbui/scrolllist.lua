@@ -21,6 +21,7 @@ local PageButtons = require("pbui/pagebuttons")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
+local fd = Theme.fromDesign
 
 local ScrollList = {}
 
@@ -86,7 +87,7 @@ end
 --- { text, bold }, a gap after the first. Returns where it starts, for an icon above it.
 function ScrollList:paintEmpty(bb, parts)
     local b = self.body
-    local side = Theme.fromDesign(140)
+    local side = fd(140)
     local w = b.w - 2 * side
     local top = b.y + math.floor(b.h / 2) - dp(40)
     local y = top

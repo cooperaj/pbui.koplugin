@@ -19,6 +19,7 @@ local Slider = require("pbui/slider")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
+local fd = Theme.fromDesign
 
 local TextSizePanel = {}
 TextSizePanel.__index = TextSizePanel
@@ -52,7 +53,7 @@ function TextSizePanel:layout()
     plus.x = w - dp(16) - plus.w
     self.plus_rect = plus
     local slider = Slider:new{
-        pointer = "fw2_slider_icon", dot = Theme.fromDesign(10), thin = math.floor(dp(1.6) + 0.5),
+        pointer = "fw2_slider_icon", dot = fd(10), thin = math.floor(dp(1.6) + 0.5),
         steps = #Notes.TEXT_SIZES - 1, rect = Geom:new{},
     }
     local ph = slider.pointer_size.h

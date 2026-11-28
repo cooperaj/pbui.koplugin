@@ -33,6 +33,7 @@ local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
+local fd = Theme.fromDesign
 
 local Choice = Overlay:extend{
     name = "pbui_choice",
@@ -78,18 +79,18 @@ function Choice:init()
     local pad = dp(6.9)
     self.border, self.pad, self.item_h = border, pad, dp(ITEM_H)
     self.radio_x, self.text_x = dp(44.6), dp(71.3) -- the radio's centre, the text, from the left
-    if self.plain then self.text_x = border + Theme.fromDesign(28) end
+    if self.plain then self.text_x = border + fd(28) end
     local face = Theme.face("body")
     local text_w = 0
     self.arrow_w = Icons.size("desktop_arrow_right", dp(25)).w
     for _i, c in ipairs(self.choices) do
-        text_w = math.max(text_w, Draw.textWidth(c.text, face) + (c.sublist and dp(12) + self.arrow_w + Theme.fromDesign(28) - dp(27) or 0))
+        text_w = math.max(text_w, Draw.textWidth(c.text, face) + (c.sublist and dp(12) + self.arrow_w + fd(28) - dp(27) or 0))
     end
     local right_pad = dp(27)
     local min_w = self.area and dp(280) or dp(235)
     local pw = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
     -- The text_w check below may widen it for a title
-    self.title_h = self.title and Theme.fromDesign(95) or 0
+    self.title_h = self.title and fd(95) or 0
     if self.title then
         text_w = math.max(text_w, Draw.textWidth(self.title, Theme.face("body_small", true)) - self.text_x + border + dp(10))
         pw = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
@@ -153,7 +154,7 @@ function Choice:paintTo(bb, x, y)
         local tf = Theme.face("body_small", true)
         local tx = p.x + border + dp(10)
         local th = math.floor(tf.size * 1.4)
-        Draw.text(bb, self.title, tf, Geom:new{ x = tx, y = p.y + border + self.pad + self.title_h - Theme.fromDesign(20) - th,
+        Draw.text(bb, self.title, tf, Geom:new{ x = tx, y = p.y + border + self.pad + self.title_h - fd(20) - th,
             w = p.x + p.w - border - dp(10) - tx, h = th }, "left")
     end
     for i, c in ipairs(self.choices) do
@@ -164,7 +165,7 @@ function Choice:paintTo(bb, x, y)
         end
         local text_r = p.x + p.w - border - dp(10)
         if c.sublist then
-            local ax = p.x + p.w - border - Theme.fromDesign(28) - self.arrow_w
+            local ax = p.x + p.w - border - fd(28) - self.arrow_w
             Draw.icon(bb, "desktop_arrow_right", Geom:new{ x = ax, y = r.y, w = self.arrow_w, h = r.h })
             text_r = ax - dp(12)
         end
