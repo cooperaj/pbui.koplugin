@@ -227,7 +227,7 @@ function DictPanel:renderContent()
     self.scroll.offset = 0
     local r = self:result()
     local cw = self.body.w - 2 * self.pad_h
-    local face = Theme.face_points(self.font_pt)
+    local face = Theme.facePoints(self.font_pt)
     local widget, h
     if not r then
         -- The firmware's message, dp(40) down, centred

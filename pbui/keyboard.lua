@@ -137,7 +137,7 @@ local function look(key)
         return { icon = "keyboard_language", pressed_icon = "keyboard_language_inv" }
     elseif label == ENTER and kb.inputbox and kb.inputbox.pbui_enter_label then
         -- The firmware names Enter for what it does in some boxes ("Search")
-        return { text = kb.inputbox.pbui_enter_label, face = Theme.face_points(10, true), black = true }
+        return { text = kb.inputbox.pbui_enter_label, face = Theme.facePoints(10, true), black = true }
     elseif label == ENTER then
         return { icon = "keyboard_return_in", pressed_icon = "keyboard_return", black = true }
     elseif label == SYM and kb.symbolmode_keys[label] ~= nil then
@@ -150,7 +150,7 @@ local function look(key)
         -- KOReader's own drawing of a layout's icon
         return { own = true }
     end
-    local face = Theme.face_points(10, true)
+    local face = Theme.facePoints(10, true)
     if #label > 1 and label:find("^[%w%p ]+$") then face = Theme.face("body") end -- words: "Äéß", "ABC"
     -- KOReader's second symbol (what a swipe up types), small at the top right
     return { text = label, face = face, alt = key.alt_label }

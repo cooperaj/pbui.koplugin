@@ -207,7 +207,7 @@ function CommentDialog:paintButton(bb, rel, text, enabled, pressed)
     local r = self:abs(rel)
     if pressed then Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.BLACK) end
     local color = pressed and Theme.WHITE or (enabled and Theme.BLACK or GREY)
-    Draw.text(bb, text:upper(), Theme.face_points(8.16), r, nil, color)
+    Draw.text(bb, text:upper(), Theme.facePoints(8.16), r, nil, color)
 end
 
 function CommentDialog:paintTo(bb)

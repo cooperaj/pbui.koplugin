@@ -102,7 +102,7 @@ function Panel:layout(w)
         local cell = Geom:new{ x = side + (i - 1) * (cell_w + spacing), y = y, w = cell_w, h = row_h }
         local icon_rect = Geom:new{ x = cell.x + math.floor((cell_w - icon) / 2), y = y + fd(40), w = icon, h = icon }
         -- Qt puts top-aligned text a little higher in its box than TextWidget does
-        local label = Geom:new{ x = cell.x, y = icon_rect.y + icon + fd(20) - dp(2.3), w = cell_w, h = Theme.line_height("body_small") }
+        local label = Geom:new{ x = cell.x, y = icon_rect.y + icon + fd(20) - dp(2.3), w = cell_w, h = Theme.lineHeight("body_small") }
         table.insert(self.shortcut_cells, { shortcut = s, cell = cell, icon = icon_rect, label = label })
     end
     self.shortcuts_line_y = y + row_h - 1

@@ -132,9 +132,9 @@ function Page:paintPager(bb, x, y, w, h)
     local cx = x + math.floor(w / 2)
 
     local counter_face = Theme.face("body_small")
-    local left_face = Theme.face_points(7)
+    local left_face = Theme.facePoints(7)
     if pages then
-        local line_h = Theme.line_height("body_small")
+        local line_h = Theme.lineHeight("body_small")
         local counter_bottom = left and bottom - dp(19) or strip_y + math.floor((strip_h + line_h) / 2)
         -- " / " in the middle, the page before it and the total after it
         local current, total = self:counter()
@@ -148,9 +148,7 @@ function Page:paintPager(bb, x, y, w, h)
         if pages then
             left_bottom = bottom - dp(2)
         else
-            local probe = TextWidget:new{ text = "0", face = left_face }
-            left_bottom = strip_y + math.floor((strip_h + probe:getSize().h) / 2)
-            probe:free()
+            left_bottom = strip_y + math.floor((strip_h + Theme.faceLineHeight(left_face)) / 2)
         end
         textAt(bb, self:pagesLeftText(), left_face, cx, left_bottom)
     end

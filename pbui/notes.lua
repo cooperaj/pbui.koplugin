@@ -243,7 +243,7 @@ function Notes:dictHeight(row)
         row.sense_boxes = {}
         for _, s in ipairs(row.dict.senses or {}) do
             local text = s.pos and (s.pos .. "\n" .. s.text) or s.text
-            table.insert(row.sense_boxes, TextBoxWidget:new{ text = text, face = Theme.face_points(self:mainPt()), width = w })
+            table.insert(row.sense_boxes, TextBoxWidget:new{ text = text, face = Theme.facePoints(self:mainPt()), width = w })
         end
     end
     for _, b in ipairs(row.sense_boxes) do
@@ -263,7 +263,7 @@ function Notes:renderContext(c, w)
     -- Spaced as saved now, for notes saved before
     c = require("pbui/dictionary").context(c.before, c.word, c.after)
     local before, word = c.before, c.word
-    local tb = TextBoxWidget:new{ text = before .. word .. c.after, face = Theme.face_points(self:mainPt()), width = w }
+    local tb = TextBoxWidget:new{ text = before .. word .. c.after, face = Theme.facePoints(self:mainPt()), width = w }
     local h = tb:getSize().h
     local bb = Draw.buffer(w, h, Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
@@ -291,13 +291,13 @@ function Notes:rowHeight(row)
     if row.dict then return self:dictHeight(row) end
     local w = m.col_r - m.type_x
     if not row.text_box then
-        row.text_box = TextBoxWidget:new{ text = row.item.text or "", face = Theme.face_points(self:mainPt()), width = w }
+        row.text_box = TextBoxWidget:new{ text = row.item.text or "", face = Theme.facePoints(self:mainPt()), width = w }
     end
     h = h + row.text_box:getSize().h
     if row.item.note and row.item.note ~= "" then
         if not row.note_box then
             row.note_box = TextBoxWidget:new{
-                text = row.item.note, face = Theme.face_points(self:mainPt()), width = w - 2 * fd(22.5),
+                text = row.item.note, face = Theme.facePoints(self:mainPt()), width = w - 2 * fd(22.5),
             }
         end
         -- dp(5.5) between, the pointer above the box, dp(10) + dp(12) around the text
@@ -369,7 +369,7 @@ function Notes:paintHeading(bb, row, ry)
     local b = self.body
     local side = dp(15)
     Draw.fill(bb, b.x, ry, b.w, row.h, Theme.WHITE)
-    local face = Theme.face_points(8.16) -- Heading5
+    local face = Theme.facePoints(8.16) -- Heading5
     local text = (row.header ~= "" and row.header or _("Without a chapter")):upper()
     local TextWidget = require("ui/widget/textwidget")
     local t = TextWidget:new{ text = text, face = face, fgcolor = Blitbuffer.gray(0.5) }
@@ -412,7 +412,7 @@ function Notes:paintRow(bb, row, ry)
     -- The page on the right, bold while pressed
     local page_pressed = self.pressed and self.pressed.row == row and self.pressed.part == "page"
     local page = row.pageno and ("→ " .. row.pageno) or "→"
-    local face = Theme.face_points(MAIN_PT, page_pressed)
+    local face = Theme.facePoints(MAIN_PT, page_pressed)
     local pw = math.max(fd(80), Draw.textWidth(page, face))
     row.page_rect = Geom:new{ x = x0 + m.col_r - pw, y = ry, w = pw, h = hh }
 
@@ -421,7 +421,7 @@ function Notes:paintRow(bb, row, ry)
     local tw = row.page_rect.x - fd(22.5) - tx
     local line = (open and not row.dict) and noteDate(row.item.datetime) or (row.item.text or ""):gsub("%s+", " ")
     local sizes = Notes.TEXT_SIZES[self:textSize()]
-    local lface = Theme.face_points(open and sizes.header or sizes.main)
+    local lface = Theme.facePoints(open and sizes.header or sizes.main)
     local TextWidget = require("ui/widget/textwidget")
     local t = TextWidget:new{ text = line, face = lface }
     local size = t:getSize()

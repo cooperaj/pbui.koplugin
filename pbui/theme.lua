@@ -81,7 +81,7 @@ local size_scale = Screen:scaleBySize(1000000) / 1000000
 local faces = {}
 
 --- A face for text of the given size in points, optionally bold.
-function Theme.face_points(pt, bold)
+function Theme.facePoints(pt, bold)
     local key = pt .. (bold and "/bold" or "")
     if not faces[key] then
         local pixels = Theme.pointsToPixels(pt)
@@ -92,7 +92,7 @@ end
 
 --- A face for text of the given size in points in a font file (a face of a collection
 --- with index).
-function Theme.face_file(file, pt, index)
+function Theme.faceFile(file, pt, index)
     local key = file .. "|" .. (index or 0) .. "|" .. pt
     if not faces[key] then
         local pixels = Theme.pointsToPixels(pt)
@@ -103,16 +103,29 @@ end
 
 --- A face for text in the given style ("body", "body_small"...), optionally bold.
 function Theme.face(style, bold)
-    return Theme.face_points(Theme.font_size[style], bold)
+    return Theme.facePoints(Theme.font_size[style], bold)
+end
+
+-- Line heights, by face. A TextWidget's height comes from its face alone, and these are
+-- asked for while painting, so each is measured once
+local line_heights = {}
+
+--- The height of a line of text in the face.
+function Theme.faceLineHeight(face)
+    local h = line_heights[face]
+    if not h then
+        local TextWidget = require("ui/widget/textwidget")
+        local tw = TextWidget:new{ text = "Ag", face = face }
+        h = tw:getSize().h
+        tw:free()
+        line_heights[face] = h
+    end
+    return h
 end
 
 --- The height of a line of text in the given style.
-function Theme.line_height(style)
-    local TextWidget = require("ui/widget/textwidget")
-    local tw = TextWidget:new{ text = "Ag", face = Theme.face(style) }
-    local h = tw:getSize().h
-    tw:free()
-    return h
+function Theme.lineHeight(style)
+    return Theme.faceLineHeight(Theme.face(style))
 end
 
 -- Sizes from the firmware's QML (common-resources/global_values.js and the menu's files)
@@ -131,6 +144,7 @@ Theme.GREY = Blitbuffer.gray(0.5)      -- disabled controls (#808080)
 -- Remeasure fonts and sizes after the screen changes (rotation keeps dpi, so only faces)
 function Theme.reset()
     faces = {}
+    line_heights = {}
 end
 
 return Theme

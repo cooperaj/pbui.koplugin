@@ -88,8 +88,8 @@ function DefSelect:renderContent()
         self.content = nil
     end
     local cw = self.body.w - 2 * self.pad_h
-    local face = Theme.face_points(self.font_pt)
-    local italic = Theme.face_file(Theme.font_italic, self.font_pt)
+    local face = Theme.facePoints(self.font_pt)
+    local italic = Theme.faceFile(Theme.font_italic, self.font_pt)
     local on = Icons.widget("marginless_checkbox_square_on")
     local box = on and on:getSize() or Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
     local text_x = box.w + fd(22)

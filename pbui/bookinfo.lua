@@ -256,7 +256,7 @@ function Info:paintCells(bb, b, oy)
     Draw.dottedLine(bb, x, y + b.h - Theme.line, b.w, Theme.BLACK)
     local cw = math.floor(b.w / #b.cells)
     local face = Theme.face("body")
-    local lh = Theme.line_height("body")
+    local lh = Theme.lineHeight("body")
     for i, cell in ipairs(b.cells) do
         local cx = x + (i - 1) * cw
         if i > 1 then

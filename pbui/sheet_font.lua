@@ -108,7 +108,7 @@ function FontTab:paintList(bb)
         local f = row.font
         local radio = Geom:new{ x = r.x + dp(20), y = r.y, w = icon, h = r.h }
         Draw.icon(bb, f.name == current and "radiobtn_checked" or "radiobtn", radio)
-        local face = f.file and Theme.face_file(f.file, pt, f.index) or Theme.face("body")
+        local face = f.file and Theme.faceFile(f.file, pt, f.index) or Theme.face("body")
         local tx = radio.x + icon + dp(5)
         Draw.text(bb, displayName(f), face, Geom:new{ x = tx, y = r.y, w = r.x + r.w - dp(20) - tx, h = r.h }, "left")
         local line_y = r.y + r.h - 1
@@ -125,7 +125,7 @@ function FontTab:paintWeights(bb)
     local weight = self.chosen_weight or Options.weight(self.ui)
     local faces = {
         regular = Theme.face("body"),
-        italic = Theme.face_file(Theme.font_italic, Theme.font_size.body),
+        italic = Theme.faceFile(Theme.font_italic, Theme.font_size.body),
         bold = Theme.face("body", true),
     }
     for _, b in ipairs(self.weights) do

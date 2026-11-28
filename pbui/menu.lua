@@ -192,7 +192,7 @@ function Menu:paintBottom(bb)
     if self.drag_page then
         -- The chapter and the page it would go to, in place of the buttons
         local row = self.row_rect
-        local page_face = Theme.face_points(10)
+        local page_face = Theme.facePoints(10)
         local page_text = TextWidget:new{ text = string.format("%d / %d", self.drag_page, self.page_count), face = page_face }
         local ps = page_text:getSize()
         local py = row.y + math.floor((row.h - ps.h) / 2)
@@ -200,7 +200,7 @@ function Menu:paintBottom(bb)
         page_text:free()
         local chapter = self.ui.toc and self.ui.toc:getTocTitleByPage(self.drag_page) or ""
         if chapter ~= "" then
-            local ct = TextWidget:new{ text = chapter, face = Theme.face_points(9), max_width = row.w }
+            local ct = TextWidget:new{ text = chapter, face = Theme.facePoints(9), max_width = row.w }
             local cs = ct:getSize()
             ct:paintTo(bb, row.x + math.floor((row.w - cs.w) / 2), py - dp(10) - cs.h)
             ct:free()
@@ -208,7 +208,7 @@ function Menu:paintBottom(bb)
     else
         for _, b in ipairs(self.bottom_buttons) do
             paintIcon(bb, self.pressed == b.id and b.pressed or b.icon, b.rect)
-            local label = Geom:new{ x = b.cell.x, y = b.rect.y + b.rect.h + dp(8), w = b.cell.w, h = Theme.line_height("body") }
+            local label = Geom:new{ x = b.cell.x, y = b.rect.y + b.rect.h + dp(8), w = b.cell.w, h = Theme.lineHeight("body") }
             paintText(bb, b.text, Theme.face("body"), label)
         end
     end
