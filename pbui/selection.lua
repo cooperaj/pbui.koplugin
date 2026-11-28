@@ -27,13 +27,11 @@ a selection does what that says.
 
 local Device = require("device")
 local Event = require("ui/event")
-local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
 local ffiUtil = require("ffi/util")
 local util = require("util")
 local _ = require("gettext")
 local C_ = _.pgettext
-local Screen = Device.screen
 
 local Choice = require("pbui/choice")
 local CommentDialog = require("pbui/commentdialog")
@@ -110,7 +108,6 @@ function Selection.moreMenu(hl, index, near)
     Choice:new{
         choices = choices,
         plain = true,
-        area = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
         center = near,
         on_choose = function(i) actions[i]() end,
         on_cancel = done,

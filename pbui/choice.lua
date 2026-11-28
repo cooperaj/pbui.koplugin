@@ -69,6 +69,8 @@ function Choice:init()
     self.fader = Fade.new(FADE)
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
+    -- Not pointing at a row: centred over the whole screen, all of it faded
+    if not self.row and not self.area then self.area = self.dimen:copy() end
     self:listen{ "tap" }
     self:keys{ Cancel = "Back" }
 

@@ -45,7 +45,6 @@ end
 
 function FilterPopup:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.area = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     Choice.init(self) -- gestures and keys; its layout is replaced below
     local border = self.border
     self.item_h = self.plain and dp(52) or dp(54) + 1
@@ -84,8 +83,11 @@ function FilterPopup:init()
     if self.header then
         pw = math.max(pw, Draw.textWidth(self.header:upper(), face) + 2 * (border + self.inset))
     end
-    if not self.plain then pw = math.min(sw - dp(16), math.max(dp(235), pw)) end
-    if self.plain then pw = math.min(sw - dp(16), self.text_x + content + self.inset + border) end
+    if self.plain then
+        pw = math.min(sw - dp(16), self.text_x + content + self.inset + border)
+    else
+        pw = math.min(sw - dp(16), math.max(dp(235), pw))
+    end
     local ph = 2 * border + 2 * self.pad + self.header_h + #self.choices * self.item_h
     -- Under the button, right edges together, kept on the screen
     local b = self.below
@@ -95,15 +97,6 @@ function FilterPopup:init()
     py = math.max(dp(8), math.min(sh - dp(8) - ph, py))
     self.popup = Geom:new{ x = px, y = py, w = pw, h = ph }
     self.row = nil
-    self.area = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-end
-
-function FilterPopup:itemRect(i)
-    local p = self.popup
-    return Geom:new{
-        x = p.x + self.border, y = p.y + self.border + self.pad + self.header_h + (i - 1) * self.item_h,
-        w = p.w - 2 * self.border, h = self.item_h,
-    }
 end
 
 -- Everything faded but the button it opened from

@@ -186,7 +186,6 @@ local function chooseDictionary(ui, panel)
     if #choices == 0 then return end
     Choice:new{
         choices = choices,
-        area = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
         center = panel.at_top and Geom:new{ x = 0, y = panel.panel.y + panel.panel.h, w = Screen:getWidth(), h = Screen:getHeight() - panel.panel.h }
             or Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = panel.panel.y },
         on_choose = function(i)
@@ -244,7 +243,6 @@ local function more(ui, panel)
             { text = _("Save as a note"), icon = "marker_settings", sublist = note_choices },
             { text = _("More"), icon = "more", sublist = extras, plain_sublist = true },
         },
-        area = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
         center = panel.panel,
     }:show()
 end
