@@ -36,6 +36,12 @@ local function start(UIManager)
 
     local co
     local function step(...)
+        -- No AutoWarmth warning that it might change night mode again: once it's on (the
+        -- panel test turns it on), every toggle shows that dialog, which takes the next tap.
+        -- Kept off the settings, for this run only; set here, as the reader opens after the
+        -- script starts.
+        local reader = require("apps/reader/readerui").instance
+        if reader and reader.autowarmth then reader.autowarmth.hide_nightmode_warning = true end
         local ok, err = coroutine.resume(co, ...)
         if not ok then
             io.stderr:write("drive: ", tostring(err), "\n", debug.traceback(co), "\n")

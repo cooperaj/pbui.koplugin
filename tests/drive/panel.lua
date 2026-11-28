@@ -103,6 +103,9 @@ return function(d)
         local w = panel.controls[2]
         local aw = panel.ui.autowarmth
         if w and aw then
+            -- Put back as found at the end: left on, auto warmth sets night mode by the
+            -- sun's times in every later run (systemnight.lua's checks)
+            local was_mode, was_control = aw.activate, aw.control_warmth
             d.check(w.auto ~= nil, "warmth has an Auto box")
             if aw.activate ~= 0 and aw.control_warmth then
                 d.tap(w.auto.box.x + w.auto.box.w / 2, w.auto.box.y + w.auto.box.h / 2)
@@ -129,6 +132,11 @@ return function(d)
             d.check(aw.activate == mode, "on again, in the mode it had")
             d.tap(w.auto.box.x + w.auto.box.w / 2, w.auto.box.y + w.auto.box.h / 2)
             d.wait(0.5)
+            aw.control_warmth = was_control
+            G_reader_settings:saveSetting("autowarmth_control_warmth", was_control)
+            aw:onAutoWarmthMode(was_mode)
+            d.wait(0.5)
+            d.check(aw.activate == was_mode, "auto warmth as it was found")
         end
     end
 
