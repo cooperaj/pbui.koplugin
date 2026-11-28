@@ -372,7 +372,7 @@ function Notes:paintHeading(bb, row, ry)
     local face = Theme.facePoints(8.16) -- Heading5
     local text = (row.header ~= "" and row.header or _("Without a chapter")):upper()
     local TextWidget = require("ui/widget/textwidget")
-    local t = TextWidget:new{ text = text, face = face, fgcolor = Blitbuffer.gray(0.5) }
+    local t = TextWidget:new{ text = text, face = face, fgcolor = Theme.GREY }
     local size = t:getSize()
     local w = b.w - 2 * side
     local ty = ry + math.floor((row.h - size.h) / 2) + fd(10)

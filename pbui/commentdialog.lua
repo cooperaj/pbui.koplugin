@@ -22,7 +22,6 @@ status bar). A tap beside it does nothing; × closes it as CANCEL does.
 The keyboard is KOReader's, drawn as the firmware's (keyboard.lua).
 ]]
 
-local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
@@ -62,7 +61,6 @@ local CommentDialog = InputContainer:extend{
     on_cancel = nil,
 }
 
-local GREY = Blitbuffer.Color8(0x80)
 
 local function iconSize(name)
     local w = Icons.widget(name)
@@ -206,7 +204,7 @@ end
 function CommentDialog:paintButton(bb, rel, text, enabled, pressed)
     local r = self:abs(rel)
     if pressed then Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.BLACK) end
-    local color = pressed and Theme.WHITE or (enabled and Theme.BLACK or GREY)
+    local color = pressed and Theme.WHITE or (enabled and Theme.BLACK or Theme.GREY)
     Draw.text(bb, text:upper(), Theme.facePoints(8.16), r, nil, color)
 end
 
