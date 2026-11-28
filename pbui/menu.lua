@@ -64,9 +64,7 @@ function Menu:init()
 
     -- A drag that starts with a pause comes as a hold, hold_pans and a hold_release
     self:listen{ "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
 
     self.status_bar = StatusBar:new{ width = w }
     self.drawDragLater = function()

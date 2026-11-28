@@ -64,9 +64,7 @@ function SelectionPopup:init()
     -- The colour circles get InkView's colour boost (see Contents:layout)
     self.dithered = true
     self:listen{ "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
     self:layoutMarks()
     self:layoutPanel()
     self:placePanel()

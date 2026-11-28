@@ -34,9 +34,7 @@ function DictNotice:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     self:listen{ "tap" }
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
     self.checked = false
     local w = math.min(sw - dp(30), dp(400))
     local inset = dp(10)

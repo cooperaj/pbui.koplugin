@@ -58,9 +58,7 @@ function SearchBar:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     self:listen{ "tap" }
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
     self.bar_h = px(123)
     self.thick = px(3)
     self.close_w = px(109)
@@ -176,9 +174,7 @@ function SearchBox:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     self:listen{ "tap", "hold", "swipe" }
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
     local border = dp(2)
     local cell_w, cell_h = dp(72), dp(50.7)
     local w = 3 * cell_w + 2 + 2 * border

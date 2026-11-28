@@ -215,9 +215,7 @@ local Contents = Overlay:extend{
 function Contents:init()
     self.covers_fullscreen = true
     self.status_bar = StatusBar:new{ width = Screen:getWidth() }
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
     self.tabs = {
         { id = "contents", icon = "list_menu", title = _("Contents"), list = self:contentsList() },
         { id = "bookmarks", icon = "audio_book_bookmark_white", title = _("Bookmarks"), list = self:bookmarksList() },

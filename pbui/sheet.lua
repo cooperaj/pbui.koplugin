@@ -42,9 +42,7 @@ local Sheet = Overlay:extend{
 function Sheet:init()
     self.current = self.current or 1
     for _, tab in ipairs(self.tabs) do tab.sheet = self end
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
     self:layout()
 end
 

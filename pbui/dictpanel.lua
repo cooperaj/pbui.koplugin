@@ -82,9 +82,7 @@ function DictPanel:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     self:listen{ "tap", "hold", "pan", "pan_release", "swipe" }
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
     self.index = self.index or 1
     self.font_pt = DictPanel.fontSize()
     self.scroll = DragScroll:new{

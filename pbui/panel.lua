@@ -50,9 +50,7 @@ function Panel:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     self:listen{ "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
     self.powerd = Device:getPowerDevice()
     self.shortcuts = Shortcuts.forReader(self.ui)
     self:layout(w)

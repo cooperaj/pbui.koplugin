@@ -54,13 +54,7 @@ function Settings:init()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     self.covers_fullscreen = true
     self:listen{ "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
-    if Device:hasKeys() then
-        self.key_events = {
-            Back = { { Device.input.group.Back } },
-            NextPage = { { Device.input.group.PgFwd } },
-            PrevPage = { { Device.input.group.PgBack } },
-        }
-    end
+    self:keys{ Back = "Back", NextPage = "PgFwd", PrevPage = "PgBack" }
     -- The panel's handle, as the firmware's Settings shows it: the system panel (open_panel),
     -- whose own gear is the way to the device's Settings
     self.status_bar = StatusBar:new{ width = w, show_handle = self.open_panel ~= nil }

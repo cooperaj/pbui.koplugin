@@ -65,9 +65,7 @@ function CommentDialog:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     self:listen{ "tap", "pan", "pan_release", "hold_pan", "hold_release" }
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
     local status = Options.statusBar()
     self.border = dp(4.32)
     self.fw = math.min(sw - dp(16), dp(459))

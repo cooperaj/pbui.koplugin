@@ -68,9 +68,7 @@ function Choice:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     self:listen{ "tap" }
-    if Device:hasKeys() then
-        self.key_events = { Cancel = { { Device.input.group.Back } } }
-    end
+    self:keys{ Cancel = "Back" }
 
     local border = dp(BORDER)
     local pad = dp(6.9)

@@ -98,13 +98,7 @@ function NoteMode:init()
     self.dithered = true
     self.tool = "marker"
     self:listen{ "tap", "hold", "hold_release", "swipe", "pan", "pan_release" }
-    if Device:hasKeys() then
-        self.key_events = {
-            Close = { { Device.input.group.Back } },
-            NextPage = { { Device.input.group.PgFwd } },
-            PrevPage = { { Device.input.group.PgBack } },
-        }
-    end
+    self:keys{ Close = "Back", NextPage = "PgFwd", PrevPage = "PgBack" }
     self:layout()
 end
 

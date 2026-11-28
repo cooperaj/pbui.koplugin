@@ -38,9 +38,7 @@ function ColorDialog:init()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     self.dithered = true
     self:listen{ "tap" }
-    if Device:hasKeys() then
-        self.key_events = { Close = { { Device.input.group.Back } } }
-    end
+    self:keys{ Close = "Back" }
     local border = dp(BORDER)
     self.border = border
     -- The palette, as the selection popup's

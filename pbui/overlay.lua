@@ -4,6 +4,7 @@ that doesn't cover the whole screen (KOReader still draws what's beneath) unless
 subclass says so.
 ]]
 
+local Device = require("device")
 local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
 
@@ -24,6 +25,17 @@ function Overlay:listen(gestures)
         events[eventName(gesture)] = { GestureRange:new{ ges = gesture, range = self.dimen } }
     end
     self.ges_events = events
+end
+
+--- On devices with keys, sends each event for its group of keys: keys{ Close = "Back",
+--- NextPage = "PgFwd" } (the groups are Device.input.group's).
+function Overlay:keys(events)
+    if not Device:hasKeys() then return end
+    local key_events = {}
+    for event, group in pairs(events) do
+        key_events[event] = { { Device.input.group[group] } }
+    end
+    self.key_events = key_events
 end
 
 return Overlay
