@@ -2,8 +2,8 @@
 # Runs KOReader's emulator with this plugin loaded from its checkout (the folder above it
 # is in KOReader's extra_plugin_paths). Any other arguments go to KOReader, such as a book.
 #   scripts/emulator.sh [--full] [book]
-# By default the screen is an Era Color at half size (632x840, 150 dpi), which fits on a
-# desktop; everything draws at half scale. --full is the Era Color's own 1264x1680 at
+# By default the screen is the captures' at half size (632x840, 150 dpi), which fits on a
+# desktop; everything draws at half scale. --full is the captures' own 1264x1680 at
 # 300 dpi, the size scripts/drive.sh uses to compare with the device's captures.
 # KOREADER_DIR is the KOReader source tree with a built emulator.
 set -eu

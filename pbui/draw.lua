@@ -51,9 +51,9 @@ end
 --
 -- KOReader shows night mode by flagging the screen's buffer inverted. Where its C blitter is
 -- on, it only takes buffers with that flag off, or whose flags match; on 24-bit PocketBooks
--- (the Era Color) KOReader turns the C blitter off altogether (canUseCBB = no). Operations
--- on a flagged buffer go to Lua's slowest path, pixel by pixel, each pixel's place worked out
--- through the screen's rotation. A popup's full-screen fade that way froze the Era Color for
+-- KOReader turns the C blitter off altogether (canUseCBB = no). Operations on a flagged
+-- buffer go to Lua's slowest path, pixel by pixel, each pixel's place worked out through
+-- the screen's rotation. A popup's full-screen fade that way froze a 24-bit PocketBook for
 -- minutes (the watchdog's trace: lightenRect -> paintRect -> setter ->
 -- getPhysicalCoordinates). So the plugin's own buffers keep the flag off, and what touches
 -- the screen in bulk goes through these, which clear the screen's flag for a moment and do

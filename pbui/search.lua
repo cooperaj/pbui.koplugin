@@ -4,7 +4,7 @@ The firmware's search, in place of KOReader's search dialogs (the `search` and
 
 - The bar (the firmware draws it natively; measured from `search`): across the screen just
   above the keyboard, about dp(56.5) high, over the page faded (#80FFFFFF): a box with a
-  3 px border (on the Era Color) holding the magnifier, a line, and the text ("Search" in
+  dp(1.38) border holding the magnifier, a line, and the text ("Search" in
   grey while empty), then × in a cell of its own with a 1 px border. The keyboard's Enter
   searches; × or Back closes it.
 - The results (SearchView.qml): the page with the first match on it, and a box at the

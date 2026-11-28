@@ -1,5 +1,5 @@
 -- The menu's slider goes to the page where it's let go, however the drag ends.
--- Run at the Era Color's size (the default).
+-- Run at the captures' size, 1264x1680 (the default).
 return function(d)
     local ui = d.reader()
     local function page() return ui:getCurrentPage() end

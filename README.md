@@ -26,7 +26,8 @@ folder that holds this checkout to `extra_plugin_paths` in the emulator's
 ["extra_plugin_paths"] = { [1] = "/home/you/Projects" },
 ```
 
-`scripts/emulator.sh` runs it at the Era Color's size (1264×1680, 300 dpi). `KOREADER_DIR`
+`scripts/emulator.sh` runs it at half the captures' size (632×840), or with `--full` at
+1264×1680, 300 dpi. `KOREADER_DIR`
 points it at the KOReader checkout (default `~/Projects/koreader`).
 
 `scripts/test.sh` runs the emulator tests in `tests/drive/` (several at once, each with its

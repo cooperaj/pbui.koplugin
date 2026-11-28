@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs a scripts/drive.lua script in KOReader's emulator, at the Era Color's size and with
+# Runs a scripts/drive.lua script in KOReader's emulator, at the captures' size (1264x1680) and with
 # no window, and saves its screenshots to build/shots. See drive.lua for the script's API.
 # DRIVE_W, DRIVE_H and DRIVE_DPI change the screen (e.g. 632, 840, 150 for half size).
 #   scripts/drive.sh tests/drive/menu.lua [book]

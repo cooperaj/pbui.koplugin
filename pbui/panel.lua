@@ -5,7 +5,7 @@ frontlight switch, brightness and SMARTlight (warmth) sliders, and a handle to c
 Everything below it fades to half white.
 
 Layout from the firmware's control_panel_mgr (Main.qml, PanelHeader.qml, ShortcutsView.qml,
-FrontlightView.qml and the rest), portrait, checked against a capture from the Era Color.
+FrontlightView.qml and the rest), portrait, checked against a capture of the firmware's.
 Most of its sizes are design pixels (Theme.fromDesign).
 
 Each slider has an Auto box, as the firmware's has, which greys the slider while it's on.

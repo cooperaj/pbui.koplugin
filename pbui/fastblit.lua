@@ -3,7 +3,7 @@ Fast page blits: the book's page copied onto the screen with JIT-compiled loops 
 raw bytes, but only where KOReader's own copy would go through its generic Lua blitter.
 
 KOReader draws a page into a buffer of its own and copies it onto the screen with
-blitFrom. On 24-bit PocketBooks (the Era Color: RGB24 screen, RGB32 pages) KOReader turns
+blitFrom. On 24-bit PocketBooks (an RGB24 screen, RGB32 pages) KOReader turns
 its C blitter off (canUseCBB = no), so that copy is Lua. Where KOReader has no dedicated
 loop for the pair, it ends in BB:blitDefault, one per-pixel loop shared by every such copy
 in the app. That loop is slow (about 45 ms a page in day mode, 53 in night mode on the Era
@@ -29,7 +29,7 @@ FastBlit.copy does, between unrotated buffers:
 - the same type, flagged differently (night mode): each byte inverted (alpha kept);
 - RGB32 or 8-bit grey to RGB24 or RGB32, inverted or not, as KOReader's copy converts
   (RGB32's alpha dropped, grey to equal r, g, b, RGB24 to RGB32 opaque).
-About 27 ms for an Era Color page in day mode, 30 in night mode, with no slowdown after
+About 27 ms for a 1264 x 1680 page in day mode, 30 in night mode, with no slowdown after
 night mode flips. Anything else (rotated buffers, 4-bit and 16-bit types, a blit with a
 setter) is left to KOReader's own blitFrom, unchanged.
 

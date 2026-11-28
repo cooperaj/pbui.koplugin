@@ -8,7 +8,7 @@ that menu's items, so every one of KOReader's settings is here. The firmware's h
 home button and no way back to the book; this one has a back chevron that returns to it. The
 status bar's handle opens the system panel, as everywhere (main.lua's showPanel).
 
-The Settings app isn't Qt, so its layout was measured from captures of the Era Color.
+The Settings app isn't Qt, so its layout was measured from the firmware's captures.
 ]]
 
 local Device = require("device")

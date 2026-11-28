@@ -39,7 +39,7 @@ local SelectionPopup = require("pbui/selectionpopup")
 
 local Selection = {}
 
--- The firmware's four marker colours (blue, pink, yellow, green on the Era Color), by
+-- The firmware's four marker colours (blue, pink, yellow, green on a colour screen), by
 -- KOReader's names for its nearest colours
 Selection.COLORS = { "blue", "purple", "yellow", "green" }
 

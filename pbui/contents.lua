@@ -48,7 +48,7 @@ local fd = Theme.fromDesign
 
 local SIDE = 18     -- separatorSideOffset
 local INDENT = 24   -- a contents level
--- The pressed frame: the shared controls' defaultBorderThickness, 6 px on the Era Color
+-- The pressed frame: the shared controls' defaultBorderThickness, dp(2.76)
 local function frameThickness() return math.max(2, dp(2.76)) end
 
 -- The screen ----------------------------------------------------------------------------

@@ -124,7 +124,8 @@ end
 
 --- An ImageWidget for the icon, or nil if there's no such icon. Widgets are kept and
 -- shared, so the icon is only loaded and scaled once: don't free them.
--- SVGs are drawn at their own size in the Era Color's pixels; give w and h to override.
+-- SVGs are drawn at their own size, in pixels at Theme.ICON_DP_SCALE; give w and h to
+-- override.
 function Icons.widget(name, w, h)
     local key = name .. "|" .. tostring(w) .. "|" .. tostring(h)
     if widgets[key] ~= nil then return widgets[key] or nil end

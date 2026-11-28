@@ -15,7 +15,7 @@ marker colour is.
 The firmware's pencil and screenshot have no equivalent in KOReader and are left out, as it
 leaves out the pencil and eraser on devices without a pen; the eraser stays, for marks.
 
-On the page, as the firmware's (found on the Era Color): no dragging out a selection, only
+On the page, as the firmware's (found on the device): no dragging out a selection, only
 taps (and long presses, the same):
 - marker: a tap on a word marks it in the marker's colour;
 - comment: a tap on a word opens the comment dialog for it, saved as a mark with its

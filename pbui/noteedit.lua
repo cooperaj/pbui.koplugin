@@ -12,7 +12,8 @@ TextSelectionElements' setApplyPanel: across the middle of a selection taller th
 panels, else a panel's height below its end, else just above its beginning; centred across
 the page.
 
-Measured on the Era Color (note-edit): the box 346 x 124 px with a border of 6.
+Measured from the firmware's capture (note-edit): the box dp(159) x dp(57) with a border of
+dp(2.76).
 ]]
 
 local Geom = require("ui/geometry")

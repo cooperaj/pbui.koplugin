@@ -1,7 +1,7 @@
 --[[--
 KOReader's on-screen keyboard, drawn like the firmware's (the `stock-comment-view`
 capture). The firmware draws its keyboard natively, not in QML, so sizes come from the
-capture, in an Era Color's pixels (dp = px / 2.175):
+capture, in its pixels (dp = px / 2.175, the capture's scale):
 
 - The keyboard white, a black line along its top, the keys 21 px below it and 20 px
   above the bottom. The firmware's word suggestions strip, between the line and the

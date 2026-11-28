@@ -3,8 +3,9 @@ The system's status bar, as it shows above the reader's menu: the day and time, 
 for the system panel, and Wi-Fi, frontlight and battery icons. KOReader fills the screen,
 so the plugin draws its own.
 
-Measured from the Era Color: the bar is dp(56) high with a line under it; the time starts
-34 px in; the icons are the theme's, side by side, 33 px from the right edge.
+Measured from the firmware's captures: the bar is dp(56) high with a line under it; the
+time starts dp(15.6) in; the icons are the theme's, side by side, dp(15.2) from the right
+edge.
 ]]
 
 local Device = require("device")

@@ -67,8 +67,8 @@ local PANEL_H = 226     -- dp
 local FADE_H = 30       -- dp
 local BAR = 3.68        -- the word's underline
 
--- The definition's size, points, and its line spacing: on the Era Color's capture, Roboto
--- about 51.5 px with lines 61 px apart, left-aligned. ···'s font size changes the size.
+-- The definition's size, points, and its line spacing: on the firmware's capture, Roboto
+-- about dp(23.7) with lines dp(28) apart, left-aligned. ···'s font size changes the size.
 DictPanel.FONT_PT = 10.65
 DictPanel.FONT_MIN, DictPanel.FONT_MAX = 6, 20
 local DEF_LINE = 0.18
@@ -146,7 +146,7 @@ function DictPanel:layoutHeader()
     if self.font_mode then return self:layoutFontHeader() end
     local icon = Theme.icon_size
     self:addExit("exit", self.mode and "exit" or "tts_close", self.mode and "wb_exit_inv" or "tts_close_inv")
-    -- To the right: marker, choose dictionary, (pin,) ···; 18 px apart on the Era Color
+    -- To the right: marker, choose dictionary, (pin,) ···; dp(8.28) apart
     local gap = dp(8.28)
     local right = {
         self.has_note and { "marker", "remove_marker", "remove_marker" }

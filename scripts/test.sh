@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs tests/drive scripts in the emulator at the Era Color's size (the half-size ones,
+# Runs tests/drive scripts in the emulator at the captures' size, 1264x1680 (the half-size ones,
 # named *-half.lua, at half size), several at once, then lints the plugin. Exits non-zero
 # if any fail. KOREADER_DIR as for scripts/drive.sh.
 #

@@ -11,7 +11,7 @@ on, a change made in KOReader is undone on exit, sometimes far from where it was
 libinkview exports them, though its headers don't (6.10, from its disassembly):
 
 - `int hw_is_frontlight_auto_supported(void)`: non-zero if the device has a light sensor,
-  or device.cfg's support_fl_time (brightness by the time of day, as the Era Color has).
+  or device.cfg's support_fl_time (brightness by the time of day).
 - `int hw_is_frontlight_auto(void)`, `int hw_is_frontlight_color_auto(void)`: non-zero
   when on (the colour one returns its bit, 2).
 - `void hw_set_frontlight_auto_enabled(int)`, `void hw_set_frontlight_color_auto_enabled(int)`:

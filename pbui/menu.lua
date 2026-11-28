@@ -4,7 +4,7 @@ the status bar and a toolbar at the top, a panel of buttons, a page slider and t
 number at the bottom, all drawn over the page, which doesn't move.
 
 Layout from the firmware's MainMenu.qml, MainMenuTopPanel.qml, MainMenuBottomPanel.qml,
-Scroller.qml and Pager.qml, checked against captures from the Era Color.
+Scroller.qml and Pager.qml, checked against the firmware's captures.
 
 While the slider is dragged, the buttons give way to the chapter and the page it would
 go to, and the page only turns when it's let go.

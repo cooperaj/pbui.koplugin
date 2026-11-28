@@ -3,7 +3,7 @@
 -- copy only where KOReader's own would be its generic per-pixel blitDefault, and leaves
 -- KOReader's C and dedicated Lua paths to KOReader; the page's drawing goes through it,
 -- the call cache's redraws included; and the page drawn in day and night mode is the same
--- as KOReader's. Run with KOReader's C blitter off, as on the Era Color (canUseCBB = no).
+-- as KOReader's. Run with KOReader's C blitter off, as on 24-bit PocketBooks (canUseCBB = no).
 -- (Not timed: on a PC LuaJIT makes KOReader's per-pixel copy fast too; it's the device's
 -- ARM build that's slow.)
 return function(d)

@@ -1,5 +1,5 @@
 -- The system panel: open it from the menu's status bar handle, use its controls, close it.
--- Run at the Era Color's size (the default).
+-- Run at the captures' size, 1264x1680 (the default).
 return function(d)
     local Device = require("device")
     local UIManager = require("ui/uimanager")

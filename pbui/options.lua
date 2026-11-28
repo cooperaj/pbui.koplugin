@@ -39,7 +39,7 @@ Options.MARGINS = {
     },
 }
 -- Each side is also this much further in: the firmware's text starts 46, 71 and 98 px in
--- for 2, 4 and 6% of the Era Color's 1264 px (`stock-page-margins-none`, `stock-page-middle`,
+-- for 2, 4 and 6% of a 1264 px wide capture (`stock-page-margins-none`, `stock-page-middle`,
 -- `stock-page-margins-large`), 21 px more than the percentages, and the tops move as the
 -- percentages of the width do
 Options.MARGIN_BASE = 9.66 -- dp

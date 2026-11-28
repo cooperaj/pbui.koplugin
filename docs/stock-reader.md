@@ -236,7 +236,7 @@ them (`pbui/options.lua`):
   default (10 at the sides, 15 top and bottom) and 30. A book set to anything else shows
   none of the three chosen.
 - Font size in real points, 6 to 40 as the firmware's: KOReader's size is scaled pixels
-  (`Screen:scaleBySize`), so its default 22 comes out at about 11 pt on the Era Color.
+  (`Screen:scaleBySize`), so its default 22 comes out at about 11 pt on the captures' screen.
 - Fonts: KOReader's list, sorted as its menu sorts them; there is no "default" entry.
   Italic is always greyed out; Bold is font weight +1, Regular 0.
 - Pages, Pages left and Status Bar are drawn by the plugin on the reading page
@@ -267,7 +267,7 @@ and pointing at it). The marker is chosen each time the mode is entered.
 "Creating notes" (`NotesModeHelp.qml`) shows on entering until its "Do not show" is ticked,
 and from ?. It has a row per tool, an icon and a line of text each, and only × closes it.
 
-On the page (found on the Era Color) nothing is dragged out: the tools work by taps.
+On the page (found on the device) nothing is dragged out: the tools work by taps.
 - Marker: a tap on a word marks it. Comment: a tap on a word opens the comment dialog for it;
   CANCEL leaves nothing marked.
 - With either, a tap on a mark opens a popup menu (`NotesModeMenu.qml`), centred on the page:
