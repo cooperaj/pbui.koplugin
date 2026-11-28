@@ -56,7 +56,7 @@ local SelectionPopup = Overlay:extend{
 }
 
 local BORDER = 4.32           -- defaultDialogBorderThickness, in dp
-local BAR = 8                 -- the bar under the selection, px on the Era Color
+local BAR = 3.68              -- the bar under the selection
 
 function SelectionPopup:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
@@ -114,7 +114,7 @@ end
 
 function SelectionPopup:layoutMarks()
     local first, last = self.boxes[1], self.boxes[#self.boxes]
-    self.bar_h = Theme.fromEraPx(BAR)
+    self.bar_h = math.max(1, dp(BAR))
     -- The beginning: the first box's bottom left; the end: the last box's bottom right
     self.points = {
         begin = { x = first.x, y = first.y + first.h, line_h = first.h },

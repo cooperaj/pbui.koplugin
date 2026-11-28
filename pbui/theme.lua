@@ -1,11 +1,11 @@
 --[[--
 Sizes, fonts and colours from PocketBook's own reader.
 
-Sizes are in the firmware's dp: dp(56) is the same physical size on every device. On the
-device the scale comes from InkView, as the firmware's Qt apps compute it (screen dpi x
-the system's scale factor / 160); elsewhere, as in the emulator, it assumes an Era Color
-(300 dpi x 1.16 / 160 = 2.175). To convert a pixel measurement from an Era Color capture,
-use Theme.fromEraPx.
+Sizes are in the firmware's dp: dp(56) is the same physical size on every device. On a
+PocketBook the scale comes from InkView, as the firmware's Qt apps compute it (screen dpi
+x the system's scale factor / 160); elsewhere it's the screen's dpi with a default scale
+factor. A size measured in pixels on a capture is given in dp: its pixels divided by the
+capture's scale.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -18,7 +18,7 @@ local logger = require("logger")
 
 local Theme = {}
 
--- The Era Color's, for when InkView can't tell us
+-- The system's scale factor, for when InkView can't tell us: the firmware's usual one
 local DEFAULT_SCALE_FACTOR = 1.16
 
 local function inkviewScale()
@@ -35,13 +35,9 @@ function Theme.dp(v)
     return math.floor(v * Theme.dp_scale + 0.5)
 end
 
--- The Era Color's scale, at which the firmware's captures were measured
-Theme.ERA_DP_SCALE = 300 * DEFAULT_SCALE_FACTOR / 160
-
---- Pixels here for px pixels on an Era Color capture, and at least min (default 1)
-function Theme.fromEraPx(px, min)
-    return math.max(min or 1, math.floor(px * Theme.dp_scale / Theme.ERA_DP_SCALE + 0.5))
-end
+-- The density the theme's bitmap icons are drawn at, in pixels a dp (300 dpi at the
+-- default scale factor); icons.lua scales them from it
+Theme.ICON_DP_SCALE = 300 * DEFAULT_SCALE_FACTOR / 160
 
 local dp = Theme.dp
 
@@ -147,8 +143,8 @@ Theme.status_bar_height = dp(56)       -- the system's status bar (not in the re
 Theme.header_height = dp(56) + 1       -- headerHeight
 Theme.pager_height = dp(42)            -- defaultPagerHeight
 Theme.status_bar_height_panel = dp(55.46) -- the shared controls' defaultAppHeaderHeight
--- The theme's toolbar icons are 110 px at the Era Color's scale (see icons.lua)
-Theme.icon_size = math.floor(110 * Theme.dp_scale / Theme.ERA_DP_SCALE + 0.5)
+-- The theme's toolbar icons: 110 px at ICON_DP_SCALE
+Theme.icon_size = dp(50.57)
 
 Theme.WHITE = Blitbuffer.COLOR_WHITE
 Theme.BLACK = Blitbuffer.COLOR_BLACK

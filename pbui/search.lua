@@ -42,7 +42,6 @@ local dp = Theme.dp
 
 local Search = {}
 
-local px = Theme.fromEraPx
 
 -- The bar ---------------------------------------------------------------------------------
 
@@ -59,12 +58,12 @@ function SearchBar:init()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     self:listen{ "tap" }
     self:keys{ Close = "Back" }
-    self.bar_h = px(123)
-    self.thick = px(3)
-    self.close_w = px(109)
+    self.bar_h = dp(56.55)
+    self.thick = dp(1.38)
+    self.close_w = dp(50.11)
     self.box_w = sw - self.close_w
-    self.mag_w = px(115)
-    local text_x = px(152)
+    self.mag_w = dp(52.87)
+    local text_x = dp(69.89)
     self.input = InputText:new{
         text = self.text or "",
         hint = _("Search"),

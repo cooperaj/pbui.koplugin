@@ -5,7 +5,8 @@ On the device they come from the theme itself through InkView's GetResource(), a
 firmware's apps load them. Elsewhere they come from the PNGs in Theme.device_dir (see
 theme.lua). Icons the theme doesn't have are SVGs in the plugin's icons folder.
 
-The theme's icons are drawn for the Era Color's density; they are scaled for others.
+The theme's bitmaps are drawn at Theme.ICON_DP_SCALE and scaled to the screen's. Whether
+every model's theme draws them at that density is unchecked.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -133,7 +134,7 @@ function Icons.widget(name, w, h)
         widgets[key] = false
         return nil
     end
-    local scale = Theme.dp_scale / Theme.ERA_DP_SCALE
+    local scale = Theme.dp_scale / Theme.ICON_DP_SCALE
     local widget
     if icon.image then
         widget = ImageWidget:new{

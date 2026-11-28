@@ -39,7 +39,6 @@ local JumpBack = {
     QUICK_GAP = 1.5, -- seconds
 }
 
-local px = Theme.fromEraPx
 
 -- The page a location in KOReader's stack is on
 local function locationPage(ui, loc)
@@ -134,7 +133,7 @@ function JumpBack.paint(ui, bb)
         l.screen_h = Screen:getHeight()
         state.layout = l
     end
-    local thin = px(3)
+    local thin = dp(1.38)
     for _, r in ipairs({ l.back, l.close }) do
         Draw.lighten(bb, r.x, r.y, r.w, r.h, 0.6)
     end

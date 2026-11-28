@@ -65,7 +65,7 @@ local DictPanel = Overlay:extend{
 
 local PANEL_H = 226     -- dp
 local FADE_H = 30       -- dp
-local BAR = 8           -- the word's underline, px on the Era Color
+local BAR = 3.68        -- the word's underline
 
 -- The definition's size, points, and its line spacing: on the Era Color's capture, Roboto
 -- about 51.5 px with lines 61 px apart, left-aligned. ···'s font size changes the size.
@@ -120,7 +120,7 @@ function DictPanel:layout()
     self.exit_line = Geom:new{ x = sw - self.exit_w - 1, y = hy, w = 1, h = self.header.h }
     self.pad_h, self.pad_v = fd(40), fd(16)
     self.fade = Geom:new{ x = 0, y = self.at_top and py + ph or py - dp(FADE_H), w = sw, h = dp(FADE_H) }
-    self.bar_h = Theme.fromEraPx(BAR)
+    self.bar_h = math.max(1, dp(BAR))
     self:layoutHeader()
     self:renderContent()
 end
