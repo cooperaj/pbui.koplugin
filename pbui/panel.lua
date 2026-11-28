@@ -24,6 +24,7 @@ local _ = require("gettext")
 local Screen = Device.screen
 
 local Draw = require("pbui/draw")
+local Fade = require("pbui/fade")
 local Icons = require("pbui/icons")
 local Light = require("pbui/light")
 local Overlay = require("pbui/overlay")
@@ -47,6 +48,7 @@ local Panel = Overlay:extend{
 }
 
 function Panel:init()
+    self.fader = Fade.new(0x80 / 0xFF)
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     self:listen{ "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
@@ -280,27 +282,12 @@ end
 -- It's faded once, from the screen as the panel first draws over it, and kept: the panel
 -- is often redrawn alone, over what's already faded, and sometimes with everything beneath
 -- it. Night mode inverts the screen, so it's faded afresh then.
+-- Below the panel, faded
 function Panel:paintFade(bb)
     local y, w, h = self.rect.h, self.dimen.w, self.dimen.h - self.rect.h
     if h <= 0 then return end
-    if not self.fade then
-        Draw.lighten(bb, 0, y, w, h, 0x80 / 0xFF)
-        self.fade = Draw.buffer(w, h, bb)
-        Draw.copyRaw(self.fade, bb, 0, 0, 0, y, w, h)
-    else
-        Draw.copyRaw(bb, self.fade, 0, y, 0, 0, w, h)
-    end
+    self.fader:paint(bb, Geom:new{ x = 0, y = y, w = w, h = h })
 end
-
-function Panel:freeFade()
-    if self.fade then
-        self.fade:free()
-        self.fade = nil
-    end
-end
-
-function Panel:onToggleNightMode() self:freeFade() end
-function Panel:onSetNightMode() self:freeFade() end
 
 function Panel:paintTo(bb, x, y)
     self:paintFade(bb)
@@ -322,7 +309,7 @@ function Panel:onClose()
     self:stopDrag()
     UIManager:unschedule(self.redrawLater)
     UIManager:close(self)
-    self:freeFade()
+    self.fader:free()
     UIManager:setDirty(nil, "ui", self.dimen)
     return true
 end

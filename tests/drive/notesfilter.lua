@@ -118,7 +118,7 @@ return function(d)
     UIManager:broadcastEvent(require("ui/event"):new("ToggleNightMode"))
     d.wait(0.5)
     p = tapButton("filter")
-    d.check(p.fade and p.fade:getInverse() == 0 and Screen.bb:getInverse() == 1,
+    d.check(p.fader.buf and p.fader.buf:getInverse() == 0 and Screen.bb:getInverse() == 1,
         "night mode: the fade's buffer unflagged, the screen's flagged")
     local r0 = p:itemRect(1)
     local raw = Screen.bb:getPixel(r0.x + r0.w - 20, r0.y + 5):getColor8().a

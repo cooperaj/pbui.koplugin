@@ -69,4 +69,11 @@ function Overlay:press(id, rect, action)
     return self:pressWith(function(on) self.pressed = on and id or nil end, rect, action)
 end
 
+-- Night mode draws the screen beneath again in the other colours: a fade kept of it
+-- (pbui/fade.lua) is out of date
+function Overlay:onToggleNightMode()
+    if self.fader then self.fader:free() end
+end
+Overlay.onSetNightMode = Overlay.onToggleNightMode
+
 return Overlay

@@ -27,6 +27,7 @@ local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
 local Draw = require("pbui/draw")
+local Fade = require("pbui/fade")
 local Icons = require("pbui/icons")
 local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
@@ -65,6 +66,7 @@ function Choice.fits(count)
 end
 
 function Choice:init()
+    self.fader = Fade.new(FADE)
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     self:listen{ "tap" }
@@ -119,20 +121,13 @@ function Choice:itemRect(i)
 end
 
 -- Fades everything but the row, once, and keeps it (see Panel:paintFade)
+-- The given area faded, or everything but the row it's for
 function Choice:paintFade(bb)
-    if not self.fade then
-        if self.area then
-            local a = self.area
-            Draw.lighten(bb, a.x, a.y, a.w, a.h, FADE)
-        else
-            local r = self.row
-            Draw.lighten(bb, 0, 0, self.dimen.w, r.y, FADE)
-            Draw.lighten(bb, 0, r.y + r.h, self.dimen.w, self.dimen.h - r.y - r.h, FADE)
-        end
-        self.fade = Draw.buffer(self.dimen.w, self.dimen.h, bb)
-        Draw.copyRaw(self.fade, bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
+    if self.area then
+        self.fader:paint(bb, self.area, nil, self.dimen)
     else
-        Draw.copyRaw(bb, self.fade, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
+        local r = self.row
+        self.fader:paint(bb, self.dimen, Geom:new{ x = 0, y = r.y, w = self.dimen.w, h = r.h })
     end
 end
 
@@ -188,10 +183,7 @@ end
 function Choice:onClose()
     UIManager:close(self)
     UIManager:setDirty(nil, "ui", self.dimen)
-    if self.fade then
-        self.fade:free()
-        self.fade = nil
-    end
+    self.fader:free()
     return true
 end
 
