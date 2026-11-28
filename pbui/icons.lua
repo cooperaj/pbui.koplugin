@@ -9,6 +9,7 @@ The theme's icons are drawn for the Era Color's density; they are scaled for oth
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local ffi = require("ffi")
 local InkView = require("pbui/inkview")
 local Geom = require("ui/geometry")
 local ImageWidget = require("ui/widget/imagewidget")
@@ -52,10 +53,14 @@ local function fromIBitmap(bmp)
         return nil -- a resource that isn't an image
     end
     local bb = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+    -- Written straight into the new buffer's bytes (8-bit grey, unturned, unflagged): a
+    -- setPixel and a Color8 a pixel made opening a screen slow on the device
+    local out, stride = ffi.cast("uint8_t *", bb.data), bb.stride
     local mask_scanline = math.floor((w + 7) / 8)
     local mask = bmp.data + h * scanline
     for y = 0, h - 1 do
         local row = bmp.data + scanline * y
+        local out_row = out + stride * y
         for x = 0, w - 1 do
             local grey
             if depth <= 8 then
@@ -70,7 +75,7 @@ local function fromIBitmap(bmp)
             if has_mask and bit.band(bit.rshift(mask[mask_scanline * y + math.floor(x / 8)], 7 - x % 8), 1) == 0 then
                 grey = 255
             end
-            bb:setPixel(x, y, Blitbuffer.Color8(grey))
+            out_row[x] = grey
         end
     end
     return bb
@@ -84,7 +89,7 @@ local function load(name)
         local bmp = iv.GetResource(name, nil)
         if bmp ~= nil then
             local bb = fromIBitmap(bmp)
-            require("ffi").C.free(bmp)
+            ffi.C.free(bmp)
             if bb then return { image = bb } end
         end
     end
@@ -101,6 +106,12 @@ local function load(name)
 end
 
 local widgets = {}
+
+-- Bytes a pixel, for the types turned a byte at a time
+local BYTES = {
+    [Blitbuffer.TYPE_BB8] = 1, [Blitbuffer.TYPE_BB8A] = 2, [Blitbuffer.TYPE_BBRGB16] = 2,
+    [Blitbuffer.TYPE_BBRGB24] = 3, [Blitbuffer.TYPE_BBRGB32] = 4,
+}
 
 --- The icon's size, or w x h (an icon_size square by default) if there's no such icon.
 function Icons.size(name, w, h)
@@ -206,15 +217,32 @@ function Icons.turnedWidget(name, turn, mirror)
     local tw, th = w, h
     if turn % 2 == 1 then tw, th = h, w end
     local bb = Blitbuffer.new(tw, th, src:getType())
-    for y = 0, h - 1 do
-        for x = 0, w - 1 do
-            local mx = mirror and (w - 1 - x) or x
-            local dx, dy
-            if turn == 0 then dx, dy = mx, y
-            elseif turn == 1 then dx, dy = h - 1 - y, mx
-            elseif turn == 2 then dx, dy = w - 1 - mx, h - 1 - y
-            else dx, dy = y, w - 1 - mx end
-            bb:setPixel(dx, dy, src:getPixel(x, y))
+    -- Where each pixel goes
+    local function place(x, y)
+        local mx = mirror and (w - 1 - x) or x
+        if turn == 0 then return mx, y
+        elseif turn == 1 then return h - 1 - y, mx
+        elseif turn == 2 then return w - 1 - mx, h - 1 - y
+        else return y, w - 1 - mx end
+    end
+    local n = BYTES[src:getType()]
+    if n and src:getRotation() == 0 and src:getInverse() == 0 then
+        -- Byte for byte, as stored: getPixel and setPixel a pixel were slow on the device
+        local sp, dp = ffi.cast("uint8_t *", src.data), ffi.cast("uint8_t *", bb.data)
+        local ss, ds = src.stride, bb.stride
+        for y = 0, h - 1 do
+            for x = 0, w - 1 do
+                local dx, dy = place(x, y)
+                local s, d = sp + y * ss + x * n, dp + dy * ds + dx * n
+                for k = 0, n - 1 do d[k] = s[k] end
+            end
+        end
+    else
+        for y = 0, h - 1 do
+            for x = 0, w - 1 do
+                local dx, dy = place(x, y)
+                bb:setPixel(dx, dy, src:getPixel(x, y))
+            end
         end
     end
     transformed[key] = ImageWidget:new{
