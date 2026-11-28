@@ -127,8 +127,13 @@ function JumpBack.paint(ui, bb)
     if state.label_for ~= page then
         state.label_for, state.label = page, JumpBack.label(ui, page)
     end
-    local l = layout(state.label)
-    state.layout = l
+    -- Laid out again only for a new label, or the screen turned
+    local l = state.layout
+    if not (l and l.text == state.label and l.screen_h == Screen:getHeight()) then
+        l = layout(state.label)
+        l.screen_h = Screen:getHeight()
+        state.layout = l
+    end
     local thin = px(3)
     for _, r in ipairs({ l.back, l.close }) do
         Draw.lighten(bb, r.x, r.y, r.w, r.h, 0.6)
