@@ -51,6 +51,7 @@ local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
+local TextWidget = require("ui/widget/textwidget")
 local _ = require("gettext")
 local Screen = Device.screen
 
@@ -264,14 +265,15 @@ function Notes:renderContext(c, w)
     local bb = Draw.buffer(w, h, Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
     tb:paintTo(bb, 0, 0)
+    local word_chars = util.splitToChars(word)
     local first = #util.splitToChars(before) + 1
-    local last = first + #util.splitToChars(word) -- the character after it
+    local last = first + #word_chars -- the character after it
     local lh = tb.line_height_px
     -- Character by character, so a word broken over two lines is inverted on both
     for i = first, last - 1 do
         local x1, y1 = tb:_getXYForCharPos(i)
         local x2, y2 = tb:_getXYForCharPos(i + 1)
-        if y2 ~= y1 or x2 <= x1 then x2 = x1 + Draw.textWidth(util.splitToChars(word)[i - first + 1] or "", tb.face) end
+        if y2 ~= y1 or x2 <= x1 then x2 = x1 + Draw.textWidth(word_chars[i - first + 1] or "", tb.face) end
         bb:invertRect(x1, y1, math.max(0, math.min(w, x2) - x1), lh)
     end
     tb:free()
@@ -342,10 +344,7 @@ end
 -- Fades out the end of a line over FADE: lighter column by column, to white
 local function fadeEnd(bb, x, y, w, h)
     local f = math.min(dp(FADE), w)
-    for i = 0, f - 1 do
-        local amount = (i + 1) / f
-        Draw.lighten(bb, x + w - f + i, y, 1, h, amount)
-    end
+    Draw.fadeColumns(bb, x + w - f, y, f, h, true)
 end
 
 function Notes:paintBar(bb, row, x, y, h)
@@ -367,7 +366,6 @@ function Notes:paintHeading(bb, row, ry)
     Draw.fill(bb, b.x, ry, b.w, row.h, Theme.WHITE)
     local face = Theme.facePoints(8.16) -- Heading5
     local text = (row.header ~= "" and row.header or _("Without a chapter")):upper()
-    local TextWidget = require("ui/widget/textwidget")
     local t = TextWidget:new{ text = text, face = face, fgcolor = Theme.GREY }
     local size = t:getSize()
     local w = b.w - 2 * side
@@ -378,10 +376,7 @@ function Notes:paintHeading(bb, row, ry)
         -- Cut short at its start, which fades in
         t:paintTo(bb, b.x + side + w - size.w, ty)
         Draw.fill(bb, b.x, ry, side, row.h - 1, Theme.WHITE)
-        local f = math.min(dp(FADE), w)
-        for i = 0, f - 1 do
-            Draw.lighten(bb, b.x + side + i, ry, 1, row.h - 1, 1 - (i + 1) / f)
-        end
+        Draw.fadeColumns(bb, b.x + side, ry, math.min(dp(FADE), w), row.h - 1, false)
     end
     t:free()
     Draw.fill(bb, b.x + side, ry + row.h - 1, w, 1, Theme.BLACK)
@@ -418,7 +413,6 @@ function Notes:paintRow(bb, row, ry)
     local line = (open and not row.dict) and noteDate(row.item.datetime) or (row.item.text or ""):gsub("%s+", " ")
     local sizes = Notes.TEXT_SIZES[self:textSize()]
     local lface = Theme.facePoints(open and sizes.header or sizes.main)
-    local TextWidget = require("ui/widget/textwidget")
     local t = TextWidget:new{ text = line, face = lface }
     local size = t:getSize()
     -- Clipped to its space rather than cut short with "…": the end fades out
@@ -639,6 +633,42 @@ function Notes:setFilter(filter, color)
     self.screen:redraw()
 end
 
+-- The filter popup's choices, each calling closed() before it filters; highlights by
+-- colour in a sublist on colour screens
+function Notes:filterChoices(closed)
+    local choices = {}
+    local counts = self.counts or { colors = {} }
+    for _i, key in ipairs(FILTER_ORDER) do
+        local f = Notes.FILTERS[key]
+        local c = { text = f.title, icon = f.icon, count = counts[key] or 0,
+                    checked = (self.filter or "all") == key }
+        if key == "all" then c.count = self.total or 0 end
+        if key == "highlight" then
+            if self.filter == "highlight" and self.filter_color then c.badge = self:colorOf(self.filter_color) end
+            c.callback = function() closed(); self:setFilter("highlight", nil) end
+            if Device:hasColorScreen() then
+                -- By colour: all of them, then each
+                local swatches = {}
+                for _j, name in ipairs(Notes.COLORS) do table.insert(swatches, self:colorOf(name)) end
+                local sub = { { text = _("All"), swatches = swatches, count = counts.highlight,
+                                checked = self.filter == "highlight" and not self.filter_color,
+                                callback = function() closed(); self:setFilter("highlight", nil) end } }
+                for _j, name in ipairs(Notes.COLORS) do
+                    table.insert(sub, { text = COLOR_NAMES[name], swatches = { self:colorOf(name) },
+                        count = counts.colors[name] or 0,
+                        checked = self.filter == "highlight" and self.filter_color == name,
+                        callback = function() closed(); self:setFilter("highlight", name) end })
+                end
+                c.sublist = sub
+            end
+        else
+            c.callback = function() closed(); self:setFilter(key, nil) end
+        end
+        table.insert(choices, c)
+    end
+    return choices
+end
+
 function Notes:onHeaderButton(id, rect)
     if id ~= "filter" and id ~= "sort" then return end
     local function closed()
@@ -647,39 +677,10 @@ function Notes:onHeaderButton(id, rect)
     end
     self.popup_open = id
     self.screen:redraw(rect)
-    local choices = {}
     if id == "filter" then
-        local counts = self.counts or { colors = {} }
-        for _i, key in ipairs(FILTER_ORDER) do
-            local f = Notes.FILTERS[key]
-            local c = { text = f.title, icon = f.icon, count = counts[key] or 0,
-                        checked = (self.filter or "all") == key }
-            if key == "all" then c.count = self.total or 0 end
-            if key == "highlight" then
-                if self.filter == "highlight" and self.filter_color then c.badge = self:colorOf(self.filter_color) end
-                c.callback = function() closed(); self:setFilter("highlight", nil) end
-                if Device:hasColorScreen() then
-                    -- By colour: all of them, then each
-                    local swatches = {}
-                    for _j, name in ipairs(Notes.COLORS) do table.insert(swatches, self:colorOf(name)) end
-                    local sub = { { text = _("All"), swatches = swatches, count = counts.highlight,
-                                    checked = self.filter == "highlight" and not self.filter_color,
-                                    callback = function() closed(); self:setFilter("highlight", nil) end } }
-                    for _j, name in ipairs(Notes.COLORS) do
-                        table.insert(sub, { text = COLOR_NAMES[name], swatches = { self:colorOf(name) },
-                            count = counts.colors[name] or 0,
-                            checked = self.filter == "highlight" and self.filter_color == name,
-                            callback = function() closed(); self:setFilter("highlight", name) end })
-                    end
-                    c.sublist = sub
-                end
-            else
-                c.callback = function() closed(); self:setFilter(key, nil) end
-            end
-            table.insert(choices, c)
-        end
-        FilterPopup:new{ header = _("Filter by"), choices = choices, below = rect, on_cancel = closed }:show()
+        FilterPopup:new{ header = _("Filter by"), choices = self:filterChoices(closed), below = rect, on_cancel = closed }:show()
     else
+        local choices = {}
         local mode = Notes.sortMode()
         for _i, sort in ipairs(Notes.SORTS) do
             table.insert(choices, { text = sort[2], checked = sort[1] == mode, callback = function()

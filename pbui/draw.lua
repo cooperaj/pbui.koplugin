@@ -252,6 +252,14 @@ function Draw.dialogFrame(bb, rect, border, radius)
         Theme.WHITE, math.max(0, radius - border))
 end
 
+--- Fades w columns of bb from x, h high, a column at a time: toward white at the right if
+--- out, else at the left (text cut short, fading out or in).
+function Draw.fadeColumns(bb, x, y, w, h, out)
+    for i = 0, w - 1 do
+        Draw.lighten(bb, x + i, y, 1, h, out and (i + 1) / w or (w - 1 - i) / w)
+    end
+end
+
 --- A highlight colour's swatch, as the firmware's palettes draw it: a circle centred in
 --- rect, and if ringed, a black ring around it.
 function Draw.swatch(bb, rect, color, ringed)
