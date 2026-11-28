@@ -459,10 +459,6 @@ function SelectionPopup:onHoldRelease(_, ges)
 end
 function SelectionPopup:onSetDimensions() return self:dismiss() end
 
-local function inside(pos, r)
-    return pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h
-end
-
 -- The pressed look, drawn fast, then the action
 function SelectionPopup:press(what, rect, ...)
     local args = { ... }
@@ -481,25 +477,25 @@ function SelectionPopup:onTap(_, ges)
     local pos = ges.pos
     -- A tap on a handle leaves it be
     if self:handleUnder(pos) then return true end
-    if not inside(pos, self.panel) then return self:dismiss() end
+    if not pos:intersectWith(self.panel) then return self:dismiss() end
     -- Buttons answer across their share of the row
     local p = self.panel
     for i, b in ipairs(self.buttons) do
         local x0 = i == 1 and p.x or p.x + math.floor((self.buttons[i - 1].dx + self.buttons[i - 1].size + b.dx) / 2)
         local nb = self.buttons[i + 1]
         local x1 = nb and p.x + math.floor((b.dx + b.size + nb.dx) / 2) or p.x + p.w
-        if inside(pos, Geom:new{ x = x0, y = p.y, w = x1 - x0, h = math.floor(p.h / 2) }) then
+        if pos:intersectWith(Geom:new{ x = x0, y = p.y, w = x1 - x0, h = math.floor(p.h / 2) }) then
             return self:press(b, self:buttonRect(b), b.action)
         end
     end
     for _, c in ipairs(self.cells) do
         local r = self:cellRect(c)
-        if inside(pos, r) then return self:press(c, r, "color", c.name) end
+        if pos:intersectWith(r) then return self:press(c, r, "color", c.name) end
     end
     if self.trash then
         local t = self.trash
         local r = Geom:new{ x = p.x + t.dx, y = p.y + t.dy, w = t.size, h = t.size }
-        if inside(pos, r) then return self:press(t, r, "delete") end
+        if pos:intersectWith(r) then return self:press(t, r, "delete") end
     end
     return true
 end

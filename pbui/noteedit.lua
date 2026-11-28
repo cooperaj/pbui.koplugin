@@ -100,15 +100,11 @@ function NoteEdit:paintTo(bb)
     end
 end
 
-local function inside(pos, r)
-    return pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h
-end
-
 function NoteEdit:onTap(_, ges)
     local pos = ges.pos
     if self:handleUnder(pos) then return true end
     -- Beside it, the firmware's selection waits for one of the three
-    if not inside(pos, self.panel) then return true end
+    if not pos:intersectWith(self.panel) then return true end
     for _, b in ipairs(self.buttons) do
         local r = self:buttonRect(b)
         if pos.x >= r.x and pos.x < r.x + r.w then

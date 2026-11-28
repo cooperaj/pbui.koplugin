@@ -356,11 +356,6 @@ end
 
 -- Input ----------------------------------------------------------------------------------
 
-local function inside(pos, r)
-    return pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h
-end
-DictPanel.inside = inside
-
 function DictPanel:press(b)
     self.pressed = b
     UIManager:setDirty(self, function() return "fast", b.rect end)
@@ -394,7 +389,7 @@ function DictPanel:onBodyTap(pos) end -- luacheck: ignore
 function DictPanel:onTap(_, ges)
     if self.scroll.dragging then return true end
     local pos = ges.pos
-    if not inside(pos, self.panel) then
+    if not pos:intersectWith(self.panel) then
         if self.on_page_tap then
             self.on_page_tap(ges)
             return true
@@ -404,24 +399,24 @@ function DictPanel:onTap(_, ges)
     for _, b in ipairs(self.buttons) do
         -- Each button answers across the header's height
         local r = Geom:new{ x = b.rect.x, y = self.header.y, w = b.rect.w, h = self.header.h }
-        if inside(pos, r) then return self:press(b) end
+        if pos:intersectWith(r) then return self:press(b) end
     end
-    if self.font_mode and inside(pos, self.slider.rect) then
+    if self.font_mode and pos:intersectWith(self.slider.rect) then
         self:setFont(DictPanel.FONT_MIN + self.slider:fractionAt(pos.x) * (DictPanel.FONT_MAX - DictPanel.FONT_MIN))
         return true
     end
-    if inside(pos, self.body) then self:onBodyTap(pos) end
+    if pos:intersectWith(self.body) then self:onBodyTap(pos) end
     return true
 end
 
 function DictPanel:onHold(_, ges)
     -- In dictionary mode a long press does nothing, as the firmware's
-    if inside(ges.pos, self.panel) or self.mode then return true end
+    if ges.pos:intersectWith(self.panel) or self.mode then return true end
     return self:onClose()
 end
 
 function DictPanel:onPan(_, ges)
-    if self.font_mode and inside(ges.start_pos or ges.pos, self.header) then
+    if self.font_mode and (ges.start_pos or ges.pos):intersectWith(self.header) then
         self:setFont(DictPanel.FONT_MIN + self.slider:fractionAt(ges.pos.x) * (DictPanel.FONT_MAX - DictPanel.FONT_MIN))
         return true
     end
@@ -436,7 +431,7 @@ end
 
 function DictPanel:onSwipe(_, ges)
     if self.scroll:onSwipe(ges) then return true end
-    if not inside(ges.pos, self.panel) then
+    if not ges.pos:intersectWith(self.panel) then
         if self.on_page_gesture then
             self.on_page_gesture(ges)
             return true

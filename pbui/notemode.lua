@@ -538,12 +538,8 @@ function NoteMode:onPageTap(ges)
     end
 end
 
-local function inside(pos, r)
-    return pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h
-end
-
 function NoteMode:onTap(_, ges)
-    if inside(ges.pos, self.bar) then return self:onBarTap(ges.pos) end
+    if ges.pos:intersectWith(self.bar) then return self:onBarTap(ges.pos) end
     -- The way back's buttons (jumpback.lua), at the bottom left in the page counter's strip,
     -- which isn't made smaller: as on the page
     if JumpBack.onTap(self.ui, ges) then return true end
@@ -553,7 +549,7 @@ end
 
 -- A long press does what a tap does (the firmware's onPressAndHold); its release, nothing
 function NoteMode:onHold(_, ges)
-    if inside(ges.pos, self.bar) then return true end
+    if ges.pos:intersectWith(self.bar) then return true end
     self:onPageTap(ges)
     return true
 end
@@ -564,7 +560,7 @@ function NoteMode:onPanRelease() return true end
 
 -- Swipes turn pages, as on the page
 function NoteMode:onSwipe(_, ges)
-    if not inside(ges.pos, self.bar) then
+    if not ges.pos:intersectWith(self.bar) then
         self.ui:handleEvent(Event:new("Gesture", ges))
     end
     return true

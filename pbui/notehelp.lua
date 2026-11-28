@@ -155,19 +155,19 @@ end
 function NoteHelp:onTap(_, ges)
     local d = self.dialog
     local pos = ges.pos
-    local function inside(r)
-        return pos.x >= d.x + r.x and pos.x < d.x + r.x + r.w and pos.y >= d.y + r.y and pos.y < d.y + r.y + r.h
+    local function abs(r)
+        return Geom:new{ x = d.x + r.x, y = d.y + r.y, w = r.w, h = r.h }
     end
-    if self.check_rel and inside(self.check_rel) then
+    if self.check_rel and pos:intersectWith(abs(self.check_rel)) then
         self.checked = not self.checked
         if self.on_check then self.on_check(self.checked) end
         local r = self.check_rel
-        UIManager:setDirty(self, "ui", Geom:new{ x = d.x + r.x, y = d.y + r.y, w = r.w, h = r.h })
+        UIManager:setDirty(self, "ui", abs(r))
         return true
     end
     -- × closes it, with room around it as the firmware's button has
     local c = self.close_rel
-    if inside(Geom:new{ x = c.x - dp(10), y = c.y - dp(10), w = c.w + dp(20), h = c.h + dp(20) }) then
+    if pos:intersectWith(abs(Geom:new{ x = c.x - dp(10), y = c.y - dp(10), w = c.w + dp(20), h = c.h + dp(20) })) then
         return self:onClose()
     end
     return true

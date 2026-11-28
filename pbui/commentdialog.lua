@@ -304,15 +304,12 @@ end
 
 function CommentDialog:onTap(_, ges)
     local pos = ges.pos
-    local function inside(r)
-        return pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h
-    end
     local close = self:abs(self.close_rel)
-    if inside(Geom:new{ x = close.x - dp(10), y = close.y - dp(10), w = close.w + dp(20), h = close.h + dp(20) }) then
+    if pos:intersectWith(Geom:new{ x = close.x - dp(10), y = close.y - dp(10), w = close.w + dp(20), h = close.h + dp(20) }) then
         return self:press("close", close, function() self:onClose() end)
     end
     local left, right = self:abs(self.left_rel), self:abs(self.right_rel)
-    if inside(left) then
+    if pos:intersectWith(left) then
         return self:press("left", left, function()
             if self.editing then
                 self:close()
@@ -322,7 +319,7 @@ function CommentDialog:onTap(_, ges)
             end
         end)
     end
-    if inside(right) then
+    if pos:intersectWith(right) then
         if not self:canSave() then return true end
         return self:press("right", right, function()
             local text = self.input:getText()
@@ -331,14 +328,14 @@ function CommentDialog:onTap(_, ges)
         end)
     end
     local more = self:abs(self.more_rel)
-    if inside(Geom:new{ x = more.x - dp(10), y = more.y - dp(10), w = more.w + dp(20), h = more.h + dp(20) }) then
+    if pos:intersectWith(Geom:new{ x = more.x - dp(10), y = more.y - dp(10), w = more.w + dp(20), h = more.h + dp(20) }) then
         return self:press("more", more, function()
             UIManager:setDirty(self, function() return "ui", more end)
             self:showMore()
         end)
     end
     for _, c in ipairs(self.cells or {}) do
-        if inside(self:abs(c.rel)) then
+        if pos:intersectWith(self:abs(c.rel)) then
             self.color = c.name
             UIManager:setDirty(self, function() return "ui", self.frame end)
             return true

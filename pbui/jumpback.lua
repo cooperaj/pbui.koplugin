@@ -41,10 +41,6 @@ local JumpBack = {
 
 local px = Theme.fromEraPx
 
-local function hit(r, pos)
-    return r and pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h
-end
-
 -- The page a location in KOReader's stack is on
 local function locationPage(ui, loc)
     if not loc then return nil end
@@ -157,7 +153,7 @@ function JumpBack.onTap(ui, ges)
     local state = ui.pbui_jumpback
     local l = state and state.layout
     if not l then return false end
-    local which = hit(l.back, ges.pos) and "back" or hit(l.close, ges.pos) and "close"
+    local which = ges.pos:intersectWith(l.back) and "back" or ges.pos:intersectWith(l.close) and "close"
     if not which then return false end
     local dialog = ui.view.dialog
     state.pressed = which

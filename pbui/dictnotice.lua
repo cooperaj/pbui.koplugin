@@ -123,17 +123,16 @@ end
 function DictNotice:onTap(_, ges)
     local d = self.dialog
     local pos = ges.pos
-    local function inside(r)
-        return pos.x >= d.x + r.x and pos.x < d.x + r.x + r.w and pos.y >= d.y + r.y and pos.y < d.y + r.y + r.h
+    local function abs(r)
+        return Geom:new{ x = d.x + r.x, y = d.y + r.y, w = r.w, h = r.h }
     end
-    if inside(self.check_rel) then
+    if pos:intersectWith(abs(self.check_rel)) then
         -- The box (and its text) ticks and unticks
         self.checked = not self.checked
-        UIManager:setDirty(self, "ui", Geom:new{ x = d.x + self.check_rel.x, y = d.y + self.check_rel.y, w = self.check_rel.w, h = self.check_rel.h })
+        UIManager:setDirty(self, "ui", abs(self.check_rel))
         return true
     end
-    local within = pos.x >= d.x and pos.x < d.x + d.w and pos.y >= d.y and pos.y < d.y + d.h
-    if within and not inside(self.close_rel) then return true end
+    if pos:intersectWith(d) and not pos:intersectWith(abs(self.close_rel)) then return true end
     -- × or anywhere outside it closes it
     return self:onClose()
 end

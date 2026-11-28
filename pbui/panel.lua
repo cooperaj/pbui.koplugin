@@ -357,10 +357,6 @@ function Panel:onFrontlightStateChanged() self:redraw() end
 
 -- Gestures ------------------------------------------------------------------------------
 
-local function hit(rect, pos)
-    return pos.x >= rect.x and pos.x < rect.x + rect.w and pos.y >= rect.y and pos.y < rect.y + rect.h
-end
-
 -- A button's pressed look first, drawn fast, then its action
 function Panel:press(id, rect, action)
     self.pressed = id
@@ -383,21 +379,21 @@ end
 
 function Panel:onTap(_, ges)
     local pos = ges.pos
-    if not hit(self.rect, pos) then
+    if not pos:intersectWith(self.rect) then
         -- Tapping what's faded closes the panel, back to the menu
         return self:onClose()
     end
     local hd = self.header
-    if hit(hd.settings, pos) then
+    if pos:intersectWith(hd.settings) then
         self:press("settings", hd.settings, function() self:act("settings") end)
         return true
     end
-    if hit(hd.more, pos) then
+    if pos:intersectWith(hd.more) then
         self:press("more", hd.more, function() self:act("more") end)
         return true
     end
     for _i, c in ipairs(self.shortcut_cells) do
-        if hit(c.cell, pos) then
+        if pos:intersectWith(c.cell) then
             c.shortcut.run(self.ui, self)
             -- Its state may change at once (night mode) or later (Wi-Fi, which redraws
             -- when KOReader says it's connected)
@@ -407,13 +403,13 @@ function Panel:onTap(_, ges)
     end
     if self.has_frontlight then
         local f = self.frontlight
-        if hit(f.rect, pos) then
+        if pos:intersectWith(f.rect) then
             self:toggleLight()
             UIManager:nextTick(function() self:redraw() end)
             return true
         end
         for _i, c in ipairs(self.controls) do
-            if c.auto and hit(c.auto.hit, pos) then
+            if c.auto and pos:intersectWith(c.auto.hit) then
                 self:toggleAuto(c)
                 return true
             end
@@ -422,14 +418,14 @@ function Panel:onTap(_, ges)
             if self:controlEnabled(c) then
                 local lo, hi = self:range(c.id)
                 local step = math.max(1, (hi - lo) / 100)
-                if hit(c.minus, pos) then
+                if pos:intersectWith(c.minus) then
                     self:press(c.id .. "_minus", c.minus, function()
                         self:setValue(c.id, self:value(c.id) - step)
                         self:redraw(c.rect)
                     end)
                     return true
                 end
-                if hit(c.plus, pos) then
+                if pos:intersectWith(c.plus) then
                     self:press(c.id .. "_plus", c.plus, function()
                         self:setValue(c.id, self:value(c.id) + step)
                         self:redraw(c.rect)
@@ -445,7 +441,7 @@ function Panel:onTap(_, ges)
             return true
         end
     end
-    if hit(self.footer.rect, pos) then
+    if pos:intersectWith(self.footer.rect) then
         self:press("close", self.footer.rect, function() self:onClose() end)
         return true
     end

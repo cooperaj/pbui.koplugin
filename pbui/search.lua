@@ -45,10 +45,6 @@ local Search = {}
 
 local px = Theme.fromEraPx
 
-local function inside(pos, r)
-    return pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h
-end
-
 -- The bar ---------------------------------------------------------------------------------
 
 local SearchBar = InputContainer:extend{
@@ -153,14 +149,14 @@ function SearchBar:search()
 end
 
 function SearchBar:onTap(_, ges)
-    if inside(ges.pos, self.close_rect) then
+    if ges.pos:intersectWith(self.close_rect) then
         self.pressed = true
         UIManager:setDirty(self, function() return "fast", self.close_rect end)
         UIManager:forceRePaint()
         UIManager:scheduleIn(0.1, function() self:onClose() end)
         return true
     end
-    if inside(ges.pos, Geom:new{ x = 0, y = self.bar.y, w = self.mag_w, h = self.bar_h }) then
+    if ges.pos:intersectWith(Geom:new{ x = 0, y = self.bar.y, w = self.mag_w, h = self.bar_h }) then
         self:search()
         return true
     end
@@ -242,7 +238,7 @@ end
 
 function SearchBox:onTap(_, ges)
     for _, c in ipairs(self.cells) do
-        if inside(ges.pos, c.rect) then
+        if ges.pos:intersectWith(c.rect) then
             self.pressed = c
             UIManager:setDirty(self, function() return "fast", c.rect end)
             UIManager:forceRePaint()
@@ -254,13 +250,13 @@ function SearchBox:onTap(_, ges)
             return true
         end
     end
-    if inside(ges.pos, self.box) then return true end
+    if ges.pos:intersectWith(self.box) then return true end
     -- Anywhere else leaves the search (its MouseArea's onReleased)
     return self:onClose()
 end
 
 function SearchBox:onHold(_, ges)
-    if inside(ges.pos, self.box) then return true end
+    if ges.pos:intersectWith(self.box) then return true end
     return self:onClose()
 end
 
