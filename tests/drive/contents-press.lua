@@ -27,18 +27,26 @@ return function(d)
     d.check(c.pressed_back == nil, "back let go by a drag")
     d.release(x + 300, y)
 
-    -- A chapter's row: pressed on touch, let go as it becomes a scroll
+    -- A chapter's row: not pressed on touch (a scroll so often starts there), but on the tap
     local list = c.tabs[1].list
     local i = 1
     while list:rowRect(i).y < list.body.y do i = i + 1 end
     local r = list:rowRect(i)
     d.touch(r.x + 600, r.y + 50)
-    d.check(list.pressed and list.pressed.i == i and list.pressed.part == "row", "a row pressed on touch")
-    d.shot("contents-press-row")
+    d.check(list.pressed == nil and c.touched == nil, "a row not pressed on touch")
     d.drag(r.x + 600, r.y + 50, r.x + 600, r.y + 400)
-    d.check(list.pressed == nil, "the row let go by the drag")
     d.release(r.x + 600, r.y + 400)
     d.wait(0.5)
+    -- Its ＋, a part of the row: the same
+    for j, row in ipairs(list.rows_cache) do
+        local rr = list:rowRect(j)
+        if row.has_children and rr.y >= list.body.y then
+            d.touch(rr.x + 100, rr.y + 50)
+            d.check(list.pressed == nil and c.touched == nil, "a row's ＋ not pressed on touch")
+            break
+        end
+    end
+    d.wait(3.2)
 
     -- Expand all: pressed on touch, acts on the tap
     local rows = #list.rows_cache

@@ -62,12 +62,20 @@ end
 -- control under pos (Overlay.control) or nil, has that control drawn pressed on touch,
 -- and tapControl(pos) presses it through pressWith, without drawing the press again. Any
 -- other gesture (a drag, a swipe, a hold) lets it go. The overlay's parts (a tab's list,
--- say) give their controls the same way, for the overlay's controlAt to ask.
+-- say) give their controls the same way, for the overlay's controlAt to ask. A list's
+-- rows are tap only (Overlay.tapOnly): a drag to scroll so often starts on one that its
+-- press on touch only flickers.
 
 --- A pressable control: rect, the action, and its pressed look as owner[field] = value
 --- while pressed.
 function Overlay.control(owner, field, value, rect, action)
     return { set = function(on) owner[field] = on and value or nil end, rect = rect, action = action }
+end
+
+--- A control pressed on the tap only, not on touch.
+function Overlay.tapOnly(c)
+    c.tap_only = true
+    return c
 end
 
 -- How long a press shown on touch waits for its gesture before letting go by itself
@@ -76,7 +84,7 @@ local TOUCH_LET_GO = 3
 function Overlay:onTouch(_, ges)
     self:letGoTouch()
     local c = self:controlAt(ges.pos)
-    if not c then return false end
+    if not c or c.tap_only then return false end
     local set, rect = c.set, c.rect
     local touched = { set = set, rect = rect, at = time.now() }
     touched.let_go = function() if self.touched == touched then self:letGoTouch() end end

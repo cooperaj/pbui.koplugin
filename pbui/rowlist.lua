@@ -92,7 +92,7 @@ function RowList:refresh()
 end
 
 --- The control under pos (Overlay.control), if any: a page button, the button along the
---- bottom, or a row (its part).
+--- bottom, or a row (its part; on the tap only).
 function RowList:controlAt(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
     local c = self:pagerAt(pos) or self:buttonAt(pos, function() self.press_button() end)
@@ -104,7 +104,7 @@ function RowList:controlAt(pos)
     local r = self:rowRect(i)
     if not pos:intersectWith(r) then return nil end
     local part = self.part and self.part(row, pos, r) or "row"
-    return Overlay.control(self, "pressed", { i = i, part = part }, r, function() self.select(row, part) end)
+    return Overlay.tapOnly(Overlay.control(self, "pressed", { i = i, part = part }, r, function() self.select(row, part) end))
 end
 
 return RowList

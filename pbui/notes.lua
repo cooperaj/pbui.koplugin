@@ -536,7 +536,8 @@ function Notes:paintTo(bb)
 end
 
 --- The control under pos (Overlay.control), if any: Expand all / Collapse all, a page
---- button, a note's page (going to it), or the note (opening or closing it).
+--- button, a note's page (going to it), or the note (opening or closing it); the note's
+--- on the tap only.
 function Notes:controlAt(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
     local c = self:buttonAt(pos, function()
@@ -550,14 +551,14 @@ function Notes:controlAt(pos)
     local row, r = self:rowAt(pos)
     if not row or row.header then return nil end
     if row.page_rect and pos:intersectWith(row.page_rect) and pos.y < r.y + self.m.header_h then
-        return Overlay.control(self, "pressed", { row = row, part = "page" }, row.page_rect,
-            function() self:goTo(row) end)
+        return Overlay.tapOnly(Overlay.control(self, "pressed", { row = row, part = "page" }, row.page_rect,
+            function() self:goTo(row) end))
     end
     local part = pos.x < self.body.x + self.m.type_x and pos.y < r.y + self.m.header_h and "arrow" or "row"
-    return Overlay.control(self, "pressed", { row = row, part = part }, r, function()
+    return Overlay.tapOnly(Overlay.control(self, "pressed", { row = row, part = part }, r, function()
         self.open[row.item] = not self.open[row.item] or nil
         self:refresh()
-    end)
+    end))
 end
 
 -- The header's buttons -------------------------------------------------------------------
