@@ -153,7 +153,7 @@ return function(d)
     -- The notes tab shows it as the firmware's
     local Notes = require("pbui/notes")
     local n = Notes:new{ ui = d.reader() }
-    n:load()
+    n:collectRows()
     local found
     for _, row in ipairs(n.rows) do if row.item == added then found = row end end
     d.check(found and found.dict ~= nil, "a dictionary note on the notes tab")
