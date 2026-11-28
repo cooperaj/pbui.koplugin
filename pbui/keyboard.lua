@@ -28,7 +28,8 @@ Hooks: VirtualKeyboard.addKeys sets the sizes before KOReader lays the keys out,
 takes over the keyboard frame's painting. VirtualKey.init gives each key's frame a paintTo
 of its own. KOReader repaints a pressed key by painting that frame alone
 (VirtualKey:update_keyboard), and marks it pressed with inner_bordersize, so the frame is
-where the drawing has to go.
+where the drawing has to go. That repaint, and InputText's after each edit, ask for "ui"
+refreshes, made "fast" while this keyboard is up (see asFast).
 
 Night mode: every fill goes through Draw.fill (see draw.lua). The keyboard covers a third
 of the screen, and KOReader's own fills of that size take the slow per-pixel path when
@@ -41,6 +42,7 @@ KOReader's keyboard.
 local Blitbuffer = require("ffi/blitbuffer")
 local Geom = require("ui/geometry")
 local Screen = require("device").screen
+local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local time = require("ui/time")
 
@@ -217,6 +219,30 @@ local function doubleTapShift(key)
     end
 end
 
+-- KOReader's "ui" refreshes asked for while fn runs, made "fast" instead: on a PocketBook
+-- "ui" is InkView's PartialUpdate and "fast" its DynamicUpdate, quick enough to keep up
+-- with typing, and a key or a line of typed text is only black and white
+local function asFast(fn, ...)
+    local own = UIManager.setDirty
+    UIManager.setDirty = function(um, widget, mode, ...)
+        if mode == "ui" then
+            mode = "fast"
+        elseif type(mode) == "function" then
+            local refresh = mode
+            mode = function()
+                local m, region, dither = refresh()
+                if m == "ui" then m = "fast" end
+                return m, region, dither
+            end
+        end
+        return own(um, widget, mode, ...)
+    end
+    local result = { pcall(fn, ...) }
+    UIManager.setDirty = own
+    if not result[1] then error(result[2], 0) end
+    return unpack(result, 2)
+end
+
 local function patchKeyClass(VirtualKey)
     local own_init = VirtualKey.init
     VirtualKey.init = function(key, ...)
@@ -226,6 +252,14 @@ local function patchKeyClass(VirtualKey)
         doubleTapShift(key)
         local frame = key[1]
         frame.paintTo = function(f, bb, x, y) paintKey(key, f, bb, x, y) end
+    end
+    -- A key let go is refreshed fast (its press is KOReader's "a2" already)
+    local own_update = VirtualKey.update_keyboard
+    VirtualKey.update_keyboard = function(key, want_flash, ...)
+        if want_flash or not (key.keyboard and key.keyboard.pbui_styled) then
+            return own_update(key, want_flash, ...)
+        end
+        return asFast(own_update, key, want_flash, ...)
     end
 end
 
@@ -264,6 +298,16 @@ function Keyboard.install()
         return
     end
     patchKeyClass(VirtualKey)
+
+    -- The text, as it's typed, refreshed fast; its first drawing is the dialog's own
+    local InputText = require("ui/widget/inputtext")
+    local own_text_box = InputText.initTextBox
+    InputText.initTextBox = function(it, ...)
+        if it._frame and it.keyboard and it.keyboard.pbui_styled then
+            return asFast(own_text_box, it, ...)
+        end
+        return own_text_box(it, ...)
+    end
 
     -- The firmware's English in place of KOReader's, while a book is open: an instance's
     -- own map of languages to layouts, KOReader's with English changed

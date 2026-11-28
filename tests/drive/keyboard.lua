@@ -65,9 +65,30 @@ return function(d)
     UIManager:widgetRepaint(q[1], f.x, f.y)
     d.check(grey(f.x + 10, f.y + 5) == 0, "pressed: black")
     q[1].inner_bordersize = 0
+    -- The refreshes a letter asks for: fast, as typing needs, not "ui" (PartialUpdate)
+    local modes = {}
+    local own_dirty = UIManager.setDirty
+    local function count(m) if m then modes[m] = (modes[m] or 0) + 1 end end
+    UIManager.setDirty = function(um, widget, mode, ...)
+        if type(mode) == "function" then
+            -- Counted when KOReader asks it, at the refresh
+            local refresh = mode
+            mode = function()
+                local m, region, dither = refresh()
+                count(m)
+                return m, region, dither
+            end
+        else
+            count(mode)
+        end
+        return own_dirty(um, widget, mode, ...)
+    end
     d.tap(f.x + f.w / 2, f.y + f.h / 2)
     d.wait(0.5)
+    UIManager.setDirty = own_dirty
     d.check(bar.input:getText() == "q", "q typed: " .. tostring(bar.input:getText()))
+    d.check((modes.fast or 0) > 0 and not modes.ui,
+        "typing refreshed fast: fast " .. tostring(modes.fast) .. ", ui " .. tostring(modes.ui))
 
     -- Shift: capitals, the shift key shown on
     local shift = keyBy("\u{ED35}")
