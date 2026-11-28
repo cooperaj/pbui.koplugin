@@ -27,11 +27,11 @@ local Panel = require("pbui/panel")
 local Slider = require("pbui/slider")
 local StatusBar = require("pbui/statusbar")
 local Theme = require("pbui/theme")
+local Throttle = require("pbui/throttle")
 
 local dp = Theme.dp
 
 -- The shortest time between redraws of the panel while the slider is dragged (seconds)
-local DRAG_INTERVAL = 0.05
 
 local Menu = Overlay:extend{
     name = "pbui_menu",
@@ -67,10 +67,9 @@ function Menu:init()
     self:keys{ Close = "Back" }
 
     self.status_bar = StatusBar:new{ width = w }
-    self.drawDragLater = function()
-        self.drag_scheduled = false
+    self.drag_throttle = Throttle.new(function()
         if self.drag_x then self:drawDrag() end
-    end
+    end)
     self:layout(w, h)
     self:readPages()
 end
@@ -288,21 +287,18 @@ end
 
 function Menu:onPan(_, ges)
     if not self.drag_page and not self:inSlider(ges.pos) then return true end
-    local x0, x1 = self.slider:ends()
-    local x = math.max(x0, math.min(x1, math.floor(ges.pos.x + 0.5)))
+    local x = self.slider:clampX(ges.pos.x)
     if x == self.drag_x then return true end
     local first = self.drag_page == nil
     self.drag_x = x
     self.drag_page = self:pageAt(x)
     -- Pans come faster than the screen can show them. Each one only moves the bar; the
-    -- panel is redrawn at most every DRAG_INTERVAL, at the latest position, so a backlog
-    -- of pans never plays out after the finger has stopped.
+    -- panel is redrawn at most every Throttle.INTERVAL, at the latest position.
     if first then
         A2.begin()
         self:drawDrag("ui")
-    elseif not self.drag_scheduled then
-        self.drag_scheduled = true
-        UIManager:scheduleIn(DRAG_INTERVAL, self.drawDragLater)
+    else
+        self.drag_throttle:poke()
     end
     return true
 end
@@ -319,10 +315,7 @@ function Menu:endDrag(x)
 end
 
 function Menu:cancelDrag()
-    if self.drag_scheduled then
-        UIManager:unschedule(self.drawDragLater)
-        self.drag_scheduled = false
-    end
+    self.drag_throttle:cancel()
     self.drag_page, self.drag_x, self.bottom_only = nil, nil, nil
     A2.finish()
 end

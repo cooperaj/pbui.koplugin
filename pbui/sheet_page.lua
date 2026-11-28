@@ -7,7 +7,6 @@ size changes when the slider is let go, as the firmware's does.
 ]]
 
 local Geom = require("ui/geometry")
-local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 
 local A2 = require("pbui/a2")
@@ -16,11 +15,11 @@ local Icons = require("pbui/icons")
 local Options = require("pbui/options")
 local Slider = require("pbui/slider")
 local Theme = require("pbui/theme")
+local Throttle = require("pbui/throttle")
 
 local dp = Theme.dp
 
 -- The shortest time between redraws while the slider is dragged (seconds)
-local DRAG_INTERVAL = 0.05
 
 local PageTab = {}
 PageTab.__index = PageTab
@@ -224,31 +223,25 @@ end
 
 function PageTab:onPan(ges)
     if not self.drag_x and not self:inSlider(ges.pos) then return end
-    local x0, x1 = self.slider:ends()
-    local x = math.max(x0, math.min(x1, math.floor(ges.pos.x + 0.5)))
+    local x = self.slider:clampX(ges.pos.x)
     if x == self.drag_x then return end
     local first = self.drag_x == nil
     self.drag_x = x
     self.drag_points = self:pointsAt(x)
-    -- Redrawn at most every DRAG_INTERVAL, at the latest position, in black and white
+    -- Redrawn at most every Throttle.INTERVAL, at the latest position, in black and white
     if first then
         A2.begin()
         self.sheet:redraw(self.size_row, "ui")
-    elseif not self.drag_scheduled then
-        self.drag_scheduled = true
-        self.drawDragLater = self.drawDragLater or function()
-            self.drag_scheduled = false
+    else
+        self.drag_throttle = self.drag_throttle or Throttle.new(function()
             if self.drag_x then self.sheet:redraw(self.size_row, "a2") end
-        end
-        UIManager:scheduleIn(DRAG_INTERVAL, self.drawDragLater)
+        end)
+        self.drag_throttle:poke()
     end
 end
 
 function PageTab:cancel()
-    if self.drag_scheduled then
-        UIManager:unschedule(self.drawDragLater)
-        self.drag_scheduled = false
-    end
+    if self.drag_throttle then self.drag_throttle:cancel() end
     self.drag_x, self.drag_points = nil, nil
     A2.finish()
 end

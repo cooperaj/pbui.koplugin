@@ -38,6 +38,12 @@ function Slider:ends()
     return self.rect.x + half, self.rect.x + self.rect.w - half
 end
 
+--- A finger's x, to the nearest pixel, held between the pointer's ends.
+function Slider:clampX(x)
+    local x0, x1 = self:ends()
+    return math.max(x0, math.min(x1, math.floor(x + 0.5)))
+end
+
 function Slider:fractionAt(x)
     local x0, x1 = self:ends()
     return math.max(0, math.min(1, (x - x0) / (x1 - x0)))

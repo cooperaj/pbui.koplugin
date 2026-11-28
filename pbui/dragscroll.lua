@@ -1,6 +1,6 @@
 --[[--
 Scrolling for a list that follows the finger, as the firmware's lists do: while it's
-dragged it moves with the finger, redrawn in A2 at most every INTERVAL; let go, it's drawn
+dragged it moves with the finger, redrawn in A2 at most every Throttle.INTERVAL; let go, it's drawn
 properly where it stopped; a quick flick carries it on FLICK times as far.
 
     local scroll = DragScroll:new{
@@ -15,26 +15,24 @@ properly where it stopped; a quick flick carries it on FLICK times as far.
                                                      -- (of rect, if not the whole list)
 ]]
 
-local UIManager = require("ui/uimanager")
 
 local A2 = require("pbui/a2")
 local Theme = require("pbui/theme")
+local Throttle = require("pbui/throttle")
 
 local DragScroll = {}
 DragScroll.__index = DragScroll
 
 -- The shortest time between redraws while dragged (seconds)
-DragScroll.INTERVAL = 0.05
 -- How much further than the finger a quick flick carries the list
 DragScroll.FLICK = 2
 
 function DragScroll:new(o)
     o = setmetatable(o, self)
     o.offset = o.offset or 0
-    o.drawLater = function()
-        o.scheduled = false
+    o.throttle = Throttle.new(function()
         if o.dragging then o.redraw("a2") end
-    end
+    end)
     return o
 end
 
@@ -78,19 +76,13 @@ function DragScroll:onPan(ges)
     local offset = self:clamp(self.dragging.from - (ges.relative and ges.relative.y or 0))
     if offset ~= self.offset then
         self.offset = offset
-        if not self.scheduled then
-            self.scheduled = true
-            UIManager:scheduleIn(DragScroll.INTERVAL, self.drawLater)
-        end
+        self.throttle:poke()
     end
     return true
 end
 
 function DragScroll:cancel()
-    if self.scheduled then
-        UIManager:unschedule(self.drawLater)
-        self.scheduled = false
-    end
+    self.throttle:cancel()
     self.dragging = nil
     A2.finish()
 end

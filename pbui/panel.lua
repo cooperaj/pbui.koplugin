@@ -32,12 +32,12 @@ local Settings = require("pbui/settings")
 local Shortcuts = require("pbui/shortcuts")
 local Slider = require("pbui/slider")
 local Theme = require("pbui/theme")
+local Throttle = require("pbui/throttle")
 
 local dp = Theme.dp
 local fd = Theme.fromDesign
 
 -- The shortest time between changes to the light while a slider is dragged (seconds)
-local DRAG_INTERVAL = 0.05
 
 local Panel = Overlay:extend{
     name = "pbui_panel",
@@ -56,10 +56,9 @@ function Panel:init()
     self.powerd = Device:getPowerDevice()
     self.shortcuts = Shortcuts.forReader(self.ui)
     self:layout(w)
-    self.applyDragLater = function()
-        self.drag_scheduled = false
+    self.drag_throttle = Throttle.new(function()
         if self.dragging then self:applyDrag() end
-    end
+    end)
     self.redrawLater = function() self:redraw() end
 end
 
@@ -427,19 +426,15 @@ function Panel:setFraction(c, f)
     self:setValue(c.id, lo + f * (hi - lo))
 end
 
--- Dragging a slider changes the light as it goes, at most every DRAG_INTERVAL
+-- Dragging a slider changes the light as it goes, at most every Throttle.INTERVAL
 function Panel:onPan(_, ges)
     if not self.dragging then
         local c = self:controlAt(ges.pos)
         if not (c and self:controlEnabled(c)) then return true end
         self.dragging = c
     end
-    local x0, x1 = self.dragging.slider:ends()
-    self.drag_x = math.max(x0, math.min(x1, math.floor(ges.pos.x + 0.5)))
-    if not self.drag_scheduled then
-        self.drag_scheduled = true
-        UIManager:scheduleIn(DRAG_INTERVAL, self.applyDragLater)
-    end
+    self.drag_x = self.dragging.slider:clampX(ges.pos.x)
+    self.drag_throttle:poke()
     return true
 end
 Panel.onHoldPan = Panel.onPan
@@ -451,10 +446,7 @@ function Panel:applyDrag()
 end
 
 function Panel:stopDrag()
-    if self.drag_scheduled then
-        UIManager:unschedule(self.applyDragLater)
-        self.drag_scheduled = false
-    end
+    self.drag_throttle:cancel()
     self.dragging, self.drag_x = nil, nil
 end
 
