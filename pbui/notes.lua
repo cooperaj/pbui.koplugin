@@ -508,6 +508,25 @@ function Notes:buttonText()
     return self:anyClosed() and _("Expand all") or _("Collapse all")
 end
 
+-- The first row reaching below y (in the content's coordinates): rows run down in order
+function Notes:firstRowBelow(y)
+    local rows = self.rows
+    local lo, hi = 1, #rows + 1
+    while lo < hi do
+        local mid = math.floor((lo + hi) / 2)
+        if rows[mid].y + rows[mid].h > y then hi = mid else lo = mid + 1 end
+    end
+    return lo
+end
+
+-- The row under pos and its rect on the screen, if any
+function Notes:rowAt(pos)
+    local row = self.rows[self:firstRowBelow(pos.y - self.body.y + self.scroll.offset)]
+    if not row then return nil end
+    local r = Geom:new{ x = self.body.x, y = self.body.y - self.scroll.offset + row.y, w = self.body.w, h = row.h }
+    if pos:intersectWith(r) then return row, r end
+end
+
 function Notes:paintTo(bb)
     local b = self.body
     Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
@@ -515,10 +534,12 @@ function Notes:paintTo(bb)
         self:paintEmpty(bb)
         return
     end
-    local oy = b.y - self.scroll.offset
-    for _, row in ipairs(self.rows) do
-        local ry = oy + row.y
-        if ry + row.h > b.y and ry < b.y + b.h then self:paintRow(bb, row, ry) end
+    -- Only the rows in sight
+    local off = self.scroll.offset
+    for i = self:firstRowBelow(off), #self.rows do
+        local row = self.rows[i]
+        if row.y >= off + b.h then break end
+        self:paintRow(bb, row, b.y - off + row.y)
     end
     self:paintPager(bb, self.content_h)
     self:paintButton(bb)
@@ -538,24 +559,18 @@ function Notes:onTap(pos)
         self:refresh()
     end) then return end
     if self:tapPager(pos) then return end
-    local oy = self.body.y - self.scroll.offset
-    for _, row in ipairs(self.rows) do
-        local r = Geom:new{ x = self.body.x, y = oy + row.y, w = self.body.w, h = row.h }
-        if row.header and pos:intersectWith(r) then return end
-        if pos:intersectWith(r) then
-            if row.page_rect and pos:intersectWith(row.page_rect) and pos.y < r.y + self.m.header_h then
-                -- The page: go to the note
-                screen:pressWith(function(on) self.pressed = on and { row = row, part = "page" } or nil end, row.page_rect,
-                    function() self:goTo(row) end)
-            else
-                local part = pos.x < self.body.x + self.m.type_x and pos.y < r.y + self.m.header_h and "arrow" or "row"
-                screen:pressWith(function(on) self.pressed = on and { row = row, part = part } or nil end, r, function()
-                    self.open[row.item] = not self.open[row.item] or nil
-                    self:refresh()
-                end)
-            end
-            return
-        end
+    local row, r = self:rowAt(pos)
+    if not row or row.header then return end
+    if row.page_rect and pos:intersectWith(row.page_rect) and pos.y < r.y + self.m.header_h then
+        -- The page: go to the note
+        screen:pressWith(function(on) self.pressed = on and { row = row, part = "page" } or nil end, row.page_rect,
+            function() self:goTo(row) end)
+    else
+        local part = pos.x < self.body.x + self.m.type_x and pos.y < r.y + self.m.header_h and "arrow" or "row"
+        screen:pressWith(function(on) self.pressed = on and { row = row, part = part } or nil end, r, function()
+            self.open[row.item] = not self.open[row.item] or nil
+            self:refresh()
+        end)
     end
 end
 
@@ -682,26 +697,20 @@ end
 -- A long press on a row: the firmware's popup beside it, with Delete note
 function Notes:onHold(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
-    local oy = self.body.y - self.scroll.offset
-    for _i, row in ipairs(self.rows) do
-        local r = Geom:new{ x = self.body.x, y = oy + row.y, w = self.body.w, h = row.h }
-        if row.header and pos:intersectWith(r) then return end
-        if pos:intersectWith(r) then
-            -- Kept on the screen: a row taller than the list points at its part in sight
-            local top = math.max(r.y, self.body.y)
-            local bottom = math.min(r.y + r.h, self.body.y + self.body.h)
-            -- The row's pressed frame flashes first, as on a tap (the firmware's)
-            self.screen:pressWith(function(on) self.pressed = on and { row = row, part = "row" } or nil end, r, function()
-                self.screen:redraw(r)
-                Choice:new{
-                    row = Geom:new{ x = r.x, y = top, w = r.w, h = bottom - top },
-                    choices = { { text = _("Delete note"), icon = "trash" } },
-                    on_choose = function() self:delete(row) end,
-                }:show()
-            end)
-            return
-        end
-    end
+    local row, r = self:rowAt(pos)
+    if not row or row.header then return end
+    -- Kept on the screen: a row taller than the list points at its part in sight
+    local top = math.max(r.y, self.body.y)
+    local bottom = math.min(r.y + r.h, self.body.y + self.body.h)
+    -- The row's pressed frame flashes first, as on a tap (the firmware's)
+    self.screen:pressWith(function(on) self.pressed = on and { row = row, part = "row" } or nil end, r, function()
+        self.screen:redraw(r)
+        Choice:new{
+            row = Geom:new{ x = r.x, y = top, w = r.w, h = bottom - top },
+            choices = { { text = _("Delete note"), icon = "trash" } },
+            on_choose = function() self:delete(row) end,
+        }:show()
+    end)
 end
 
 function Notes:delete(row)
