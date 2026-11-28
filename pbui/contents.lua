@@ -102,8 +102,10 @@ function List:paintTo(bb)
         self:paintEmpty(bb, { { self.empty.header, true }, { self.empty.text, false } })
         return
     end
-    for i, row in ipairs(self.rows_cache) do
-        local r = self:rowRect(i)
+    -- Only the rows in sight: a book's contents can run to thousands
+    local off, h = self.scroll.offset, self.row_h
+    for i = math.max(1, math.floor(off / h) + 1), math.min(#self.rows_cache, math.ceil((b.h + off) / h)) do
+        local row, r = self.rows_cache[i], self:rowRect(i)
         if r.y + r.h > b.y and r.y < b.y + b.h then
             self.paintRow(bb, row, r, self.pressed == i and self.pressed_part or nil)
             -- The dotted line, clipped to the screen (Draw.dottedLine)
@@ -128,15 +130,15 @@ end
 function List:onTap(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     if self:tapPager(pos) or self:tapButton(pos, function() self.press_button() end) then return end
-    for i, row in ipairs(self.rows_cache) do
-        local r = self:rowRect(i)
-        if pos:intersectWith(r) then
-            local part = self.part and self.part(row, pos, r) or "row"
-            self.screen:pressWith(function(on) self.pressed = on and i or nil; self.pressed_part = on and part or nil end, r,
-                function() self.select(row, part) end)
-            return
-        end
-    end
+    -- The row under pos, by its height
+    local i = math.floor((pos.y - self.body.y + self.scroll.offset) / self.row_h) + 1
+    local row = self.rows_cache[i]
+    if not row then return end
+    local r = self:rowRect(i)
+    if not pos:intersectWith(r) then return end
+    local part = self.part and self.part(row, pos, r) or "row"
+    self.screen:pressWith(function(on) self.pressed = on and i or nil; self.pressed_part = on and part or nil end, r,
+        function() self.select(row, part) end)
 end
 
 
