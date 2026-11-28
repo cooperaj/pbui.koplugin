@@ -10,7 +10,7 @@ The theme's icons are drawn for the Era Color's density; they are scaled for oth
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
-local Device = require("device")
+local InkView = require("pbui/inkview")
 local ImageWidget = require("ui/widget/imagewidget")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
@@ -26,31 +26,18 @@ local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/pbui/[^/]*$") or "
 local png_dir = (os.getenv("PBUI_DEVICE_DIR")
     or ((os.getenv("HOME") or "") .. "/.local/share/pocketbook-kit/device")) .. "/icons/png"
 
-local inkview
 local function getInkView()
-    if inkview == nil then
-        inkview = false
-        if Device:isPocketBook() then
-            local ok, lib = pcall(function()
-                local ffi = require("ffi")
-                local iv = require("ffi/inkview")
-                ffi.cdef[[
-                    typedef struct pbui_ibitmap_s {
-                        unsigned short width;
-                        unsigned short height;
-                        unsigned short depth;
-                        unsigned short scanline;
-                        unsigned char data[];
-                    } pbui_ibitmap;
-                    pbui_ibitmap *GetResource(const char *name, const pbui_ibitmap *deflt);
-                    void free(void *ptr);
-                ]]
-                return iv
-            end)
-            if ok then inkview = lib else logger.warn("pbui: no InkView theme icons:", lib) end
-        end
-    end
-    return inkview
+    return InkView.load("theme icons", [[
+        typedef struct pbui_ibitmap_s {
+            unsigned short width;
+            unsigned short height;
+            unsigned short depth;
+            unsigned short scanline;
+            unsigned char data[];
+        } pbui_ibitmap;
+        pbui_ibitmap *GetResource(const char *name, const pbui_ibitmap *deflt);
+        void free(void *ptr);
+    ]], { "GetResource" })
 end
 
 -- An ibitmap as a greyscale blitbuffer, transparent pixels white. setPixel is safe here:

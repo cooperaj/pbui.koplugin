@@ -19,8 +19,8 @@ other waiting and sent once the last has had its time.
 ]]
 
 local Device = require("device")
+local InkView = require("pbui/inkview")
 local UIManager = require("ui/uimanager")
-local logger = require("logger")
 local time = require("ui/time")
 local Screen = Device.screen
 
@@ -28,26 +28,14 @@ local A2 = {
     GAP = 0.15, -- seconds between A2 updates
 }
 
-local inkview
+local inkview -- the library, once begin() has loaded it
 local function getInkView()
-    if inkview == nil then
-        inkview = false
-        if Device:isPocketBook() then
-            local ok, lib = pcall(function()
-                local ffi = require("ffi")
-                ffi.cdef[[
-                    void DynamicUpdateA2(int x, int y, int w, int h);
-                    void ExitUpdateA2();
-                    int IsInA2Update();
-                ]]
-                local iv = require("ffi/inkview")
-                -- Fails now, rather than mid-drag, on firmware without them
-                assert(iv.DynamicUpdateA2 and iv.ExitUpdateA2 and iv.IsInA2Update)
-                return iv
-            end)
-            if ok then inkview = lib else logger.warn("pbui: no InkView A2 updates:", lib) end
-        end
-    end
+    -- Checked now, rather than mid-drag, on firmware without them
+    inkview = InkView.load("A2 updates", [[
+        void DynamicUpdateA2(int x, int y, int w, int h);
+        void ExitUpdateA2();
+        int IsInA2Update();
+    ]], { "DynamicUpdateA2", "ExitUpdateA2", "IsInA2Update" })
     return inkview
 end
 

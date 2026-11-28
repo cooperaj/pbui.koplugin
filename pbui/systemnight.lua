@@ -24,35 +24,20 @@ the system's after it; taking the system's setting calls the reader's onSetNight
 directly, not the SetNightMode event, which auto warmth answers with a warning dialog.
 ]]
 
-local Device = require("device")
+local InkView = require("pbui/inkview")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 
 local SystemNight = {}
 
 -- The firmware's functions, or false
-local system
 local function getSystem()
     -- Tests give a stand-in for the firmware's functions
     if SystemNight.stand_in then return SystemNight.stand_in end
-    if system == nil then
-        system = false
-        if Device:isPocketBook() then
-            local ok, lib = pcall(function()
-                local ffi = require("ffi")
-                local iv = require("ffi/inkview")
-                ffi.cdef[[
-                    int hw_is_screen_mode_inverted(void);
-                    void hw_set_screen_mode_inverted(int);
-                ]]
-                -- Indexing looks each up, so a firmware without them fails here
-                assert(iv.hw_is_screen_mode_inverted and iv.hw_set_screen_mode_inverted)
-                return iv
-            end)
-            if ok then system = lib else logger.warn("pbui: no firmware dark mode:", lib) end
-        end
-    end
-    return system
+    return InkView.load("dark mode", [[
+        int hw_is_screen_mode_inverted(void);
+        void hw_set_screen_mode_inverted(int);
+    ]], { "hw_is_screen_mode_inverted", "hw_set_screen_mode_inverted" })
 end
 
 --- The system's dark mode, or nil where there's none to read

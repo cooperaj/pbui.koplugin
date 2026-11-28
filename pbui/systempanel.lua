@@ -12,29 +12,15 @@ The status bar's handle opens it (main.lua's showPanel), as in the firmware's re
 PocketBook, the plugin's own copy of it (panel.lua) opens instead.
 ]]
 
-local Device = require("device")
+local InkView = require("pbui/inkview")
 local logger = require("logger")
 
 local SystemPanel = {}
 
-local iv
 local function inkview()
     -- Tests give a stand-in for the firmware's function
     if SystemPanel.stand_in then return SystemPanel.stand_in end
-    if iv == nil then
-        iv = false
-        if Device:isPocketBook() then
-            local ok, lib = pcall(function()
-                local ffi = require("ffi")
-                local l = require("ffi/inkview")
-                ffi.cdef[[ void OpenControlPanel(void); ]]
-                assert(l.OpenControlPanel)
-                return l
-            end)
-            if ok then iv = lib else logger.warn("pbui: no system panel:", lib) end
-        end
-    end
-    return iv
+    return InkView.load("system panel", "void OpenControlPanel(void);", { "OpenControlPanel" })
 end
 
 --- Whether the system's panel can be opened

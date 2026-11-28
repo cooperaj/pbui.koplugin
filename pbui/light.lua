@@ -33,40 +33,22 @@ Elsewhere, or on firmware without them, brightness has no Auto (KOReader has non
 warmth's is KOReader's auto warmth plugin.
 ]]
 
-local Device = require("device")
-local logger = require("logger")
+local InkView = require("pbui/inkview")
 
 local Light = {}
 
 -- The firmware's functions, or false
-local system
 local function getSystem()
-    if system == nil then
-        system = false
-        if Device:isPocketBook() then
-            local ok, lib = pcall(function()
-                local ffi = require("ffi")
-                local iv = require("ffi/inkview")
-                ffi.cdef[[
-                    int hw_is_frontlight_auto_supported(void);
-                    int hw_is_frontlight_color_supported(void);
-                    int hw_is_frontlight_auto(void);
-                    int hw_is_frontlight_color_auto(void);
-                    void hw_set_frontlight_auto_enabled(int);
-                    void hw_set_frontlight_color_auto_enabled(int);
-                ]]
-                -- Indexing looks each up, so a firmware without them fails here
-                for _i, name in ipairs{ "hw_is_frontlight_auto_supported", "hw_is_frontlight_color_supported",
-                        "hw_is_frontlight_auto", "hw_is_frontlight_color_auto",
-                        "hw_set_frontlight_auto_enabled", "hw_set_frontlight_color_auto_enabled" } do
-                    assert(iv[name])
-                end
-                return iv
-            end)
-            if ok then system = lib else logger.warn("pbui: no firmware frontlight Auto:", lib) end
-        end
-    end
-    return system
+    return InkView.load("frontlight Auto", [[
+        int hw_is_frontlight_auto_supported(void);
+        int hw_is_frontlight_color_supported(void);
+        int hw_is_frontlight_auto(void);
+        int hw_is_frontlight_color_auto(void);
+        void hw_set_frontlight_auto_enabled(int);
+        void hw_set_frontlight_color_auto_enabled(int);
+    ]], { "hw_is_frontlight_auto_supported", "hw_is_frontlight_color_supported",
+        "hw_is_frontlight_auto", "hw_is_frontlight_color_auto",
+        "hw_set_frontlight_auto_enabled", "hw_set_frontlight_color_auto_enabled" })
 end
 
 -- KOReader's auto warmth: its modes, and the one to turn on with when none was used before

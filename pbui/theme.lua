@@ -10,6 +10,7 @@ divide by 2.175.
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
+local InkView = require("pbui/inkview")
 local Font = require("ui/font")
 local Screen = Device.screen
 local lfs = require("libs/libkoreader-lfs")
@@ -21,18 +22,11 @@ local Theme = {}
 local DEFAULT_SCALE_FACTOR = 1.16
 
 local function inkviewScale()
-    if not Device:isPocketBook() then return nil end
-    local ok, scale = pcall(function()
-        local ffi = require("ffi")
-        local inkview = require("ffi/inkview")
-        ffi.cdef[[
-            int get_screen_dpi();
-            double get_screen_scale_factor();
-        ]]
-        return inkview.get_screen_dpi() * inkview.get_screen_scale_factor() / 160
-    end)
-    if ok then return scale end
-    logger.warn("pbui: couldn't read the screen scale from InkView:", scale)
+    local iv = InkView.load("screen scale", [[
+        int get_screen_dpi();
+        double get_screen_scale_factor();
+    ]], { "get_screen_dpi", "get_screen_scale_factor" })
+    if iv then return iv.get_screen_dpi() * iv.get_screen_scale_factor() / 160 end
 end
 
 Theme.dp_scale = inkviewScale() or Screen:getDPI() * DEFAULT_SCALE_FACTOR / 160
