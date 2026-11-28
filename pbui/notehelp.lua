@@ -17,26 +17,19 @@ rows are left out with those tools.
 local Device = require("device")
 local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
-local UIManager = require("ui/uimanager")
-local Screen = Device.screen
 local _ = require("gettext")
 
+local CheckDialog = require("pbui/checkdialog")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
-local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local NoteHelp = Overlay:extend{
+local NoteHelp = CheckDialog:extend{
     name = "pbui_note_help",
-    -- Where the fade starts (under the toolbar)
-    fade_top = 0,
     -- Shows "Do not show", unticked
     show_checkbox = true,
-    -- Called with the box's state each time it's ticked or unticked
-    on_check = nil,
-    on_close = nil,
 }
 
 local function rows()
@@ -49,12 +42,7 @@ local function rows()
     }
 end
 
-function NoteHelp:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self:listen{ "tap" }
-    self:keys{ Close = "Back" }
-    self.checked = false
+function NoteHelp:layout(sw, sh)
     local border = dp(4.32)
     self.border = border
     local w = math.min(sw - dp(16), dp(454))
@@ -101,22 +89,16 @@ function NoteHelp:init()
 end
 
 function NoteHelp:paintTo(bb)
-    if not self.faded then
-        Draw.lighten(bb, 0, self.fade_top, self.dimen.w, self.dimen.h - self.fade_top, 0.5)
-        self.faded = true
-    end
+    self:paintFade(bb)
     local d, border = self.dialog, self.border
     Draw.dialogFrame(bb, d, border)
-    local t = self.title_rel
-    Draw.text(bb, _("Creating notes"), self.title_face, Geom:new{ x = d.x + t.x, y = d.y + t.y, w = t.w, h = t.h }, "left")
-    local c = self.close_rel
-    Draw.icon(bb, self.pressed == "close" and "close_inv" or "close", Geom:new{ x = d.x + c.x, y = d.y + c.y, w = c.w, h = c.h })
+    Draw.text(bb, _("Creating notes"), self.title_face, self:abs(self.title_rel), "left")
+    self:paintClose(bb)
     for _, l in ipairs(self.lines) do
         Draw.fill(bb, d.x + l.x, d.y + l.y, l.w, 1, Theme.BLACK)
     end
     for _, row in ipairs(self.rows) do
-        local r = row.icon_rect
-        Draw.icon(bb, row.icon, Geom:new{ x = d.x + r.x, y = d.y + r.y, w = r.w, h = r.h })
+        Draw.icon(bb, row.icon, self:abs(row.icon_rect))
         row.text:paintTo(bb, d.x + row.text_x, d.y + row.text_y)
     end
     if self.check_rel then
@@ -132,36 +114,16 @@ function NoteHelp:paintTo(bb)
     end
 end
 
-function NoteHelp:show()
-    UIManager:show(self)
-    UIManager:setDirty(self, "ui")
-end
-
-function NoteHelp:onClose()
-    if self.closed then return true end
-    self.closed = true
-    UIManager:close(self, "ui")
+function NoteHelp:freeContent()
     for _, row in ipairs(self.rows) do row.text:free() end
-    if self.on_close then self.on_close() end
-    return true
 end
 
 function NoteHelp:onTap(_, ges)
-    local d = self.dialog
     local pos = ges.pos
-    local function abs(r)
-        return Geom:new{ x = d.x + r.x, y = d.y + r.y, w = r.w, h = r.h }
-    end
-    if self.check_rel and pos:intersectWith(abs(self.check_rel)) then
-        self.checked = not self.checked
-        if self.on_check then self.on_check(self.checked) end
-        local r = self.check_rel
-        UIManager:setDirty(self, "ui", abs(r))
-        return true
-    end
+    if self.check_rel and pos:intersectWith(self:abs(self.check_rel)) then return self:toggleCheck() end
     -- × closes it, with room around it as the firmware's button has
-    local c = self.close_rel
-    if pos:intersectWith(abs(Geom:new{ x = c.x - dp(10), y = c.y - dp(10), w = c.w + dp(20), h = c.h + dp(20) })) then
+    local c = self:abs(self.close_rel)
+    if pos:intersectWith(Geom:new{ x = c.x - dp(10), y = c.y - dp(10), w = c.w + dp(20), h = c.h + dp(20) }) then
         return self:onClose()
     end
     return true

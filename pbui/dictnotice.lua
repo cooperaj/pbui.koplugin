@@ -10,32 +10,22 @@ again.
 The firmware says "translate"; the message says "look it up", as KOReader does.
 ]]
 
-local Device = require("device")
 local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
-local UIManager = require("ui/uimanager")
-local Screen = Device.screen
 local _ = require("gettext")
 
+local CheckDialog = require("pbui/checkdialog")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
-local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local DictNotice = Overlay:extend{
+local DictNotice = CheckDialog:extend{
     name = "pbui_dict_notice",
-    -- Called with true when "don't show again" was ticked
-    on_close = nil,
 }
 
-function DictNotice:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self:listen{ "tap" }
-    self:keys{ Close = "Back" }
-    self.checked = false
+function DictNotice:layout(sw, sh)
     local w = math.min(sw - dp(30), dp(400))
     local inset = dp(10)
     local border = dp(4.32)
@@ -71,10 +61,7 @@ function DictNotice:init()
 end
 
 function DictNotice:paintTo(bb)
-    if not self.faded then
-        Draw.lighten(bb, 0, 0, self.dimen.w, self.dimen.h, 0.5)
-        self.faded = true
-    end
+    self:paintFade(bb)
     local d = self.dialog
     local border = self.border
     Draw.dialogFrame(bb, d, border)
@@ -84,11 +71,9 @@ function DictNotice:paintTo(bb)
     local th = math.floor(tf.size * 1.4)
     Draw.text(bb, _("Dictionary mode"), tf, Geom:new{ x = d.x + inset + dp(13), y = d.y + self.header.y + self.header.h - dp(10) - th,
         w = self.close_rel.x - inset - dp(13), h = th }, "left")
-    local c = self.close_rel
-    Draw.icon(bb, self.pressed == "close" and "close_inv" or "close", Geom:new{ x = d.x + c.x, y = d.y + c.y, w = c.w, h = c.h })
+    self:paintClose(bb)
     Draw.fill(bb, d.x + inset, d.y + self.line1_y, d.w - 2 * inset, 1, Theme.BLACK)
-    local i = self.icon_rel
-    Draw.icon(bb, "desktop_app_dictionary", Geom:new{ x = d.x + i.x, y = d.y + i.y, w = i.w, h = i.h })
+    Draw.icon(bb, "desktop_app_dictionary", self:abs(self.icon_rel))
     self.message:paintTo(bb, d.x + inset, d.y + self.message_y)
     Draw.fill(bb, d.x + border, d.y + self.line2_y, d.w - 2 * border, 1, Theme.BLACK)
     local r = self.check_rel
@@ -99,34 +84,16 @@ function DictNotice:paintTo(bb)
     ct:paintTo(bb, d.x + r.x + dp(3) + box.w + dp(4), d.y + r.y + math.floor((r.h - ct:getSize().h) / 2))
 end
 
-function DictNotice:show()
-    UIManager:show(self)
-    UIManager:setDirty(self, "ui")
-end
-
-function DictNotice:onClose()
-    if self.closed then return true end
-    self.closed = true
-    UIManager:close(self, "ui")
+function DictNotice:freeContent()
     self.message:free()
     self.check_text:free()
-    if self.on_close then self.on_close(self.checked) end
-    return true
 end
 
 function DictNotice:onTap(_, ges)
-    local d = self.dialog
     local pos = ges.pos
-    local function abs(r)
-        return Geom:new{ x = d.x + r.x, y = d.y + r.y, w = r.w, h = r.h }
-    end
-    if pos:intersectWith(abs(self.check_rel)) then
-        -- The box (and its text) ticks and unticks
-        self.checked = not self.checked
-        UIManager:setDirty(self, "ui", abs(self.check_rel))
-        return true
-    end
-    if pos:intersectWith(d) and not pos:intersectWith(abs(self.close_rel)) then return true end
+    -- The box (and its text) ticks and unticks
+    if pos:intersectWith(self:abs(self.check_rel)) then return self:toggleCheck() end
+    if pos:intersectWith(self.dialog) and not pos:intersectWith(self:abs(self.close_rel)) then return true end
     -- × or anywhere outside it closes it
     return self:onClose()
 end
