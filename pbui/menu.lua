@@ -83,8 +83,10 @@ function Menu:layout(w, h)
     self.header = { line_y = header_y, body_y = body_y, body_h = body_h, bottom_line_y = body_y + body_h }
 
     local icon_y = body_y + math.floor((body_h - icon) / 2 + 0.5)
-    local back = Geom:new{ x = dp(8), y = icon_y, w = icon, h = icon }
-    local contents = Geom:new{ x = back.x + back.w + dp(10), y = icon_y, w = icon, h = icon }
+    -- The back chevron where the book menu's is (Contents, the firmware's AppHeader), so it
+    -- doesn't jump between them as the firmware's does (dp(8) in here, MainMenuTopPanel.qml)
+    local back = Theme.headerIconRect(dp(10), Theme.status_bar_height + Theme.line)
+    local contents = Geom:new{ x = dp(8) + icon + dp(10), y = icon_y, w = icon, h = icon }
     local bookmark = Geom:new{ x = w - dp(4) - icon, y = icon_y, w = icon, h = icon }
     local search = Geom:new{ x = bookmark.x - dp(10) - icon, y = icon_y, w = icon, h = icon }
     local title = Geom:new{ x = contents.x + contents.w, y = body_y, w = search.x - contents.x - contents.w, h = body_h }
