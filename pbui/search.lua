@@ -202,9 +202,7 @@ end
 
 function SearchBox:paintTo(bb)
     local b = self.box
-    local r = dp(3.2)
-    bb:paintRoundedRect(b.x, b.y, b.w, b.h, Theme.BLACK, r + self.border)
-    bb:paintRoundedRect(b.x + self.border, b.y + self.border, b.w - 2 * self.border, b.h - 2 * self.border, Theme.WHITE, r)
+    Draw.dialogFrame(bb, b, self.border, dp(3.2) + self.border)
     for i, c in ipairs(self.cells) do
         if i > 1 then Draw.fill(bb, c.rect.x - 1, c.rect.y, 1, c.rect.h, Theme.BLACK) end
         if self.pressed == c then

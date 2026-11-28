@@ -292,9 +292,7 @@ function SelectionPopup:paintTo(bb, x, y)
     -- The panel, unless a handle is being dragged: the dialogs' border and corners
     if self.drag then return end
     local p, border = self.panel, self.border
-    local radius = math.floor(dp(5.3) + border / 2)
-    bb:paintRoundedRect(p.x, p.y, p.w, p.h, Theme.BLACK, radius)
-    bb:paintRoundedRect(p.x + border, p.y + border, p.w - 2 * border, p.h - 2 * border, Theme.WHITE, math.max(0, radius - border))
+    Draw.dialogFrame(bb, p, border)
     -- The line across the middle
     Draw.fill(bb, p.x + border, p.y + math.floor((p.h - 1) / 2), p.w - 2 * border, 1, Theme.BLACK)
     for _, b in ipairs(self.buttons) do

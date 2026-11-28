@@ -210,9 +210,7 @@ function CommentDialog:paintTo(bb)
     end
     local f = self.frame
     local border = self.border
-    local radius = math.floor(dp(5.3) + border / 2)
-    bb:paintRoundedRect(f.x, f.y, f.w, f.h, Theme.BLACK, radius)
-    bb:paintRoundedRect(f.x + border, f.y + border, f.w - 2 * border, f.h - 2 * border, Theme.WHITE, math.max(0, radius - border))
+    Draw.dialogFrame(bb, f, border)
     -- Header
     Draw.text(bb, _("Comments"), Theme.face("body_small", true), self:abs(self.title_rel), "left")
     Draw.icon(bb, self.pressed == "close" and "close_inv" or "close", self:abs(self.close_rel))

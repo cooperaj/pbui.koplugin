@@ -110,9 +110,7 @@ function NoteHelp:paintTo(bb)
         self.faded = true
     end
     local d, border = self.dialog, self.border
-    local radius = math.floor(dp(5.3) + border / 2)
-    bb:paintRoundedRect(d.x, d.y, d.w, d.h, Theme.BLACK, radius)
-    bb:paintRoundedRect(d.x + border, d.y + border, d.w - 2 * border, d.h - 2 * border, Theme.WHITE, math.max(0, radius - border))
+    Draw.dialogFrame(bb, d, border)
     local t = self.title_rel
     Draw.text(bb, _("Creating notes"), self.title_face, Geom:new{ x = d.x + t.x, y = d.y + t.y, w = t.w, h = t.h }, "left")
     local c = self.close_rel

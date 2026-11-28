@@ -13,6 +13,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
+local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Theme = require("pbui/theme")
 
@@ -76,9 +77,7 @@ end
 
 function ColorDialog:paintTo(bb)
     local b, border = self.box, self.border
-    local radius = math.floor(dp(5.3) + border / 2)
-    bb:paintRoundedRect(b.x, b.y, b.w, b.h, Theme.BLACK, radius)
-    bb:paintRoundedRect(b.x + border, b.y + border, b.w - 2 * border, b.h - 2 * border, Theme.WHITE, math.max(0, radius - border))
+    Draw.dialogFrame(bb, b, border)
     for _, c in ipairs(self.cells) do
         local r = c.rect
         local cx, cy = r.x + math.floor(r.w / 2), r.y + math.floor(r.h / 2)

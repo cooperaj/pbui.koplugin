@@ -30,6 +30,7 @@ local TextWidget = require("ui/widget/textwidget")
 
 local FastBlit = require("pbui/fastblit")
 local Icons = require("pbui/icons")
+local Theme = require("pbui/theme")
 
 local Draw = {}
 
@@ -235,6 +236,16 @@ function Draw.pixel(bb, x, y, color)
     if x >= 0 and y >= 0 and x < bb:getWidth() and y < bb:getHeight() then
         bb:setPixel(x, y, color)
     end
+end
+
+--- The firmware dialogs' frame: a black rounded rect, and inside it, border in, a white
+--- one. The radius is the outer corners'; by default the shared controls' (5.3 dp, plus
+--- half the border).
+function Draw.dialogFrame(bb, rect, border, radius)
+    radius = radius or math.floor(Theme.dp(5.3) + border / 2)
+    bb:paintRoundedRect(rect.x, rect.y, rect.w, rect.h, Theme.BLACK, radius)
+    bb:paintRoundedRect(rect.x + border, rect.y + border, rect.w - 2 * border, rect.h - 2 * border,
+        Theme.WHITE, math.max(0, radius - border))
 end
 
 --- A box open at the bottom, its top corners rounded with radius r, as the firmware's

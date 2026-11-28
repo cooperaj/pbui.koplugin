@@ -146,9 +146,7 @@ function Choice:paintTo(bb, x, y)
     self:paintFade(bb)
     local p = self.popup
     local border = self.border
-    local radius = math.floor(dp(5.3) + border / 2)
-    bb:paintRoundedRect(p.x, p.y, p.w, p.h, Theme.BLACK, radius)
-    bb:paintRoundedRect(p.x + border, p.y + border, p.w - 2 * border, p.h - 2 * border, Theme.WHITE, math.max(0, radius - border))
+    Draw.dialogFrame(bb, p, border)
     -- The pointer: a notch out of the left edge at the row
     if self.row then
         local tip = dp(7.4)

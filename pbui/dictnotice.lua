@@ -81,9 +81,7 @@ function DictNotice:paintTo(bb)
     end
     local d = self.dialog
     local border = self.border
-    local radius = math.floor(dp(5.3) + border / 2)
-    bb:paintRoundedRect(d.x, d.y, d.w, d.h, Theme.BLACK, radius)
-    bb:paintRoundedRect(d.x + border, d.y + border, d.w - 2 * border, d.h - 2 * border, Theme.WHITE, math.max(0, radius - border))
+    Draw.dialogFrame(bb, d, border)
     local inset = self.header.inset
     -- The title, at the bottom of its row
     local tf = Theme.face("body", true)

@@ -148,9 +148,7 @@ function FilterPopup:paintTo(bb)
     self:paintFade(bb)
     local p = self.popup
     local border = self.border
-    local radius = math.floor(dp(5.3) + border / 2)
-    bb:paintRoundedRect(p.x, p.y, p.w, p.h, Theme.BLACK, radius)
-    bb:paintRoundedRect(p.x + border, p.y + border, p.w - 2 * border, p.h - 2 * border, Theme.WHITE, math.max(0, radius - border))
+    Draw.dialogFrame(bb, p, border)
     local face = self.face
     local inner_l, inner_r = p.x + border + self.inset, p.x + p.w - border - self.inset
     if self.header then
