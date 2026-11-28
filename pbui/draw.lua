@@ -25,7 +25,6 @@ its tests can't catch them by looking at the result. Keep to the helpers here.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
-local ffi = require("ffi")
 local TextWidget = require("ui/widget/textwidget")
 
 local FastBlit = require("pbui/fastblit")
@@ -221,35 +220,15 @@ function Draw.textWidth(text, face)
     return w
 end
 
--- Bytes a pixel, by buffer type (not 4-bit grey, two pixels a byte)
-local BYTES = {
-    [Blitbuffer.TYPE_BB8] = 1, [Blitbuffer.TYPE_BB8A] = 2, [Blitbuffer.TYPE_BBRGB16] = 2,
-    [Blitbuffer.TYPE_BBRGB24] = 3, [Blitbuffer.TYPE_BBRGB32] = 4,
-}
-
 --- A copy of the raw pixels, whatever either buffer's inverted flag: what's stored in src
---- is what's stored in dst. Between buffers of one type, neither turned, a row at a time
---- (memcpy): KOReader's C copy only does that for 8-bit grey, and goes pixel by pixel
---- otherwise, about a quarter of a second for a page of the Era Color's RGB24 screen.
---- Anything else goes through KOReader's copy, with the flags off for it.
+--- is what's stored in dst. Draw.blitFrom with both flags off, so where KOReader's own copy
+--- would go pixel by pixel (between RGB buffers, say: about a quarter of a second a page)
+--- it's done a row at a time.
 function Draw.copyRaw(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
-    local bytes = BYTES[dst:getType()]
-    if bytes and dst:getType() == src:getType() and dst:getRotation() == 0 and src:getRotation() == 0
-            and dest_x >= 0 and dest_y >= 0 and offs_x >= 0 and offs_y >= 0
-            and dest_x + w <= dst:getWidth() and dest_y + h <= dst:getHeight()
-            and offs_x + w <= src:getWidth() and offs_y + h <= src:getHeight() then
-        local dp = ffi.cast("uint8_t *", dst.data)
-        local sp = ffi.cast("uint8_t *", src.data)
-        local ds, ss, n = dst.stride, src.stride, w * bytes
-        for row = 0, h - 1 do
-            ffi.copy(dp + (dest_y + row) * ds + dest_x * bytes, sp + (offs_y + row) * ss + offs_x * bytes, n)
-        end
-        return
-    end
     local di, si = dst:getInverse(), src:getInverse()
     dst:setInverse(0)
     src:setInverse(0)
-    dst:blitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h)
+    Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
     dst:setInverse(di)
     src:setInverse(si)
 end
