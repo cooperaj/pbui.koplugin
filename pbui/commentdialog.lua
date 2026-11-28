@@ -62,11 +62,6 @@ local CommentDialog = InputContainer:extend{
 }
 
 
-local function iconSize(name)
-    local w = Icons.widget(name)
-    return w and w:getSize() or Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
-end
-
 function CommentDialog:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
@@ -116,7 +111,7 @@ end
 
 -- Laid out from the frame's top, then placed above the keyboard
 function CommentDialog:layout()
-    local close = iconSize("close")
+    local close = Icons.size("close")
     local y = dp(20)
     self.close_rel = Geom:new{ x = self.fw - dp(13) - close.w, y = y, w = close.w, h = close.h }
     self.title_rel = Geom:new{ x = dp(22), y = y, w = self.close_rel.x - dp(22), h = close.h }
@@ -130,7 +125,7 @@ function CommentDialog:layout()
     y = y + dp(13)
     local btn = dp(50.13)
     local cell_w, cell_h = btn + 2 * dp(10.66), btn + 2 * dp(8.53)
-    local more = iconSize("more")
+    local more = Icons.size("more")
     local gap = dp(10.66)
     local n = self.show_colors and #self.colors or 0
     local row_w = n * cell_w + (n > 0 and gap or 0) + more.w

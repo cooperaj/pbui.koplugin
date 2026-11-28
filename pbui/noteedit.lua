@@ -51,8 +51,7 @@ function NoteEdit:layoutPanel()
     local x = border
     local h = 0
     for i, b in ipairs(self.buttons) do
-        local w = Icons.widget(b.icon)
-        local size = w and w:getSize() or Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
+        local size = Icons.size(b.icon)
         b.dx, b.dy, b.size, b.w, b.h = x, border, size.w, size.w, size.h
         x = x + size.w + (i < #self.buttons and 1 or 0)
         h = math.max(h, size.h)

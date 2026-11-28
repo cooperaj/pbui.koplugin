@@ -41,8 +41,7 @@ local FilterPopup = Choice:extend{
 local FADE = 176 / 255
 
 local function iconW(name)
-    local w = Icons.widget(name)
-    return w and w:getSize().w or Theme.icon_size
+    return Icons.size(name).w
 end
 
 function FilterPopup:init()

@@ -31,11 +31,6 @@ local DictNotice = InputContainer:extend{
     on_close = nil,
 }
 
-local function size(name)
-    local w = Icons.widget(name)
-    return w and w:getSize() or Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
-end
-
 function DictNotice:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
@@ -56,10 +51,10 @@ function DictNotice:init()
     }
     self.check_text = TextBoxWidget:new{
         text = _("Got it. Do not show this message again"),
-        face = Theme.face("body"), width = inner - dp(3) - size("checkbox_off").w - dp(4),
+        face = Theme.face("body"), width = inner - dp(3) - Icons.size("checkbox_off").w - dp(4),
     }
-    local icon = size("desktop_app_dictionary")
-    local close = size("close")
+    local icon = Icons.size("desktop_app_dictionary")
+    local close = Icons.size("close")
     -- Laid out from the dialog's top
     local y = dp(10)
     self.header = { y = y, h = dp(47), inset = inset }
@@ -103,7 +98,7 @@ function DictNotice:paintTo(bb)
     self.message:paintTo(bb, d.x + inset, d.y + self.message_y)
     Draw.fill(bb, d.x + border, d.y + self.line2_y, d.w - 2 * border, 1, Theme.BLACK)
     local r = self.check_rel
-    local box = size("checkbox_off")
+    local box = Icons.size("checkbox_off")
     Draw.icon(bb, self.checked and "checkbox_on" or "checkbox_off",
         Geom:new{ x = d.x + r.x + dp(3), y = d.y + r.y, w = box.w, h = r.h })
     local ct = self.check_text

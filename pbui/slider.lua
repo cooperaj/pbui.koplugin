@@ -13,7 +13,6 @@ between them, as the shared controls' GradationScroller: pixelsFromDesign(21) hi
 track's thickness wide.
 ]]
 
-local Geom = require("ui/geometry")
 
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
@@ -29,8 +28,7 @@ function Slider:new(o)
     o = setmetatable(o, self)
     o.enabled = o.enabled ~= false
     o.thin = o.thin or 1
-    local p = Icons.widget(o.pointer)
-    o.pointer_size = p and p:getSize() or Geom:new{ w = Theme.dp(32), h = Theme.dp(32) }
+    o.pointer_size = Icons.size(o.pointer, Theme.dp(32))
     return o
 end
 

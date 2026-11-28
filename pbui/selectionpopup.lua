@@ -109,8 +109,8 @@ end
 -- A handle at its point, facing as SelectionElements' setHighlighterBegin/End would have it
 function SelectionPopup:placeHandle(which, px, py)
     local sw, sh = self.dimen.w, self.dimen.h
-    local hs = Icons.widget("social_highlighter_first")
-    local hw, hh = hs and hs:getSize().w or dp(24), hs and hs:getSize().h or dp(39)
+    local hs = Icons.size("social_highlighter_first", dp(24), dp(39))
+    local hw, hh = hs.w, hs.h
     local low = py >= sh - 2 * hh
     if which == "begin" then
         if px < hw then
@@ -252,8 +252,8 @@ function SelectionPopup:placePanel()
     -- The pointer: context_menu_pointer turned to point down (or up), placed as the QML's
     -- rotation about a corner leaves it
     local nose_cx = math.max(dp(36), math.min(pw - dp(36), center_x - px))
-    local base = Icons.widget("context_menu_pointer")
-    local iw, ih = base and base:getSize().w or dp(12), base and base:getSize().h or dp(17)
+    local base = Icons.size("context_menu_pointer", dp(12), dp(17))
+    local iw, ih = base.w, base.h
     if state == "Bottom" then
         self.pointer = { widget = Icons.turnedWidget("context_menu_pointer", 3),
             rect = Geom:new{ x = px + math.floor(nose_cx - ih / 2 - (ih - iw)), y = py + ph - self.border, w = ih, h = iw } }

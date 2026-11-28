@@ -62,8 +62,7 @@ function DefSelect:layoutHeader()
     if #self.items > 1 then
         local all = self:selectedCount() == #self.items
         local name = all and "marginless_checkbox_square_on" or "marginless_checkbox_square_off"
-        local icon = Icons.widget(name)
-        local size = icon and icon:getSize() or Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
+        local size = Icons.size(name)
         local b = self:addButton("all", name, "marginless_checkbox_square_on_inv", x, size.w)
         b.rect.y = self.header.y + math.floor((self.header.h - size.h) / 2)
         b.rect.h = size.h
@@ -90,8 +89,7 @@ function DefSelect:renderContent()
     local cw = self.body.w - 2 * self.pad_h
     local face = Theme.facePoints(self.font_pt)
     local italic = Theme.faceFile(Theme.font_italic, self.font_pt)
-    local on = Icons.widget("marginless_checkbox_square_on")
-    local box = on and on:getSize() or Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
+    local box = Icons.size("marginless_checkbox_square_on")
     local text_x = box.w + fd(22)
     -- Laid out first, to size the buffer
     local parts = {}

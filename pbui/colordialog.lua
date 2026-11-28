@@ -53,8 +53,8 @@ function ColorDialog:init()
     local a = self.anchor
     local nose_top = a.y + a.h + dp(13)
     local nose_left = a.x + math.floor(a.w / 2)
-    local base = Icons.widget("context_menu_pointer")
-    local iw, ih = base and base:getSize().w or dp(12), base and base:getSize().h or dp(17)
+    local base = Icons.size("context_menu_pointer", dp(12), dp(17))
+    local iw, ih = base.w, base.h
     self.pointer = { widget = Icons.turnedWidget("context_menu_pointer", 1),
         rect = Geom:new{ x = nose_left - math.floor(ih / 2), y = nose_top, w = ih, h = iw } }
     local x = math.max(dp(8), math.min(sw - w - dp(8), nose_left - dp(30)))

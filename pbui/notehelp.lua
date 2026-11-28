@@ -50,11 +50,6 @@ local function rows()
     }
 end
 
-local function size(name)
-    local w = Icons.widget(name)
-    return w and w:getSize() or Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
-end
-
 function NoteHelp:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
@@ -75,7 +70,7 @@ function NoteHelp:init()
     local tf = Theme.face("body", true)
     self.title_face = tf
     local th = math.floor(tf.size * 1.4)
-    local close = size("close")
+    local close = Icons.size("close")
     -- As high as the title; × stands up out of it, as the firmware's does
     local header_h = th
     self.close_rel = Geom:new{ x = w - inset - dp(34), y = y + header_h - dp(2) - close.h, w = dp(34), h = close.h }
@@ -87,7 +82,7 @@ function NoteHelp:init()
     self.rows = {}
     local face = Theme.face("body_small")
     for i, row in ipairs(rows()) do
-        local icon = size(row.icon)
+        local icon = Icons.size(row.icon)
         local text_x = inset + dp(9) + icon.w + dp(5)
         local tb = TextBoxWidget:new{ text = row.text, face = face, width = w - inset - dp(5) - text_x }
         local h = math.max(tb:getSize().h, dp(54))
@@ -132,7 +127,7 @@ function NoteHelp:paintTo(bb)
     end
     if self.check_rel then
         local r = self.check_rel
-        local box = size("checkbox_off")
+        local box = Icons.size("checkbox_off")
         local face = Theme.face("body")
         local text = _("Do not show")
         local tw = Draw.textWidth(text, face)

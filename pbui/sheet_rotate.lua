@@ -37,16 +37,14 @@ end
 
 function RotateTab:layout(body)
     self.body = body
-    local tile = Icons.widget(self:tileIcon(0))
-    local size = tile and tile:getSize() or Geom:new{ w = dp(83), h = dp(119) }
+    local size = Icons.size(self:tileIcon(0), dp(83), dp(119))
     local edge = dp(20) + dp(11)
     local right = body.w - edge
 
     -- Auto at the right: its name, then the switch
     self.auto_rect = nil
     if self.auto then
-        local switch = Icons.widget("switch_on")
-        local sw = switch and switch:getSize() or Geom:new{ w = 0, h = 0 }
+        local sw = Icons.size("switch_on", 0)
         self.auto_text = _("Auto")
         local tw = Draw.textWidth(self.auto_text, Theme.face("body"))
         local cy = body.y + math.floor(body.h / 2)

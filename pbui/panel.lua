@@ -112,8 +112,7 @@ function Panel:layout(w)
     local switch_h = fd(103)
     self.has_frontlight = Device:hasFrontlight()
     if self.has_frontlight then
-        local switch_icon = Icons.widget("switch_on")
-        local switch = switch_icon and switch_icon:getSize() or { w = dp(66.7), h = dp(28) }
+        local switch = Icons.size("switch_on", dp(66.7), dp(28))
         self.frontlight = {
             rect = Geom:new{ x = 0, y = y, w = w, h = switch_h },
             label = Geom:new{ x = fd(76), y = y, w = w / 2, h = switch_h - 1 },
@@ -148,8 +147,7 @@ function Panel:layout(w)
             }
             -- Its Auto box at the label row's right, then "Auto"
             if Light.hasAuto(id, self.ui) then
-                local box_icon = Icons.widget("marginless_checkbox_square_off")
-                local box = box_icon and box_icon:getSize() or { w = icon, h = icon }
+                local box = Icons.size("marginless_checkbox_square_off", icon)
                 local text_w = Draw.textWidth(_("Auto"), Theme.face("body_small"))
                 -- Qt's measure of "Auto" ends a pixel further right, and its box sits a pixel nearer
                 local text = Geom:new{ x = label.x + label.w - text_w + 1, y = y, w = text_w, h = label.h }

@@ -218,11 +218,6 @@ end
 
 -- The toolbar ----------------------------------------------------------------------------
 
-local function iconSize(name)
-    local w = Icons.widget(name)
-    return w and w:getSize() or Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
-end
-
 function NoteMode:markerIcon()
     if not Device:hasColorScreen() then return "marker", "marker_inv" end
     local icon = self.color_dialog and "marker_arrow_up" or "marker_arrow_down"
@@ -250,7 +245,7 @@ function NoteMode:layout()
     }
     local widths = 0
     for _, t in ipairs(tools) do
-        t.size = iconSize(t.icon or "marker_arrow_down")
+        t.size = Icons.size(t.icon or "marker_arrow_down")
         widths = widths + t.size.w
     end
     local gap = (self.vline.x - widths - 2 * large) / (#tools - 1)

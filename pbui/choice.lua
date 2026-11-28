@@ -83,8 +83,7 @@ function Choice:init()
     if self.plain then self.text_x = border + Theme.fromDesign(28) end
     local face = Theme.face("body")
     local text_w = 0
-    local arrow = Icons.widget("desktop_arrow_right")
-    self.arrow_w = arrow and arrow:getSize().w or dp(25)
+    self.arrow_w = Icons.size("desktop_arrow_right", dp(25)).w
     for _i, c in ipairs(self.choices) do
         text_w = math.max(text_w, Draw.textWidth(c.text, face) + (c.sublist and dp(12) + self.arrow_w + Theme.fromDesign(28) - dp(27) or 0))
     end

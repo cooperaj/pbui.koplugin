@@ -282,8 +282,7 @@ end
 -- The notes' text size panel -------------------------------------------------------------
 
 local function panelIconRect(name, x, cy)
-    local icon = Icons.widget(name)
-    local size = icon and icon:getSize() or Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
+    local size = Icons.size(name)
     return Geom:new{ x = x, y = cy - math.floor(size.h / 2), w = size.w, h = size.h }
 end
 

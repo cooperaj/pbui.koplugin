@@ -10,6 +10,7 @@ The theme's icons are drawn for the Era Color's density; they are scaled for oth
 
 local Blitbuffer = require("ffi/blitbuffer")
 local InkView = require("pbui/inkview")
+local Geom = require("ui/geometry")
 local ImageWidget = require("ui/widget/imagewidget")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
@@ -100,6 +101,14 @@ local function load(name)
 end
 
 local widgets = {}
+
+--- The icon's size, or w x h (an icon_size square by default) if there's no such icon.
+function Icons.size(name, w, h)
+    local icon = Icons.widget(name)
+    if icon then return icon:getSize() end
+    w = w or Theme.icon_size
+    return Geom:new{ w = w, h = h or w }
+end
 
 --- An ImageWidget for the icon, or nil if there's no such icon. Widgets are kept and
 -- shared, so the icon is only loaded and scaled once: don't free them.

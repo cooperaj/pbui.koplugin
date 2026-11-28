@@ -110,8 +110,7 @@ end
 local function layout(text)
     local h = dp(46)
     local face = Theme.face("body_large")
-    local icon = Icons.widget("up_folder")
-    local iw = icon and icon:getSize().w or dp(24)
+    local iw = Icons.size("up_folder", dp(24)).w
     local tw = Draw.textWidth(text, face)
     local y = Screen:getHeight() - dp(5.87) - h
     -- As back_link_container: the icon and the number, dp(15) to spare

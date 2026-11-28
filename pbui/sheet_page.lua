@@ -38,12 +38,6 @@ function PageTab:new(ui)
     }, self)
 end
 
-local function iconSize(name)
-    local icon = Icons.widget(name)
-    if icon then return icon:getSize() end
-    return Geom:new{ w = Theme.icon_size, h = Theme.icon_size }
-end
-
 function PageTab:layout(body)
     self.body = body
     local w = body.w
@@ -52,11 +46,11 @@ function PageTab:layout(body)
     local border = dp(3)
     border = border + border % 2
     self.border = border
-    local icon = iconSize("bp_line_large")
+    local icon = Icons.size("bp_line_large")
     local bw, bh = icon.w + border, icon.h + border
 
     -- Hyphenations, against the right edge
-    local switch = iconSize("switch_on")
+    local switch = Icons.size("switch_on")
     local face = Theme.face("body")
     self.hyph_text = _("Hyphenations")
     local text_w = math.min(dp(180), Draw.textWidth(self.hyph_text, face))
@@ -94,7 +88,7 @@ function PageTab:layout(body)
     end
 
     -- The font size along the bottom: −, the slider, + and the size
-    local step = iconSize("minus")
+    local step = Icons.size("minus")
     local row_y = body.y + body.h - dp(16) - step.h
     self.size_row = Geom:new{ x = 0, y = row_y, w = w, h = step.h }
     self.minus_rect = Geom:new{ x = dp(10), y = row_y, w = step.w, h = step.h }
