@@ -55,12 +55,20 @@ return function(d)
     d.check(top() == m, "the help closed, the mode's toolbar on top")
     d.shot("notemode-toolbar")
 
-    -- The marker: a tap on a word marks it
+    -- The marker: a tap on a word marks it. KOReader times a long press (and shows its
+    -- icon when it's reached) only when its highlight action isn't "ask"
+    local GestureDetector = require("device/gesturedetector")
+    local own_action = G_reader_settings:readSetting("default_highlight_action")
+    G_reader_settings:saveSetting("default_highlight_action", "highlight")
     d.tap(400, 700)
     d.wait(1)
     d.check(count() == before + 1 and last().color == "yellow", "a word marked: " .. tostring(last() and last().text))
     d.check(top() == m and not last().text:find(" "), "one word, the mode still on top")
     d.shot("notemode-marked")
+    -- However long after the tap, no long-press icon
+    d.wait(GestureDetector.LONG_HOLD_INTERVAL_S)
+    d.check(not ui.highlight.long_hold_reached, "no long-press icon after a tap")
+    G_reader_settings:saveSetting("default_highlight_action", own_action)
 
     -- A tap on the mark: its menu, Clean removes it
     d.tap(400, 700)

@@ -392,7 +392,12 @@ end
 -- selects one; false if there's none. KOReader's refresh is for where it would be at full
 -- size, so the whole page is refreshed.
 local function selectWord(hl, ges)
-    if hl:onHold(nil, ges) and hl.selected_text and hl.selected_text.pos0 then
+    local held = hl:onHold(nil, ges)
+    -- The hold starts KOReader's long-press timer, which would show its long-press icon a
+    -- moment later: note mode's taps have no long press, and its release never reaches
+    -- KOReader to stop it
+    hl:_resetHoldTimer(true)
+    if held and hl.selected_text and hl.selected_text.pos0 then
         UIManager:setDirty(hl.dialog, "ui")
         return true
     end
