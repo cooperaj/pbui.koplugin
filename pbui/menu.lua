@@ -233,6 +233,15 @@ function Menu:inSlider(pos)
     return pos.y >= r.y - dp(10) and pos.y < r.y + r.h + dp(10)
 end
 
+-- The toolbar's buttons show pressed as the finger comes down (Overlay:onTouch)
+function Menu:pressAt(pos)
+    for _, b in ipairs(self.top_buttons) do
+        if pos:intersectWith(b.rect) then
+            return function(on) self.pressed = on and b.id or nil end, b.rect
+        end
+    end
+end
+
 function Menu:onTap(_, ges)
     local pos = ges.pos
     if pos:intersectWith(self.status_bar:getHandleArea()) then

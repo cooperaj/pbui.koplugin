@@ -8,6 +8,7 @@ local Device = require("device")
 local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
+local time = require("ui/time")
 
 local Overlay = InputContainer:extend{
     covers_fullscreen = false,
@@ -20,11 +21,15 @@ local function eventName(gesture)
 end
 
 --- Takes the named gestures ("tap", "hold_pan"...) anywhere over self.dimen, each as its
---- event (onTap, onHoldPan...).
+--- event (onTap, onHoldPan...). An overlay with a pressAt also takes "touch", to show a
+--- press as the finger comes down.
 function Overlay:listen(gestures)
     local events = {}
     for _i, gesture in ipairs(gestures) do
         events[eventName(gesture)] = { GestureRange:new{ ges = gesture, range = self.dimen } }
+    end
+    if self.pressAt then
+        events.Touch = { GestureRange:new{ ges = "touch", range = self.dimen } }
     end
     self.ges_events = events
 end
@@ -51,13 +56,69 @@ function Overlay:redraw(rect, mode)
     UIManager:setDirty(self, function() return mode or "ui", rect or self:redrawArea() end)
 end
 
---- A control's pressed look, then its action: set(true) and rect drawn at once ("fast"),
---- then after press_delay, set(false) and the action, which may take a while.
-function Overlay:pressWith(set, rect, action)
+-- Pressed on touch ----------------------------------------------------------------------
+-- KOReader only knows a tap once the finger is lifted; the firmware's buttons show the
+-- press as the finger comes down. An overlay that defines pressAt(pos), returning the
+-- control under pos as pressWith's set and rect (or nothing), has that control drawn
+-- pressed on touch. The tap then acts through pressWith as before, without drawing the
+-- press again; any other gesture (a drag, a swipe, a hold) lets it go.
+
+-- How long a press shown on touch waits for its gesture before letting go by itself
+local TOUCH_LET_GO = 3
+
+function Overlay:onTouch(_, ges)
+    self:letGoTouch()
+    local set, rect = self:pressAt(ges.pos)
+    if not set then return false end
+    local touched = { set = set, rect = rect, at = time.now() }
+    touched.let_go = function() if self.touched == touched then self:letGoTouch() end end
+    self.touched = touched
     set(true)
     UIManager:setDirty(self, function() return "fast", rect end)
-    UIManager:forceRePaint()
-    UIManager:scheduleIn(self.press_delay, function()
+    UIManager:scheduleIn(TOUCH_LET_GO, touched.let_go)
+    return true
+end
+
+--- Lets go of the press shown on touch, if any, redrawn unless the overlay has closed.
+function Overlay:letGoTouch()
+    local touched = self.touched
+    if not touched then return end
+    self.touched = nil
+    UIManager:unschedule(touched.let_go)
+    touched.set(false)
+    if UIManager:isWidgetShown(self) then
+        UIManager:setDirty(self, function() return "fast", touched.rect end)
+    end
+end
+
+-- Whatever comes after the touch ends its press: the tap through pressWith (or, tapping
+-- no control, here), anything else at once
+function Overlay:onGesture(ev)
+    if self.touched and ev.ges ~= "touch" and ev.ges ~= "tap" then self:letGoTouch() end
+    -- Looked up each time: KOReader swaps it for a filtered one to ignore touch input
+    local handled = InputContainer.onGesture(self, ev)
+    if ev.ges == "tap" then self:letGoTouch() end
+    return handled
+end
+
+--- A control's pressed look, then its action: set(true) and rect drawn at once ("fast"),
+--- then after press_delay, set(false) and the action, which may take a while. A control
+--- already shown pressed since the touch isn't drawn again, and waits only what's left
+--- of press_delay.
+function Overlay:pressWith(set, rect, action)
+    local delay = self.press_delay
+    local touched = self.touched
+    if touched and touched.rect == rect then
+        self.touched = nil
+        UIManager:unschedule(touched.let_go)
+        delay = math.max(0, delay - time.to_s(time.since(touched.at)))
+    else
+        self:letGoTouch()
+        set(true)
+        UIManager:setDirty(self, function() return "fast", rect end)
+        UIManager:forceRePaint()
+    end
+    UIManager:scheduleIn(delay, function()
         set(false)
         action()
     end)
