@@ -99,24 +99,10 @@ local function roundedBox(bb, x, y, w, h, r, color, fill)
     Draw.fill(bb, x + r, y + h - 1, w - 2 * r, 1, color)
     Draw.fill(bb, x, y + r, 1, h - 2 * r, color)
     Draw.fill(bb, x + w - 1, y + r, 1, h - 2 * r, color)
-    for dy = 0, r - 1 do
-        for dx = 0, r - 1 do
-            local dist = math.sqrt((r - dx) ^ 2 + (r - dy) ^ 2)
-            local c
-            if dist <= r + 0.5 and dist > r - 0.5 then c = color elseif dist <= r - 0.5 then c = fill end
-            if c then
-                -- Night mode: the pixel's colour as it's stored
-                if bb:getInverse() == 1 then c = c:invert() end
-                local inv = bb:getInverse()
-                bb:setInverse(0)
-                Draw.pixel(bb, x + dx, y + dy, c)
-                Draw.pixel(bb, x + w - 1 - dx, y + dy, c)
-                Draw.pixel(bb, x + dx, y + h - 1 - dy, c)
-                Draw.pixel(bb, x + w - 1 - dx, y + h - 1 - dy, c)
-                bb:setInverse(inv)
-            end
-        end
-    end
+    Draw.corner(bb, x, y, r, r, false, false, color, fill)
+    Draw.corner(bb, x + w - r, y, r, r, true, false, color, fill)
+    Draw.corner(bb, x, y + h - r, r, r, false, true, color, fill)
+    Draw.corner(bb, x + w - r, y + h - r, r, r, true, true, color, fill)
 end
 
 -- What a key shows: an icon (name, pressed name, black key) or text (text, face, colour)

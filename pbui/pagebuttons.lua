@@ -36,24 +36,10 @@ local function paintButton(bb, rect, inner_left, icon, pressed)
     Draw.fill(bb, rect.x, rect.y, rect.w, 1, color)
     local side_x = inner_left and rect.x or rect.x + rect.w - 1
     Draw.fill(bb, side_x, rect.y, 1, rect.h, color)
-    -- Round the corner where they meet: clear the square corner, draw a quarter circle.
-    -- Pixel by pixel through Draw.pixel, which clips: the buttons sit at the bottom of the
-    -- screen, and an unclipped pixel past it crashes KOReader on the device (draw.lua,
-    -- "Two device pitfalls", 1)
-    local cx = inner_left and rect.x + r or rect.x + rect.w - 1 - r
-    local cy = rect.y + r
-    for dy = 0, r do
-        for dx = 0, r do
-            local x = inner_left and (rect.x + dx) or (rect.x + rect.w - 1 - dx)
-            local y = rect.y + dy
-            local dist = math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
-            if dist > r + 0.5 then
-                Draw.pixel(bb, x, y, Theme.WHITE)
-            elseif dist > r - 0.5 then
-                Draw.pixel(bb, x, y, color)
-            end
-        end
-    end
+    -- Round the corner where they meet: the square corner cleared outside a quarter circle
+    local n = r + 1
+    Draw.corner(bb, inner_left and rect.x or rect.x + rect.w - n, rect.y, r, n, not inner_left, false,
+        color, nil, Theme.WHITE)
     Draw.icon(bb, icon, rect)
 end
 

@@ -264,32 +264,68 @@ function Draw.swatch(bb, rect, color, ringed)
     bb:paintCircle(cx, cy, dp(18.13), color)
 end
 
+-- Rounded corners as the firmware draws them, by radius: for each row of a corner's square,
+-- from its outer edge in, the column where the outline starts and where the inside starts.
+-- A pixel is on the outline if its distance from the arc's centre is within half a pixel of
+-- r, inside if nearer. Worked out once a radius, over a square r + 1 wide (PageButtons' own);
+-- the boxes' corners use its first r rows and columns.
+local corner_spans = {}
+local function cornerSpans(r)
+    local rows = corner_spans[r]
+    if rows then return rows end
+    rows = {}
+    for dy = 0, r do
+        -- Nearer the centre as dx grows, so each test holds from some column on
+        local outline, inside = r + 1, r + 1
+        for dx = r, 0, -1 do
+            local dist = math.sqrt((r - dx) ^ 2 + (r - dy) ^ 2)
+            if dist <= r + 0.5 then outline = dx end
+            if dist <= r - 0.5 then inside = dx end
+        end
+        rows[dy] = { outline, inside }
+    end
+    corner_spans[r] = rows
+    return rows
+end
+
+-- Columns a to b (not b) of a corner's row, from its outer edge, in color
+local function cornerSpan(bb, x, y, n, right, a, b, color)
+    if color and b > a then
+        Draw.fill(bb, right and x + n - b or x + a, y, b - a, 1, color)
+    end
+end
+
+--- Paints a rounded corner of radius r: the n x n square (n is r, or r + 1) at x, y, the
+--- arc's outside to its left (or right, if right) and top (or bottom, if bottom). The
+--- outline in color, the inside in fill and the outside in outside, each only if given.
+--- In spans through Draw.fill, so clipped (pitfall 1 above) and right in night mode.
+function Draw.corner(bb, x, y, r, n, right, bottom, color, fill, outside)
+    local rows = cornerSpans(r)
+    for dy = 0, n - 1 do
+        local row = rows[dy]
+        local outline, inside = math.min(row[1], n), math.min(row[2], n)
+        local py = bottom and y + n - 1 - dy or y + dy
+        cornerSpan(bb, x, py, n, right, 0, outline, outside)
+        cornerSpan(bb, x, py, n, right, outline, inside, color)
+        cornerSpan(bb, x, py, n, right, inside, n, fill)
+    end
+end
+
 --- A box open at the bottom, its top corners rounded with radius r, as the firmware's
 --- buttons along the bottom of a list are drawn (they run off the screen): filled with
---- fill, if given, then a 1 px outline in color. Corners drawn pixel by pixel through
---- Draw.pixel, as the box runs off the bottom of the screen (pitfall 1 above).
+--- fill, if given, then a 1 px outline in color.
 function Draw.topRoundedBox(bb, rect, r, color, fill)
     local x, y, w, h = rect.x, rect.y, rect.w, rect.h
     if fill then
         -- Everything but the corners' squares, which are filled inside the curve below
-        bb:paintRect(x + r, y, w - 2 * r, r, fill)
-        bb:paintRect(x, y + r, w, h - r, fill)
+        Draw.fill(bb, x + r, y, w - 2 * r, r, fill)
+        Draw.fill(bb, x, y + r, w, h - r, fill)
     end
-    bb:paintRect(x + r, y, w - 2 * r, 1, color)
-    bb:paintRect(x, y + r, 1, h - r, color)
-    bb:paintRect(x + w - 1, y + r, 1, h - r, color)
-    for dy = 0, r - 1 do
-        for dx = 0, r - 1 do
-            local dist = math.sqrt((r - dx) ^ 2 + (r - dy) ^ 2)
-            for _, px in ipairs({ x + dx, x + w - 1 - dx }) do
-                if dist <= r + 0.5 and dist > r - 0.5 then
-                    Draw.pixel(bb, px, y + dy, color)
-                elseif dist <= r - 0.5 and fill then
-                    Draw.pixel(bb, px, y + dy, fill)
-                end
-            end
-        end
-    end
+    Draw.fill(bb, x + r, y, w - 2 * r, 1, color)
+    Draw.fill(bb, x, y + r, 1, h - r, color)
+    Draw.fill(bb, x + w - 1, y + r, 1, h - r, color)
+    Draw.corner(bb, x, y, r, r, false, false, color, fill)
+    Draw.corner(bb, x + w - r, y, r, r, true, false, color, fill)
 end
 
 --- A dotted line, as the firmware's DottedSeparator draws: alternate pixels, one high.
