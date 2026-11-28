@@ -18,11 +18,12 @@ local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Options = require("pbui/options")
+local ScrollList = require("pbui/scrolllist")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local DisplayTab = {}
+local DisplayTab = ScrollList.into({})
 DisplayTab.__index = DisplayTab
 
 local function rows(ui, page)
@@ -141,9 +142,5 @@ function DisplayTab:onTap(pos)
     end
 end
 
-function DisplayTab:onPan(ges) self.scroll:onPan(ges) end
-function DisplayTab:onPanRelease() self.scroll:onPanRelease() end
-function DisplayTab:onSwipe(ges) self.scroll:onSwipe(ges) end
-function DisplayTab:cancel() if self.scroll then self.scroll:cancel() end end
 
 return DisplayTab

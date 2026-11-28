@@ -40,7 +40,7 @@ local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Overlay = require("pbui/overlay")
-local PageButtons = require("pbui/pagebuttons")
+local ScrollList = require("pbui/scrolllist")
 local Slider = require("pbui/slider")
 local StatusBar = require("pbui/statusbar")
 local Theme = require("pbui/theme")
@@ -55,7 +55,7 @@ local function frameThickness() return Theme.fromEraPx(6, 2) end
 
 -- A list in a tab ----------------------------------------------------------------------
 
-local List = {}
+local List = ScrollList.into({})
 List.__index = List
 
 --- rows(): the rows, each { ... }; paintRow(bb, row, rect, pressed_part); select(row, part);
@@ -99,7 +99,7 @@ function List:paintTo(bb)
     local b = self.body
     Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
     if #self.rows_cache == 0 and self.empty then
-        self:paintEmpty(bb)
+        self:paintEmpty(bb, { { self.empty.header, true }, { self.empty.text, false } })
         return
     end
     for i, row in ipairs(self.rows_cache) do
@@ -110,34 +110,12 @@ function List:paintTo(bb)
             Draw.dottedLine(bb, dp(SIDE), r.y + r.h - Theme.line, r.w - 2 * dp(SIDE), Theme.BLACK)
         end
     end
-    self.page_buttons = nil
-    if not self:fits() then
-        self.page_buttons = PageButtons:new(b)
-        self.page_buttons:paintTo(bb, self.pressed_page)
-        local bar = Geom:new{ x = b.x, y = b.y, w = b.w, h = b.h - self.page_buttons.h - dp(2.16) }
-        self.scroll:paintBar(bb, bar)
-    end
+    self:paintPager(bb, #self.rows_cache * self.row_h)
     self:paintButton(bb)
 end
 
--- The button between the page buttons (RoundedCornerTextButton): as high as them, a
--- dp(27) gap each side, its top corners rounded, running off the bottom; its text in
--- capitals. White on black while pressed.
-function List:buttonRect()
-    local text = self.button and self.button()
-    if not text then return nil end
-    local b = self.body
-    local h = Theme.fromDesign(105)
-    local w = b.w - 2 * dp(82) - 2 * dp(27)
-    return Geom:new{ x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - h, w = w, h = h }, text
-end
-
-function List:paintButton(bb)
-    local rect, text = self:buttonRect()
-    if not rect then return end
-    local pressed = self.pressed_button
-    Draw.topRoundedBox(bb, rect, dp(5.4), Theme.BLACK, pressed and Theme.BLACK or Theme.WHITE)
-    Draw.text(bb, text:upper(), Theme.face("body"), rect, nil, pressed and Theme.WHITE or Theme.BLACK)
+function List:buttonText()
+    return self.button and self.button()
 end
 
 --- The rows again (after one opens or closes), the list where it was.
@@ -147,42 +125,9 @@ function List:refresh()
     self.screen:redraw(self.body)
 end
 
-function List:paintEmpty(bb)
-    local b = self.body
-    local side = Theme.fromDesign(140)
-    local w = b.w - 2 * side
-    local TextBoxWidget = require("ui/widget/textboxwidget")
-    local y = b.y + math.floor(b.h / 2) - dp(40)
-    for i, part in ipairs({ { self.empty.header, true }, { self.empty.text, false } }) do
-        if part[1] and part[1] ~= "" then
-            local tb = TextBoxWidget:new{
-                text = part[1], face = Theme.face("body", part[2]), width = w, alignment = "center",
-            }
-            tb:paintTo(bb, b.x + side, y)
-            y = y + tb:getSize().h + (i == 1 and dp(10) or 0)
-            tb:free()
-        end
-    end
-end
-
 function List:onTap(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
-    if self.page_buttons then
-        local which = self.page_buttons:hit(pos)
-        if which then
-            local rect = which == "up" and self.page_buttons.up or self.page_buttons.down
-            self.screen:pressWith(function(on) self.pressed_page = on and which or nil end, rect, function()
-                local step = self.body.h - self.page_buttons.h
-                self.scroll:scrollTo(self.scroll.offset + (which == "up" and -1 or 1) * step, "partial")
-            end)
-            return
-        end
-    end
-    local button = self:buttonRect()
-    if button and pos:intersectWith(button) then
-        self.screen:pressWith(function(on) self.pressed_button = on end, button, function() self.press_button() end)
-        return
-    end
+    if self:tapPager(pos) or self:tapButton(pos, function() self.press_button() end) then return end
     for i, row in ipairs(self.rows_cache) do
         local r = self:rowRect(i)
         if pos:intersectWith(r) then
@@ -194,10 +139,6 @@ function List:onTap(pos)
     end
 end
 
-function List:onPan(ges) self.scroll:onPan(ges) end
-function List:onPanRelease() self.scroll:onPanRelease() end
-function List:onSwipe(ges) return self.scroll:onSwipe(ges) end
-function List:cancel() if self.scroll then self.scroll:cancel() end end
 
 -- The screen ----------------------------------------------------------------------------
 

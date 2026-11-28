@@ -59,7 +59,7 @@ local DragScroll = require("pbui/dragscroll")
 local FilterPopup = require("pbui/filterpopup")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
-local PageButtons = require("pbui/pagebuttons")
+local ScrollList = require("pbui/scrolllist")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
@@ -68,7 +68,7 @@ local fd = Theme.fromDesign
 local MAIN_PT = 8      -- GlobalValues.defaultFontSize: the page, whatever the text size
 local FADE = 44        -- appHeaderFadeSize, in dp
 
-local Notes = {}
+local Notes = ScrollList.into({})
 Notes.__index = Notes
 
 -- The header's text size (NotesFontSizeSettingsPanel.qml): five sizes, in points from its
@@ -480,27 +480,19 @@ function Notes:paintDict(bb, row, ry)
 end
 
 function Notes:paintEmpty(bb)
-    local b = self.body
-    local side = fd(140)
-    local w = b.w - 2 * side
-    local y = b.y + math.floor(b.h / 2) - dp(40)
     local parts = { { _("There are no notes yet."), true },
         { _("Please, long tap on a text in a book to quickly create a note."), false } }
+    local icon
     if (self.total or 0) > 0 then
         -- Some notes, none the filter shows: its message, under its icon
         local f = Notes.FILTERS[self.filter or "all"]
         parts = { { f.empty, true } }
-        local icon = Icons.widget(f.icon)
-        if icon then
-            local size = icon:getSize()
-            icon:paintTo(bb, b.x + math.floor((b.w - size.w) / 2), y - size.h - dp(10))
-        end
+        icon = Icons.widget(f.icon)
     end
-    for i, part in ipairs(parts) do
-        local tb = TextBoxWidget:new{ text = part[1], face = Theme.face("body", part[2]), width = w, alignment = "center" }
-        tb:paintTo(bb, b.x + side, y)
-        y = y + tb:getSize().h + (i == 1 and dp(10) or 0)
-        tb:free()
+    local top = ScrollList.paintEmpty(self, bb, parts)
+    if icon then
+        local b, size = self.body, icon:getSize()
+        icon:paintTo(bb, b.x + math.floor((b.w - size.w) / 2), top - size.h - dp(10))
     end
 end
 
@@ -511,12 +503,9 @@ function Notes:anyClosed()
     return false
 end
 
-function Notes:buttonRect()
+function Notes:buttonText()
     if #self.rows == 0 then return nil end
-    local b = self.body
-    local h = fd(105)
-    local w = b.w - 2 * dp(82) - 2 * dp(27)
-    return Geom:new{ x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - h, w = w, h = h }
+    return self:anyClosed() and _("Expand all") or _("Collapse all")
 end
 
 function Notes:paintTo(bb)
@@ -531,19 +520,8 @@ function Notes:paintTo(bb)
         local ry = oy + row.y
         if ry + row.h > b.y and ry < b.y + b.h then self:paintRow(bb, row, ry) end
     end
-    self.page_buttons = nil
-    if self.content_h > b.h then
-        self.page_buttons = PageButtons:new(b)
-        self.page_buttons:paintTo(bb, self.pressed_page)
-        self.scroll:paintBar(bb, Geom:new{ x = b.x, y = b.y, w = b.w, h = b.h - self.page_buttons.h - dp(2.16) })
-    end
-    local button = self:buttonRect()
-    if button then
-        local pressed = self.pressed_button
-        Draw.topRoundedBox(bb, button, dp(5.4), Theme.BLACK, pressed and Theme.BLACK or Theme.WHITE)
-        local text = self:anyClosed() and _("Expand all") or _("Collapse all")
-        Draw.text(bb, text:upper(), Theme.face("body"), button, nil, pressed and Theme.WHITE or Theme.BLACK)
-    end
+    self:paintPager(bb, self.content_h)
+    self:paintButton(bb)
 end
 
 -- Gestures ------------------------------------------------------------------------------
@@ -551,28 +529,15 @@ end
 function Notes:onTap(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     local screen = self.screen
-    local button = self:buttonRect()
-    if button and pos:intersectWith(button) then
-        screen:pressWith(function(on) self.pressed_button = on end, button, function()
-            local open = self:anyClosed()
-            for _, row in ipairs(self.rows) do
-                if row.item then self.open[row.item] = open or nil end
-            end
-            self:refresh()
-        end)
-        return
-    end
-    if self.page_buttons then
-        local which = self.page_buttons:hit(pos)
-        if which then
-            local rect = which == "up" and self.page_buttons.up or self.page_buttons.down
-            screen:pressWith(function(on) self.pressed_page = on and which or nil end, rect, function()
-                local step = self.body.h - self.page_buttons.h
-                self.scroll:scrollTo(self.scroll.offset + (which == "up" and -1 or 1) * step, "partial")
-            end)
-            return
+    -- Expand all / Collapse all
+    if self:tapButton(pos, function()
+        local open = self:anyClosed()
+        for _, row in ipairs(self.rows) do
+            if row.item then self.open[row.item] = open or nil end
         end
-    end
+        self:refresh()
+    end) then return end
+    if self:tapPager(pos) then return end
     local oy = self.body.y - self.scroll.offset
     for _, row in ipairs(self.rows) do
         local r = Geom:new{ x = self.body.x, y = oy + row.y, w = self.body.w, h = row.h }
@@ -759,9 +724,5 @@ function Notes:goTo(row)
     ui.bookmark:gotoBookmark(row.item.page, row.item.pos0)
 end
 
-function Notes:onPan(ges) self.scroll:onPan(ges) end
-function Notes:onPanRelease() self.scroll:onPanRelease() end
-function Notes:onSwipe(ges) return self.scroll:onSwipe(ges) end
-function Notes:cancel() if self.scroll then self.scroll:cancel() end end
 
 return Notes

@@ -38,12 +38,13 @@ local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local PageButtons = require("pbui/pagebuttons")
+local ScrollList = require("pbui/scrolllist")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 local GREY = Blitbuffer.gray(0x80 / 0xFF)
 
-local Info = {}
+local Info = ScrollList.into({})
 Info.__index = Info
 
 --- ui; screen is set by the Contents screen.
@@ -380,9 +381,5 @@ function Info:onTap(pos)
     end
 end
 
-function Info:onPan(ges) self.scroll:onPan(ges) end
-function Info:onPanRelease() self.scroll:onPanRelease() end
-function Info:onSwipe(ges) return self.scroll:onSwipe(ges) end
-function Info:cancel() if self.scroll then self.scroll:cancel() end end
 
 return Info

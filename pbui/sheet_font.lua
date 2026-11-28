@@ -15,11 +15,12 @@ local _ = require("gettext")
 local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Options = require("pbui/options")
+local ScrollList = require("pbui/scrolllist")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
-local FontTab = {}
+local FontTab = ScrollList.into({})
 FontTab.__index = FontTab
 
 local WEIGHTS = {
@@ -147,10 +148,6 @@ end
 
 -- Gestures ------------------------------------------------------------------------------
 
-function FontTab:onPan(ges) self.scroll:onPan(ges) end
-function FontTab:onPanRelease() self.scroll:onPanRelease() end
-function FontTab:onSwipe(ges) self.scroll:onSwipe(ges) end
-function FontTab:cancel() if self.scroll then self.scroll:cancel() end end
 
 function FontTab:onTap(pos)
     for _, row in ipairs(self:rows()) do
