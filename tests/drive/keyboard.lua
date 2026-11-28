@@ -90,6 +90,18 @@ return function(d)
     d.check((modes.fast or 0) > 0 and not modes.ui,
         "typing refreshed fast: fast " .. tostring(modes.fast) .. ", ui " .. tostring(modes.ui))
 
+    -- Pressed as the finger comes down, let go once it's lifted and the letter typed
+    local function down(k) return (k[1].inner_bordersize or 0) > 0 end
+    d.touch(f.x + f.w / 2, f.y + f.h / 2)
+    d.check(down(q), "pressed on touch, before the tap")
+    d.tap(f.x + f.w / 2, f.y + f.h / 2)
+    d.check(not down(q) and bar.input:getText() == "qq", "let go after the tap: " .. tostring(bar.input:getText()))
+    -- A touch that never becomes a tap is let go
+    d.touch(f.x + f.w / 2, f.y + f.h / 2)
+    d.wait(3.2)
+    d.check(not down(q) and bar.input:getText() == "qq", "a touch alone let go")
+    bar.input:setText("q")
+
     -- Shift: capitals, the shift key shown on
     local shift = keyBy("\u{ED35}")
     d.tap(shift[1].dimen.x + 20, shift[1].dimen.y + 20)

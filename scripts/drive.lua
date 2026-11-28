@@ -58,6 +58,11 @@ local function start(UIManager)
         UIManager:scheduleIn(seconds, step)
         coroutine.yield()
     end
+    -- A finger coming down (KOReader's "touch", before it knows what the gesture will be)
+    function d.touch(x, y)
+        gesture{ ges = "touch", pos = point(x, y) }
+        d.wait(0.3)
+    end
     function d.tap(x, y)
         gesture{ ges = "tap", pos = point(x, y) }
         d.wait(0.5)

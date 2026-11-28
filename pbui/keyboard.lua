@@ -41,6 +41,7 @@ KOReader's keyboard.
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Geom = require("ui/geometry")
+local GestureRange = require("ui/gesturerange")
 local Screen = require("device").screen
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
@@ -275,6 +276,49 @@ local function patchKeyClass(VirtualKey)
         local frame = key[1]
         frame.paintTo = function(f, bb, x, y) paintKey(key, f, bb, x, y) end
     end
+    -- Pressed as the finger comes down, as the firmware's keys are. KOReader only knows a
+    -- tap once the finger is lifted, then shows the press, yields 1 ms and lets it go: the
+    -- panel, a couple of hundred ms behind, often never shows it. The press is shown on
+    -- touch instead, and let go when the touch ends, however it ends
+    local function letGo(key)
+        if not key.pbui_touched then return end
+        key.pbui_touched = nil
+        UIManager:unschedule(key.pbui_let_go)
+        key:invert(false)
+    end
+    local own_key_init = VirtualKey.init
+    VirtualKey.init = function(key, ...)
+        own_key_init(key, ...)
+        if not (key.keyboard and key.keyboard.pbui_styled) then return end
+        key.ges_events.TouchKey = { GestureRange:new{ ges = "touch", range = key.ges_events.TapSelect[1].range } }
+        -- A touch that never became a tap, hold or release (slid off the key, say)
+        key.pbui_let_go = function() letGo(key) end
+    end
+    VirtualKey.onTouchKey = function(key)
+        if not key.pbui_let_go or not key.flash_keyboard or key.skiptap then return false end
+        key.pbui_touched = true
+        key:invert(true)
+        UIManager:scheduleIn(3, key.pbui_let_go)
+        return false
+    end
+    local own_tap = VirtualKey.onTapSelect
+    VirtualKey.onTapSelect = function(key, skip_flash, ...)
+        if not key.pbui_touched then return own_tap(key, skip_flash, ...) end
+        -- Shown since the touch: let go before the key's action (which may lay out other
+        -- keys), and no flash of KOReader's
+        letGo(key)
+        return own_tap(key, true, ...)
+    end
+    for _, name in ipairs({ "onHoldSelect", "onHoldReleaseKey", "onPanReleaseKey", "onSwipeKey" }) do
+        local own = VirtualKey[name]
+        if own then
+            VirtualKey[name] = function(key, ...)
+                letGo(key)
+                return own(key, ...)
+            end
+        end
+    end
+
     -- A key let go is refreshed fast (its press is KOReader's "a2" already)
     local own_update = VirtualKey.update_keyboard
     VirtualKey.update_keyboard = function(key, want_flash, ...)
