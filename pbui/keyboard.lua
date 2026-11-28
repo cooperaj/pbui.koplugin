@@ -287,6 +287,24 @@ local function removeBlankKeys(kb, frame)
     rows:resetLayout()
 end
 
+-- The board as last painted (see addKeys), let go
+local function freeBoard(kb)
+    if kb.pbui_board then
+        kb.pbui_board.buf:free()
+        kb.pbui_board = nil
+    end
+end
+
+-- Whether a key shows pressed (KOReader's inner_bordersize, see the header)
+local function anyPressed(kb)
+    for _i, row in ipairs(kb.layout or {}) do
+        for _j, key in ipairs(row) do
+            if key[1] and (key[1].inner_bordersize or 0) > 0 then return true end
+        end
+    end
+    return false
+end
+
 function Keyboard.install()
     local VirtualKeyboard = require("ui/widget/virtualkeyboard")
     if VirtualKeyboard.pbui_keyboard then return end
@@ -327,6 +345,12 @@ function Keyboard.install()
         return own_set_layer(kb, key, ...)
     end
 
+    local own_close = VirtualKeyboard.onCloseWidget
+    VirtualKeyboard.onCloseWidget = function(kb, ...)
+        freeBoard(kb)
+        return own_close(kb, ...)
+    end
+
     -- The keyboard's sizes, before KOReader lays out the keys, then its frame
     VirtualKeyboard.addKeys = function(kb, ...)
         if not active() then
@@ -335,6 +359,8 @@ function Keyboard.install()
             return own_add(kb, ...)
         end
         kb.pbui_styled = true
+        -- The keys are laid out again (another layer, shift): the kept board is out of date
+        freeBoard(kb)
         local gap, pad, key_h = sizes(#kb.KEYS)
         kb.key_padding = gap
         kb.padding = pad
@@ -357,9 +383,25 @@ function Keyboard.install()
             local own_paint = frame.paintTo
             frame.paintTo = function(f, bb, x, y)
                 local size = f:getSize()
+                -- KOReader repaints the board whenever anything under it is (the text
+                -- box above it, at every letter typed): the board as last painted, while
+                -- it can't have changed, rather than every key again
+                local board = kb.pbui_board
+                local pressed = anyPressed(kb)
+                if board and not pressed and board.x == x and board.y == y
+                        and board.inverse == bb:getInverse() and board.type == bb:getType() then
+                    Draw.copyRaw(bb, board.buf, x, y, 0, 0, size.w, size.h)
+                    return
+                end
                 Draw.fill(bb, x, y, size.w, size.h, Theme.WHITE)
                 own_paint(f, bb, x, y)
                 Draw.fill(bb, x, y, size.w, 1, Theme.BLACK)
+                -- Kept unless a key shows pressed (its press and release repaint it alone)
+                if pressed then return end
+                freeBoard(kb)
+                local buf = Draw.buffer(size.w, size.h, bb)
+                Draw.copyRaw(buf, bb, 0, 0, x, y, size.w, size.h)
+                kb.pbui_board = { buf = buf, x = x, y = y, inverse = bb:getInverse(), type = bb:getType() }
             end
         end
         return result
