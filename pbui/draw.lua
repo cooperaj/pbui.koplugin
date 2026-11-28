@@ -34,12 +34,17 @@ local Theme = require("pbui/theme")
 
 local Draw = {}
 
+-- Paints an icon's widget centred in the rect x, y, w, h of bb
+local function paintCentred(icon, bb, x, y, w, h)
+    local size = icon:getSize()
+    icon:paintTo(bb, x + math.floor((w - size.w) / 2), y + math.floor((h - size.h) / 2))
+end
+
 --- Draws a theme icon centred in rect. Returns false if there's no such icon.
 function Draw.icon(bb, name, rect)
     local icon = Icons.widget(name)
     if not icon then return false end
-    local size = icon:getSize()
-    icon:paintTo(bb, rect.x + math.floor((rect.w - size.w) / 2), rect.y + math.floor((rect.h - size.h) / 2))
+    paintCentred(icon, bb, rect.x, rect.y, rect.w, rect.h)
     return true
 end
 
@@ -154,10 +159,9 @@ function Draw.iconClipped(bb, name, rect)
     if not icon then return false end
     local x, y, w, h = bb:getBoundedRect(rect.x, rect.y, rect.w, rect.h)
     if w <= 0 or h <= 0 then return false end
-    local size = icon:getSize()
     local tmp = regionBuffer(w, h, bb)
     Draw.blitFrom(tmp, bb, 0, 0, x, y, w, h)
-    icon:paintTo(tmp, math.floor((rect.w - size.w) / 2) - (x - rect.x), math.floor((rect.h - size.h) / 2) - (y - rect.y))
+    paintCentred(icon, tmp, rect.x - x, rect.y - y, rect.w, rect.h)
     Draw.blitFrom(bb, tmp, x, y, 0, 0, w, h)
     return true
 end
@@ -169,8 +173,7 @@ end
 function Draw.iconInverted(bb, name, rect)
     local icon = Icons.invertedWidget(name)
     if not icon then return false end
-    local size = icon:getSize()
-    icon:paintTo(bb, rect.x + math.floor((rect.w - size.w) / 2), rect.y + math.floor((rect.h - size.h) / 2))
+    paintCentred(icon, bb, rect.x, rect.y, rect.w, rect.h)
     return true
 end
 
@@ -182,10 +185,7 @@ function Draw.iconInvertedCircle(bb, name, rect)
     local tmp = Draw.buffer(w, h, bb)
     tmp:fill(Blitbuffer.COLOR_WHITE)
     local icon = Icons.widget(name)
-    if icon then
-        local size = icon:getSize()
-        icon:paintTo(tmp, math.floor((w - size.w) / 2), math.floor((h - size.h) / 2))
-    end
+    if icon then paintCentred(icon, tmp, 0, 0, w, h) end
     tmp:invertRect(0, 0, w, h)
     local r = math.min(w, h) / 2
     local cy = h / 2
