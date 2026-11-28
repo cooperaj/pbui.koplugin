@@ -279,6 +279,24 @@ local function paintMatch(ui, bb)
     end
 end
 
+-- The box of the search's buttons: prev and next step through the matches, "again" opens
+-- the bar to search for something else; on_close when it goes
+local function showBox(ui, text, prev, next, on_close)
+    local box
+    box = SearchBox:new{
+        on_action = function(action)
+            if action == "prev" then prev()
+            elseif action == "next" then next()
+            elseif action == "again" then
+                box:onClose()
+                Search.showBar(ui, text)
+            end
+        end,
+        on_close = on_close,
+    }
+    box:show()
+end
+
 local function goToMatch(ui, index, first)
     local m = ui.pbui_search
     local item = m.results[index]
@@ -331,19 +349,8 @@ local function findAll(ui, text)
     end
     ui.pbui_search = { text = text, results = results }
     goToMatch(ui, first or 1, true)
-    local box
-    box = SearchBox:new{
-        on_action = function(action)
-            if action == "prev" then stepMatch(ui, -1)
-            elseif action == "next" then stepMatch(ui, 1)
-            elseif action == "again" then
-                box:onClose()
-                Search.showBar(ui, text)
-            end
-        end,
-        on_close = function() endSearch(ui) end,
-    }
-    box:show()
+    showBox(ui, text, function() stepMatch(ui, -1) end, function() stepMatch(ui, 1) end,
+        function() endSearch(ui) end)
 end
 
 --- Searches forward from the page, as KOReader's search dialog's forward does
@@ -408,19 +415,7 @@ function Search.install(ui)
             real_show(UIManager, held)
             return true
         end
-        local box
-        box = SearchBox:new{
-            on_action = function(action)
-                if action == "prev" then prev()
-                elseif action == "next" then next()
-                elseif action == "again" then
-                    box:onClose()
-                    Search.showBar(ui, text)
-                end
-            end,
-            on_close = function() s:restorePageView() end,
-        }
-        box:show()
+        showBox(ui, text, prev, next, function() s:restorePageView() end)
         return true
     end
 end
