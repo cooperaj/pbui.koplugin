@@ -68,7 +68,7 @@ function Settings:init()
         height = function() return self:contentHeight() end,
         redraw = function(mode)
             self:page().offset = self.scroll.offset
-            self:redraw(mode, self:listArea())
+            self:redraw(self:listArea(), mode)
         end,
     }
 end
@@ -316,10 +316,6 @@ end
 
 function Settings:show()
     UIManager:show(self, "ui")
-end
-
-function Settings:redraw(mode, rect)
-    UIManager:setDirty(self, function() return mode or "ui", rect or self.dimen end)
 end
 
 --- Back to the book.

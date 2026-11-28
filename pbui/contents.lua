@@ -456,10 +456,6 @@ function Contents:show()
     UIManager:show(self, "ui")
 end
 
-function Contents:redraw(rect, mode)
-    UIManager:setDirty(self, function() return mode or "ui", rect or self.dimen end)
-end
-
 function Contents:onClose()
     if self.size_panel then
         self.size_panel.list:setTextSize(nil)

@@ -333,8 +333,8 @@ function Panel:closeAll()
     if self.close_menu then self.close_menu() end
 end
 
-function Panel:redraw(rect, mode)
-    UIManager:setDirty(self, function() return mode or "ui", rect or self.rect end)
+function Panel:redrawArea()
+    return self.rect
 end
 
 -- KOReader tells every widget when these change, from here or elsewhere

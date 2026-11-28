@@ -123,8 +123,8 @@ function Sheet:onClose()
 end
 
 --- Redraws the sheet, or part of it.
-function Sheet:redraw(rect, mode)
-    UIManager:setDirty(self, function() return mode or "ui", rect or self.rect end)
+function Sheet:redrawArea()
+    return self.rect
 end
 
 -- A control's new look first, drawn fast, then its action, which may take a while (the

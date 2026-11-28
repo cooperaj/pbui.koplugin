@@ -7,6 +7,7 @@ subclass says so.
 local Device = require("device")
 local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
+local UIManager = require("ui/uimanager")
 
 local Overlay = InputContainer:extend{
     covers_fullscreen = false,
@@ -36,6 +37,17 @@ function Overlay:keys(events)
         key_events[event] = { { Device.input.group[group] } }
     end
     self.key_events = key_events
+end
+
+--- What the overlay draws on, redrawn by default: the whole widget, unless a subclass
+--- covers less.
+function Overlay:redrawArea()
+    return self.dimen
+end
+
+--- Redraws rect (by default the overlay's area) with refresh mode (by default "ui").
+function Overlay:redraw(rect, mode)
+    UIManager:setDirty(self, function() return mode or "ui", rect or self:redrawArea() end)
 end
 
 return Overlay

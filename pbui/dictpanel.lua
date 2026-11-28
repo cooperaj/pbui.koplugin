@@ -312,8 +312,8 @@ function DictPanel:show()
     UIManager:show(self, "ui", self:region())
 end
 
-function DictPanel:redraw(rect, mode)
-    UIManager:setDirty(self, function() return mode or "ui", rect or self.panel end)
+function DictPanel:redrawArea()
+    return self.panel
 end
 
 function DictPanel:onClose()
