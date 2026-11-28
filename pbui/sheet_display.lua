@@ -21,7 +21,6 @@ local Options = require("pbui/options")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
-local hit = require("pbui/sheet").hit
 
 local DisplayTab = {}
 DisplayTab.__index = DisplayTab
@@ -127,7 +126,7 @@ function DisplayTab:onTap(pos)
     if self.scroll.dragging then return end
     for i, item in ipairs(self.items) do
         local r = self:rowRect(i)
-        if hit(r, pos) and hit(self.body, pos) then
+        if pos:intersectWith(r) and pos:intersectWith(self.body) then
             if self.pending or not enabled(item) then return end
             -- The switch first, then the change, which may lay the book out again
             local on = not item.get()

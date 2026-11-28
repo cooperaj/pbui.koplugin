@@ -15,7 +15,6 @@ local Options = require("pbui/options")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
-local hit = require("pbui/sheet").hit
 
 local RotateTab = {}
 RotateTab.__index = RotateTab
@@ -77,7 +76,7 @@ end
 
 function RotateTab:onTap(pos)
     for _, t in ipairs(self.tiles) do
-        if hit(t.rect, pos) then
+        if pos:intersectWith(t.rect) then
             local auto = self.auto and Options.autoRotation()
             if t.mode == Options.rotation() and not auto then return end
             -- The tile first, then the screen turns
@@ -91,7 +90,7 @@ function RotateTab:onTap(pos)
             return
         end
     end
-    if self.auto_rect and hit(self.auto_rect, pos) then
+    if self.auto_rect and pos:intersectWith(self.auto_rect) then
         Options.setAutoRotation(self.ui, not Options.autoRotation())
         self.sheet:redraw(self.body)
     end

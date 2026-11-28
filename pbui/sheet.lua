@@ -163,11 +163,6 @@ end
 
 -- Gestures ------------------------------------------------------------------------------
 
-local function hit(rect, pos)
-    return pos.x >= rect.x and pos.x < rect.x + rect.w and pos.y >= rect.y and pos.y < rect.y + rect.h
-end
-Sheet.hit = hit
-
 function Sheet:choose(i)
     if i == self.current then return end
     self:cancel()
@@ -178,15 +173,15 @@ end
 
 function Sheet:onTap(_, ges)
     local pos = ges.pos
-    if not hit(self.rect, pos) then return self:onClose() end
+    if not pos:intersectWith(self.rect) then return self:onClose() end
     for i, tab in ipairs(self.tabs) do
-        if hit(tab.button, pos) then
+        if pos:intersectWith(tab.button) then
             self:choose(i)
             return true
         end
     end
     local tab = self.tabs[self.current]
-    if hit(self.body, pos) and tab.onTap then tab:onTap(pos) end
+    if pos:intersectWith(self.body) and tab.onTap then tab:onTap(pos) end
     return true
 end
 

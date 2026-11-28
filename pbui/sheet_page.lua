@@ -18,7 +18,6 @@ local Slider = require("pbui/slider")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
-local hit = require("pbui/sheet").hit
 
 -- The shortest time between redraws while the slider is dragged (seconds)
 local DRAG_INTERVAL = 0.05
@@ -191,7 +190,7 @@ end
 function PageTab:onTap(pos)
     local sheet = self.sheet
     for _, b in ipairs(self.buttons) do
-        if hit(b.rect, pos) then
+        if pos:intersectWith(b.rect) then
             if self.pending or self:chosen(b) then return end
             local set = b.kind == "spacing" and Options.setLineSpacing or Options.setMargins
             local row = Geom:new{ x = 0, y = b.rect.y, w = self.hyph_rect.x, h = b.rect.h }
@@ -199,14 +198,14 @@ function PageTab:onTap(pos)
             return
         end
     end
-    if hit(self.hyph_rect, pos) then
+    if pos:intersectWith(self.hyph_rect) then
         if self.pending then return end
         local on = not Options.hyphenation(self.ui)
         self:apply("hyphenation", on, self.hyph_rect, function() Options.setHyphenation(self.ui, on) end)
         return
     end
-    if hit(self.minus_rect, pos) or hit(self.plus_rect, pos) then
-        local which = hit(self.minus_rect, pos) and "minus" or "plus"
+    if pos:intersectWith(self.minus_rect) or pos:intersectWith(self.plus_rect) then
+        local which = pos:intersectWith(self.minus_rect) and "minus" or "plus"
         local pt = Options.fontPoints(self.ui) + (which == "minus" and -1 or 1)
         self.pressed = which
         sheet:press(self.size_row, function()

@@ -18,7 +18,6 @@ local Options = require("pbui/options")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
-local hit = require("pbui/sheet").hit
 
 local FontTab = {}
 FontTab.__index = FontTab
@@ -155,7 +154,7 @@ function FontTab:cancel() if self.scroll then self.scroll:cancel() end end
 
 function FontTab:onTap(pos)
     for _, row in ipairs(self:rows()) do
-        if hit(row.rect, pos) and hit(self.list, pos) and not self.scroll.dragging then
+        if pos:intersectWith(row.rect) and pos:intersectWith(self.list) and not self.scroll.dragging then
             local name = row.font.name
             if name == Options.font(self.ui) then return end
             -- The radio button first, then the book in its new font
@@ -169,7 +168,7 @@ function FontTab:onTap(pos)
         end
     end
     for _, b in ipairs(self.weights) do
-        if hit(b.rect, pos) then
+        if pos:intersectWith(b.rect) then
             if b.disabled or b.id == Options.weight(self.ui) then return end
             self.chosen_weight = b.id
             self.sheet:press(b.rect, function()
