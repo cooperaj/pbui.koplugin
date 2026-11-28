@@ -9,6 +9,7 @@ local Geom = require("ui/geometry")
 
 local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
+local Overlay = require("pbui/overlay")
 local PageButtons = require("pbui/pagebuttons")
 local ScrollList = require("pbui/scrolllist")
 local Theme = require("pbui/theme")
@@ -70,7 +71,8 @@ function RowList:paintTo(bb)
     for i = math.max(1, math.floor(off / h) + 1), math.min(#self.rows_cache, math.ceil((b.h + off) / h)) do
         local row, r = self.rows_cache[i], self:rowRect(i)
         if r.y + r.h > b.y and r.y < b.y + b.h then
-            self.paintRow(bb, row, r, self.pressed == i and self.pressed_part or nil)
+            local p = self.pressed
+            self.paintRow(bb, row, r, p and p.i == i and p.part or nil)
             Draw.dottedLine(bb, dp(SIDE), r.y + r.h - Theme.line, r.w - 2 * dp(SIDE), Theme.BLACK)
         end
     end
@@ -89,18 +91,20 @@ function RowList:refresh()
     self.screen:redraw(self.body)
 end
 
-function RowList:onTap(pos)
-    if self.scroll.dragging or not pos:intersectWith(self.body) then return end
-    if self:tapPager(pos) or self:tapButton(pos, function() self.press_button() end) then return end
+--- The control under pos (Overlay.control), if any: a page button, the button along the
+--- bottom, or a row (its part).
+function RowList:controlAt(pos)
+    if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
+    local c = self:pagerAt(pos) or self:buttonAt(pos, function() self.press_button() end)
+    if c then return c end
     -- The row under pos, by its height
     local i = math.floor((pos.y - self.body.y + self.scroll.offset) / self.row_h) + 1
     local row = self.rows_cache[i]
-    if not row then return end
+    if not row then return nil end
     local r = self:rowRect(i)
-    if not pos:intersectWith(r) then return end
+    if not pos:intersectWith(r) then return nil end
     local part = self.part and self.part(row, pos, r) or "row"
-    self.screen:pressWith(function(on) self.pressed = on and i or nil; self.pressed_part = on and part or nil end, r,
-        function() self.select(row, part) end)
+    return Overlay.control(self, "pressed", { i = i, part = part }, r, function() self.select(row, part) end)
 end
 
 return RowList

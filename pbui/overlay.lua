@@ -21,14 +21,14 @@ local function eventName(gesture)
 end
 
 --- Takes the named gestures ("tap", "hold_pan"...) anywhere over self.dimen, each as its
---- event (onTap, onHoldPan...). An overlay with a pressAt also takes "touch", to show a
---- press as the finger comes down.
+--- event (onTap, onHoldPan...). An overlay with a controlAt also takes "touch", to show
+--- a press as the finger comes down.
 function Overlay:listen(gestures)
     local events = {}
     for _i, gesture in ipairs(gestures) do
         events[eventName(gesture)] = { GestureRange:new{ ges = gesture, range = self.dimen } }
     end
-    if self.pressAt then
+    if self.controlAt then
         events.Touch = { GestureRange:new{ ges = "touch", range = self.dimen } }
     end
     self.ges_events = events
@@ -56,20 +56,28 @@ function Overlay:redraw(rect, mode)
     UIManager:setDirty(self, function() return mode or "ui", rect or self:redrawArea() end)
 end
 
--- Pressed on touch ----------------------------------------------------------------------
+-- Controls, pressed on touch ------------------------------------------------------------
 -- KOReader only knows a tap once the finger is lifted; the firmware's buttons show the
--- press as the finger comes down. An overlay that defines pressAt(pos), returning the
--- control under pos as pressWith's set and rect (or nothing), has that control drawn
--- pressed on touch. The tap then acts through pressWith as before, without drawing the
--- press again; any other gesture (a drag, a swipe, a hold) lets it go.
+-- press as the finger comes down. An overlay that defines controlAt(pos), giving the
+-- control under pos (Overlay.control) or nil, has that control drawn pressed on touch,
+-- and tapControl(pos) presses it through pressWith, without drawing the press again. Any
+-- other gesture (a drag, a swipe, a hold) lets it go. The overlay's parts (a tab's list,
+-- say) give their controls the same way, for the overlay's controlAt to ask.
+
+--- A pressable control: rect, the action, and its pressed look as owner[field] = value
+--- while pressed.
+function Overlay.control(owner, field, value, rect, action)
+    return { set = function(on) owner[field] = on and value or nil end, rect = rect, action = action }
+end
 
 -- How long a press shown on touch waits for its gesture before letting go by itself
 local TOUCH_LET_GO = 3
 
 function Overlay:onTouch(_, ges)
     self:letGoTouch()
-    local set, rect = self:pressAt(ges.pos)
-    if not set then return false end
+    local c = self:controlAt(ges.pos)
+    if not c then return false end
+    local set, rect = c.set, c.rect
     local touched = { set = set, rect = rect, at = time.now() }
     touched.let_go = function() if self.touched == touched then self:letGoTouch() end end
     self.touched = touched
@@ -125,9 +133,21 @@ function Overlay:pressWith(set, rect, action)
     return true
 end
 
+--- pressWith for a control (Overlay.control).
+function Overlay:pressControl(c)
+    return self:pressWith(c.set, c.rect, c.action)
+end
+
+--- Presses the control under pos (controlAt), if any. True if there was one.
+function Overlay:tapControl(pos)
+    local c = self.controlAt and self:controlAt(pos)
+    if not c then return false end
+    return self:pressControl(c)
+end
+
 --- pressWith, the pressed control's id in self.pressed meanwhile.
 function Overlay:press(id, rect, action)
-    return self:pressWith(function(on) self.pressed = on and id or nil end, rect, action)
+    return self:pressControl(Overlay.control(self, "pressed", id, rect, action))
 end
 
 -- Night mode draws the screen beneath again in the other colours: a fade kept of it

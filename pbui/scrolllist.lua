@@ -6,10 +6,11 @@ A list has self.body (its rect), self.scroll (a DragScroll) and self.screen (the
 it's in, for pressWith and redraw). Then:
 
 - onPan, onPanRelease, onSwipe and cancel go to the scroll;
-- paintPager(bb) draws the page buttons and a scroll bar stopping above them, if the
-  content is taller than the body; tapPager(pos) scrolls a screenful from them;
+- paintPager(bb, content_h) draws the page buttons and a scroll bar stopping above them, if
+  the content is taller than the body; pagerAt(pos) is the one under pos, as a control
+  (Overlay.control) scrolling a screenful;
 - with buttonText() giving the text of the rounded button along the bottom (or nil),
-  paintButton(bb) draws it and tapButton(pos, action) presses it;
+  paintButton(bb) draws it and buttonAt(pos, action) is it under pos, as a control;
 - paintEmpty(bb, parts) shows the message for no rows.
 ]]
 
@@ -17,6 +18,7 @@ local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 
 local Draw = require("pbui/draw")
+local Overlay = require("pbui/overlay")
 local PageButtons = require("pbui/pagebuttons")
 local Theme = require("pbui/theme")
 
@@ -40,17 +42,16 @@ function ScrollList:paintPager(bb, content_h)
     self.scroll:paintBar(bb, Geom:new{ x = b.x, y = b.y, w = b.w, h = b.h - self.page_buttons.h - dp(2.16) })
 end
 
---- A screenful up or down, if pos is on a page button. True if it was.
-function ScrollList:tapPager(pos)
-    if not self.page_buttons then return false end
+--- The page button under pos, if any: a control scrolling a screenful up or down.
+function ScrollList:pagerAt(pos)
+    if not self.page_buttons then return nil end
     local which = self.page_buttons:hit(pos)
-    if not which then return false end
+    if not which then return nil end
     local rect = which == "up" and self.page_buttons.up or self.page_buttons.down
-    self.screen:pressWith(function(on) self.pressed_page = on and which or nil end, rect, function()
+    return Overlay.control(self, "pressed_page", which, rect, function()
         local step = self.body.h - self.page_buttons.h
         self.scroll:scrollTo(self.scroll.offset + (which == "up" and -1 or 1) * step, "partial")
     end)
-    return true
 end
 
 function ScrollList:buttonText() return nil end
@@ -75,12 +76,11 @@ function ScrollList:paintButton(bb)
     Draw.text(bb, text:upper(), Theme.face("body"), rect, nil, pressed and Theme.WHITE or Theme.BLACK)
 end
 
---- Presses the button and runs action, if pos is on it. True if it was.
-function ScrollList:tapButton(pos, action)
+--- The button along the bottom, if pos is on it: a control running action.
+function ScrollList:buttonAt(pos, action)
     local rect = self:buttonRect()
-    if not (rect and pos:intersectWith(rect)) then return false end
-    self.screen:pressWith(function(on) self.pressed_button = on end, rect, action)
-    return true
+    if not (rect and pos:intersectWith(rect)) then return nil end
+    return Overlay.control(self, "pressed_button", true, rect, action)
 end
 
 --- The message for an empty list, centred a little above the middle: parts, each

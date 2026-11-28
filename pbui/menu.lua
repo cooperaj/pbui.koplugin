@@ -236,15 +236,18 @@ function Menu:inSlider(pos)
     return pos.y >= r.y - dp(10) and pos.y < r.y + r.h + dp(10)
 end
 
--- The toolbar's buttons and title show pressed as the finger comes down (Overlay:onTouch)
-function Menu:pressAt(pos)
-    for _, b in ipairs(self.top_buttons) do
-        if pos:intersectWith(b.rect) then
-            return function(on) self.pressed = on and b.id or nil end, b.rect
-        end
+-- The toolbar's buttons and title, and the panel's buttons (Overlay:controlAt)
+function Menu:controlAt(pos)
+    local function control(id, rect)
+        return Overlay.control(self, "pressed", id, rect, function() self:runAction(id) end)
     end
-    if pos:intersectWith(self.title_rect) then
-        return function(on) self.pressed = on and "title" or nil end, self.title_rect
+    for _, b in ipairs(self.top_buttons) do
+        if pos:intersectWith(b.rect) then return control(b.id, b.rect) end
+    end
+    if pos:intersectWith(self.title_rect) then return control("title", self.title_rect) end
+    if self.drag_page then return nil end
+    for _, b in ipairs(self.bottom_buttons) do
+        if pos:intersectWith(b.cell) then return control(b.id, b.rect) end
     end
 end
 
@@ -254,23 +257,8 @@ function Menu:onTap(_, ges)
         self:press(nil, self.top_rect, function() self:runAction("panel") end)
         return true
     end
-    for _, b in ipairs(self.top_buttons) do
-        if pos:intersectWith(b.rect) then
-            self:press(b.id, b.rect, function() self:runAction(b.id) end)
-            return true
-        end
-    end
-    if pos:intersectWith(self.title_rect) then
-        return self:press("title", self.title_rect, function() self:runAction("title") end)
-    end
+    if self:tapControl(pos) then return true end
     if pos:intersectWith(self.top_rect) then return true end
-
-    for _, b in ipairs(self.bottom_buttons) do
-        if pos:intersectWith(b.cell) then
-            self:press(b.id, b.rect, function() self:runAction(b.id) end)
-            return true
-        end
-    end
     if self:inSlider(pos) then
         self:goToPage(self:pageAt(pos.x))
         return true

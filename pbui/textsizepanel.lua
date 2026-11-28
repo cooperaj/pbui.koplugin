@@ -14,6 +14,7 @@ local _ = require("gettext")
 
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Overlay = require("pbui/overlay")
 local Notes = require("pbui/notes")
 local Slider = require("pbui/slider")
 local Theme = require("pbui/theme")
@@ -113,26 +114,29 @@ function TextSizePanel:paintTo(bb)
     Draw.fill(bb, 0, screen.tabs_line_y, w, Theme.line, Theme.BLACK)
 end
 
---- A tap anywhere over the panel. Returns true if it took it.
-function TextSizePanel:onTap(pos)
+--- The button under pos (Overlay.control), if any: close, done, minus, plus.
+function TextSizePanel:controlAt(pos)
     local screen = self.screen
-    local function press(name, rect, action)
-        screen:pressWith(function(on) self.pressed = on and name or nil end, rect, action)
+    local function step(by, rect)
+        return function() self:trySize(self.list:textSize() + by) screen:redraw(rect) end
     end
-    if pos:intersectWith(self.close_rect) then
-        press("close", self.close_rect, function() self:close(false) end)
-    elseif pos:intersectWith(self.done_rect) then
-        press("done", self.done_rect, function() self:close(true) end)
-    elseif pos:intersectWith(self.minus_rect) then
-        press("minus", self.minus_rect, function() self:trySize(self.list:textSize() - 1) screen:redraw(self.minus_rect) end)
-    elseif pos:intersectWith(self.plus_rect) then
-        press("plus", self.plus_rect, function() self:trySize(self.list:textSize() + 1) screen:redraw(self.plus_rect) end)
-    elseif pos:intersectWith(self.row) then
+    for _i, b in ipairs({
+        { "close", self.close_rect, function() self:close(false) end },
+        { "done", self.done_rect, function() self:close(true) end },
+        { "minus", self.minus_rect, step(-1, self.minus_rect) },
+        { "plus", self.plus_rect, step(1, self.plus_rect) },
+    }) do
+        if pos:intersectWith(b[2]) then return Overlay.control(self, "pressed", b[1], b[2], b[3]) end
+    end
+end
+
+--- A tap anywhere over the panel but its buttons (controlAt). Returns true if it took it.
+function TextSizePanel:onTap(pos)
+    if pos:intersectWith(self.row) then
         self:trySize(self:stepAt(pos.x))
-    elseif not pos:intersectWith(self:area()) then
-        return false
+        return true
     end
-    return true
+    return pos:intersectWith(self:area())
 end
 
 --- A drag that starts on the slider's row moves it, a step at a time. True if it took it.

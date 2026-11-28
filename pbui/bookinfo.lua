@@ -37,7 +37,7 @@ local Choice = require("pbui/choice")
 local DragScroll = require("pbui/dragscroll")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
-local PageButtons = require("pbui/pagebuttons")
+local Overlay = require("pbui/overlay")
 local ScrollList = require("pbui/scrolllist")
 local Theme = require("pbui/theme")
 
@@ -311,12 +311,7 @@ function BookInfo:paintTo(bb)
         if block.kind == "field" then self:paintField(bb, block, oy) else self:paintCells(bb, block, oy) end
     end
 
-    self.page_buttons = nil
-    if self.content_h > b.h then
-        self.page_buttons = PageButtons:new(b)
-        self.page_buttons:paintTo(bb, self.pressed_page)
-        self.scroll:paintBar(bb, Geom:new{ x = b.x, y = b.y, w = b.w, h = b.h - self.page_buttons.h - dp(2.16) })
-    end
+    self:paintPager(bb, self.content_h)
     self:paintButton(bb)
 end
 
@@ -342,26 +337,19 @@ function BookInfo:chooseAction()
     }:show()
 end
 
+--- The control under pos (Overlay.control), if any: CHOOSE ACTION or a page button.
+function BookInfo:controlAt(pos)
+    if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
+    if self.button and pos:intersectWith(self.button) then
+        return Overlay.control(self, "pressed", "action", self.button, function() self:chooseAction() end)
+    end
+    return self:pagerAt(pos)
+end
+
+-- A tap on what shows no press, as the firmware's: the heart and the file name
 function BookInfo:onTap(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     local screen = self.screen
-    if self.button and pos:intersectWith(self.button) then
-        screen:pressWith(function(on) self.pressed = on and "action" or nil end, self.button, function()
-            self:chooseAction()
-        end)
-        return
-    end
-    if self.page_buttons then
-        local which = self.page_buttons:hit(pos)
-        if which then
-            local rect = which == "up" and self.page_buttons.up or self.page_buttons.down
-            screen:pressWith(function(on) self.pressed_page = on and which or nil end, rect, function()
-                local step = self.body.h - self.page_buttons.h
-                self.scroll:scrollTo(self.scroll.offset + (which == "up" and -1 or 1) * step, "partial")
-            end)
-            return
-        end
-    end
     if self.heart_rect and pos:intersectWith(self.heart_rect) then
         self:toggleFavorite()
         screen:redraw(self.heart_rect)

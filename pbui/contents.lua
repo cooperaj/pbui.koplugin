@@ -240,36 +240,53 @@ function Contents:choose(i)
     self:redraw()
 end
 
+-- A header button of the tab's: the font size opens the size panel, the rest are the tab's
+function Contents:headerButton(b)
+    local list = self.tabs[self.current].list
+    if b.id == "font" and list and list.setTextSize then
+        self:openSizePanel(list)
+    elseif list and list.onHeaderButton then
+        list:onHeaderButton(b.id, b.rect)
+    end
+end
+
+-- The pressable controls (Overlay:controlAt): the size panel's while it's open over the
+-- header, the back chevron, the tab's header buttons, then the tab's list's. The tabs
+-- themselves show no press, as the firmware's (TabButton.qml)
+function Contents:controlAt(pos)
+    local panel = self.size_panel
+    if panel then
+        local c = panel:controlAt(pos)
+        if c or pos:intersectWith(panel:area()) then return c end
+    end
+    if pos:intersectWith(self.back_rect) then
+        return Overlay.control(self, "pressed_back", true, self.back_rect, function() self:onClose() end)
+    end
+    for _, b in ipairs(self:headerButtons()) do
+        if pos:intersectWith(b.rect) then
+            return Overlay.control(self, "pressed_header", b.id, b.rect, function() self:headerButton(b) end)
+        end
+    end
+    local list = self.tabs[self.current].list
+    return list and list.controlAt and list:controlAt(pos) or nil
+end
+
 function Contents:onTap(_, ges)
     local pos = ges.pos
     if pos:intersectWith(self.status_bar:getHandleArea()) then
         if self.open_panel then self.open_panel(function() self:onClose() end) end
         return true
     end
+    if self:tapControl(pos) then return true end
     if self.size_panel and self.size_panel:onTap(pos) then return true end
-    if pos:intersectWith(self.back_rect) then
-        self:pressWith(function(on) self.pressed_back = on end, self.back_rect, function() self:onClose() end)
-        return true
-    end
     for i, t in ipairs(self.tabs) do
         if pos:intersectWith(t.rect) then
             self:choose(i)
             return true
         end
     end
-    for _, b in ipairs(self:headerButtons()) do
-        if pos:intersectWith(b.rect) then
-            local list0 = self.tabs[self.current].list
-            if b.id == "font" and list0 and list0.setTextSize then
-                self:openSizePanel(list0)
-            elseif list0 and list0.onHeaderButton then
-                list0:onHeaderButton(b.id, b.rect)
-            end
-            return true
-        end
-    end
     local list = self.tabs[self.current].list
-    if list then list:onTap(pos) end
+    if list and list.onTap then list:onTap(pos) end
     return true
 end
 

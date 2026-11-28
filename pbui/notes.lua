@@ -60,6 +60,7 @@ local DragScroll = require("pbui/dragscroll")
 local FilterPopup = require("pbui/filterpopup")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Overlay = require("pbui/overlay")
 local ScrollList = require("pbui/scrolllist")
 local Theme = require("pbui/theme")
 
@@ -534,31 +535,29 @@ function Notes:paintTo(bb)
     self:paintButton(bb)
 end
 
-function Notes:onTap(pos)
-    if self.scroll.dragging or not pos:intersectWith(self.body) then return end
-    local screen = self.screen
-    -- Expand all / Collapse all
-    if self:tapButton(pos, function()
+--- The control under pos (Overlay.control), if any: Expand all / Collapse all, a page
+--- button, a note's page (going to it), or the note (opening or closing it).
+function Notes:controlAt(pos)
+    if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
+    local c = self:buttonAt(pos, function()
         local open = self:anyClosed()
         for _, row in ipairs(self.rows) do
             if row.item then self.open[row.item] = open or nil end
         end
         self:refresh()
-    end) then return end
-    if self:tapPager(pos) then return end
+    end) or self:pagerAt(pos)
+    if c then return c end
     local row, r = self:rowAt(pos)
-    if not row or row.header then return end
+    if not row or row.header then return nil end
     if row.page_rect and pos:intersectWith(row.page_rect) and pos.y < r.y + self.m.header_h then
-        -- The page: go to the note
-        screen:pressWith(function(on) self.pressed = on and { row = row, part = "page" } or nil end, row.page_rect,
+        return Overlay.control(self, "pressed", { row = row, part = "page" }, row.page_rect,
             function() self:goTo(row) end)
-    else
-        local part = pos.x < self.body.x + self.m.type_x and pos.y < r.y + self.m.header_h and "arrow" or "row"
-        screen:pressWith(function(on) self.pressed = on and { row = row, part = part } or nil end, r, function()
-            self.open[row.item] = not self.open[row.item] or nil
-            self:refresh()
-        end)
     end
+    local part = pos.x < self.body.x + self.m.type_x and pos.y < r.y + self.m.header_h and "arrow" or "row"
+    return Overlay.control(self, "pressed", { row = row, part = part }, r, function()
+        self.open[row.item] = not self.open[row.item] or nil
+        self:refresh()
+    end)
 end
 
 -- The header's buttons -------------------------------------------------------------------
@@ -697,14 +696,14 @@ function Notes:onHold(pos)
     local top = math.max(r.y, self.body.y)
     local bottom = math.min(r.y + r.h, self.body.y + self.body.h)
     -- The row's pressed frame flashes first, as on a tap (the firmware's)
-    self.screen:pressWith(function(on) self.pressed = on and { row = row, part = "row" } or nil end, r, function()
+    self.screen:pressControl(Overlay.control(self, "pressed", { row = row, part = "row" }, r, function()
         self.screen:redraw(r)
         Choice:new{
             row = Geom:new{ x = r.x, y = top, w = r.w, h = bottom - top },
             choices = { { text = _("Delete note"), icon = "trash" } },
             on_choose = function() self:delete(row) end,
         }:show()
-    end)
+    end))
 end
 
 function Notes:delete(row)
