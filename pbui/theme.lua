@@ -42,6 +42,7 @@ Theme.ERA_DP_SCALE = 300 * DEFAULT_SCALE_FACTOR / 160
 function Theme.fromEraPx(px, min)
     return math.max(min or 1, math.floor(px * Theme.dp_scale / Theme.ERA_DP_SCALE + 0.5))
 end
+
 local dp = Theme.dp
 
 --- A size from the firmware's 300 dpi designs, in design pixels (Global.pixelsFromDesign()
