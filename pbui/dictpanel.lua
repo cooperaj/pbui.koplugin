@@ -131,7 +131,7 @@ function DictPanel:layout()
     self.exit_line = Geom:new{ x = sw - self.exit_w - 1, y = hy, w = 1, h = self.header.h }
     self.pad_h, self.pad_v = fd(40), fd(16)
     self.fade = Geom:new{ x = 0, y = self.at_top and py + ph or py - dp(FADE_H), w = sw, h = dp(FADE_H) }
-    self.bar_h = math.max(1, math.floor(BAR * Theme.dp_scale / 2.175 + 0.5))
+    self.bar_h = Theme.fromEraPx(BAR)
     self:layoutHeader()
     self:renderContent()
 end

@@ -5,7 +5,7 @@ Sizes are in the firmware's dp: dp(56) is the same physical size on every device
 device the scale comes from InkView, as the firmware's Qt apps compute it (screen dpi x
 the system's scale factor / 160); elsewhere, as in the emulator, it assumes an Era Color
 (300 dpi x 1.16 / 160 = 2.175). To convert a pixel measurement from an Era Color capture,
-divide by 2.175.
+use Theme.fromEraPx.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -33,6 +33,14 @@ Theme.dp_scale = inkviewScale() or Screen:getDPI() * DEFAULT_SCALE_FACTOR / 160
 
 function Theme.dp(v)
     return math.floor(v * Theme.dp_scale + 0.5)
+end
+
+-- The Era Color's scale, at which the firmware's captures were measured
+Theme.ERA_DP_SCALE = 300 * DEFAULT_SCALE_FACTOR / 160
+
+--- Pixels here for px pixels on an Era Color capture, and at least min (default 1)
+function Theme.fromEraPx(px, min)
+    return math.max(min or 1, math.floor(px * Theme.dp_scale / Theme.ERA_DP_SCALE + 0.5))
 end
 local dp = Theme.dp
 
@@ -135,7 +143,7 @@ Theme.header_height = dp(56) + 1       -- headerHeight
 Theme.pager_height = dp(42)            -- defaultPagerHeight
 Theme.status_bar_height_panel = dp(55.46) -- the shared controls' defaultAppHeaderHeight
 -- The theme's toolbar icons are 110 px at the Era Color's scale (see icons.lua)
-Theme.icon_size = math.floor(110 * Theme.dp_scale / (300 * 1.16 / 160) + 0.5)
+Theme.icon_size = math.floor(110 * Theme.dp_scale / Theme.ERA_DP_SCALE + 0.5)
 
 Theme.WHITE = Blitbuffer.COLOR_WHITE
 Theme.BLACK = Blitbuffer.COLOR_BLACK

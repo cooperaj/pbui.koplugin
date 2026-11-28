@@ -39,7 +39,7 @@ local JumpBack = {
     QUICK_GAP = 1.5, -- seconds
 }
 
-local function px(n) return math.max(1, math.floor(n * Theme.dp_scale / 2.175 + 0.5)) end
+local px = Theme.fromEraPx
 
 local function hit(r, pos)
     return r and pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h

@@ -52,7 +52,7 @@ local SIDE = 18     -- separatorSideOffset
 local ROW = 54      -- defaultListItemHeight, before its line
 local INDENT = 24   -- a contents level
 -- The pressed frame: the shared controls' defaultBorderThickness, 6 px on the Era Color
-local function frameThickness() return math.max(2, math.floor(6 * Theme.dp_scale / 2.175 + 0.5)) end
+local function frameThickness() return Theme.fromEraPx(6, 2) end
 
 local function hit(rect, pos)
     return pos.x >= rect.x and pos.x < rect.x + rect.w and pos.y >= rect.y and pos.y < rect.y + rect.h

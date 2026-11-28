@@ -19,9 +19,6 @@ local Theme = require("pbui/theme")
 
 local Icons = {}
 
--- The icons' own scale: an Era Color's (see theme.lua)
-local THEME_DP_SCALE = 300 * 1.16 / 160
-
 local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/pbui/[^/]*$") or "."
 local png_dir = (os.getenv("PBUI_DEVICE_DIR")
     or ((os.getenv("HOME") or "") .. "/.local/share/pocketbook-kit/device")) .. "/icons/png"
@@ -118,7 +115,7 @@ function Icons.widget(name, w, h)
         widgets[key] = false
         return nil
     end
-    local scale = Theme.dp_scale / THEME_DP_SCALE
+    local scale = Theme.dp_scale / Theme.ERA_DP_SCALE
     local widget
     if icon.image then
         widget = ImageWidget:new{

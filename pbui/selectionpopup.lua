@@ -126,7 +126,7 @@ end
 
 function SelectionPopup:layoutMarks()
     local first, last = self.boxes[1], self.boxes[#self.boxes]
-    self.bar_h = math.max(1, math.floor(BAR * Theme.dp_scale / 2.175 + 0.5))
+    self.bar_h = Theme.fromEraPx(BAR)
     -- The beginning: the first box's bottom left; the end: the last box's bottom right
     self.points = {
         begin = { x = first.x, y = first.y + first.h, line_h = first.h },

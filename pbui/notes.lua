@@ -458,7 +458,7 @@ function Notes:paintRow(bb, row, ry)
     if self.pressed and self.pressed.row == row and self.pressed.part == "row" then
         -- defaultPressedFrameBorderWidth: 3 px on the Era Color. The same side margin both
         -- sides (TouchNoteView.qml): only the column stops pixelsFromDesign(26) short
-        bb:paintBorder(x0 + m.col_x, ry, self.body.w - 2 * m.col_x, row.h, math.max(1, math.floor(3 * Theme.dp_scale / 2.175 + 0.5)), Theme.BLACK)
+        bb:paintBorder(x0 + m.col_x, ry, self.body.w - 2 * m.col_x, row.h, Theme.fromEraPx(3), Theme.BLACK)
     end
 end
 
