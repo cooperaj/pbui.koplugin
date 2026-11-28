@@ -96,8 +96,7 @@ function SettingsScreen:layout()
     local header_y = Theme.status_bar_height + Theme.line
     -- The Settings app's header is the shared controls' height, a pixel less than the reader's
     self.header = Geom:new{ x = 0, y = header_y, w = w, h = Theme.status_bar_height_panel }
-    local icon = Theme.icon_size
-    self.back_rect = Geom:new{ x = fd(18), y = header_y + math.floor((self.header.h - icon) / 2), w = icon, h = icon }
+    self.back_rect = Theme.headerIconRect(fd(18), header_y)
     self.header_line_y = header_y + self.header.h
     self.crumb_h = dp(46) -- with its line; a pixel's gap follows it
     self.row_h = fd(103)

@@ -90,7 +90,7 @@ function Contents:layout()
     local icon = Theme.icon_size
     local header_y = Theme.status_bar_height + Theme.line
     self.header = Geom:new{ x = 0, y = header_y, w = w, h = Theme.status_bar_height_panel }
-    self.back_rect = Geom:new{ x = dp(10), y = header_y + math.floor((self.header.h - icon) / 2), w = icon, h = icon }
+    self.back_rect = Theme.headerIconRect(dp(10), header_y)
     self.header_line_y = header_y + self.header.h - Theme.line
     -- The tabs, as high as the header, sharing the width
     local tabs_y = self.header_line_y + Theme.line

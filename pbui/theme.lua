@@ -12,6 +12,7 @@ local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local InkView = require("pbui/inkview")
 local Font = require("ui/font")
+local Geom = require("ui/geometry")
 local Screen = Device.screen
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
@@ -145,6 +146,14 @@ Theme.pager_height = dp(42)            -- defaultPagerHeight
 Theme.status_bar_height_panel = dp(55.46) -- the shared controls' defaultAppHeaderHeight
 -- The theme's toolbar icons: 110 px at ICON_DP_SCALE
 Theme.icon_size = dp(50.57)
+
+--- An icon at x in the shared controls' header (AppHeader.qml) whose top is y: centred
+--- over the header and its line below, as the firmware's back button is.
+function Theme.headerIconRect(x, y)
+    local icon = Theme.icon_size
+    local h = Theme.status_bar_height_panel + Theme.line
+    return Geom:new{ x = x, y = y + math.floor((h - icon) / 2 + 0.5), w = icon, h = icon }
+end
 
 Theme.WHITE = Blitbuffer.COLOR_WHITE
 Theme.BLACK = Blitbuffer.COLOR_BLACK
