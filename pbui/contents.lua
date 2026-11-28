@@ -55,8 +55,6 @@ local function frameThickness() return Theme.fromEraPx(6, 2) end
 local Contents = Overlay:extend{
     name = "pbui_contents",
     ui = nil,
-    -- Called with an action name for what isn't wired up yet
-    on_unavailable = nil,
     -- The tab to open on: "contents", "bookmarks", "notes" or "info"
     tab = "contents",
     -- Opens the system panel, from the status bar's handle

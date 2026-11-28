@@ -47,11 +47,18 @@ local PBUI = WidgetContainer:extend{
 -- still turn pages.
 local MENU_ZONE = { ratio_x = 1/4, ratio_y = 1/8, ratio_w = 1/2, ratio_h = 3/4 }
 
+-- What the menu and panel call for what isn't wired up yet
+local function notAvailable()
+    UIManager:show(InfoMessage:new{ text = _("Not available yet."), timeout = 2 })
+end
+
 function PBUI:init()
     logger.info("pbui: loaded, dp scale", Theme.dp_scale)
+    -- What the screens' status bar handles open, given the screen's close
+    self.open_panel = function(close) self:showPanel(close) end
     self.page = Page:new{
         ui = self.ui,
-        open_panel = function() self:showPanel() end,
+        open_panel = self.open_panel,
     }
     if self.ui.view then
         self.ui.view:registerViewModule("pbui_page", self.page)
@@ -184,7 +191,7 @@ function PBUI:takeMenuGestures()
     menu.pbui_settings = true
     local ui = self.ui
     local function open()
-        Settings:new{ ui = ui, open_panel = function(close) self:showPanel(close) end }:show()
+        Settings:new{ ui = ui, open_panel = self.open_panel }:show()
     end
     menu.onTapShowMenu = function(m)
         if m.activation_menu == "swipe" then return end
@@ -241,13 +248,11 @@ end
 function PBUI:showMenu()
     self.menu = Menu:new{
         ui = self.ui,
-        on_unavailable = function()
-            UIManager:show(InfoMessage:new{ text = _("Not available yet."), timeout = 2 })
-        end,
+        on_unavailable = notAvailable,
         open_sheet = function(kind) self:showSheet(kind) end,
         open_contents = function() self:showContents() end,
         open_dictionary_mode = function() DictMode.enter(self.ui) end,
-        open_panel = function(close) self:showPanel(close) end,
+        open_panel = self.open_panel,
         open_note_mode = function()
             DictMode.exit(self.ui)
             NoteMode.enter(self.ui, { open_contents = function(tab) self:showContents(tab) end })
@@ -269,9 +274,7 @@ function PBUI:showPanel(close)
     Panel:new{
         ui = self.ui,
         close_menu = close,
-        on_unavailable = function()
-            UIManager:show(InfoMessage:new{ text = _("Not available yet."), timeout = 2 })
-        end,
+        on_unavailable = notAvailable,
     }:show()
 end
 
@@ -280,10 +283,7 @@ function PBUI:showContents(tab)
     Contents:new{
         ui = self.ui,
         tab = tab or "contents",
-        on_unavailable = function()
-            UIManager:show(InfoMessage:new{ text = _("Not available yet."), timeout = 2 })
-        end,
-        open_panel = function(close) self:showPanel(close) end,
+        open_panel = self.open_panel,
     }:show()
 end
 
