@@ -6,8 +6,8 @@ beside it. A lookup puts it at the bottom, even over the word, as the firmware's
 does; in dictionary mode it goes to the top for a word in the lower half, so the word
 stays in sight (DictionaryView.qml's isOnTop), pinned or not.
 
-- Its frame (DictionaryCustomPanel): a black line at its outer edge (dp(1.38) at the top,
-  dp(1.84) at the bottom), the header, a line, the body, a line; at the header's right, after a line,
+- Its frame (DictionaryCustomPanel): a black line at its outer edge (3 px at the top, 4 at
+  the bottom, in pixels as the QML gives them), the header, a line, the body, a line; at the header's right, after a line,
   the exit cell, pixelsFromDesign(142) wide.
 - The header: the word (bold, larger), then to the right the
   marker (save to the notes; the remove marker when the word has a dictionary note), choose
@@ -106,7 +106,8 @@ function DictPanel:layout()
     local ph = dp(PANEL_H)
     local py = self.at_top and 0 or sh - ph
     self.panel = Geom:new{ x = 0, y = py, w = sw, h = ph }
-    local top_line = dp(self.at_top and 1.38 or 1.84)
+    -- In pixels, not dp, as DictionaryCustomPanel.qml has it
+    local top_line = self.at_top and 3 or 4
     self.lines = {
         Geom:new{ x = 0, y = py, w = sw, h = top_line },
     }
@@ -173,22 +174,23 @@ function DictPanel:layoutHeader()
     self.word_rect = Geom:new{ x = self.word_x, y = self.header.y, w = self.word_w, h = self.header.h }
 end
 
--- Font size: −, the slider, +, the size, and done (Dictionary.qml's fontScrollerPanel)
+-- Font size: −, the slider, +, the size, and done (Dictionary.qml's fontScrollerPanel, a
+-- ScrollerSubmitPanel: − dp(16) in, the size pixelsFromDesign(90) wide and 20 short of the line)
 function DictPanel:layoutFontHeader()
     local icon = Theme.icon_size
     self:addExit("font_done", "done", "done_inv")
     self.value_face = Theme.face("body")
-    local value_w = Draw.textWidth("20pt", self.value_face) + fd(20)
-    local left = fd(40)
-    local right = self.exit_line.x - fd(30)
+    local value_w = fd(90)
+    local left = dp(16)
+    local right = self.exit_line.x - fd(20)
     self:addButton("font_minus", "minus", "minus_inv", left)
     local plus_x = right - value_w - icon
     self:addButton("font_plus", "plus", "plus_inv", plus_x)
     self.value_rect = Geom:new{ x = plus_x + icon, y = self.header.y, w = value_w, h = self.header.h }
-    local slider = Slider:new{ pointer = "fw2_slider_icon", dot = fd(10), thin = math.floor(dp(1.6) + 0.5), rect = Geom:new{} }
+    local slider = Slider:new{ pointer = "fw2_slider_icon", dot = dp(5), thin = dp(1.6), rect = Geom:new{} }
     local ph = slider.pointer_size.h
-    local sx = left + icon + fd(10)
-    slider.rect = Geom:new{ x = sx, y = self.header.y + math.floor((self.header.h - ph) / 2), w = plus_x - fd(10) - sx, h = ph }
+    local sx = left + icon
+    slider.rect = Geom:new{ x = sx, y = self.header.y + math.floor((self.header.h - ph) / 2), w = plus_x - sx, h = ph }
     self.slider = slider
 end
 
