@@ -9,17 +9,21 @@ for the wake: what the plugins queued at the sleep (KOReader's progress sync and
 both do, with their automatic sync on) goes out then, and they pull what's new.
 
 On a wake with Wi-Fi off:
-- the firmware's network agent powers the radio and joins a known network, all in the
-  background (`netagent wifi on; netagent net on; netagent connect_silent`, what
-  WiFiPower and the silent connect run), polled each second. Never the firmware's own
-  calls on KOReader's side: WiFiPower takes a second or two and its connects can block
-  for half a minute, while the screen keeps the sleep image. Never its network dialog
-  either: a known network or nothing.
+- the firmware's network agent joins a known network, all in the background
+  (`netagent net on; netagent connect_silent`, what the silent connect runs), polled each
+  second. Never `netagent wifi on`/`off` nor WiFiPower: those are the system panel's
+  Wi-Fi switch, the user's to set; with it off the agent can't connect, and this gives
+  up. Nor the firmware's connects on KOReader's side: they can block for half a minute,
+  while the screen keeps the sleep image. Nor its network dialog: a known network or
+  nothing.
 - once connected, KOReader's connectivity check announces it: NetworkConnected, on which
   those plugins send what they queued and pull, each as its own settings say. Nothing
   is run by hand, so nothing prompts.
 - once that's quiet (BookOrbit's sync queue empty, and a few seconds for the syncs that
-  give no sign), Wi-Fi is turned off again, as KOReader's own toggle turns it off.
+  give no sign), the agent disconnects, in the background, and the radio goes back to the
+  firmware's idle (driver unloaded, the panel's switch still on). Not KOReader's
+  turnOffWifi: its NetDisconnect holds the UI for seconds, and a userpatch replacing it
+  may switch the panel's Wi-Fi off.
 - going to sleep before then turns it off at once, so it isn't left on all night.
 
 Not on the system panel's wake (its Suspend and Resume aren't a sleep, systempanel.lua),
@@ -58,6 +62,13 @@ local function radioState()
     return "eth0 present, flags " .. tostring(flags)
 end
 
+-- The agent drops the connection; never waited on (it can take seconds to unload the
+-- driver). Not `net off`/`wifi off`: the panel's switch stays as the user set it.
+local function disconnect()
+    logger.info("pbui: wake sync: disconnecting,", radioState())
+    os.execute("(" .. NETAGENT .. " disconnect) >>'" .. agentLog() .. "' 2>&1 &")
+end
+
 --- The firmware and KOReader's network, as this uses them; tests replace any of these
 --- through WakeSync.stand_in.
 local function real()
@@ -75,8 +86,8 @@ local function real()
             NetworkMgr.pending_connection = true
             -- The agent can stay running as the resident process: never wait on it
             logger.info("pbui: wake sync: before connecting,", radioState())
-            os.execute("(" .. NETAGENT .. " wifi on; " .. NETAGENT .. " net on; "
-                .. NETAGENT .. " connect_silent) >'" .. agentLog() .. "' 2>&1 &")
+            os.execute("(" .. NETAGENT .. " net on; " .. NETAGENT .. " connect_silent) >'"
+                .. agentLog() .. "' 2>&1 &")
         end,
         linked = function()
             local C = require("ffi").C
@@ -89,17 +100,15 @@ local function real()
         giveUp = function()
             NetworkMgr:unscheduleConnectivityCheck()
             NetworkMgr.pending_connection = false
-            NetworkMgr:turnOffWifi()
+            disconnect()
         end,
-        -- As KOReader's toggle, less its NetworkDisconnecting: that has plugins push one
-        -- more sync over a connection about to go
+        -- Less KOReader's NetworkDisconnecting: that has plugins push one more sync over a
+        -- connection about to go
         turnOff = function()
-            NetworkMgr:turnOffWifi(function()
-                UIManager:broadcastEvent(Event:new("NetworkDisconnected"))
-            end)
-            logger.info("pbui: wake sync: turned off,", radioState())
+            disconnect()
+            UIManager:broadcastEvent(Event:new("NetworkDisconnected"))
             UIManager:scheduleIn(10, function()
-                logger.info("pbui: wake sync: 10 s after turning off,", radioState())
+                logger.info("pbui: wake sync: 10 s after disconnecting,", radioState())
             end)
         end,
         -- BookOrbit's queue of sync jobs, the only one that tells
