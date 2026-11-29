@@ -3,7 +3,8 @@ The firmware's TreePopup with counts (the notes' filter, NotesFilterPopup.qml; t
 `contents-notes-filter` capture), under the header button that opens it, its right edge
 on the button's: everything faded but the popup and the button.
 
-- A border of the firmware's dialogs (dp(4.32), rounded). An optional header,
+- The shared controls' popup border (dialogBorderWidth, pixelsFromDesign(8), with
+  defaultDialogBorderRadius). An optional header,
   pixelsFromDesign(95) high, its text centred in capitals 20 from its bottom, then a line.
 - Rows defaultListItemHeight (dp(54) and a line) high, split by thin lines, inset
   pixelsFromDesign(28): a radio button, the choice's icon (or colour swatches), its text,
@@ -14,10 +15,12 @@ Choices: { text, checked, icon = name or swatches = { colour, ... }, count, subl
 callback }.
 
 With `plain`, it's the firmware's real popup menu instead (the notes' sort,
-NotesSortButton.qml's openRealPopupMenu; the `stock-notes-sort` capture): text alone,
-dp(25.3) in from the border, rows dp(52) high between dp(6.9) above and below, split by
-dotted lines; the chosen row a black block with rounded corners, dp(10.66) in from the
-border, its text white, and no line beside it. As wide as its text and its margins.
+NotesSortButton.qml's openRealPopupMenu, PopupMenu.qml as TextButton, MenuItemTextButton.qml;
+the `stock-notes-sort` capture): text alone, rows listElementCompactHeight (dp(52)) high
+between defaultMenuMargin (dp(6.5)) above and below, split by dotted lines; each row
+listElementHoverFrameSideMargin in from the border, the chosen one a black block with
+defaultElementBorderRadius (dp(5.4)) corners and white text, the text
+listElementTextSideMargin into the row. As wide as PopupMenu's place() makes it.
 ]]
 
 local Geom = require("ui/geometry")
@@ -46,12 +49,17 @@ end
 function FilterPopup:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     Choice.init(self) -- gestures and keys; its layout is replaced below
+    -- The shared controls' popup (ListPopup.qml, PopupMenu.qml): dialogBorderWidth
+    self.border = fd(8)
     local border = self.border
     self.item_h = self.plain and dp(52) or dp(54) + 1
-    self.inset = self.plain and dp(25.3) or fd(28)
+    -- PopupMenu's listElementHoverFrameSideMargin: the scroll indicator's thickness, side
+    -- margin and padding; the text is listElementTextSideMargin further in
+    self.side = dp(4.3) + dp(4.3) + dp(2.2)
+    self.inset = self.plain and self.side + dp(5.4) + dp(8.6) or fd(28)
     self.header_h = self.header and fd(95) or 0
     self.title_h = self.header_h
-    self.pad = self.plain and dp(6.9) or 0
+    self.pad = self.plain and dp(6.5) or 0
     local face = Theme.face("body")
     self.face = face
     local radio_w = iconW("radiobtn")
@@ -84,7 +92,8 @@ function FilterPopup:init()
         pw = math.max(pw, Draw.textWidth(self.header:upper(), face) + 2 * (border + self.inset))
     end
     if self.plain then
-        pw = math.min(sw - dp(16), self.text_x + content + self.inset + border)
+        -- PopupMenu's place(): four side margins and two corner radii besides the text
+        pw = math.min(sw - dp(16), 2 * border + 4 * self.side + 2 * dp(5.4) + content)
     else
         pw = math.min(sw - dp(16), math.max(dp(235), pw))
     end
@@ -124,7 +133,7 @@ function FilterPopup:paintTo(bb)
     self:paintFade(bb)
     local p = self.popup
     local border = self.border
-    Draw.dialogFrame(bb, p, border)
+    Draw.dialogFrame(bb, p, border, fd(14))
     local face = self.face
     local inner_l, inner_r = p.x + border + self.inset, p.x + p.w - border - self.inset
     if self.header then
@@ -174,18 +183,18 @@ end
 function FilterPopup:paintMenu(bb)
     local p = self.popup
     local border = self.border
-    local block_l, block_r = p.x + border + dp(10.66), p.x + p.w - border - dp(10.66)
+    local block_l, block_r = p.x + border + self.side, p.x + p.w - border - self.side
     for i, c in ipairs(self.choices) do
         local r = self:itemRect(i)
         local chosen = c.checked or self.pressed == i
         if chosen then
-            bb:paintRoundedRect(block_l, r.y, block_r - block_l, r.h, Theme.BLACK, dp(4))
+            bb:paintRoundedRect(block_l, r.y, block_r - block_l, r.h, Theme.BLACK, dp(5.4))
         end
         Draw.text(bb, c.text, self.face, Geom:new{ x = p.x + self.text_x, y = r.y, w = p.w - 2 * self.text_x, h = r.h },
             "left", chosen and Theme.WHITE or Theme.BLACK)
         local next_chosen = self.choices[i + 1] and (self.choices[i + 1].checked or self.pressed == i + 1)
         if i < #self.choices and not chosen and not next_chosen then
-            Draw.dottedLine(bb, block_l + dp(5), r.y + r.h - 1, block_r - block_l - dp(10), Theme.BLACK)
+            Draw.dottedLine(bb, block_l + dp(5.4), r.y + r.h - 1, block_r - block_l - 2 * dp(5.4), Theme.BLACK)
         end
     end
 end
