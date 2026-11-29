@@ -110,6 +110,23 @@ return function(d)
     d.wait(1)
     d.check(calls.turnOff == 1, "and nothing after")
 
+    -- A book opening: a session as a wake; another opening meanwhile joins it
+    reset()
+    WakeSync.onBookOpen(ui)
+    d.wait(0.3)
+    d.check(calls.connect == 1 and WakeSync.active(), "a book opening connects")
+    WakeSync.onBookOpen(ui)
+    d.wait(0.3)
+    d.check(calls.connect == 1 and WakeSync.active(), "another opening joins it, no second connect")
+    WakeSync.onSuspend()
+    d.check(not WakeSync.active(), "and a sleep ends it")
+    reset()
+    WakeSync.setEnabled(false)
+    WakeSync.onBookOpen(ui)
+    d.wait(0.3)
+    d.check(calls.connect == 0, "a book opening, not when turned off in the settings")
+    WakeSync.setEnabled(true)
+
     -- Through the plugin: a Resume event starts it, a Suspend ends it
     reset()
     UIManager:broadcastEvent(require("ui/event"):new("Resume"))

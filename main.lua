@@ -280,6 +280,8 @@ function PBUI:onReaderReady()
     -- Once every plugin is in, the Gestures plugin among them
     LightGestures.install(self.ui)
     self.page:updateStatusBar()
+    -- A book opening, as a wake: its progress pulled, what was queued sent (wakesync.lua)
+    WakeSync.onBookOpen(self.ui)
     -- The firmware's fonts need KOReader's system fonts setting: offered once a start
     SystemFonts.offer()
 end

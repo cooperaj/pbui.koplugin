@@ -1,6 +1,7 @@
 --[[--
-Sync on wake, on a PocketBook: a Wi-Fi connection made when the device wakes, for the
-sync plugins' own automatic sync (sync.lua's `auto`), and dropped again after.
+Sync on wake, on a PocketBook: a Wi-Fi connection made when the device wakes or a book
+opens, for the sync plugins' own automatic sync (sync.lua's `auto`), and dropped again
+after.
 
 A PocketBook is read as read, sleep, read: a book is rarely closed, so syncs tied to
 closing it rarely run. Syncing as the device goes to sleep doesn't work either: the
@@ -8,7 +9,12 @@ firmware sleeps as the cover closes, mid-connect, and the connect fails. So the 
 for the wake: what the plugins queued at the sleep (KOReader's progress sync and BookOrbit
 both do, with their automatic sync on) goes out then, and they pull what's new.
 
-On a wake with Wi-Fi off:
+A book opening (KOReader starting, or a book opened from the library) is the same: with
+Wi-Fi idle the plugins skip their pull as it opens, so without this it would open at this
+device's last position until the next wake. What they queued as a book closed goes out
+too.
+
+On a wake or a book opening with Wi-Fi off:
 - first, whether the system panel's Wi-Fi switch is on: `netagent status`, in the
   background, read when it's written. The switch off stops the agent (`nagtpid=0`);
   on, it stays running while the radio idles. Off, or no answer, and the wake is left
@@ -125,12 +131,13 @@ function WakeSync.active()
     return session ~= nil
 end
 
---- The device woke. from_panel: it was the system panel closing, not a wake.
-function WakeSync.onResume(ui, from_panel)
-    if session or from_panel or not WakeSync.enabled() then return end
+--- A session for ui: why is "wake" or "book open", for the log
+local function start(ui, why)
+    if session or not WakeSync.enabled() then return end
     local n = net()
     if not n.available() or not Sync.autoSyncs(ui) or n.inUse() then return end
 
+    logger.info("pbui: wake sync: on", why)
     local s = { ui = ui, started = time.now() }
     session = s
     local function elapsed(since)
@@ -140,7 +147,7 @@ function WakeSync.onResume(ui, from_panel)
     local function settleTick()
         if session ~= s then return end
         local up = elapsed(s.connected_at)
-        if up < WakeSync.min_session or (n.busy(ui) and up < WakeSync.max_session) then
+        if up < WakeSync.min_session or (n.busy(s.ui) and up < WakeSync.max_session) then
             UIManager:scheduleIn(WakeSync.settle, s.tick)
             return
         end
@@ -191,6 +198,22 @@ function WakeSync.onResume(ui, from_panel)
     n.checkSwitch(switchKnown)
 end
 
+--- The device woke. from_panel: it was the system panel closing, not a wake.
+function WakeSync.onResume(ui, from_panel)
+    if from_panel then return end
+    start(ui, "wake")
+end
+
+--- A book opened in the reader (ReaderReady). One opened while a session's under way
+--- joins it: its plugins are the ones to wait for now.
+function WakeSync.onBookOpen(ui)
+    if session then
+        session.ui = ui
+        return
+    end
+    start(ui, "book open")
+end
+
 --- The device is going to sleep (or the panel opening): a connection made here doesn't
 --- stay on through it
 function WakeSync.onSuspend()
@@ -208,11 +231,11 @@ end
 function WakeSync.menuItem()
     local _ = require("gettext")
     return {
-        text = _("Sync when the device wakes"),
+        text = _("Sync when the device wakes or a book opens"),
         sorting_hint = "network",
         checked_func = WakeSync.enabled,
         callback = function() WakeSync.setEnabled(not WakeSync.enabled()) end,
-        help_text = _([[When the device wakes with Wi-Fi off, connect to a known network in the background so that sync plugins with automatic sync on (progress sync, BookOrbit) can sync, then turn Wi-Fi off again.]]),
+        help_text = _([[When the device wakes or a book opens with Wi-Fi off, connect to a known network in the background so that sync plugins with automatic sync on (progress sync, BookOrbit) can sync, then turn Wi-Fi off again.]]),
     }
 end
 
