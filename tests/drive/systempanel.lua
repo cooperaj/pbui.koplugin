@@ -17,6 +17,12 @@ return function(d)
     d.tap(632, 60) -- the handle in the menu's status bar
     d.wait(0.5)
     d.check(opened == 1 and top().name ~= "pbui_panel", "the firmware's panel, not the copy: " .. tostring(top().name))
+    -- Open, its Suspend isn't a sleep (for the BookOrbit Wi-Fi patch); back in front, it's closed
+    local PluginShare = require("pluginshare")
+    d.check(PluginShare.pbui_system_panel_open == true, "the panel's marked open")
+    UIManager:broadcastEvent(require("ui/event"):new("Resume"))
+    d.wait(0.5)
+    d.check(PluginShare.pbui_system_panel_open == nil, "and closed on Resume")
 
     menu:onClose()
     d.wait(0.5)

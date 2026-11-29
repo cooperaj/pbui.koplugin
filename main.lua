@@ -227,6 +227,7 @@ end
 
 -- Awake again: the system's dark mode, if it changed meanwhile
 function PBUI:onResume()
+    SystemPanel.closed()
     SystemNight.stop()
     SystemNight.follow(self.ui)
 end

@@ -10,9 +10,15 @@ KOReader and closes back to it, and KOReader's light and dark mode follow what's
 
 The status bar's handle opens it (main.lua's showPanel), as in the firmware's reader; off a
 PocketBook, the plugin's own copy of it (panel.lua) opens instead.
+
+Opening it sends KOReader to the background, which KOReader on a PocketBook takes for a
+Suspend (it can't tell the two apart). While it's open, PluginShare.pbui_system_panel_open
+is set, so a Suspend handler can tell it isn't a sleep: the Wi-Fi patch for BookOrbit
+doesn't bring the radio up for its put-away sync then. Cleared on Resume (main.lua).
 ]]
 
 local InkView = require("pbui/inkview")
+local PluginShare = require("pluginshare")
 local logger = require("logger")
 
 local SystemPanel = {}
@@ -33,8 +39,14 @@ function SystemPanel.open()
     local l = inkview()
     if not l then return false end
     logger.info("pbui: opening the system panel")
+    PluginShare.pbui_system_panel_open = true
     l.OpenControlPanel()
     return true
+end
+
+--- KOReader is back in front: the panel has closed
+function SystemPanel.closed()
+    PluginShare.pbui_system_panel_open = nil
 end
 
 return SystemPanel
