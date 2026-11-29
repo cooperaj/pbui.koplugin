@@ -77,16 +77,18 @@ end
 -- Above the keys: the black line, the keys dp(9.66) down. Below them, dp(9.2). (The
 -- firmware has its word suggestions between the line and the keys, `stock-keyboard` and
 -- `stock-keyboard-suggest`: a strip dp(49.7) high and a #555555 line. KOReader has no
--- suggestions, so the strip is left out.)
+-- suggestions, so the strip is left out; the comment dialog takes its height.)
 local TOP, BOTTOM = 9.66, 9.2
+Keyboard.STRIP = 49.7
 
--- The geometry, for a keyboard of n rows: keys as tall as the firmware's, unless that
--- would take more than half the screen's height (landscape). KOReader's layouts have a
+-- The geometry, for a keyboard of n rows: keys as tall as the firmware's (shorter in
+-- landscape: `stock-comment-landscape`), unless that would take more than half the
+-- screen's height. KOReader's layouts have a
 -- row more than the firmware's (its number row).
 local function sizes(rows)
     local gap = dp(8.3)
     local margin = dp(9.66)
-    local key_h = dp(55.6)
+    local key_h = Screen:getWidth() > Screen:getHeight() and dp(44.6) or dp(55.6)
     local most = math.floor(Screen:getHeight() * 0.5)
     local fit = math.floor((most - dp(TOP) - dp(BOTTOM) - (rows - 1) * gap) / rows)
     return gap, margin - gap, math.min(key_h, fit)

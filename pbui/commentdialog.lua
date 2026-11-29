@@ -20,7 +20,8 @@ Its frame's bottom is dp(20) above the keyboard (frame_keyboard_offset; dp(13.33
 status bar).
 
 In landscape, as the QML has it: the frame dp(669) wide and dp(8) above the keyboard (0 with
-the status bar); the box dp(105) high (dp(60) with the status bar), the text dp(13.3) in at
+the status bar); the box dp(105) high (dp(60) with the status bar), and taller by the
+firmware keyboard's suggestions strip, left out of the plugin's, the text dp(13.3) in at
 the sides and dp(14.4) (dp(10.66)) at the top and bottom; the colours a 2 x 2 grid to the
 box's right, dp(25.6) from the frame's edge and centred on the box, which ends where they
 begin. ··· sits between the box and the colours, centred on the box. A tap beside it does nothing; × closes it as CANCEL does.
@@ -39,6 +40,7 @@ local _ = require("gettext")
 local Choice = require("pbui/choice")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Keyboard = require("pbui/keyboard")
 local Options = require("pbui/options")
 local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
@@ -89,7 +91,9 @@ function CommentDialog:init()
         local right = self.box_x + self.more_gap + self.more.w
         if self.show_colors then right = right + 2 * math.floor(self.cell_w) end
         self.box_w = self.fw - self.box_x - right
-        self.box_h = status and dp(60) or dp(105)
+        -- The firmware's, and the height of its keyboard's suggestions strip, which the
+        -- plugin's keyboard leaves out: the frame's top stays where the firmware's is
+        self.box_h = (status and dp(60) or dp(105)) + dp(Keyboard.STRIP)
         self.keyboard_gap = status and 0 or dp(8)
     else
         self.box_w = self.fw - 2 * self.box_x
