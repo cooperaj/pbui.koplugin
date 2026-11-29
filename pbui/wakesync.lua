@@ -9,11 +9,14 @@ for the wake: what the plugins queued at the sleep (KOReader's progress sync and
 both do, with their automatic sync on) goes out then, and they pull what's new.
 
 On a wake with Wi-Fi off:
+- first, whether the system panel's Wi-Fi switch is on: `netagent status`, in the
+  background, read when it's written. The switch off stops the agent (`nagtpid=0`);
+  on, it stays running while the radio idles. Off, or no answer, and the wake is left
+  alone: starting the agent would turn the switch back on.
 - the firmware's network agent joins a known network, all in the background
   (`netagent net on; netagent connect_silent`, what the silent connect runs), polled each
   second. Never `netagent wifi on`/`off` nor WiFiPower: those are the system panel's
-  Wi-Fi switch, the user's to set; with it off the agent can't connect, and this gives
-  up. Nor the firmware's connects on KOReader's side: they can block for half a minute,
+  Wi-Fi switch, the user's to set. Nor the firmware's connects on KOReader's side: they can block for half a minute,
   while the screen keeps the sleep image. Nor its network dialog: a known network or
   nothing.
 - once connected, KOReader's connectivity check announces it: NetworkConnected, on which
@@ -41,6 +44,7 @@ local time = require("ui/time")
 
 local WakeSync = {
     -- Seconds; tests shorten them
+    switch_timeout = 5,   -- for the agent's status, from the wake
     connect_timeout = 20, -- for the connection, from the wake
     min_session = 8,      -- after connecting, for the syncs that give no sign they're done
     settle = 2,           -- between checks that everything's done
@@ -52,6 +56,10 @@ local NETAGENT = "/ebrmain/bin/netagent"
 -- What the network agent said, and the radio's state, logged while this is new
 local function agentLog()
     return require("datastorage"):getDataDir() .. "/pbui-wakesync-netagent.log"
+end
+
+local function statusFile()
+    return require("datastorage"):getDataDir() .. "/pbui-wakesync-status.txt"
 end
 
 local function radioState()
@@ -77,6 +85,21 @@ local function real()
         available = function()
             return Device:isPocketBook() and Device:hasWifiToggle()
                 and require("libs/libkoreader-lfs").attributes(NETAGENT, "mode") == "file"
+        end,
+        -- `netagent status` prints and exits, but isn't waited on either
+        askSwitch = function()
+            os.remove(statusFile())
+            os.execute("(" .. NETAGENT .. " status) >'" .. statusFile() .. "' 2>&1 &")
+        end,
+        -- The panel's switch: true, false, or nil while the status isn't written yet
+        switchOn = function()
+            local f = io.open(statusFile(), "r")
+            if not f then return nil end
+            local text = f:read("*a")
+            f:close()
+            local pid = text:match("nagtpid=(%d+)")
+            if not pid or not text:find("wifiready=") then return nil end -- still writing
+            return pid ~= "0"
         end,
         -- Someone else's connection, or one on its way
         inUse = function()
@@ -161,7 +184,6 @@ function WakeSync.onResume(ui, from_panel)
     local n = net()
     if not n.available() or not Sync.autoSyncs(ui) or n.inUse() then return end
 
-    logger.info("pbui: wake sync: connecting")
     local s = { ui = ui, started = time.now() }
     session = s
     local function elapsed(since)
@@ -178,6 +200,26 @@ function WakeSync.onResume(ui, from_panel)
         logger.info("pbui: wake sync: done, turning Wi-Fi off")
         stop()
         n.turnOff()
+    end
+
+    local function switchTick()
+        if session ~= s then return end
+        local on = n.switchOn()
+        if on then
+            logger.info("pbui: wake sync: connecting")
+            s.connecting = true
+            s.tick = s.connectTick
+            n.connect()
+            UIManager:scheduleIn(1, s.tick)
+            return
+        end
+        if on == false or elapsed(s.started) >= WakeSync.switch_timeout then
+            logger.info("pbui: wake sync: the panel's Wi-Fi is",
+                on == false and "off" or "unknown", "- leaving it")
+            stop()
+            return
+        end
+        UIManager:scheduleIn(0.2, s.tick)
     end
 
     local function connectTick()
@@ -202,20 +244,23 @@ function WakeSync.onResume(ui, from_panel)
         UIManager:scheduleIn(1, s.tick)
     end
 
-    s.tick = connectTick
-    n.connect()
-    UIManager:scheduleIn(1, s.tick)
+    s.connectTick = connectTick
+    s.tick = switchTick
+    n.askSwitch()
+    UIManager:scheduleIn(0.2, s.tick)
 end
 
 --- The device is going to sleep (or the panel opening): a connection made here doesn't
 --- stay on through it
 function WakeSync.onSuspend()
     if not session then return end
-    logger.info("pbui: wake sync: going to sleep, turning Wi-Fi off")
     local n = net()
-    local connected = session.connected_at ~= nil
+    local connected, connecting = session.connected_at ~= nil, session.connecting
     stop()
-    if connected then n.turnOff() else n.giveUp() end
+    if connected or connecting then
+        logger.info("pbui: wake sync: going to sleep, turning Wi-Fi off")
+    end
+    if connected then n.turnOff() elseif connecting then n.giveUp() end
 end
 
 --- KOReader's Network menu entry (main.lua's addToMainMenu), on a device that can

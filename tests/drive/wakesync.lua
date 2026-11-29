@@ -6,19 +6,22 @@ return function(d)
     local Sync = require("pbui/sync")
     local ui = d.reader()
 
+    WakeSync.switch_timeout = 1
     WakeSync.connect_timeout, WakeSync.min_session, WakeSync.settle, WakeSync.max_session = 3, 1, 0.2, 4
     local auto_syncs = Sync.autoSyncs
     Sync.autoSyncs = function() return true end
     local saved_setting = G_reader_settings:readSetting("pbui_wake_sync")
 
-    local calls, linked, in_use, busy
+    local calls, linked, in_use, busy, switch
     local function reset()
         calls = { connect = 0, announce = 0, turnOff = 0, giveUp = 0 }
-        linked, in_use, busy = false, false, false
+        linked, in_use, busy, switch = false, false, false, true
     end
     WakeSync.stand_in = {
         available = function() return true end,
         inUse = function() return in_use end,
+        askSwitch = function() end,
+        switchOn = function() return switch end,
         connect = function() calls.connect = calls.connect + 1 end,
         linked = function() return linked end,
         announce = function(cb) calls.announce = calls.announce + 1 cb() end,
@@ -30,8 +33,10 @@ return function(d)
     -- A wake: connects, and once connected and quiet, turns Wi-Fi off
     reset()
     WakeSync.onResume(ui, false)
-    d.check(calls.connect == 1 and WakeSync.active(), "a wake connects")
-    d.wait(1.5)
+    d.check(calls.connect == 0 and WakeSync.active(), "a wake asks for the panel's switch first")
+    d.wait(0.3)
+    d.check(calls.connect == 1 and WakeSync.active(), "and connects with it on")
+    d.wait(1.2)
     d.check(calls.announce == 0, "not announced before the link's up")
     linked = true
     d.wait(1.2)
@@ -66,15 +71,33 @@ return function(d)
     d.check(calls.connect == 0, "not without a plugin syncing by itself")
     Sync.autoSyncs = function() return true end
 
+    -- The panel's Wi-Fi switch off, or no answer: left alone, never connected
+    reset()
+    switch = false
+    WakeSync.onResume(ui, false)
+    d.wait(0.3)
+    d.check(calls.connect == 0 and not WakeSync.active(), "not with the panel's Wi-Fi off")
+    reset()
+    switch = nil
+    WakeSync.onResume(ui, false)
+    d.wait(1.3)
+    d.check(calls.connect == 0 and not WakeSync.active(), "not without the agent's answer")
+    reset()
+    switch = nil
+    WakeSync.onResume(ui, false)
+    WakeSync.onSuspend()
+    d.check(calls.giveUp == 0 and not WakeSync.active(), "a sleep before connecting does nothing")
+
     -- No known network: gives up quietly
     reset()
     WakeSync.onResume(ui, false)
-    d.wait(3.6)
+    d.wait(3.8)
     d.check(calls.giveUp == 1 and calls.announce == 0 and not WakeSync.active(), "gives up without a network")
 
     -- Asleep again before it's done: Wi-Fi off at once
     reset()
     WakeSync.onResume(ui, false)
+    d.wait(0.3)
     WakeSync.onSuspend()
     d.check(calls.giveUp == 1 and not WakeSync.active(), "a sleep mid-connect gives up")
     reset()
@@ -90,6 +113,7 @@ return function(d)
     reset()
     local UIManager = require("ui/uimanager")
     UIManager:broadcastEvent(require("ui/event"):new("Resume"))
+    d.wait(0.3)
     d.check(calls.connect == 1, "a Resume event wakes it")
     UIManager:broadcastEvent(require("ui/event"):new("Suspend"))
     d.check(not WakeSync.active(), "a Suspend event ends it")
