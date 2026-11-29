@@ -29,7 +29,7 @@ return function(d)
             end
         end
     end
-    -- Sizes: the firmware's keys, 18 px apart (dp(8.28), at the captures' scale)
+    -- Sizes: the firmware's keys, dp(8.28) apart
     local q = keyBy("q")
     local w = keyBy("w")
     d.check(math.abs(q.width - Theme.dp(48.7)) <= 2 and q.height == Theme.dp(55.6),

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The status bar's handle for opening the system panel. Measured from the Era Color's
-     status bar: 77x15 px of ink, strokes about 3.5 px with round ends. -->
+<!-- The status bar's handle for opening the system panel. Measured from the firmware's
+     status bar, in pixels at the theme's icon density (Theme.ICON_DP_SCALE): 77x15 of ink, strokes about 3.5 px with round ends. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="80" height="18" viewBox="0 0 80 18">
   <polyline points="3.5,3 40,13.5 76.5,3" fill="none" stroke="#000" stroke-width="3.6"
             stroke-linecap="round" stroke-linejoin="round"/>

@@ -166,7 +166,7 @@ function BookInfo:layout(body)
         table.insert(blocks, block)
         fy = fy + block.h
     end
-    -- The row of boxes dp(18) under the cover (40 px on the capture), or the file name
+    -- The row of boxes dp(18) under the cover, or the file name
     y = math.max(self.cover.y + self.cover.h, fy) + dp(18)
 
     -- ADDED, SIZE, FORMAT

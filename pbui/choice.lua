@@ -16,9 +16,9 @@ in BodySBold, pixelsFromDesign(95) high with its text 20 from the bottom. A choi
 with DictionaryMorePopup's internalSpacing), pixelsFromDesign(28) in from the edge.
 
 Measured from the firmware's Settings (Complete Page Refresh): a border of the firmware's
-dialogs (defaultDialogBorderThickness, dp(4.32), with defaultDialogBorderRadius), 15 px
-inside it above and below, rows dp(51) high split by thin lines, the radio's centre 97 px
-and the text 155 px from the left edge, and what's beneath faded from black to grey 176.
+dialogs (defaultDialogBorderThickness, dp(4.32), with defaultDialogBorderRadius), dp(6.9)
+inside it above and below, rows dp(51) high split by thin lines, the radio's centre
+dp(44.6) and the text dp(71.3) from the left edge, and what's beneath faded from black to grey 176.
 ]]
 
 local Device = require("device")

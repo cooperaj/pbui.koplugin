@@ -144,8 +144,8 @@ does.
 `stock-jump-back`: after a jump far from where you were (a search, a link), and after
 turning several pages quickly, two buttons at the bottom left: ↶ (`up_folder`) with the
 page to go back to, and ×. ↶ goes back there; × forgets it (`BackFromLink.qml`, placed by
-`PageDecorator.qml`: dp(5.87) in from the left and bottom, dp(46) high, 3 px borders, 6
-while pressed, over the page whitened 60 %; hidden during a search).
+`PageDecorator.qml`: dp(5.87) in from the left and bottom, dp(46) high, dp(1.38) borders,
+twice that while pressed, over the page whitened 60 %; hidden during a search).
 
 In the plugin (`pbui/jumpback.lua`): the places come from KOReader's location stack
 (ReaderLink: links, search, the contents and go-to-page add to it). As the stock reader's,
@@ -365,7 +365,7 @@ In the plugin (`pbui/selection.lua`, `pbui/selectionpopup.lua`), from
 - A long press on a word or a dragged selection opens the popup (not the dictionary); a
   long press or tap on a highlight opens it with the bin, note or not (its note is
   reached from the comment button, as the stock comment is, not KOReader's note viewer). KOReader's grey fill is never drawn (only its Select mode keeps it); from the
-  moment the long press selects a word, the selection is marked by an 8 px bar under each line and `social_highlighter_first` handles at its ends.
+  moment the long press selects a word, the selection is marked by a dp(3.68) bar under each line and `social_highlighter_first` handles at its ends.
 - Top row: comment, ··· (in the pen's place: KOReader's highlight menu as the firmware's
   popup menu, without Highlight, Add note and Dictionary; Style and Details first for a
   highlight), web search
@@ -410,10 +410,10 @@ Keyboard).
 `stock-comment-view`
 
 - The firmware draws its keyboard natively, not in QML, so it's measured from the capture:
-  white, a black line along its top; a strip of word suggestions 108 px high under it
-  (empty until you type, `stock-keyboard-suggest`) and a #555555 line, the keys 20 px
-  below; keys 106 × 121 px, 18 apart and 21 from the edges,
-  white with a 1 px #A3A3A3 border and 4 px rounded corners; letters bold, about 10 pt;
+  white, a black line along its top; a strip of word suggestions dp(49.7) high under it
+  (empty until you type, `stock-keyboard-suggest`) and a #555555 line, the keys dp(9.2)
+  below; keys dp(48.7) × dp(55.6), dp(8.3) apart and dp(9.66) from the edges,
+  white with a 1 px #A3A3A3 border and dp(1.84) rounded corners; letters bold, about 10 pt;
   four rows (letters, then ?123, the globe, the space bar with the language in #555555,
   full stop and a black Enter). The theme has its icons (keyboard_shift, _caps_lock,
   _backspace, _language, _return, each with a pressed _inv).
@@ -424,7 +424,7 @@ Keyboard).
   symbols). Shift tapped once changes only the letters, for one letter; tapped twice (or
   held) it's caps lock, shown with keyboard_caps_lock (`stock-keyboard-caps`). Enter reads
   "Search" in the search bar. The suggestions strip is left out (KOReader has none): the
-  black line, then the keys 21 px below. The rest of its behaviour stays KOReader's
+  black line, then the keys dp(9.66) below. The rest of its behaviour stays KOReader's
   (swipes, holds, every language).
 - Not yet captured from the stock keyboard: a held key's popup, a pressed key and the
   globe's menu.
@@ -440,7 +440,7 @@ Keyboard).
   counter, has previous, search again and next. KOReader: `ReaderSearch`, replacing its
   previous/next dialog with this box.
 - In the plugin (`pbui/search.lua`): the toolbar's search opens the stock bar (measured
-  from `search`: about dp(56.5) high, a 3 px box with the magnifier, a line and the text,
+  from `search`: about dp(56.5) high, a dp(1.38) box with the magnifier, a line and the text,
   "Search" in grey while empty, × in a thin cell) above KOReader's keyboard over the faded
   page. Enter searches (KOReader's search, case-insensitive) and shows the stock box
   (`SearchView.qml`: dp(72) × dp(50.7) cells, a dp(2) border, dp(21) from the right and

@@ -6,8 +6,8 @@ KOReader draws a page into a buffer of its own and copies it onto the screen wit
 blitFrom. On 24-bit PocketBooks (an RGB24 screen, RGB32 pages) KOReader turns
 its C blitter off (canUseCBB = no), so that copy is Lua. Where KOReader has no dedicated
 loop for the pair, it ends in BB:blitDefault, one per-pixel loop shared by every such copy
-in the app. That loop is slow (about 45 ms a page in day mode, 53 in night mode on the Era
-Color), and worse, its compiled trace is specialised to the invert flag it first ran with:
+in the app. That loop is slow (about 45 ms a 1264 x 1680 page in day mode, 53 in night
+mode), and worse, its compiled trace is specialised to the invert flag it first ran with:
 after night mode flips the screen's flag, every page copy runs about five times slower
 (about 250 ms) until LuaJIT next flushes its traces (koreader/koreader#16449).
 

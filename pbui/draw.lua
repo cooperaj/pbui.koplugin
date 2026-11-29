@@ -73,8 +73,8 @@ local scratch
 --- screen in night mode): what shows is the same as KOReader's own. Copying
 --- between a flagged buffer and an unflagged one is an inverting copy of the raw pixels.
 --- KOReader's C inverting copy only takes two buffers of one type (others end the
---- process), so from another type (the book's page, RGB32 or 8-bit grey, to the Era
---- Color's RGB24 screen) the pixels are first copied into a buffer of dst's type. Only
+--- process), so from another type (the book's page, RGB32 or 8-bit grey, to a
+--- 24-bit PocketBook's RGB24 screen) the pixels are first copied into a buffer of dst's type. Only
 --- reached for what FastBlit.copy doesn't take (rotated buffers, other types) and KOReader
 --- would otherwise copy per pixel.
 function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)

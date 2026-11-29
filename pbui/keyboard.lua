@@ -1,13 +1,13 @@
 --[[--
 KOReader's on-screen keyboard, drawn like the firmware's (the `stock-comment-view`
 capture). The firmware draws its keyboard natively, not in QML, so sizes come from the
-capture, in its pixels (dp = px / 2.175, the capture's scale):
+capture:
 
-- The keyboard white, a black line along its top, the keys 21 px below it and 20 px
+- The keyboard white, a black line along its top, the keys dp(9.66) below it and dp(9.2)
   above the bottom. The firmware's word suggestions strip, between the line and the
   keys, is left out: KOReader has no suggestions (`stock-keyboard-suggest`).
-- Keys 106 x 121 (dp(48.7) x dp(55.6)), 18 apart (dp(8.3)), 21 in from the screen's
-  edges (dp(9.66)): white, a 1 px #A3A3A3 border, corners rounded 4 px (dp(1.84)).
+- Keys dp(48.7) x dp(55.6), dp(8.3) apart, dp(9.66) in from the screen's edges: white,
+  a 1 px #A3A3A3 border, corners rounded dp(1.84).
 - Letters in Roboto Bold, about 10 pt. Other labels ("?123") in the body size, regular.
 - The space bar shows the layout's language in #555555 ("English").
 - Shift, backspace, the globe and Enter are the theme's keyboard_* icons. Enter is a
@@ -74,9 +74,9 @@ local function active()
     return ReaderUI and ReaderUI.instance ~= nil
 end
 
--- Above the keys: the black line, the keys 21 px down. Below them, 20 px. (The
+-- Above the keys: the black line, the keys dp(9.66) down. Below them, dp(9.2). (The
 -- firmware has its word suggestions between the line and the keys, `stock-keyboard` and
--- `stock-keyboard-suggest`: a strip 108 px high and a #555555 line. KOReader has no
+-- `stock-keyboard-suggest`: a strip dp(49.7) high and a #555555 line. KOReader has no
 -- suggestions, so the strip is left out.)
 local TOP, BOTTOM = 9.66, 9.2
 

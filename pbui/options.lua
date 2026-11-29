@@ -38,9 +38,9 @@ Options.MARGINS = {
         panel = { 6, 6, 4, 1 }, ["pager-panel"] = { 6, 6, 4, 1 },
     },
 }
--- Each side is also this much further in: the firmware's text starts 46, 71 and 98 px in
--- for 2, 4 and 6% of a 1264 px wide capture (`stock-page-margins-none`, `stock-page-middle`,
--- `stock-page-margins-large`), 21 px more than the percentages, and the tops move as the
+-- Each side is also this much further in: the firmware's text starts dp(21.1), dp(32.6) and
+-- dp(45.1) in for 2, 4 and 6% of a dp(581) wide capture (`stock-page-margins-none`,
+-- `stock-page-middle`, `stock-page-margins-large`), dp(9.66) more than the percentages, and the tops move as the
 -- percentages of the width do
 Options.MARGIN_BASE = 9.66 -- dp
 
