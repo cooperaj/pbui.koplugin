@@ -1,5 +1,5 @@
 -- The keyboard drawn like the firmware's: its sizes, white keys with grey borders, Enter
--- black, a tap typing as before (and the key black while pressed), shift, the symbols
+-- black, a tap typing as before (and the key outlined while pressed), shift, the symbols
 -- labelled ?123 and ABC, and night mode.
 return function(d)
     local Event = require("ui/event")
@@ -60,10 +60,12 @@ return function(d)
     d.check(keyBy("⌥").pbui_look.text == "?123", "?123")
     d.check(keyBy("_").pbui_look.text == "English", "English on the space bar")
 
-    -- A tap types, the key black while pressed
+    -- A tap types, the key outlined while pressed, as the firmware's: its inside as it was,
+    -- its edge black
+    local inside_day = grey(f.x + 10, f.y + 10)
     q[1].inner_bordersize = 1
     UIManager:widgetRepaint(q[1], f.x, f.y)
-    d.check(grey(f.x + 10, f.y + 5) == 0, "pressed: black")
+    d.check(grey(f.x + 10, f.y + 10) == inside_day and grey(f.x + 2, f.y + f.h / 2) == 0, "pressed: outlined, not filled")
     q[1].inner_bordersize = 0
     -- The refreshes a letter asks for: fast, as typing needs, not "ui" (PartialUpdate)
     local modes = {}

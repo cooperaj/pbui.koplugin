@@ -426,8 +426,9 @@ Keyboard).
   "Search" in the search bar. The suggestions strip is left out (KOReader has none): the
   black line, then the keys dp(9.66) below. The rest of its behaviour stays KOReader's
   (swipes, holds, every language).
-- Not yet captured from the stock keyboard: a held key's popup, a pressed key and the
-  globe's menu.
+- A pressed key keeps its look and gets a thick outline, in day and night mode (seen on
+  the device, not captured).
+- Not yet captured from the stock keyboard: a held key's popup and the globe's menu.
 
 ## Search
 

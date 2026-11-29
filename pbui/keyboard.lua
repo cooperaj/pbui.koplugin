@@ -114,21 +114,20 @@ local function look(key)
     local label = key.label
     if label == SHIFT then
         -- Shift on for one letter looks the same: only the letters change
-        return { icon = "keyboard_shift", pressed_icon = "keyboard_shift_inv" }
+        return { icon = "keyboard_shift" }
     elseif label == CAPS then
-        return { icon = "keyboard_caps_lock", pressed_icon = "keyboard_shift_inv" }
+        return { icon = "keyboard_caps_lock" }
     elseif label == SYMBOLS2 then
-        -- The theme has no pressed version: inverted when pressed
         return { icon = "keyboard_symbols_layer" }
     elseif label == BACKSPACE then
-        return { icon = "keyboard_backspace", pressed_icon = "keyboard_backspace_inv" }
+        return { icon = "keyboard_backspace" }
     elseif label == GLOBE then
-        return { icon = "keyboard_language", pressed_icon = "keyboard_language_inv" }
+        return { icon = "keyboard_language" }
     elseif label == ENTER and kb.inputbox and kb.inputbox.pbui_enter_label then
         -- The firmware names Enter for what it does in some boxes ("Search")
         return { text = kb.inputbox.pbui_enter_label, face = Theme.facePoints(10, true), black = true }
     elseif label == ENTER then
-        return { icon = "keyboard_return_in", pressed_icon = "keyboard_return", black = true }
+        return { icon = "keyboard_return_in", black = true }
     elseif label == SYM and kb.symbolmode_keys[label] ~= nil then
         return { text = kb.symbolmode and "ABC" or "?123", face = Theme.face("body") }
     elseif label == SPACE and key.key == " " then
@@ -161,35 +160,24 @@ local function paintKey(key, frame, bb, x, y)
     local w, h = key.width, key.height
     frame.dimen = Geom:new{ x = x, y = y, w = w, h = h }
     local l = key.pbui_look
-    local pressed = (frame.inner_bordersize or 0) > 0
-    -- In dark mode the firmware outlines a pressed key rather than filling it: the key
-    -- as it is, a thick outline round it (and less of the screen to change, quicker)
-    local outlined = pressed and Screen.night_mode
-    if outlined then pressed = false end
+    -- The firmware outlines a pressed key rather than filling it, in day and night mode:
+    -- the key as it is, a thick outline round it (and less of the screen to change, quicker)
+    local outlined = (frame.inner_bordersize or 0) > 0
     local black = l.black
-    if pressed then black = not black end
     local r = dp(1.84)
     roundedBox(bb, x, y, w, h, r, black and Theme.BLACK or BORDER, black and Theme.BLACK or Theme.WHITE)
     local rect = frame.dimen
     if l.icon then
-        local drawn
-        if pressed and not l.pressed_icon then
-            drawn = Draw.iconInverted(bb, l.icon, rect)
-        else
-            drawn = Draw.icon(bb, pressed and l.pressed_icon or l.icon, rect)
-        end
-        if not drawn then
+        if not Draw.icon(bb, l.icon, rect) then
             Draw.text(bb, key.label, Theme.face("body"), rect, nil, black and Theme.WHITE or Theme.BLACK)
         end
     elseif l.own then
-        -- KOReader's label widget, centred in the key; pressed, inverted (redrawn a moment
-        -- later: draw.lua, "Two device pitfalls", 2)
+        -- KOReader's label widget, centred in the key
         local content = frame[1]
         if content then
             local cs = content:getSize()
             content:paintTo(bb, x + math.floor((w - cs.w) / 2), y + math.floor((h - cs.h) / 2))
         end
-        if pressed then bb:invertRect(x + 1, y + 1, w - 2, h - 2) end
     else
         local color = l.color or Theme.BLACK
         if black then color = Theme.WHITE end
