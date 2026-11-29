@@ -399,6 +399,13 @@ local function currentMarks(hl)
     return SelectionPopup.marks(boxes)
 end
 
+--- Where the current selection's marks are painted, or nil if they aren't: for whatever
+--- takes the selection over to refresh, as the marks stand aside for it
+function Selection.marksRegion(hl)
+    local marks = currentMarks(hl)
+    return marks and marks:marksRegion()
+end
+
 -- No grey fill: crengine's selection isn't drawn (except in Select mode), a PDF's isn't
 -- painted, and the marks are painted with the page instead
 local function replaceFill(ui, hl)

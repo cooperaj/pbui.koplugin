@@ -278,8 +278,13 @@ function Dictionary.show(ui, word, results, boxes, opts)
             if opts.on_close then opts.on_close() end
         end,
     }
-    -- The panel underlines the word: the selection's own marks stand aside
-    if hl then hl.pbui_dict = panel end
+    -- The panel underlines the word: the selection's own marks stand aside, and the page
+    -- under them is painted again (nothing else would: a lookup can take a moment)
+    if hl then
+        local marks = require("pbui/selection").marksRegion(hl)
+        hl.pbui_dict = panel
+        if marks then UIManager:setDirty(hl.dialog, function() return "ui", marks end) end
+    end
     panel:show()
     return panel
 end

@@ -49,10 +49,26 @@ return function(d)
     local GestureDetector = require("device/gesturedetector")
     local own_action = G_reader_settings:readSetting("default_highlight_action")
     G_reader_settings:saveSetting("default_highlight_action", "highlight")
+    -- The selection's handles, painted with the hold, are painted over when the panel
+    -- takes the word: what's set dirty from the panel's showing on must cover them
+    local Selection = require("pbui/selection")
+    local own_show, own_dirty = ui.dictionary.onLookupWord, UIManager.setDirty
+    local handles, covered
+    ui.dictionary.onLookupWord = function(...)
+        handles = Selection.marksRegion(ui.highlight)
+        UIManager.setDirty = function(um, w, refresh, ...)
+            local area = type(refresh) == "function" and select(2, refresh())
+            if handles and area and area.contains and area:contains(handles) then covered = true end
+            return own_dirty(um, w, refresh, ...)
+        end
+        return own_show(...)
+    end
     d.tap(400, 700)
     d.wait(1)
+    UIManager.setDirty, ui.dictionary.onLookupWord = own_dirty, own_show
     local p = top()
     d.check(p.name == "pbui_dict_panel" and #looked_up == 1, "a tap looks the word up: " .. tostring(looked_up[1]))
+    d.check(handles ~= nil and covered, "the handles painted over when the panel opens")
     -- However long after the tap, no long-press icon
     d.wait(GestureDetector.LONG_HOLD_INTERVAL_S)
     d.check(not ui.highlight.long_hold_reached, "no long-press icon after a tap")
