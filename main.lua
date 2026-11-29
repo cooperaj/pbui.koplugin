@@ -19,6 +19,7 @@ local Dictionary = require("pbui/dictionary")
 local DictMode = require("pbui/dictmode")
 local DisplayTab = require("pbui/sheet_display")
 local FastBlit = require("pbui/fastblit")
+local FirstPaint = require("pbui/firstpaint")
 local FontTab = require("pbui/sheet_font")
 local HighlightColor = require("pbui/highlightcolor")
 local JitGuard = require("pbui/jitguard")
@@ -98,6 +99,8 @@ function PBUI:init()
     FastBlit.install()
     -- KOReader's per-pixel drawing kept compiled: undoes LuaJIT blacklisting its helpers
     JitGuard.install()
+    -- The userpatch that keeps the page on screen as KOReader next starts, as set
+    FirstPaint.sync(self.path)
     -- KOReader's night mode as the system's dark mode, both ways
     SystemNight.install(self.ui)
     Options.applyKoreaderFooter(self.ui, false)
@@ -106,12 +109,16 @@ function PBUI:init()
     if self.ui.menu then self.ui.menu:registerToMainMenu(self) end
 end
 
--- The plugin's own settings, in KOReader's Tools tab (menuitems.lua); and Sync on wake,
--- under Network, on a PocketBook
+-- The plugin's own settings, in KOReader's Tools tab (menuitems.lua); and, on a
+-- PocketBook, Sync on wake under Network, and keeping the page on screen as KOReader
+-- starts under Screen
 function PBUI:addToMainMenu(menu_items)
     MenuItems.addTo(menu_items)
     if WakeSync.available() then
         menu_items.pbui_wake_sync = WakeSync.menuItem()
+    end
+    if FirstPaint.available() then
+        menu_items.pbui_keep_boot_page = FirstPaint.menuItem(self.path)
     end
 end
 

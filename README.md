@@ -25,6 +25,7 @@ It implements many of the features the the PocketBook reader offers on top of KO
 
 * Improved KOReader performance on a number of PocketBook devices* (basically all the colour ones) - especially when using DARKmode/Night time mode.
 * Fully realised PocketBook A2 drawing mode\** for anything you might drag or scroll.
+* Read from the moment you switch on: with KOReader's Cover image set to save the page you're on as the power-off screen, that page stays up while KOReader starts and opens the book, instead of being cleared. (Settings → Screen, on by default.)
 
 \* Most cases are fixed in current KOReader nightlies - but not all. Besides, that's not out yet.  
 \*\* Its the fastest mode and the one stock apps use.
