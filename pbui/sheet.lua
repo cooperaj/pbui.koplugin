@@ -34,9 +34,9 @@ local Sheet = Overlay:extend{
     tabs = nil,
     -- The thick line under the chosen tab: dp(4) in Settings, dp(2) in Rotate
     underline = 4,
-    -- Heights in dp: Rotate is lower in landscape
+    -- Heights in dp (ReadingSettings.qml, RotateGSensor.qml): lower in landscape
     height = 277,
-    landscape_height = 277,
+    landscape_height = 229,
     on_close = nil,
 }
 

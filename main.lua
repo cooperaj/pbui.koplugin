@@ -299,7 +299,6 @@ function PBUI:showSheet(kind)
         ui = self.ui,
         tabs = tabs,
         underline = kind == "rotate" and 2 or 4,
-        landscape_height = kind == "rotate" and 229 or 277,
         on_close = function() self.sheet = nil end,
     }
     self.sheet:show()
