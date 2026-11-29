@@ -63,7 +63,7 @@ function SettingsScreen:init()
     self:keys{ Back = "Back", NextPage = "PgFwd", PrevPage = "PgBack" }
     -- The panel's handle, as the firmware's Settings shows it: the system panel (open_panel),
     -- whose own gear is the way to the device's Settings
-    self.status_bar = StatusBar:new{ width = w, show_handle = self.open_panel ~= nil }
+    self.status_bar = StatusBar:new{ width = w, show_handle = self.open_panel ~= nil, owner = self }
     self.pages = { self:rootPage() }
     -- What KOReader's menu callbacks are given as their menu, to refresh or close it
     self.touchmenu = self:makeTouchMenu()

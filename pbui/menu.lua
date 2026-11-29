@@ -64,7 +64,7 @@ function Menu:init()
     self:listen{ "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
     self:keys{ Close = "Back" }
 
-    self.status_bar = StatusBar:new{ width = w }
+    self.status_bar = StatusBar:new{ width = w, owner = self }
     self.drag_throttle = Throttle.new(function()
         if self.drag_x then self:drawDrag() end
     end)

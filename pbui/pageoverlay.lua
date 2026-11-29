@@ -156,7 +156,7 @@ function PageOverlay:paintTo(bb, x, y)
     local w, h = Screen:getWidth(), Screen:getHeight()
     if Options.statusBar() then
         if not self.status_bar or self.status_bar.width ~= w then
-            self.status_bar = StatusBar:new{ width = w }
+            self.status_bar = StatusBar:new{ width = w, owner = self.ui }
         end
         self.status_bar:paintTo(bb, x, y)
     end
@@ -211,12 +211,17 @@ function PageOverlay:scheduleClock()
 end
 
 function PageOverlay:onClockTick()
+    self:repaintStatusBar()
+    self:scheduleClock()
+end
+
+--- Repaints the status bar alone (the clock, the Wi-Fi icon)
+function PageOverlay:repaintStatusBar()
     if not Options.statusBar() then return end
     local view = self.ui.view
     if view and view.dialog then
         UIManager:setDirty(view.dialog, function() return "ui", self:statusBarRect() end)
     end
-    self:scheduleClock()
 end
 
 function PageOverlay:free()

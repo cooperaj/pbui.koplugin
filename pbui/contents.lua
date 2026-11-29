@@ -73,7 +73,7 @@ local Contents = Overlay:extend{
 
 function Contents:init()
     self.covers_fullscreen = true
-    self.status_bar = StatusBar:new{ width = Screen:getWidth() }
+    self.status_bar = StatusBar:new{ width = Screen:getWidth(), owner = self }
     self:keys{ Close = "Back" }
     self.tabs = {
         { id = "contents", icon = "list_menu", title = _("Contents"), list = self:contentsList() },
@@ -95,7 +95,7 @@ function Contents:layout()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     self:listen{ "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
-    if self.status_bar.width ~= w then self.status_bar = StatusBar:new{ width = w } end
+    if self.status_bar.width ~= w then self.status_bar = StatusBar:new{ width = w, owner = self } end
     local icon = Theme.icon_size
     local header_y = Theme.status_bar_height + Theme.line
     self.header = Geom:new{ x = 0, y = header_y, w = w, h = Theme.status_bar_height_panel }
