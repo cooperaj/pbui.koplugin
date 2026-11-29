@@ -17,7 +17,7 @@ return function(d)
     end
     tap(sheet.tabs[1].tiles[2].rect)
     d.wait(2)
-    d.check(Options.rotation() == 1, "turned: " .. Options.rotation())
+    d.check(Options.rotation() == 3, "turned: " .. Options.rotation())
     d.check(ui.pbui.sheet == sheet, "sheet still open")
     d.shot("rotate-landscape")
 

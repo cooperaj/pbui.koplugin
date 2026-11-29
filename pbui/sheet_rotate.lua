@@ -4,6 +4,9 @@ Auto switch. The chosen way up shows its tile inverted; with Auto on, none is ch
 
 Layout from the firmware's RotateGSensor.qml (Rotate.qml without a sensor). Choosing a tile
 turns Auto off, as the firmware does.
+
+The firmware's icons count their quarter turns the other way from KOReader's rotation
+modes, so the two landscape tiles (icons 1 and 3) set modes 3 and 1.
 ]]
 
 local Geom = require("ui/geometry")
@@ -15,6 +18,9 @@ local Options = require("pbui/options")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
+
+-- KOReader's rotation mode for each tile, in the order of the firmware's icons
+local TILE_MODES = { [0] = 0, 3, 2, 1 }
 
 local RotateTab = {}
 RotateTab.__index = RotateTab
@@ -29,8 +35,8 @@ function RotateTab:new(ui)
     }, self)
 end
 
-function RotateTab:tileIcon(mode, chosen)
-    local name = "rotate_" .. mode .. (self.auto and "_g" or "")
+function RotateTab:tileIcon(n, chosen)
+    local name = "rotate_" .. n .. (self.auto and "_g" or "")
     return chosen and name .. "_inv" or name
 end
 
@@ -57,8 +63,8 @@ function RotateTab:layout(body)
     local gap = math.max(0, math.floor((right - edge - 4 * size.w) / (self.auto and 4 or 3)))
     local y = body.y + math.floor((body.h - size.h) / 2)
     self.tiles = {}
-    for mode = 0, 3 do
-        self.tiles[mode + 1] = { mode = mode, rect = Geom:new{ x = edge + mode * (size.w + gap), y = y, w = size.w, h = size.h } }
+    for n = 0, 3 do
+        self.tiles[n + 1] = { icon = n, mode = TILE_MODES[n], rect = Geom:new{ x = edge + n * (size.w + gap), y = y, w = size.w, h = size.h } }
     end
 end
 
@@ -66,7 +72,7 @@ function RotateTab:paintTo(bb)
     local auto = self.auto and Options.autoRotation()
     local current = self.chosen or Options.rotation()
     for _, t in ipairs(self.tiles) do
-        Draw.icon(bb, self:tileIcon(t.mode, not auto and t.mode == current), t.rect)
+        Draw.icon(bb, self:tileIcon(t.icon, not auto and t.mode == current), t.rect)
     end
     if self.auto_rect then
         Draw.text(bb, self.auto_text, Theme.face("body"), self.auto_text_rect, "left")
