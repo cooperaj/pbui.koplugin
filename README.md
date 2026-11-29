@@ -106,6 +106,10 @@ own KOReader home under `build/home`) and the linter. While working on one part,
 tests to run just those: `scripts/test.sh search comment`. Run them all before committing
 a feature.
 
+`scripts/release.sh 1.0.0 notes.md` tags `main`, builds `pbui.koplugin.zip` from the tag and
+publishes it as a GitHub release with those notes. Use `--build` in place of the notes file
+to tag locally and build the zip without publishing.
+
 ## Licence
 
 MIT
