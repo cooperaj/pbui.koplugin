@@ -45,6 +45,19 @@ local WakeSync = {
 
 local NETAGENT = "/ebrmain/bin/netagent"
 
+-- What the network agent said, and the radio's state, logged while this is new
+local function agentLog()
+    return require("datastorage"):getDataDir() .. "/pbui-wakesync-netagent.log"
+end
+
+local function radioState()
+    local f = io.open("/sys/class/net/eth0/flags", "r")
+    if not f then return "eth0 gone" end
+    local flags = f:read("*l")
+    f:close()
+    return "eth0 present, flags " .. tostring(flags)
+end
+
 --- The firmware and KOReader's network, as this uses them; tests replace any of these
 --- through WakeSync.stand_in.
 local function real()
@@ -61,8 +74,9 @@ local function real()
         connect = function()
             NetworkMgr.pending_connection = true
             -- The agent can stay running as the resident process: never wait on it
+            logger.info("pbui: wake sync: before connecting,", radioState())
             os.execute("(" .. NETAGENT .. " wifi on; " .. NETAGENT .. " net on; "
-                .. NETAGENT .. " connect_silent) >/dev/null 2>&1 &")
+                .. NETAGENT .. " connect_silent) >'" .. agentLog() .. "' 2>&1 &")
         end,
         linked = function()
             local C = require("ffi").C
@@ -82,6 +96,10 @@ local function real()
         turnOff = function()
             NetworkMgr:turnOffWifi(function()
                 UIManager:broadcastEvent(Event:new("NetworkDisconnected"))
+            end)
+            logger.info("pbui: wake sync: turned off,", radioState())
+            UIManager:scheduleIn(10, function()
+                logger.info("pbui: wake sync: 10 s after turning off,", radioState())
             end)
         end,
         -- BookOrbit's queue of sync jobs, the only one that tells
@@ -156,7 +174,7 @@ function WakeSync.onResume(ui, from_panel)
     local function connectTick()
         if session ~= s then return end
         if n.linked() then
-            logger.info("pbui: wake sync: connected")
+            logger.info("pbui: wake sync: connected after", elapsed(s.started), "s")
             s.tick = function() end -- nothing to unschedule while KOReader checks
             n.announce(function()
                 if session ~= s then return end
@@ -167,7 +185,7 @@ function WakeSync.onResume(ui, from_panel)
             return
         end
         if elapsed(s.started) >= WakeSync.connect_timeout then
-            logger.info("pbui: wake sync: no known network, giving up")
+            logger.info("pbui: wake sync: no known network, giving up;", radioState())
             stop()
             n.giveUp()
             return
