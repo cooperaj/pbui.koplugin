@@ -8,14 +8,21 @@ Then this plugin is for you!
 
 ## Screenshots
 
-| | | |
-|:---:|:---:|:---:|
-| ![Reader menu](docs/screenshots/reader-menu.png) | ![Contents](docs/screenshots/contents.png) | ![Notes](docs/screenshots/notes.png) |
-| Tap the centre of the screen to open the reader menu, with the page slider and quick actions | Table of contents, alongside bookmarks, notes and book info | Notes and highlights for the book |
-| ![Book info](docs/screenshots/book-info.png) | ![Text selection](docs/screenshots/selection.png) | ![Dictionary](docs/screenshots/dictionary.png) |
-| Book info with cover, details and actions | Selecting text: note, dictionary, search highlight colours and the large stock drag handles! | Dictionary lookup panel. Save a translation as a note and it appears differently in the notes view |
-| ![Highlight mode](docs/screenshots/highlight-mode.png) | ![Page layout](docs/screenshots/page-layout.png) | ![Settings](docs/screenshots/settings.png) |
-| Highlighter mode for marking passages as you read | Page settings: line spacing, margins, hyphenation and font size | and just because you probably don't believe it's KOReader heres the full settings menu - accessed just the same way |
+<p align="center">
+  <img src="docs/screenshots/reader-menu.png" title="Reader menu" alt="Tap the centre of the screen to open the reader menu, with the page slider and quick actions" width="32%">
+  <img src="docs/screenshots/contents.png" title="Contents" alt="Table of contents, alongside bookmarks, notes and book info" width="32%">
+  <img src="docs/screenshots/notes.png" title="Notes" alt="Notes and highlights for the book" width="32%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/book-info.png" title="Book info" alt="Book info with cover, details and actions" width="32%">
+  <img src="docs/screenshots/selection.png" title="Text selection" alt="Selecting text: note, dictionary, search, highlight colours and the large stock drag handles!" width="32%">
+  <img src="docs/screenshots/dictionary.png" title="Dictionary" alt="Dictionary lookup panel. Save a translation as a note and it appears differently in the notes view" width="32%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/highlight-mode.png" title="Highlight mode" alt="Highlighter mode for marking passages as you read" width="32%">
+  <img src="docs/screenshots/page-layout.png" title="Page settings" alt="Page settings: line spacing, margins, hyphenation and font size" width="32%">
+  <img src="docs/screenshots/settings.png" title="Settings" alt="and just because you probably don’t believe it’s KOReader, here’s the full settings menu, accessed just the same way" width="32%">
+</p>
 
 ## Installing it
 
