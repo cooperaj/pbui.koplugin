@@ -64,8 +64,14 @@ function DictMode.lookupAt(ui, ges)
         m.panel:onClose()
     end
     local hl = ui.highlight
-    if not (hl and hl:onHold(nil, ges)) or not (hl.selected_text and hl.is_word_selection) then
-        if hl then hl:clear() end
+    if not hl then return false end
+    local held = hl:onHold(nil, ges)
+    -- The hold starts KOReader's long-press timer, which would show its long-press icon a
+    -- moment later: the mode's taps have no long press, and no release reaches KOReader to
+    -- stop it
+    hl:_resetHoldTimer(true)
+    if not held or not (hl.selected_text and hl.is_word_selection) then
+        hl:clear()
         return false
     end
     hl:lookupDictWord()

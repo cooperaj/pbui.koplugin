@@ -44,11 +44,19 @@ return function(d)
     d.wait(0.5)
     d.check(top() ~= notice and G_reader_settings:isFalse("pbui_dict_mode_notice"), "closed, not to show again")
 
-    -- A tap on a word looks it up
+    -- A tap on a word looks it up. KOReader times a long press (and shows its icon when
+    -- it's reached) only when its highlight action isn't "ask"
+    local GestureDetector = require("device/gesturedetector")
+    local own_action = G_reader_settings:readSetting("default_highlight_action")
+    G_reader_settings:saveSetting("default_highlight_action", "highlight")
     d.tap(400, 700)
     d.wait(1)
     local p = top()
     d.check(p.name == "pbui_dict_panel" and #looked_up == 1, "a tap looks the word up: " .. tostring(looked_up[1]))
+    -- However long after the tap, no long-press icon
+    d.wait(GestureDetector.LONG_HOLD_INTERVAL_S)
+    d.check(not ui.highlight.long_hold_reached, "no long-press icon after a tap")
+    G_reader_settings:saveSetting("default_highlight_action", own_action)
     local function button(action)
         for _, b in ipairs(p.buttons) do
             if b.action == action then return b end
