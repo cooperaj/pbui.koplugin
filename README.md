@@ -1,10 +1,38 @@
 # A PocketBook UI plugin for KOReader
 
-Do you like the Pocketbook UI? Would you just use the PocketBook reader app if you didn't 
-also want to have access to all the plugins and features of Koreader? Are you all about those
-statistics, or Calibre syncing or Koreaders measurably better performance?
+Do you like the Pocketbook UI? Do you use the stock library app (or maybe another) and would you just use the PocketBook reader app if you didn't also want to have access to all the plugins and features of Koreader? Are you all about those statistics, or Calibre syncing or Koreaders measurably better performance?
 
 Then this plugin is for you!
+
+### __pbui__ is a full reader component and menu skin of KOReader. 
+It implements many of the features the the PocketBook reader offers on top of KOReader.
+
+* Most everything you'd expect to do in the stock PocketBook app, but in KOReader
+* Tap in the centre to bring up the controls with text and view settings, rotation controls and, Note and Dictionary modes as well as the book menu and global search.
+* Note mode lets you highlight/mark text with Pocketbook drag handles, add comments to those highlights and then view the results in the Notes tab.
+* Dictionary mode lets you quickly tap on a word whilst reading to bring up the dictionary panel. You can highlight the word and attach notes as well as the dictionary definition to the annotation. They even appear differently in the Notes tab, just like on PocketBook's reader. The GNU Collaborative International Dictionary of English even gives you the option to pick the particular meaning to attach.
+* Fully working table of contents, bookmarks, notes and information tabs under the book menu.
+
+### With all the bells and whistles of the PocketBook UI. 
+
+* The system menu at the top, just like it should be (PocketBook only, but don't feel left out if you don't have one - theres a version that offers KOReader control, and looks just the same, for you!)
+* See a scrollbar? That means you can scroll it. Just jab your finger on there and drag*
+* A fully skinned and animated PocketBook keyboard
+
+\* There're some limitations on text entry boxes which don't scroll so smooth but everything else butter, well, at least as buttery as stock apps are.
+
+### And even some added extras
+
+* Improved KOReader performance on a number of PocketBook devices* (basically all the colour ones) - especially when using DARKmode/Night time mode.
+* Fully realised PocketBook A2 drawing mode\** for anything you might drag or scroll.
+
+\* Most cases are fixed in current KOReader nightlies - but not all. Besides, that's not out yet.  
+\*\* Its the fastest mode and the one stock apps use.
+
+### So what doesn't it have?
+
+* The file browser. I might get around to it, but I use [PBookOrbit](https://github.com/cooperaj/PBookOrbit) for that.
+* A bunch of other KOReader dialogs and screens that you can find in the top menu - but why would you go there anymore.
 
 ## Screenshots
 
@@ -19,7 +47,7 @@ Then this plugin is for you!
   <img src="docs/screenshots/dictionary.png" title="Dictionary" alt="Dictionary lookup panel. Save a translation as a note and it appears differently in the notes view" width="32%">
 </p>
 <p align="center">
-  <img src="docs/screenshots/highlight-mode.png" title="Highlight mode" alt="Highlighter mode for marking passages as you read" width="32%">
+  <img src="docs/screenshots/note-entry.png" title="Note entry" alt="Writing a note: the comment panel, its colours and the stock reader’s keyboard" width="32%">
   <img src="docs/screenshots/page-layout.png" title="Page settings" alt="Page settings: line spacing, margins, hyphenation and font size" width="32%">
   <img src="docs/screenshots/settings.png" title="Settings" alt="and just because you probably don’t believe it’s KOReader, here’s the full settings menu, accessed just the same way" width="32%">
 </p>

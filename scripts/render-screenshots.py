@@ -20,8 +20,10 @@ CAPTIONS = {
                  "large stock drag handles!",
     "dictionary": "Dictionary lookup panel. Save a translation as a note and it appears "
                   "differently in the notes view",
-    "highlight-mode": "Highlighter mode for marking passages as you read",
-    "page-layout": "Page settings: line spacing, margins, hyphenation and font size",
+    "note-entry": "Writing a comment in Note mode. Choose highlighter colour’s and use the "
+                  "stock keyboard",
+    "page-layout": "Page settings give line spacing, margins, hyphenation and font size with "
+                   "further options for font choice and onscreen elements",
     "settings": "and just because you probably don’t believe it’s KOReader, here’s the "
                 "full settings menu, accessed just the same way",
 }
