@@ -7,6 +7,10 @@ turns Auto off, as the firmware does.
 
 The firmware's icons count their quarter turns the other way from KOReader's rotation
 modes, so the two landscape tiles (icons 1 and 3) set modes 3 and 1.
+
+Each icon pictures the screen as that tile would leave it, so the firmware turns all four
+with the screen (refreshChoosed: a quarter turn anticlockwise for each icon the current
+way up is along), and in landscape spaces them by their turned width (inside_margin).
 ]]
 
 local Geom = require("ui/geometry")
@@ -40,9 +44,19 @@ function RotateTab:tileIcon(n, chosen)
     return chosen and name .. "_inv" or name
 end
 
+-- Quarter turns clockwise for the icons, for the way the screen is up now
+local function tileTurn()
+    local mode = Options.rotation()
+    for n = 0, 3 do
+        if TILE_MODES[n] == mode then return (4 - n) % 4 end
+    end
+    return 0
+end
+
 function RotateTab:layout(body)
     self.body = body
     local size = Icons.size(self:tileIcon(0), dp(83), dp(119))
+    if tileTurn() % 2 == 1 then size = { w = size.h, h = size.w } end
     local edge = dp(20) + dp(11)
     local right = body.w - edge
 
@@ -56,11 +70,11 @@ function RotateTab:layout(body)
         self.switch_rect = Geom:new{ x = right - sw.w, y = cy - math.floor(sw.h / 2), w = sw.w, h = sw.h }
         self.auto_text_rect = Geom:new{ x = self.switch_rect.x - math.floor(dp(17) / 2) - tw, y = body.y, w = tw, h = body.h }
         self.auto_rect = Geom:new{ x = self.auto_text_rect.x, y = body.y, w = right - self.auto_text_rect.x, h = body.h }
-        right = self.auto_rect.x
+        right = self.auto_rect.x - edge
     end
 
     -- The tiles share the rest evenly
-    local gap = math.max(0, math.floor((right - edge - 4 * size.w) / (self.auto and 4 or 3)))
+    local gap = math.max(0, math.floor((right - edge - 4 * size.w) / 3))
     local y = body.y + math.floor((body.h - size.h) / 2)
     self.tiles = {}
     for n = 0, 3 do
@@ -71,8 +85,9 @@ end
 function RotateTab:paintTo(bb)
     local auto = self.auto and Options.autoRotation()
     local current = self.chosen or Options.rotation()
+    local turn = tileTurn()
     for _, t in ipairs(self.tiles) do
-        Draw.icon(bb, self:tileIcon(t.icon, not auto and t.mode == current), t.rect)
+        Draw.icon(bb, self:tileIcon(t.icon, not auto and t.mode == current), t.rect, turn)
     end
     if self.auto_rect then
         Draw.text(bb, self.auto_text, Theme.face("body"), self.auto_text_rect, "left")

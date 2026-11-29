@@ -39,9 +39,10 @@ local function paintCentred(icon, bb, x, y, w, h)
     icon:paintTo(bb, x + math.floor((w - size.w) / 2), y + math.floor((h - size.h) / 2))
 end
 
---- Draws a theme icon centred in rect. Returns false if there's no such icon.
-function Draw.icon(bb, name, rect)
-    local icon = Icons.widget(name)
+--- Draws a theme icon centred in rect, turned `turn` quarter turns clockwise if given (see
+--- Icons.turnedWidget). Returns false if there's no such icon.
+function Draw.icon(bb, name, rect, turn)
+    local icon = (turn or 0) % 4 == 0 and Icons.widget(name) or Icons.turnedWidget(name, turn)
     if not icon then return false end
     paintCentred(icon, bb, rect.x, rect.y, rect.w, rect.h)
     return true

@@ -1,5 +1,5 @@
 -- The Rotate sheet: open it from the menu, turn the screen with a tile, turn it back from
--- the sheet as laid out again for the new shape.
+-- the sheet as laid out again for the new shape, its icons turned with the screen.
 return function(d)
     local Options = require("pbui/options")
     local ui = d.reader()
@@ -19,6 +19,8 @@ return function(d)
     d.wait(2)
     d.check(Options.rotation() == 3, "turned: " .. Options.rotation())
     d.check(ui.pbui.sheet == sheet, "sheet still open")
+    local r = sheet.tabs[1].tiles[1].rect
+    d.check(r.w > r.h, "tiles turned with the screen: " .. r.w .. "x" .. r.h)
     d.shot("rotate-landscape")
 
     tap(sheet.tabs[1].tiles[1].rect)
