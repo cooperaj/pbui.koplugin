@@ -144,8 +144,8 @@ does.
 `stock-jump-back`: after a jump far from where you were (a search, a link), and after
 turning several pages quickly, two buttons at the bottom left: ↶ (`up_folder`) with the
 page to go back to, and ×. ↶ goes back there; × forgets it (`BackFromLink.qml`, placed by
-`PageDecorator.qml`: dp(5.87) in from the left and bottom, dp(46) high, dp(1.38) borders,
-twice that while pressed, over the page whitened 60 %; hidden during a search).
+`PageDecorator.qml`: dp(5.87) in from the left and bottom, dp(46) high, 3 px borders, 6
+while pressed, over the page whitened 60 %; hidden during a search).
 
 In the plugin (`pbui/jumpback.lua`): the places come from KOReader's location stack
 (ReaderLink: links, search, the contents and go-to-page add to it). As the stock reader's,

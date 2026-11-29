@@ -6,7 +6,7 @@ page: ↶ (up_folder) and the page to go back to, and ×.
 
 - dp(5.87) from the left and bottom; dp(46) high. The page's button: up_folder dp(4) in,
   the number in BodyL dp(4) after it, dp(15) wider than both; ×, square, dp(5.87) after it.
-  Each a dp(1.38) black border (twice that while pressed; × inverted) over the page whitened (60 %).
+  Each a 3 px black border (6 px while pressed; × inverted) over the page whitened (60 %).
 - ↶ goes back there; × forgets it.
 
 Through KOReader: the places to go back to come from KOReader's location stack
@@ -133,7 +133,8 @@ function JumpBack.paint(ui, bb)
         l.screen_h = Screen:getHeight()
         state.layout = l
     end
-    local thin = dp(1.38)
+    -- BackFromLink.qml's border_width, in pixels
+    local thin = 3
     for _, r in ipairs({ l.back, l.close }) do
         Draw.lighten(bb, r.x, r.y, r.w, r.h, 0.6)
     end

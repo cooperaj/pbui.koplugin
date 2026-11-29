@@ -442,9 +442,9 @@ function Notes:paintRow(bb, row, ry)
     -- The dotted line along the bottom of the row's column
     Draw.dottedLine(bb, x0 + metrics.col_x, ry + row.h - Theme.line, metrics.col_r - metrics.col_x, Theme.BLACK)
     if self.pressed and self.pressed.row == row and self.pressed.part == "row" then
-        -- defaultPressedFrameBorderWidth: dp(1.38). The same side margin both
+        -- defaultPressedFrameBorderWidth: 3 pixels. The same side margin both
         -- sides (TouchNoteView.qml): only the column stops pixelsFromDesign(26) short
-        bb:paintBorder(x0 + metrics.col_x, ry, self.body.w - 2 * metrics.col_x, row.h, dp(1.38), Theme.BLACK)
+        bb:paintBorder(x0 + metrics.col_x, ry, self.body.w - 2 * metrics.col_x, row.h, 3, Theme.BLACK)
     end
 end
 

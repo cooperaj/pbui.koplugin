@@ -8,9 +8,9 @@ highlight menu, with what the firmware's popup hasn't got), web search and dicti
 under a line, the four highlight colours with the current one ringed, and for an existing
 highlight a bin.
 
-Measured from the firmware's captures (selection, highlight-hold): the panel dp(316) wide
-(dp(386) with the bin) and dp(164) high, the colours' cells dp(71.3) apart, the selection's
-bar dp(3.68) under the text.
+The panel dp(163) high, made even (TextSelectionColorPanel.qml), its width from its buttons;
+the colours' cells dp(50.13) plus dp(10.66) each side (ColorPalette.qml). The reader draws
+the selection's bar itself, not in QML: dp(3.68) under the text on the firmware's captures.
 
 The handles drag, as the firmware's (TextSelectionElements.qml's mouse area): a press
 within half a handle's size of it picks it up, the panel goes, the handle follows the finger

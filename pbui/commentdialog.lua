@@ -105,7 +105,7 @@ function CommentDialog:layout()
     local y = dp(20)
     self.close_rel = Geom:new{ x = self.fw - dp(13) - close.w, y = y, w = close.w, h = close.h }
     self.title_rel = Geom:new{ x = dp(22), y = y, w = self.close_rel.x - dp(22), h = close.h }
-    y = y + close.h + dp(1)
+    y = y + close.h + 2 -- 2 * minimalLineHeight, in pixels
     self.line_y = y
     y = y + 1 + dp(13)
     self.box_rel = Geom:new{ x = self.box_x, y = y, w = self.box_w, h = self.box_h }

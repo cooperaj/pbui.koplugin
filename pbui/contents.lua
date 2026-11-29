@@ -48,8 +48,8 @@ local fd = Theme.fromDesign
 
 local SIDE = 18     -- separatorSideOffset
 local INDENT = 24   -- a contents level
--- The pressed frame: the shared controls' defaultBorderThickness, dp(2.76)
-local function frameThickness() return math.max(2, dp(2.76)) end
+-- The pressed frame (Frame.qml): the shared controls' defaultBorderThickness, 6 pixels
+local FRAME = 6
 
 -- The screen ----------------------------------------------------------------------------
 
@@ -433,7 +433,7 @@ function Contents:contentsList()
             local title_w = page_right - pw - dp(8) - text_x
             rowText(bb, row.title or "", Geom:new{ x = text_x, y = r.y, w = title_w, h = body_h }, "left", is_current)
             if pressed == "row" then
-                local t = frameThickness()
+                local t = FRAME
                 bb:paintBorder(side, r.y, r.w - 2 * side, body_h, t, is_current and Theme.WHITE or Theme.BLACK)
             end
         end,
@@ -499,7 +499,7 @@ function Contents:bookmarksList()
             local tx = icon_rect.x + icon + dp(8)
             rowText(bb, _("Bookmark"), Geom:new{ x = tx, y = r.y, w = page_right - pw - dp(8) - tx, h = body_h }, "left")
             if pressed then
-                bb:paintBorder(side, r.y, r.w - 2 * side, body_h, frameThickness(), Theme.BLACK)
+                bb:paintBorder(side, r.y, r.w - 2 * side, body_h, FRAME, Theme.BLACK)
             end
         end,
         select = function(row)

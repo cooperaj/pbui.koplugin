@@ -12,8 +12,7 @@ TextSelectionElements' setApplyPanel: across the middle of a selection taller th
 panels, else a panel's height below its end, else just above its beginning; centred across
 the page.
 
-Measured from the firmware's capture (note-edit): the box dp(159) x dp(57) with a border of
-dp(2.76).
+On the firmware's capture (note-edit): the box dp(159) x dp(57), its border dp(3).
 ]]
 
 local Geom = require("ui/geometry")
@@ -33,7 +32,7 @@ local NoteEdit = SelectionPopup:extend{
     on_close = nil,
 }
 
-local BORDER = 2.67     -- defaultBorderWidth, in dp
+local BORDER = 3        -- defaultBorderWidth (global_values.js), in dp
 
 function NoteEdit:init()
     -- Its handles always drag
