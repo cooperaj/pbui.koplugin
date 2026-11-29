@@ -6,8 +6,8 @@ beside it. A lookup puts it at the bottom, even over the word, as the firmware's
 does; in dictionary mode it goes to the top for a word in the lower half, so the word
 stays in sight (DictionaryView.qml's isOnTop), pinned or not.
 
-- Its frame (DictionaryCustomPanel): a black line at its outer edge (3 px at the top, 4 at
-  the bottom), the header, a line, the body, a line; at the header's right, after a line,
+- Its frame (DictionaryCustomPanel): a black line at its outer edge (dp(1.38) at the top,
+  dp(1.84) at the bottom), the header, a line, the body, a line; at the header's right, after a line,
   the exit cell, pixelsFromDesign(142) wide.
 - The header: the word (bold, larger), then to the right the
   marker (save to the notes; the remove marker when the word has a dictionary note), choose
@@ -106,7 +106,7 @@ function DictPanel:layout()
     local ph = dp(PANEL_H)
     local py = self.at_top and 0 or sh - ph
     self.panel = Geom:new{ x = 0, y = py, w = sw, h = ph }
-    local top_line = self.at_top and 3 or 4
+    local top_line = dp(self.at_top and 1.38 or 1.84)
     self.lines = {
         Geom:new{ x = 0, y = py, w = sw, h = top_line },
     }
