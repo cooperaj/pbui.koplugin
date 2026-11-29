@@ -1,0 +1,206 @@
+--[[--
+Sync on wake, on a PocketBook: a Wi-Fi connection made when the device wakes, for the
+sync plugins' own automatic sync (sync.lua's `auto`), and dropped again after.
+
+A PocketBook is read as read, sleep, read: a book is rarely closed, so syncs tied to
+closing it rarely run. Syncing as the device goes to sleep doesn't work either: the
+firmware sleeps as the cover closes, mid-connect, and the connect fails. So the sync waits
+for the wake: what the plugins queued at the sleep (KOReader's progress sync and BookOrbit
+both do, with their automatic sync on) goes out then, and they pull what's new.
+
+On a wake with Wi-Fi off:
+- the firmware's network agent powers the radio and joins a known network, all in the
+  background (`netagent wifi on; netagent net on; netagent connect_silent`, what
+  WiFiPower and the silent connect run), polled each second. Never the firmware's own
+  calls on KOReader's side: WiFiPower takes a second or two and its connects can block
+  for half a minute, while the screen keeps the sleep image. Never its network dialog
+  either: a known network or nothing.
+- once connected, KOReader's connectivity check announces it: NetworkConnected, on which
+  those plugins send what they queued and pull, each as its own settings say. Nothing
+  is run by hand, so nothing prompts.
+- once that's quiet (BookOrbit's sync queue empty, and a few seconds for the syncs that
+  give no sign), Wi-Fi is turned off again, as KOReader's own toggle turns it off.
+- going to sleep before then turns it off at once, so it isn't left on all night.
+
+Not on the system panel's wake (its Suspend and Resume aren't a sleep, systempanel.lua),
+nor when Wi-Fi is already on or connecting, which is someone else's, nor without a plugin
+whose automatic sync is on. Off in the settings
+(KOReader's Network menu), nothing of this runs.
+]]
+
+local Device = require("device")
+local Event = require("ui/event")
+local UIManager = require("ui/uimanager")
+local logger = require("logger")
+local Sync = require("pbui/sync")
+local time = require("ui/time")
+
+local WakeSync = {
+    -- Seconds; tests shorten them
+    connect_timeout = 20, -- for the connection, from the wake
+    min_session = 8,      -- after connecting, for the syncs that give no sign they're done
+    settle = 2,           -- between checks that everything's done
+    max_session = 90,     -- after connecting, whatever's still going
+}
+
+local NETAGENT = "/ebrmain/bin/netagent"
+
+--- The firmware and KOReader's network, as this uses them; tests replace any of these
+--- through WakeSync.stand_in.
+local function real()
+    local NetworkMgr = require("ui/network/manager")
+    return {
+        available = function()
+            return Device:isPocketBook() and Device:hasWifiToggle()
+                and require("libs/libkoreader-lfs").attributes(NETAGENT, "mode") == "file"
+        end,
+        -- Someone else's connection, or one on its way
+        inUse = function()
+            return NetworkMgr.pending_connection or NetworkMgr:isConnected()
+        end,
+        connect = function()
+            NetworkMgr.pending_connection = true
+            -- The agent can stay running as the resident process: never wait on it
+            os.execute("(" .. NETAGENT .. " wifi on; " .. NETAGENT .. " net on; "
+                .. NETAGENT .. " connect_silent) >/dev/null 2>&1 &")
+        end,
+        linked = function()
+            local C = require("ffi").C
+            return require("bit").band(require("ffi/inkview").QueryNetwork(), C.NET_CONNECTED) ~= 0
+        end,
+        -- KOReader's check, which broadcasts NetworkConnected and clears pending_connection
+        announce = function(callback)
+            NetworkMgr:scheduleConnectivityCheck(callback)
+        end,
+        giveUp = function()
+            NetworkMgr:unscheduleConnectivityCheck()
+            NetworkMgr.pending_connection = false
+            NetworkMgr:turnOffWifi()
+        end,
+        -- As KOReader's toggle, less its NetworkDisconnecting: that has plugins push one
+        -- more sync over a connection about to go
+        turnOff = function()
+            NetworkMgr:turnOffWifi(function()
+                UIManager:broadcastEvent(Event:new("NetworkDisconnected"))
+            end)
+        end,
+        -- BookOrbit's queue of sync jobs, the only one that tells
+        busy = function(ui)
+            local bo = ui.bookorbit
+            local coord = bo and bo.getSyncCoordinator and bo:getSyncCoordinator()
+            if not coord then return false end
+            return (coord.isBusy and coord:isBusy()) or (coord.pending_count or 0) > 0
+        end,
+    }
+end
+
+local function net()
+    local r = real()
+    if WakeSync.stand_in then
+        for k, v in pairs(WakeSync.stand_in) do r[k] = v end
+    end
+    return r
+end
+
+--- On by default, where it can run at all
+function WakeSync.enabled()
+    return G_reader_settings:nilOrTrue("pbui_wake_sync")
+end
+
+function WakeSync.setEnabled(on)
+    G_reader_settings:saveSetting("pbui_wake_sync", on)
+end
+
+--- Whether this device can (a PocketBook, with its network agent)
+function WakeSync.available()
+    return net().available()
+end
+
+local session -- the one under way: { ui, connected_at, ticks }
+
+local function stop()
+    if session then UIManager:unschedule(session.tick) end
+    session = nil
+end
+
+--- Under way (for tests)
+function WakeSync.active()
+    return session ~= nil
+end
+
+--- The device woke. from_panel: it was the system panel closing, not a wake.
+function WakeSync.onResume(ui, from_panel)
+    if session or from_panel or not WakeSync.enabled() then return end
+    local n = net()
+    if not n.available() or not Sync.autoSyncs(ui) or n.inUse() then return end
+
+    logger.info("pbui: wake sync: connecting")
+    local s = { ui = ui, started = time.now() }
+    session = s
+    local function elapsed(since)
+        return time.to_s(time.now() - since)
+    end
+
+    local function settleTick()
+        if session ~= s then return end
+        local up = elapsed(s.connected_at)
+        if up < WakeSync.min_session or (n.busy(ui) and up < WakeSync.max_session) then
+            UIManager:scheduleIn(WakeSync.settle, s.tick)
+            return
+        end
+        logger.info("pbui: wake sync: done, turning Wi-Fi off")
+        stop()
+        n.turnOff()
+    end
+
+    local function connectTick()
+        if session ~= s then return end
+        if n.linked() then
+            logger.info("pbui: wake sync: connected")
+            s.tick = function() end -- nothing to unschedule while KOReader checks
+            n.announce(function()
+                if session ~= s then return end
+                s.connected_at = time.now()
+                s.tick = settleTick
+                UIManager:scheduleIn(WakeSync.settle, s.tick)
+            end)
+            return
+        end
+        if elapsed(s.started) >= WakeSync.connect_timeout then
+            logger.info("pbui: wake sync: no known network, giving up")
+            stop()
+            n.giveUp()
+            return
+        end
+        UIManager:scheduleIn(1, s.tick)
+    end
+
+    s.tick = connectTick
+    n.connect()
+    UIManager:scheduleIn(1, s.tick)
+end
+
+--- The device is going to sleep (or the panel opening): a connection made here doesn't
+--- stay on through it
+function WakeSync.onSuspend()
+    if not session then return end
+    logger.info("pbui: wake sync: going to sleep, turning Wi-Fi off")
+    local n = net()
+    local connected = session.connected_at ~= nil
+    stop()
+    if connected then n.turnOff() else n.giveUp() end
+end
+
+--- KOReader's Network menu entry (main.lua's addToMainMenu), on a device that can
+function WakeSync.menuItem()
+    local _ = require("gettext")
+    return {
+        text = _("Sync when the device wakes"),
+        sorting_hint = "network",
+        checked_func = WakeSync.enabled,
+        callback = function() WakeSync.setEnabled(not WakeSync.enabled()) end,
+        help_text = _([[When the device wakes with Wi-Fi off, connect to a known network in the background so that sync plugins with automatic sync on (progress sync, BookOrbit) can sync, then turn Wi-Fi off again.]]),
+    }
+end
+
+return WakeSync

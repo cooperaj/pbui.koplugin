@@ -43,6 +43,7 @@ local SystemNight = require("pbui/systemnight")
 local SystemFonts = require("pbui/systemfonts")
 local SystemPanel = require("pbui/systempanel")
 local Theme = require("pbui/theme")
+local WakeSync = require("pbui/wakesync")
 
 local PBUI = WidgetContainer:extend{
     name = "pbui",
@@ -105,9 +106,13 @@ function PBUI:init()
     if self.ui.menu then self.ui.menu:registerToMainMenu(self) end
 end
 
--- The plugin's own settings, in KOReader's Tools tab (menuitems.lua)
+-- The plugin's own settings, in KOReader's Tools tab (menuitems.lua); and Sync on wake,
+-- under Network, on a PocketBook
 function PBUI:addToMainMenu(menu_items)
     MenuItems.addTo(menu_items)
+    if WakeSync.available() then
+        menu_items.pbui_wake_sync = WakeSync.menuItem()
+    end
 end
 
 -- The line spacing presets are in the font's own units (options.lua): a new font, from
@@ -270,14 +275,18 @@ function PBUI:onCloseDocument()
     self.page:free()
 end
 
--- Never asleep in A2 (see a2.lua)
+-- Never asleep in A2 (see a2.lua), nor with a wake sync's Wi-Fi on
 function PBUI:onSuspend()
     A2.finish()
+    WakeSync.onSuspend()
 end
 
--- Awake again: the system's dark mode, if it changed meanwhile
+-- Awake again: the system's dark mode, if it changed meanwhile, and a sync (wakesync.lua),
+-- unless it was only the system panel closing
 function PBUI:onResume()
+    local from_panel = SystemPanel.isOpen()
     SystemPanel.closed()
+    WakeSync.onResume(self.ui, from_panel)
     SystemNight.stop()
     SystemNight.follow(self.ui)
 end

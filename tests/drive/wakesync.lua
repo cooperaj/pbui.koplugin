@@ -1,0 +1,100 @@
+-- The wake sync (wakesync.lua), with stand-ins for the firmware's network and KOReader's
+-- connectivity check: a connection made on a wake and dropped once things are quiet, and
+-- the wakes it leaves alone.
+return function(d)
+    local WakeSync = require("pbui/wakesync")
+    local Sync = require("pbui/sync")
+    local ui = d.reader()
+
+    WakeSync.connect_timeout, WakeSync.min_session, WakeSync.settle, WakeSync.max_session = 3, 1, 0.2, 4
+    local auto_syncs = Sync.autoSyncs
+    Sync.autoSyncs = function() return true end
+    local saved_setting = G_reader_settings:readSetting("pbui_wake_sync")
+
+    local calls, linked, in_use, busy
+    local function reset()
+        calls = { connect = 0, announce = 0, turnOff = 0, giveUp = 0 }
+        linked, in_use, busy = false, false, false
+    end
+    WakeSync.stand_in = {
+        available = function() return true end,
+        inUse = function() return in_use end,
+        connect = function() calls.connect = calls.connect + 1 end,
+        linked = function() return linked end,
+        announce = function(cb) calls.announce = calls.announce + 1 cb() end,
+        giveUp = function() calls.giveUp = calls.giveUp + 1 end,
+        turnOff = function() calls.turnOff = calls.turnOff + 1 end,
+        busy = function() return busy end,
+    }
+
+    -- A wake: connects, and once connected and quiet, turns Wi-Fi off
+    reset()
+    WakeSync.onResume(ui, false)
+    d.check(calls.connect == 1 and WakeSync.active(), "a wake connects")
+    d.wait(1.5)
+    d.check(calls.announce == 0, "not announced before the link's up")
+    linked = true
+    d.wait(1.2)
+    d.check(calls.announce == 1 and calls.turnOff == 0, "announced once linked, still on")
+    d.wait(1.5)
+    d.check(calls.turnOff == 1 and not WakeSync.active(), "off once quiet")
+
+    -- BookOrbit's queue still going: stays on until it's done
+    reset()
+    linked, busy = true, true
+    WakeSync.onResume(ui, false)
+    d.wait(2.8)
+    d.check(calls.turnOff == 0 and WakeSync.active(), "on while the queue's busy")
+    busy = false
+    d.wait(0.6)
+    d.check(calls.turnOff == 1 and not WakeSync.active(), "off once the queue's done")
+
+    -- Wakes it leaves alone
+    reset()
+    WakeSync.onResume(ui, true)
+    d.check(calls.connect == 0, "not the system panel's wake")
+    in_use = true
+    WakeSync.onResume(ui, false)
+    d.check(calls.connect == 0, "not with Wi-Fi already in use")
+    in_use = false
+    WakeSync.setEnabled(false)
+    WakeSync.onResume(ui, false)
+    d.check(calls.connect == 0, "not when turned off in the settings")
+    WakeSync.setEnabled(true)
+    Sync.autoSyncs = function() return false end
+    WakeSync.onResume(ui, false)
+    d.check(calls.connect == 0, "not without a plugin syncing by itself")
+    Sync.autoSyncs = function() return true end
+
+    -- No known network: gives up quietly
+    reset()
+    WakeSync.onResume(ui, false)
+    d.wait(3.6)
+    d.check(calls.giveUp == 1 and calls.announce == 0 and not WakeSync.active(), "gives up without a network")
+
+    -- Asleep again before it's done: Wi-Fi off at once
+    reset()
+    WakeSync.onResume(ui, false)
+    WakeSync.onSuspend()
+    d.check(calls.giveUp == 1 and not WakeSync.active(), "a sleep mid-connect gives up")
+    reset()
+    linked, busy = true, true
+    WakeSync.onResume(ui, false)
+    d.wait(1.5)
+    WakeSync.onSuspend()
+    d.check(calls.turnOff == 1 and not WakeSync.active(), "a sleep once connected turns it off")
+    d.wait(1)
+    d.check(calls.turnOff == 1, "and nothing after")
+
+    -- Through the plugin: a Resume event starts it, a Suspend ends it
+    reset()
+    local UIManager = require("ui/uimanager")
+    UIManager:broadcastEvent(require("ui/event"):new("Resume"))
+    d.check(calls.connect == 1, "a Resume event wakes it")
+    UIManager:broadcastEvent(require("ui/event"):new("Suspend"))
+    d.check(not WakeSync.active(), "a Suspend event ends it")
+
+    WakeSync.stand_in = nil
+    Sync.autoSyncs = auto_syncs
+    G_reader_settings:saveSetting("pbui_wake_sync", saved_setting)
+end

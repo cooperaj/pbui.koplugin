@@ -13,8 +13,8 @@ PocketBook, the plugin's own copy of it (panel.lua) opens instead.
 
 Opening it sends KOReader to the background, which KOReader on a PocketBook takes for a
 Suspend (it can't tell the two apart). While it's open, PluginShare.pbui_system_panel_open
-is set, so a Suspend handler can tell it isn't a sleep: the Wi-Fi patch for BookOrbit
-doesn't bring the radio up for its put-away sync then. Cleared on Resume (main.lua).
+is set, so Suspend and Resume handlers can tell it isn't a sleep: the wake sync
+(wakesync.lua) doesn't run when it closes. Cleared on Resume (main.lua).
 ]]
 
 local InkView = require("pbui/inkview")
@@ -42,6 +42,11 @@ function SystemPanel.open()
     PluginShare.pbui_system_panel_open = true
     l.OpenControlPanel()
     return true
+end
+
+--- Whether it's open (KOReader's in the background behind it)
+function SystemPanel.isOpen()
+    return PluginShare.pbui_system_panel_open == true
 end
 
 --- KOReader is back in front: the panel has closed
