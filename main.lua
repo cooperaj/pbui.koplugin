@@ -44,7 +44,9 @@ local SystemNight = require("pbui/systemnight")
 local SystemFonts = require("pbui/systemfonts")
 local SystemPanel = require("pbui/systempanel")
 local Theme = require("pbui/theme")
+local NetAgent = require("pbui/netagent")
 local WakeSync = require("pbui/wakesync")
+local Wifi = require("pbui/wifi")
 
 local PBUI = WidgetContainer:extend{
     name = "pbui",
@@ -99,6 +101,9 @@ function PBUI:init()
     FastBlit.install()
     -- KOReader's per-pixel drawing kept compiled: undoes LuaJIT blacklisting its helpers
     JitGuard.install()
+    -- KOReader's Wi-Fi on and off through the firmware's network agent, in the background
+    Wifi.install()
+    self:checkWifiSwitch()
     -- The userpatch that keeps the page on screen as KOReader next starts, as set
     FirstPaint.sync(self.path)
     -- KOReader's night mode as the system's dark mode, both ways
@@ -110,10 +115,13 @@ function PBUI:init()
 end
 
 -- The plugin's own settings, in KOReader's Tools tab (menuitems.lua); and, on a
--- PocketBook, Sync on wake under Network, and keeping the page on screen as KOReader
--- starts under Screen
+-- PocketBook, Sync on wake and connecting without the network dialog under Network, and
+-- keeping the page on screen as KOReader starts under Screen
 function PBUI:addToMainMenu(menu_items)
     MenuItems.addTo(menu_items)
+    if Wifi.available() then
+        menu_items.pbui_silent_wifi = Wifi.menuItem()
+    end
     if WakeSync.available() then
         menu_items.pbui_wake_sync = WakeSync.menuItem()
     end
@@ -294,9 +302,20 @@ function PBUI:onResume()
     local from_panel = SystemPanel.isOpen()
     SystemPanel.closed()
     WakeSync.onResume(self.ui, from_panel)
+    self:checkWifiSwitch()
     SystemNight.stop()
     SystemNight.follow(self.ui)
 end
+
+-- The system panel's Wi-Fi switch, for the status bar's icon: asked as the reader opens
+-- and on each Resume (the panel and stock apps, where it changes, come back through it)
+function PBUI:checkWifiSwitch()
+    if not NetAgent.available() then return end
+    NetAgent.checkSwitch(function() self.page:repaintStatusBar() end)
+end
+
+function PBUI:onNetworkConnected() self.page:repaintStatusBar() end
+function PBUI:onNetworkDisconnected() self.page:repaintStatusBar() end
 
 function PBUI:onSetDimensions()
     Theme.reset()

@@ -35,72 +35,37 @@ whose automatic sync is on. Off in the settings
 (KOReader's Network menu), nothing of this runs.
 ]]
 
-local Device = require("device")
 local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
+local NetAgent = require("pbui/netagent")
 local Sync = require("pbui/sync")
 local time = require("ui/time")
 
 local WakeSync = {
     -- Seconds; tests shorten them
-    switch_timeout = 5,   -- for the agent's status, from the wake
     connect_timeout = 20, -- for the connection, from the wake
     min_session = 8,      -- after connecting, for the syncs that give no sign they're done
     settle = 2,           -- between checks that everything's done
     max_session = 90,     -- after connecting, whatever's still going
 }
 
-local NETAGENT = "/ebrmain/bin/netagent"
-
-local function statusFile()
-    return require("datastorage"):getDataDir() .. "/pbui-wakesync-status.txt"
-end
-
--- The agent drops the connection; never waited on (it can take seconds to unload the
--- driver). Not `net off`/`wifi off`: the panel's switch stays as the user set it.
-local function disconnect()
-    os.execute("(" .. NETAGENT .. " disconnect) >/dev/null 2>&1 &")
-end
-
 --- The firmware and KOReader's network, as this uses them; tests replace any of these
 --- through WakeSync.stand_in.
 local function real()
     local NetworkMgr = require("ui/network/manager")
     return {
-        available = function()
-            return Device:isPocketBook() and Device:hasWifiToggle()
-                and require("libs/libkoreader-lfs").attributes(NETAGENT, "mode") == "file"
-        end,
-        -- `netagent status` prints and exits, but isn't waited on either
-        askSwitch = function()
-            os.remove(statusFile())
-            os.execute("(" .. NETAGENT .. " status) >'" .. statusFile() .. "' 2>&1 &")
-        end,
-        -- The panel's switch: true, false, or nil while the status isn't written yet
-        switchOn = function()
-            local f = io.open(statusFile(), "r")
-            if not f then return nil end
-            local text = f:read("*a")
-            f:close()
-            local pid = text:match("nagtpid=(%d+)")
-            if not pid or not text:find("wifiready=") then return nil end -- still writing
-            return pid ~= "0"
-        end,
+        available = NetAgent.available,
+        checkSwitch = NetAgent.checkSwitch,
         -- Someone else's connection, or one on its way
         inUse = function()
             return NetworkMgr.pending_connection or NetworkMgr:isConnected()
         end,
         connect = function()
             NetworkMgr.pending_connection = true
-            -- The agent can stay running as the resident process: never wait on it
-            os.execute("(" .. NETAGENT .. " net on; " .. NETAGENT .. " connect_silent)"
-                .. " >/dev/null 2>&1 &")
+            NetAgent.connect(false)
         end,
-        linked = function()
-            local C = require("ffi").C
-            return require("bit").band(require("ffi/inkview").QueryNetwork(), C.NET_CONNECTED) ~= 0
-        end,
+        linked = NetAgent.linked,
         -- KOReader's check, which broadcasts NetworkConnected and clears pending_connection
         announce = function(callback)
             NetworkMgr:scheduleConnectivityCheck(callback)
@@ -108,12 +73,12 @@ local function real()
         giveUp = function()
             NetworkMgr:unscheduleConnectivityCheck()
             NetworkMgr.pending_connection = false
-            disconnect()
+            NetAgent.disconnect()
         end,
         -- Less KOReader's NetworkDisconnecting: that has plugins push one more sync over a
         -- connection about to go
         turnOff = function()
-            disconnect()
+            NetAgent.disconnect()
             UIManager:broadcastEvent(Event:new("NetworkDisconnected"))
         end,
         -- BookOrbit's queue of sync jobs, the only one that tells
@@ -184,24 +149,19 @@ function WakeSync.onResume(ui, from_panel)
         n.turnOff()
     end
 
-    local function switchTick()
+    local function switchKnown(on)
         if session ~= s then return end
-        local on = n.switchOn()
-        if on then
-            logger.info("pbui: wake sync: connecting")
-            s.connecting = true
-            s.tick = s.connectTick
-            n.connect()
-            UIManager:scheduleIn(1, s.tick)
-            return
-        end
-        if on == false or elapsed(s.started) >= WakeSync.switch_timeout then
+        if not on then
             logger.info("pbui: wake sync: the panel's Wi-Fi is",
                 on == false and "off" or "unknown", "- leaving it")
             stop()
             return
         end
-        UIManager:scheduleIn(0.2, s.tick)
+        logger.info("pbui: wake sync: connecting")
+        s.connecting = true
+        s.tick = s.connectTick
+        n.connect()
+        UIManager:scheduleIn(1, s.tick)
     end
 
     local function connectTick()
@@ -227,9 +187,8 @@ function WakeSync.onResume(ui, from_panel)
     end
 
     s.connectTick = connectTick
-    s.tick = switchTick
-    n.askSwitch()
-    UIManager:scheduleIn(0.2, s.tick)
+    s.tick = function() end -- nothing to unschedule while the agent answers
+    n.checkSwitch(switchKnown)
 end
 
 --- The device is going to sleep (or the panel opening): a connection made here doesn't

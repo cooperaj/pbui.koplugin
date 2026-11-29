@@ -4,9 +4,9 @@
 return function(d)
     local WakeSync = require("pbui/wakesync")
     local Sync = require("pbui/sync")
+    local UIManager = require("ui/uimanager")
     local ui = d.reader()
 
-    WakeSync.switch_timeout = 1
     WakeSync.connect_timeout, WakeSync.min_session, WakeSync.settle, WakeSync.max_session = 3, 1, 0.2, 4
     local auto_syncs = Sync.autoSyncs
     Sync.autoSyncs = function() return true end
@@ -20,8 +20,9 @@ return function(d)
     WakeSync.stand_in = {
         available = function() return true end,
         inUse = function() return in_use end,
-        askSwitch = function() end,
-        switchOn = function() return switch end,
+        checkSwitch = function(cb)
+            UIManager:scheduleIn(switch == nil and 1 or 0.2, function() cb(switch) end)
+        end,
         connect = function() calls.connect = calls.connect + 1 end,
         linked = function() return linked end,
         announce = function(cb) calls.announce = calls.announce + 1 cb() end,
@@ -111,7 +112,6 @@ return function(d)
 
     -- Through the plugin: a Resume event starts it, a Suspend ends it
     reset()
-    local UIManager = require("ui/uimanager")
     UIManager:broadcastEvent(require("ui/event"):new("Resume"))
     d.wait(0.3)
     d.check(calls.connect == 1, "a Resume event wakes it")
