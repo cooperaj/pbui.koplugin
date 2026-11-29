@@ -17,7 +17,13 @@ border (dp(4.32), rounded):
   edited. SAVE is grey until the text or colour is changed, and while there's no text.
 
 Its frame's bottom is dp(20) above the keyboard (frame_keyboard_offset; dp(13.33) with the
-status bar). A tap beside it does nothing; × closes it as CANCEL does.
+status bar).
+
+In landscape, as the QML has it: the frame dp(669) wide and dp(8) above the keyboard (0 with
+the status bar); the box dp(105) high (dp(60) with the status bar), the text dp(13.3) in at
+the sides and dp(14.4) (dp(10.66)) at the top and bottom; the colours a 2 x 2 grid to the
+box's right, dp(25.6) from the frame's edge and centred on the box, which ends where they
+begin. ··· sits between the box and the colours, centred on the box. A tap beside it does nothing; × closes it as CANCEL does.
 
 The keyboard is KOReader's, drawn as the firmware's (keyboard.lua).
 ]]
@@ -67,15 +73,36 @@ function CommentDialog:init()
     self:listen{ "tap", "pan", "pan_release", "hold_pan", "hold_release" }
     self:keys{ Close = "Back" }
     local status = Options.statusBar()
+    local landscape = sw > sh
+    self.landscape = landscape
     self.border = dp(4.32)
-    self.fw = math.min(sw - dp(16), dp(459))
+    self.fw = math.min(sw - dp(16), landscape and dp(669) or dp(459))
     self.box_x = dp(25.6)
-    self.box_w = self.fw - 2 * self.box_x
-    self.box_h = status and dp(157) or dp(197)
-    self.keyboard_gap = status and dp(13.33) or dp(20)
     self.show_colors = Device:hasColorScreen() and self.colors ~= nil
+    -- The colours' cells (ColorPalette.qml): a row of them, or 2 x 2 in landscape
+    local btn = dp(50.13)
+    self.cell_w, self.cell_h = btn + 2 * dp(10.66), btn + 2 * dp(8.53)
+    self.more = Icons.size("more")
+    self.more_gap = dp(10.66)
+    if landscape then
+        -- The box ends where ··· and the colours begin
+        local right = self.box_x + self.more_gap + self.more.w
+        if self.show_colors then right = right + 2 * math.floor(self.cell_w) end
+        self.box_w = self.fw - self.box_x - right
+        self.box_h = status and dp(60) or dp(105)
+        self.keyboard_gap = status and 0 or dp(8)
+    else
+        self.box_w = self.fw - 2 * self.box_x
+        self.box_h = status and dp(157) or dp(197)
+        self.keyboard_gap = status and dp(13.33) or dp(20)
+    end
     self.initial_text, self.initial_color = self.text or "", self.color
-    local pad = dp(18) -- separatorSideOffset
+    -- The text's padding: separatorSideOffset; in landscape dp(13.3) at the sides and
+    -- dp(14.4) (dp(10.66) with the status bar) above and below. InputText takes one
+    -- padding, the sides'; the text is moved down by the difference (pad_shift)
+    local pad = landscape and dp(13.3) or dp(18)
+    local pad_v = landscape and (status and dp(10.66) or dp(14.4)) or pad
+    self.pad_shift = pad_v - pad
     self.input = InputText:new{
         text = self.text or "",
         face = Theme.face("body_large"),
@@ -84,7 +111,7 @@ function CommentDialog:init()
         -- here (onPan): KOReader's own pan scrolling waits for the finger to lift, and only
         -- inside the text
         width = self.box_w - 2 - 2 * pad,
-        height = self.box_h - 2 - 2 * pad,
+        height = self.box_h - 2 - 2 * pad_v,
         padding = pad,
         bordersize = 0, margin = 0,
         focused = true,
@@ -109,26 +136,39 @@ function CommentDialog:layout()
     self.line_y = y
     y = y + 1 + dp(13)
     self.box_rel = Geom:new{ x = self.box_x, y = y, w = self.box_w, h = self.box_h }
-    y = y + self.box_h
-    -- The colours (on colour screens) and ···, centred together on one row
-    self.cells = nil
-    y = y + dp(13)
-    local btn = dp(50.13)
-    local cell_w, cell_h = btn + 2 * dp(10.66), btn + 2 * dp(8.53)
-    local more = Icons.size("more")
-    local gap = dp(10.66)
+    local cell_w, cell_h, more, gap = self.cell_w, self.cell_h, self.more, self.more_gap
     local n = self.show_colors and #self.colors or 0
-    local row_w = n * cell_w + (n > 0 and gap or 0) + more.w
-    local x0 = math.floor((self.fw - row_w) / 2)
-    if n > 0 then
-        self.cells = {}
-        for i, name in ipairs(self.colors) do
-            self.cells[i] = { name = name, rel = Geom:new{ x = x0 + math.floor((i - 1) * cell_w), y = y, w = math.floor(cell_w), h = math.floor(cell_h) } }
+    self.cells = nil
+    if self.landscape then
+        -- ··· and the 2 x 2 colours to the box's right, centred on it (the grid is taller
+        -- than the box, as in the firmware)
+        local box = self.box_rel
+        local mid = box.y + math.floor(box.h / 2)
+        self.more_rel = Geom:new{ x = box.x + box.w + gap, y = mid - math.floor(more.h / 2), w = more.w, h = more.h }
+        if n > 0 then
+            local gx = self.fw - self.box_x - 2 * math.floor(cell_w)
+            local gy = mid - math.floor(cell_h)
+            self.cells = {}
+            for i, name in ipairs(self.colors) do
+                local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+                self.cells[i] = { name = name, rel = Geom:new{ x = gx + col * math.floor(cell_w), y = gy + row * math.floor(cell_h), w = math.floor(cell_w), h = math.floor(cell_h) } }
+            end
         end
+        y = y + self.box_h + dp(13)
+    else
+        -- The colours (on colour screens) and ···, centred together on one row
+        y = y + self.box_h + dp(13)
+        local row_w = n * cell_w + (n > 0 and gap or 0) + more.w
+        local x0 = math.floor((self.fw - row_w) / 2)
+        if n > 0 then
+            self.cells = {}
+            for i, name in ipairs(self.colors) do
+                self.cells[i] = { name = name, rel = Geom:new{ x = x0 + math.floor((i - 1) * cell_w), y = y, w = math.floor(cell_w), h = math.floor(cell_h) } }
+            end
+        end
+        self.more_rel = Geom:new{ x = math.floor(x0 + n * cell_w + (n > 0 and gap or 0)), y = y + math.floor((cell_h - more.h) / 2), w = more.w, h = more.h }
+        y = y + math.floor(cell_h) + dp(13)
     end
-    self.more_rel = Geom:new{ x = math.floor(x0 + n * cell_w + (n > 0 and gap or 0)), y = y + math.floor((cell_h - more.h) / 2), w = more.w, h = more.h }
-    y = y + math.floor(cell_h)
-    y = y + dp(13)
     local bw = self.fw - 2 * self.border
     local half = math.floor(bw / 2 + 0.5)
     self.buttons_y = y
@@ -145,7 +185,7 @@ function CommentDialog:place()
     local fy = math.max(dp(8), kb_top - self.keyboard_gap - self.fh)
     self.frame = Geom:new{ x = math.floor((self.dimen.w - self.fw) / 2), y = fy, w = self.fw, h = self.fh }
     local b = self:abs(self.box_rel)
-    self.input_pos = { x = b.x + 1, y = b.y + 1 }
+    self.input_pos = { x = b.x + 1, y = b.y + 1 + self.pad_shift }
     self.input.dimen = Geom:new{ x = b.x + 1, y = b.y + 1, w = self.box_w - 2, h = self.box_h - 2 }
 end
 

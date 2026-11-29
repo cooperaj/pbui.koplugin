@@ -80,7 +80,8 @@ return function(d)
     local track = c:barTrack()
     local function dark(px, py) return Screen.bb:getPixel(px, py):getColor8().a < 128 end
     local below = 0
-    for py = box.y + box.h, box.y + box.h + 40 do
+    -- The dp(13) gap under the box (in landscape the buttons' line comes right after it)
+    for py = box.y + box.h, box.y + box.h + require("pbui/theme").dp(13) - 1 do
         for px = track.x, track.x + track.w - 1 do
             if dark(px, py) then below = below + 1 end
         end
