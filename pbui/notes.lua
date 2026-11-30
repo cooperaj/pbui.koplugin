@@ -55,12 +55,15 @@ local TextWidget = require("ui/widget/textwidget")
 local _ = require("gettext")
 local Screen = Device.screen
 
+local Annotations = require("pbui/annotations")
 local Choice = require("pbui/choice")
+local DictNote = require("pbui/dictnote")
 local DragScroll = require("pbui/dragscroll")
 local FilterPopup = require("pbui/filterpopup")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local Overlay = require("pbui/overlay")
+local NoteKinds = require("pbui/notekinds")
 local ScrollList = require("pbui/scrolllist")
 local Theme = require("pbui/theme")
 
@@ -103,15 +106,13 @@ Notes.SORTS = {
     { "oldest", _("Oldest first") },
     { "chapter", _("By chapter") },
 }
-Notes.COLORS = { "blue", "purple", "yellow", "green" }
 
 function Notes.sortMode()
     return G_reader_settings:readSetting(Notes.SORT_SETTING) or "page_asc"
 end
 
 local function group(row)
-    if row.dict then return "dict" end
-    return row.kind == "note" and "comment" or "highlight"
+    return row.kind.group
 end
 
 function Notes:matches(row)
@@ -126,11 +127,11 @@ function Notes:collectRows()
     local all = {}
     if ui.annotation and ui.bookmark then
         for i, item in ipairs(ui.annotation.annotations or {}) do
-            local kind = ui.bookmark.getBookmarkType(item)
-            if kind == "highlight" or kind == "note" then
+            -- Its kind (notekinds.lua), as its margin icon tells it: page bookmarks have none
+            local kind = NoteKinds.of(item)
+            if kind then
                 local pageno = item.pageno or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
-                -- Still a dictionary note (Dictionary.isNote, as its margin icon tells)
-                local dict = require("pbui/dictionary").isNote(item) and item.pbui_dict or nil
+                local dict = kind.id == "translation" and item.pbui_dict or nil
                 table.insert(all, { item = item, kind = kind, pageno = pageno, dict = dict, index = i })
             end
         end
@@ -256,7 +257,7 @@ end
 function Notes:renderContext(c, w)
     local util = require("util")
     -- Spaced as saved now, for notes saved before
-    c = require("pbui/dictionary").context(c.before, c.word, c.after)
+    c = DictNote.context(c.before, c.word, c.after)
     local before, word = c.before, c.word
     local tb = TextBoxWidget:new{ text = before .. word .. c.after, face = Theme.facePoints(self:mainPt()), width = w }
     local h = tb:getSize().h
@@ -393,7 +394,7 @@ function Notes:paintRow(bb, row, ry)
     else
         Draw.icon(bb, arrow, Geom:new{ x = x0 + metrics.arrow_x, y = ry, w = metrics.arrow_w, h = hh })
     end
-    Draw.icon(bb, row.dict and "note_translation" or (row.kind == "note" and "note_comment" or "note_highlight"),
+    Draw.icon(bb, row.kind.list_icon,
         Geom:new{ x = x0 + metrics.type_x, y = ry, w = metrics.icon_w, h = hh })
 
     -- The page on the right, bold while pressed
@@ -642,11 +643,11 @@ function Notes:filterChoices(closed)
             if Device:hasColorScreen() then
                 -- By colour: all of them, then each
                 local swatches = {}
-                for _j, name in ipairs(Notes.COLORS) do table.insert(swatches, self:colorOf(name)) end
+                for _j, name in ipairs(Annotations.COLORS) do table.insert(swatches, self:colorOf(name)) end
                 local sub = { { text = _("All"), swatches = swatches, count = counts.highlight,
                                 checked = self.filter == "highlight" and not self.filter_color,
                                 callback = function() closed(); self:setFilter("highlight", nil) end } }
-                for _j, name in ipairs(Notes.COLORS) do
+                for _j, name in ipairs(Annotations.COLORS) do
                     table.insert(sub, { text = COLOR_NAMES[name], swatches = { self:colorOf(name) },
                         count = counts.colors[name] or 0,
                         checked = self.filter == "highlight" and self.filter_color == name,
@@ -708,13 +709,7 @@ function Notes:onHold(pos)
 end
 
 function Notes:delete(row)
-    local ui = self.ui
-    for i, a in ipairs(ui.annotation.annotations) do
-        if a == row.item then
-            ui.highlight:deleteHighlight(i)
-            break
-        end
-    end
+    Annotations.delete(self.ui.highlight, row.item)
     self.open[row.item] = nil
     self:layout(self.body)
     self.screen:redraw(self.body)

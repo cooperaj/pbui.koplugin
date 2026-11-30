@@ -33,7 +33,7 @@ return function(d)
     c = top()
     local notes = c.tabs[3].list
     d.check(#notes.rows == 2, "two notes: " .. #notes.rows)
-    d.check(notes.rows[1].kind == "highlight" and notes.rows[2].kind == "note", "a highlight and a note")
+    d.check(notes.rows[1].kind.id == "highlight" and notes.rows[2].kind.id == "comment", "a highlight and a note")
     d.shot("notes")
 
     -- A tap opens a row; its height grows

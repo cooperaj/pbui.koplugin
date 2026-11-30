@@ -36,7 +36,7 @@ return function(d)
     -- Its colour as KOReader shows a highlight in night mode (a dim yellow), not inverted
     -- to blue: sampled in the mark, away from the letters, on the screen as it shows
     local hl = ui.highlight
-    local boxes = require("pbui/selection").highlightBoxes(hl, #ui.annotation.annotations)
+    local boxes = require("pbui/annotations").highlightBoxes(hl, #ui.annotation.annotations)
     local b = m:toScreen(boxes[1])
     local c = Screen.bb:getPixel(b.x + 2, b.y + 2):getColorRGB32()
     local r, g, bl = c.r, c.g, c.b

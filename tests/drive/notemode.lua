@@ -159,7 +159,16 @@ return function(d)
     d.tap(400, 700)
     d.wait(0.8)
     d.check(top().name == "pbui_choice" and top().choices[2].text == _("View comment"), "View comment for a mark with one")
-    top():onCancel()
+    -- View comment shows it, DELETE | EDIT (as the margin icon's tap), not the editor
+    local vr = top():itemRect(2)
+    d.tap(vr.x + 100, vr.y + vr.h / 2)
+    d.wait(1)
+    local view
+    for _, w in ipairs(UIManager._window_stack) do
+        if w.widget.name == "pbui_comment_dialog" then view = w.widget end
+    end
+    d.check(view and view.state == "View" and view.input:getText() == "A note.", "View comment: the comment shown")
+    view:onClose()
     d.wait(0.5)
 
     -- A menu closing over the page doesn't scale it again; a new mark does

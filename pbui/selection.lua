@@ -13,7 +13,8 @@ KOReader's own Select mode, for selections across pages, keeps its fill.
 What the popup does, through ReaderHighlight:
 - a colour highlights the selection in it (and makes it the colour ringed next time, as the
   firmware remembers its marker colour), or recolours a highlight;
-- comment highlights it and opens KOReader's note editor (or edits a highlight's note);
+- comment opens the firmware's comment dialog (notedialogs.lua): saved, the selection is
+  highlighted with it; for a highlight, its kind's edit (notekinds.lua);
 - ··· opens KOReader's own menu for it, as the firmware's popup menu and without what the
   popup already does (Highlight, Add note, Dictionary): Select, Copy, Wikipedia,
   Translate, Search (in the book), Share and what other plugins add; for a highlight,
@@ -23,51 +24,27 @@ What the popup does, through ReaderHighlight:
 
 KOReader's "long-press on text" action is respected if it isn't "ask" (its default): then
 a selection does what that says.
+
+What the popup changes goes through annotations.lua; this module only hooks KOReader's
+ReaderHighlight and runs the popup.
 ]]
 
 local Device = require("device")
-local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local ffiUtil = require("ffi/util")
 local util = require("util")
 local _ = require("gettext")
 local C_ = _.pgettext
 
+local Annotations = require("pbui/annotations")
 local Choice = require("pbui/choice")
-local CommentDialog = require("pbui/commentdialog")
+local NoteDialogs = require("pbui/notedialogs")
+local NoteKinds = require("pbui/notekinds")
 local SelectionPopup = require("pbui/selectionpopup")
 
 local Selection = {}
 
--- The firmware's four marker colours (blue, pink, yellow, green on a colour screen), by
--- KOReader's names for its nearest colours
-Selection.COLORS = { "blue", "purple", "yellow", "green" }
-
-local function screenBoxes(hl, boxes, page)
-    local out = {}
-    for _, box in ipairs(boxes or {}) do
-        local r = hl.view:pageToScreenTransform(page, box)
-        if r then table.insert(out, r) end
-    end
-    return out
-end
-
-local function inside(pos, box)
-    return pos.x >= box.x and pos.x < box.x + box.w and pos.y >= box.y and pos.y < box.y + box.h
-end
-
--- The highlight under a point on the page, if any
-local function highlightAt(hl, page_pos)
-    for _, box in ipairs(hl.view.highlight.visible_boxes or {}) do
-        if inside(page_pos, box.rect) then return box.index end
-    end
-end
-
---- The highlight under a point on the screen, if any
-function Selection.highlightAtScreen(hl, pos)
-    local page_pos = hl.view:screenToPageTransform(pos)
-    return page_pos and highlightAt(hl, page_pos)
-end
+local screenBoxes, selectionPage = Annotations.screenBoxes, Annotations.selectionPage
 
 local function webSearch(text)
     if not (text and Device:canOpenLink()) then return end
@@ -114,214 +91,6 @@ function Selection.moreMenu(hl, index, near)
     }:show()
 end
 
--- The text between two points on the screen, as KOReader's own selection gives it, and its
--- boxes on the screen; nil if there's none there (or, in a PDF, they're on different pages)
-function Selection.textBetween(hl, p0, p1)
-    local doc = hl.ui.document
-    local sel, page
-    if hl.ui.rolling then
-        -- Not drawn: the selection is shown by the popup's marks
-        sel = doc:getTextFromPositions(p0, p1, true)
-    else
-        local q0, q1 = hl.view:screenToPageTransform(p0), hl.view:screenToPageTransform(p1)
-        if not (q0 and q1) or q0.page ~= q1.page then return end
-        sel = doc:getTextFromPositions(q0, q1)
-        page = q0.page
-    end
-    if not (sel and sel.pos0 and sel.pos1 and sel.text and sel.text ~= "") then return end
-    local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, page)
-    if #boxes == 0 then return end
-    return sel, boxes
-end
-
---- Where a highlight is now in the list (which changes as highlights are added or moved)
-function Selection.indexOf(hl, item)
-    for i, a in ipairs(hl.ui.annotation.annotations) do
-        if a == item then return i end
-    end
-end
-local indexOf = Selection.indexOf
-
---- A highlight's boxes on the screen
-function Selection.highlightBoxes(hl, index)
-    local item = hl.ui.annotation.annotations[index]
-    if not item then return {} end
-    local page = hl.ui.paging and item.pos0.page or nil
-    return screenBoxes(hl, hl:getHighlightVisibleBoxes(index), page)
-end
-
--- The highlight's colour changed, as ReaderHighlight:editHighlightColor
-local function recolor(hl, item, color)
-    if item.color == color then return end
-    hl:writePdfAnnotation("delete", item)
-    item.color = color
-    if hl.ui.paging then
-        hl:writePdfAnnotation("save", item)
-        if item.note then hl:writePdfAnnotation("content", item, item.note) end
-    end
-    UIManager:setDirty(hl.dialog, "ui")
-    hl.ui:handleEvent(Event:new("AnnotationsModified", { item }))
-end
-
---- Remembers color as the marker's: KOReader's saved_color, and its setting.
-function Selection.rememberColor(hl, color)
-    hl.view.highlight.saved_color = color
-    G_reader_settings:saveSetting("highlight_color", color)
-end
-
---- Saves KOReader's selection sel as a highlight in color (remembered as the marker's),
---- with note if given, and clears the selection.
-function Selection.saveSelection(hl, sel, color, note)
-    if note ~= nil then sel.note = note end
-    sel.color = color
-    Selection.rememberColor(hl, color)
-    local index = hl:saveHighlight(true)
-    -- Shim: the device's KOReader (v2026.07.2) extends the selection to the sentence's
-    -- punctuation by putting a new one in its place, which hasn't the note, so the
-    -- highlight was saved without it; newer KOReader extends it in place. The note is set
-    -- on the saved highlight as an edit sets it. Not needed once the device runs a
-    -- KOReader whose saveHighlight keeps selected_text's fields.
-    local item = index and hl.ui.annotation.annotations[index]
-    if item and note and note:match("%S") and item.note ~= note then
-        Selection.setNote(hl, item, note)
-    end
-    hl:clear()
-end
-
--- The page a selection is on, in a paged document (pos0 a table); nil in a flowing one
-local function selectionPage(sel)
-    return sel.pos0 and type(sel.pos0) == "table" and sel.pos0.page or nil
-end
-
--- A highlight's note set (nil: removed), as ReaderBookmark:setBookmarkNote's Save
-function Selection.setNote(hl, item, text)
-    local ui = hl.ui
-    if text and not text:match("%S") then text = nil end
-    local before = ui.bookmark.getBookmarkType(item)
-    item.note = text
-    hl:writePdfAnnotation("content", item, text or "")
-    local after = ui.bookmark.getBookmarkType(item)
-    if before ~= after then
-        if before == "highlight" then
-            ui:handleEvent(Event:new("AnnotationsModified", { item, nb_highlights_added = -1, nb_notes_added = 1 }))
-        else
-            ui:handleEvent(Event:new("AnnotationsModified", { item, nb_highlights_added = 1, nb_notes_added = -1 }))
-        end
-    else
-        ui.annotation:onAnnotationsModified({ item })
-    end
-    UIManager:setDirty(hl.dialog, "ui")
-end
-
---- A highlight moved to a new selection's ends, as KOReader's own Select mode extends one
---- (ReaderHighlight:extendSelection, then saveHighlight): the highlight deleted and saved
---- again over the new ends, keeping its date, style, colour and note, so KOReader fills
---- in the rest as it does for its own (chapter, epubcfi, PDF annotation, events). The
---- plugin's own fields on it (a dictionary note's pbui_dict) come across too. Returns the
---- highlight as saved, a new item in KOReader's list.
-function Selection.moveHighlight(hl, item, sel)
-    local index = indexOf(hl, item)
-    if not index then return item end
-    hl:deleteHighlight(index)
-    hl.selected_text = {
-        is_extended = true,
-        datetime = item.datetime,
-        drawer = item.drawer,
-        color = item.color,
-        note = item.note,
-        text = sel.text,
-        pos0 = sel.pos0,
-        pos1 = sel.pos1,
-        pboxes = sel.pboxes,
-    }
-    local new_index = hl:saveHighlight()
-    hl.selected_text = nil
-    local new = new_index and hl.ui.annotation.annotations[new_index]
-    if not new then return item end
-    new.pbui_dict = item.pbui_dict
-    UIManager:setDirty(hl.dialog, "ui")
-    return new
-end
-
--- The firmware's comment dialog (commentdialog.lua), for a highlight or a new selection
-function Selection.commentDialog(hl, args)
-    CommentDialog:new{
-        text = args.text,
-        editing = args.text ~= nil and args.text ~= "",
-        colors = Selection.COLORS,
-        color = args.color,
-        paint_color = function(name) return hl:getHighlightColor(name, nil, true) end,
-        highlighted_text = args.highlighted_text,
-        on_save = args.on_save,
-        on_delete = args.on_delete,
-        on_cancel = args.on_cancel,
-        viewing = args.viewing,
-        on_edit = args.on_edit,
-        title_text = args.title_text,
-    }:show()
-end
-
---- The comment dialog for a highlight: its comment and colour saved, or its comment removed
---- (the highlight stays)
-function Selection.editComment(hl, item)
-    local Dictionary = require("pbui/dictionary")
-    if Dictionary.isNote(item) then
-        -- A dictionary note's translation alone: the firmware's EditSavedTranslation
-        local text = Dictionary.translationText(item)
-        return Selection.commentDialog(hl, {
-            title_text = _("Edit saved translation"),
-            text = text,
-            highlighted_text = item.text,
-            on_save = function(new) Dictionary.setTranslation(hl, item, new) end,
-            on_delete = function() Dictionary.setTranslation(hl, item, nil) end,
-        })
-    end
-    Selection.commentDialog(hl, {
-        text = item.note,
-        highlighted_text = item.text,
-        color = item.color,
-        on_save = function(text, chosen)
-            recolor(hl, item, chosen)
-            Selection.setNote(hl, item, text)
-        end,
-        on_delete = function() Selection.setNote(hl, item, nil) end,
-    })
-end
-
---- A dictionary note's context edited (the firmware's EditContext): DELETE removes it
-function Selection.editContext(hl, item)
-    local Dictionary = require("pbui/dictionary")
-    Selection.commentDialog(hl, {
-        title_text = _("Edit context"),
-        text = Dictionary.contextText(item),
-        highlighted_text = item.text,
-        on_save = function(text) Dictionary.setContext(hl, item, text) end,
-        on_delete = function() Dictionary.setContext(hl, item, nil) end,
-    })
-end
-
---- A note's comment shown, as its margin icon's tap shows it (noteicons.lua): the comment
---- dialog's View state; for a dictionary note ViewTranslation, its translation alone.
---- DELETE removes the comment (the highlight stays), or the translation (the rest stays a
---- dictionary note, as the firmware's); EDIT edits it.
-function Selection.viewComment(hl, item)
-    local Dictionary = require("pbui/dictionary")
-    if Dictionary.isNote(item) then
-        return Selection.commentDialog(hl, {
-            viewing = "translation",
-            text = Dictionary.translationText(item),
-            on_delete = function() Dictionary.setTranslation(hl, item, nil) end,
-            on_edit = function() Selection.editComment(hl, item) end,
-        })
-    end
-    Selection.commentDialog(hl, {
-        viewing = "comment",
-        text = item.note or "",
-        on_delete = function() Selection.setNote(hl, item, nil) end,
-        on_edit = function() Selection.editComment(hl, item) end,
-    })
-end
-
 local function popup(hl, args)
     if hl.pbui_popup then hl.pbui_popup:close() end
     local hl_panel
@@ -329,7 +98,7 @@ local function popup(hl, args)
         boxes = args.boxes,
         existing = args.existing,
         has_note = args.has_note,
-        colors = Selection.COLORS,
+        colors = Annotations.COLORS,
         current_color = args.color,
         paint_color = function(name) return hl:getHighlightColor(name, nil, true) end,
         on_action = function(...)
@@ -367,7 +136,7 @@ function Selection.showForSelection(hl, original_menu)
         boxes = boxes,
         color = hl.view.highlight.saved_color,
         on_drag = function(p0, p1)
-            local new, new_boxes = Selection.textBetween(hl, p0, p1)
+            local new, new_boxes = Annotations.textBetween(hl, p0, p1)
             if not new then return end
             hl.selected_text = new
             return new_boxes
@@ -375,13 +144,11 @@ function Selection.showForSelection(hl, original_menu)
         on_action = function(action, color)
             sel = hl.selected_text or sel
             if action == "color" then
-                Selection.saveSelection(hl, sel, color)
+                Annotations.saveSelection(hl, sel, { color = color })
             elseif action == "comment" then
                 -- A comment and a colour: saved as a highlight with its note
-                Selection.commentDialog(hl, {
+                NoteDialogs.newComment(hl, sel, {
                     color = hl.view.highlight.saved_color,
-                    highlighted_text = sel.text,
-                    on_save = function(text, chosen) Selection.saveSelection(hl, sel, chosen, text) end,
                     on_cancel = function() hl:clear() end,
                 })
             elseif action == "more" then
@@ -401,26 +168,13 @@ end
 function Selection.showForHighlight(hl, index, original_dialog)
     local item = hl.ui.annotation.annotations[index]
     if not item then return end
-    local page = hl.ui.paging and item.pos0.page or nil
-    local boxes = screenBoxes(hl, hl:getHighlightVisibleBoxes(index), page)
+    local boxes = Annotations.highlightBoxes(hl, index)
     if #boxes == 0 then return original_dialog(hl, index) end
     -- Dragging its handles moves its ends, in books KOReader lays out itself (in a PDF it
     -- only moves a highlight's ends word by word, with its highlight dialog's arrows)
-    local pending
-    local on_drag, on_drop
+    local on_drag, on_drop, drag
     if hl.ui.rolling then
-        on_drag = function(p0, p1)
-            local new, new_boxes = Selection.textBetween(hl, p0, p1)
-            if not new then return end
-            pending = new
-            boxes = new_boxes
-            return new_boxes
-        end
-        on_drop = function()
-            if not pending then return end
-            item = Selection.moveHighlight(hl, item, pending)
-            pending = nil
-        end
+        on_drag, on_drop, drag = Annotations.endsDrag(hl, item)
     end
     popup(hl, {
         boxes = boxes,
@@ -430,11 +184,16 @@ function Selection.showForHighlight(hl, index, original_dialog)
         has_note = item.note ~= nil and item.note ~= "",
         color = item.color,
         on_action = function(action, color)
-            index = indexOf(hl, item) or index
+            -- As the handles left it
+            if drag then
+                item = drag.item
+                boxes = drag.boxes or boxes
+            end
+            index = Annotations.indexOf(hl, item) or index
             if action == "color" then
-                recolor(hl, item, color)
+                Annotations.recolor(hl, item, color)
             elseif action == "comment" then
-                Selection.editComment(hl, item)
+                NoteKinds.edit(hl, item)
             elseif action == "more" then
                 Selection.moreMenu(hl, index, hl.pbui_last_panel)
             elseif action == "web" then
@@ -442,7 +201,7 @@ function Selection.showForHighlight(hl, index, original_dialog)
             elseif action == "dictionary" then
                 hl.ui.dictionary:onLookupWord(util.cleanupSelectedText(item.text), false, boxes)
             elseif action == "delete" then
-                hl:deleteHighlight(index)
+                Annotations.delete(hl, item)
             end
         end,
     })
@@ -527,7 +286,7 @@ function Selection.install(ui)
     hl.onHoldRelease = function(h, arg, ges)
         if not h.select_mode and h.is_word_selection and h.hold_pos and not h.clear_id then
             -- A long press on a highlight: that highlight's popup
-            local index = highlightAt(h, h.hold_pos)
+            local index = Annotations.highlightAt(h, h.hold_pos)
             if index then
                 h:_resetHoldTimer(true)
                 h:clear()

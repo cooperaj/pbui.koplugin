@@ -28,11 +28,16 @@ begin. ··· sits between the box and the colours, centred on the box. A tap be
 
 The keyboard is KOReader's, drawn as the firmware's (keyboard.lua).
 
-Viewing (`viewing`, the firmware's View and ViewTranslation states, the `note-icon-tap` and
-`dict-note-icon-tap` captures, from a note's margin icon, noteicons.lua): the same frame,
-where it would be above the keyboard, but no keyboard, colours or ···; the text read-only,
-in a box without a border ("comment", titled Comments) or with one ("translation", Saved
-translation); DELETE | EDIT, EDIT opening the editing form (on_edit).
+Its states, as the firmware's (`state`, the QML's names; notedialogs.lua opens each):
+- Create and Edit: a comment, titled Comments; CANCEL | SAVE for a new one, DELETE | SAVE
+  for one being edited (whichever state, an empty text is a new one);
+- EditTranslation, EditContext: a dictionary note's part (dictnote.lua), titled Edit
+  saved translation, Edit context; otherwise as Edit;
+- View, ViewTranslation (the `note-icon-tap` and `dict-note-icon-tap` captures, from a
+  note's margin icon): the same frame, where it would be above the keyboard, but no
+  keyboard, colours or ···; the text read-only, in a box without a border (View, titled
+  Comments) or with one (ViewTranslation, Saved translation); DELETE | EDIT, EDIT
+  opening the editing form (on_edit).
 ]]
 
 local Device = require("device")
@@ -53,13 +58,25 @@ local Theme = require("pbui/theme")
 
 local dp = Theme.dp
 
+-- NotesViewComment.qml's states: the title, whether it's only shown (view: DELETE | EDIT,
+-- no keyboard or colours), and whether the text's box has a border
+local STATES = {
+    Create = { title = _("Comments"), border = true },
+    Edit = { title = _("Comments"), border = true },
+    EditTranslation = { title = _("Edit saved translation"), border = true },
+    EditContext = { title = _("Edit context"), border = true },
+    View = { title = _("Comments"), view = true, border = false },
+    ViewTranslation = { title = _("Saved translation"), view = true, border = true },
+}
+
 local CommentDialog = Overlay:extend{
     name = "pbui_comment_dialog",
     -- Gets taps beside the keyboard, as KOReader's input dialogs do
     is_always_active = true,
-    -- The comment so far; editing: an existing one (DELETE in place of CANCEL)
+    -- One of STATES
+    state = "Create",
+    -- The text so far
     text = "",
-    editing = false,
     -- The highlight colours, by KOReader's names, the one chosen, and how to paint one
     colors = nil,
     color = nil,
@@ -72,16 +89,17 @@ local CommentDialog = Overlay:extend{
     on_delete = nil,
     -- Called for CANCEL, ×, or Back
     on_cancel = nil,
-    -- Viewing rather than editing: "comment" or "translation"
-    viewing = nil,
     -- Viewing: called for EDIT
     on_edit = nil,
-    -- The title, if not the state's own
-    title_text = nil,
 }
 
 
 function CommentDialog:init()
+    local st = STATES[self.state] or STATES.Create
+    self.state_def = st
+    -- Only shown; or edited, an existing text (DELETE in place of CANCEL)
+    self.viewing = st.view == true
+    self.editing = not self.viewing and (self.text or "") ~= ""
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     self:listen{ "tap", "pan", "pan_release", "hold_pan", "hold_release" }
@@ -236,9 +254,7 @@ function CommentDialog:scrolled()
 end
 
 function CommentDialog:title()
-    if self.title_text then return self.title_text end
-    if self.viewing == "translation" then return _("Saved translation") end
-    return _("Comments")
+    return self.state_def.title
 end
 
 function CommentDialog:canSave()
@@ -283,7 +299,7 @@ function CommentDialog:paintTo(bb)
     if sb then sb.enable = false end
     self.input:paintTo(bb, self.input_pos.x, self.input_pos.y)
     if sb then sb.enable = overflow end
-    if self.viewing ~= "comment" then bb:paintBorder(b.x, b.y, b.w, b.h, 1, Theme.BLACK) end
+    if self.state_def.border then bb:paintBorder(b.x, b.y, b.w, b.h, 1, Theme.BLACK) end
     if overflow and tw.text_widget and tw.text_widget.getVisibleHeightRatios then
         -- Scrolled to a last page that's only partly filled, KOReader's share in sight runs
         -- past the text's end (high > 1: a page of lines from the top one), which put the

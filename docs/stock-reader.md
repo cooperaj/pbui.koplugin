@@ -286,8 +286,40 @@ firmware spreads four buttons. The pencil and snapshot are left out, as the firm
 the pencil and eraser out on devices without a pen. The help keeps the rows for those tools,
 its eraser text without "pencil lines". The marker's colour is the selection popup's.
 Long presses do what taps do; swipes and the page keys turn pages. Edit is only for books
-KOReader lays out itself. Later, maybe: snapshots, saved as images beside the book and
-shown on the notes tab as the dictionary's notes are.
+KOReader lays out itself. The mark menu's View comment shows the comment (the dialog's View
+state, DELETE | EDIT), as a margin icon's tap does; Edit and View comment are separate items,
+as the firmware's. The snapshot tool is planned (docs/snapshot-plan.md).
+
+## Note icons
+
+`highlight-note-icon`, `note-icon-tap`, `note-icon-hold`, `dict-note-icon-tap`,
+`dict-note-icon-hold`, `dict-note-icon-hold-full`, `stock-margin-icons`
+
+Every note on the page has an icon at the screen's left edge (`notes/NotesIcons.qml`, in
+`PageDecorator.qml`), level with the note's first line, while reading and in note mode
+(where it stays at the screen's edge while the page is smaller): a comment's
+(`reader_marks_notes_icons_comment`), a saved translation's (`…_translation`), a
+screenshot's (`…_snapshot`, `…_snapshot_comment`), a pencil note's (`…_pen*`). A marker
+alone has none. The icon at its size inside a black frame defaultBorderWidth (dp(3))
+thick, over the page lightened by half: the page shows through the icon's light parts.
+Pressed, its `_inv` version.
+
+- A tap shows the note: a comment in the comment dialog's View state (DELETE | EDIT, no
+  keyboard); a saved translation in ViewTranslation (its translation alone, in a bordered
+  box). DELETE there removes only that part: a translation's word and context stay a
+  saved translation (`stock-dict-note-deleted`).
+- A long press opens a menu beside the icon, pointing at it, everything else faded:
+  for a comment View comment, Edit comment, Delete comment, Edit borders, Add pencil, Add
+  screenshot, Delete note; for a saved translation Edit saved translation (while it has
+  one), Edit context and Delete context (while it has a context), Delete note.
+
+In the plugin (`pbui/noteicons.lua`; the kinds in `pbui/notekinds.lua`, the dialogs in
+`pbui/notedialogs.lua`, changes in `pbui/annotations.lua`, a saved translation's parts in
+`pbui/dictnote.lua`): as the firmware's, from KOReader's own highlight boxes. The device's
+theme icons come with their transparent pixels white, so the icon is drawn as ink alone
+(`Draw.iconInk`). Add pencil is left out (KOReader has no pencil); Add screenshot comes with
+the snapshot tool. A saved translation with neither part left is deleted: the firmware keeps
+the word, but all it offers then is the word's audio, which KOReader hasn't.
 
 ## Dictionary
 
@@ -392,18 +424,17 @@ selection and `editNote` for a highlight.
 Its states: Create (empty); View (the comment shown, with Delete and Edit); Edit (CANCEL,
 Delete, SAVE); and ViewTranslation, EditTranslation and EditContext for a saved
 translation's parts ("Saved translation", "Edit saved translation", "Edit context").
-In the plugin (`pbui/commentdialog.lua`, from `pbui/selection.lua`): the popup's comment
-button opens it, Create for a selection or a highlight without a comment, Edit (prefilled,
+In the plugin (`pbui/commentdialog.lua`, opened by `pbui/notedialogs.lua`, its states by
+the firmware's names): the popup's comment button opens it, Create for a selection or a highlight without a comment, Edit (prefilled,
 DELETE | SAVE) for one with a comment, as the stock reader goes straight to these from the
 popup. SAVE saves a selection as a highlight in the colour chosen with the comment as its
 note, or sets a highlight's note and colour (as KOReader's own note editor does); DELETE
 removes the note and keeps the highlight; CANCEL and × leave a selection unsaved. After
 the colours, ··· (the plugin's own) opens KOReader's extras from its note editor and text
 box in the stock popup menu: Paste highlighted text, Paste, Copy all, Delete all, Undo
-last deletion. The
-View and translation states aren't used: a highlight's note opens from the popup, and
-dictionary notes are shown on the notes tab. The keyboard is drawn as the firmware's (see
-Keyboard).
+last deletion. View and ViewTranslation open from a note's margin icon (see Note icons),
+EditTranslation and EditContext from their EDIT and the icon's menu. The keyboard is drawn
+as the firmware's (see Keyboard).
 
 ## Keyboard
 

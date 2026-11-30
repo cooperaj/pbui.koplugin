@@ -1,0 +1,113 @@
+--[[--
+The kinds of note, as the firmware tells them apart, and what each shows and does. Every
+module that treats notes differently by kind asks here: the margin icons and their menus
+(noteicons.lua), the notes tab's icons and filter (notes.lua), the selection popup's and
+note mode's comment (selection.lua, notemode.lua).
+
+A kind has:
+- is(item): whether a note is of it (tried in KINDS' order: the first that matches);
+- margin_icon: its icon at the page's edge (NotesIcons.qml), nil for none;
+- list_icon: its icon in the notes tab;
+- group: its notes-tab filter group (NotesFilterPopup.qml's);
+- view(hl, item), edit(hl, item): its tap on the margin icon, and its edit (notedialogs.lua);
+- menu(item): its own items in the margin icon's long-press menu, as
+  `{ text, icon, action(hl, item, args) }` (every menu then ends with Delete note,
+  NoteIcons.menu).
+
+The screenshot notes (docs/snapshot-plan.md) are two more kinds.
+]]
+
+local _ = require("gettext")
+
+local Annotations = require("pbui/annotations")
+local DictNote = require("pbui/dictnote")
+local NoteDialogs = require("pbui/notedialogs")
+
+local function hasComment(item)
+    return item.note ~= nil and item.note:match("%S") ~= nil
+end
+
+local KINDS = {
+    -- A dictionary note (dictnote.lua): its translation and context, each edited apart
+    {
+        id = "translation",
+        is = function(item) return item.drawer ~= nil and DictNote.is(item) end,
+        margin_icon = "reader_marks_notes_icons_translation",
+        list_icon = "note_translation",
+        group = "dict",
+        view = NoteDialogs.viewTranslation,
+        edit = NoteDialogs.editTranslation,
+        -- The `dict-note-icon-hold` and `dict-note-icon-hold-full` captures: no delete for
+        -- the translation here (that's the view's DELETE)
+        menu = function(item)
+            local d, items = item.pbui_dict, {}
+            if d.senses then
+                table.insert(items, { text = _("Edit saved translation"), icon = "edit_dictionary_translation",
+                    action = NoteDialogs.editTranslation })
+            end
+            if d.context then
+                table.insert(items, { text = _("Edit context"), icon = "edit_context",
+                    action = NoteDialogs.editContext })
+                table.insert(items, { text = _("Delete context"), icon = "delete_context",
+                    action = function(hl, it) DictNote.setContext(hl, it, nil) end })
+            end
+            return items
+        end,
+    },
+    -- A highlight with a comment (the firmware's comment)
+    {
+        id = "comment",
+        is = function(item) return item.drawer ~= nil and hasComment(item) end,
+        margin_icon = "reader_marks_notes_icons_comment",
+        list_icon = "note_comment",
+        group = "comment",
+        view = NoteDialogs.viewComment,
+        edit = NoteDialogs.editComment,
+        -- The `note-icon-hold` capture; its Add pencil left out (KOReader has no pencil),
+        -- Add screenshot to come
+        menu = function()
+            return {
+                { text = _("View comment"), icon = "note_comment", action = NoteDialogs.viewComment },
+                { text = _("Edit comment"), icon = "edit_comment", action = NoteDialogs.editComment },
+                { text = _("Delete comment"), icon = "reader_delete_comment",
+                  action = function(hl, it) Annotations.setNote(hl, it, nil) end },
+                { text = _("Edit borders"), icon = "marker", rolling = true,
+                  action = function(_, it, args) args.edit_borders(it) end },
+            }
+        end,
+    },
+    -- A highlight alone (the firmware's marker): no icon at the page's edge
+    {
+        id = "highlight",
+        is = function(item) return item.drawer ~= nil end,
+        list_icon = "note_highlight",
+        group = "highlight",
+        edit = NoteDialogs.editComment,
+        menu = function() return {} end,
+    },
+}
+
+local NoteKinds = {}
+
+--- A note's kind, or nil for a page bookmark
+function NoteKinds.of(item)
+    if not item then return nil end
+    for _, kind in ipairs(KINDS) do
+        if kind.is(item) then return kind end
+    end
+end
+
+--- A note shown as its margin icon's tap shows it; a marker alone, its comment added
+function NoteKinds.view(hl, item)
+    local kind = NoteKinds.of(item)
+    if not kind then return end
+    return (kind.view or kind.edit)(hl, item)
+end
+
+--- A note edited, as the selection popup's comment edits it
+function NoteKinds.edit(hl, item)
+    local kind = NoteKinds.of(item)
+    if kind then kind.edit(hl, item) end
+end
+
+return NoteKinds

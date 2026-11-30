@@ -7,7 +7,7 @@ return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
     local _ = require("gettext")
-    local Selection = require("pbui/selection")
+    local Annotations = require("pbui/annotations")
     local NoteMode = require("pbui/notemode")
     local Screen = require("device").screen
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
@@ -32,7 +32,7 @@ return function(d)
         d.wait(0.5)
         local p = top()
         if p.name ~= "pbui_comment_dialog" and p.close then p:close() end
-        Selection.saveSelection(hl, hl.selected_text, "yellow", note)
+        Annotations.saveSelection(hl, hl.selected_text, { color = "yellow", note = note })
         hl:clear()
         UIManager:setDirty("all", "ui")
         d.wait(1)
@@ -40,7 +40,7 @@ return function(d)
 
     -- A comment saved as on the device's KOReader (v2026.07.2), whose saveHighlight(true)
     -- puts a new selection, without the note, in place of the one it extends: the note
-    -- still saved (Selection.saveSelection's shim)
+    -- still saved (Annotations.saveSelection's shim)
     local own_save = hl.saveHighlight
     hl.saveHighlight = function(h, extend)
         if extend and h.selected_text then
@@ -53,7 +53,7 @@ return function(d)
     d.hold(700, 1400)
     d.wait(0.5)
     if top().close and top().name ~= "pbui_note_mode" then top():close() end
-    Selection.saveSelection(hl, hl.selected_text, "yellow", "kept")
+    Annotations.saveSelection(hl, hl.selected_text, { color = "yellow", note = "kept" })
     hl.saveHighlight = own_save
     d.wait(1)
     local kept
@@ -116,8 +116,8 @@ return function(d)
     d.wait(1)
     local c
     c = find("pbui_comment_dialog")
-    d.check(c and c.viewing == "comment" and c.input:getText() == "a comment",
-        "a tap shows the comment: " .. tostring(c.name) .. " " .. tostring(c.viewing))
+    d.check(c and c.state == "View" and c.input:getText() == "a comment",
+        "a tap shows the comment: " .. tostring(c.name) .. " " .. tostring(c.state))
     d.check(c.cells == nil and c.more_rel == nil, "no colours or ··· while viewing")
     d.shot("noteicons-view")
     -- EDIT: the editing form
@@ -152,9 +152,9 @@ return function(d)
     -- A dictionary note, its translation and context: the translation icon; its tap shows
     -- the translation alone; EDIT edits that alone; DELETE removes it, the rest still a
     -- dictionary note (the `stock-dict-note-deleted` capture), KOReader's note the context
-    local Dictionary = require("pbui/dictionary")
-    local context = Dictionary.context("before the", "word", "after it")
-    local full = Dictionary.noteText({ { text = "a definition" } }, context)
+    local DictNote = require("pbui/dictnote")
+    local context = DictNote.context("before the", "word", "after it")
+    local full = DictNote.text({ { text = "a definition" } }, context)
     mark(500, 1200, full)
     local item
     for _, a in ipairs(ui.annotation.annotations) do
@@ -179,7 +179,7 @@ return function(d)
     d.tap(centre(n.frame))
     d.wait(1)
     c = top()
-    d.check(c.viewing == "translation" and c.input:getText() == "a definition",
+    d.check(c.state == "ViewTranslation" and c.input:getText() == "a definition",
         "its tap: Saved translation, the translation alone: " .. tostring(c.input:getText()))
     d.shot("noteicons-translation")
     -- EDIT, then SAVE: the translation changed, the context kept
@@ -194,7 +194,7 @@ return function(d)
     r = e:abs(e.right_rel)
     d.tap(r.x + r.w / 2, r.y + r.h / 2)
     d.wait(1.5)
-    d.check(item.note == Dictionary.noteText({ { text = "a new definition" } }, context) and Dictionary.isNote(item),
+    d.check(item.note == DictNote.text({ { text = "a new definition" } }, context) and DictNote.is(item),
         "saved: the new translation and the context")
     -- DELETE from the view: the context stays, still a dictionary note
     n = icons()[1]
@@ -204,8 +204,8 @@ return function(d)
     local l = c:abs(c.left_rel)
     d.tap(l.x + l.w / 2, l.y + l.h / 2)
     d.wait(1.5)
-    d.check(item.pbui_dict.senses == nil and item.note == Dictionary.noteText(nil, context)
-        and Dictionary.isNote(item) and #icons() == 1 and icons()[1].kind == "translation",
+    d.check(item.pbui_dict.senses == nil and item.note == DictNote.text(nil, context)
+        and DictNote.is(item) and #icons() == 1 and icons()[1].kind == "translation",
         "DELETE: the translation gone, the context kept, still a dictionary note: " .. tostring(item.note))
 
     -- Its long press, now without a translation: Edit context, Delete context, Delete note
@@ -231,7 +231,7 @@ return function(d)
     d.wait(1.5)
     local cx2 = item.pbui_dict.context
     d.check(cx2 and cx2.before == "now the " and cx2.word == "word" and cx2.after == " sits here"
-        and Dictionary.isNote(item), "saved, the word still marked in it")
+        and DictNote.is(item), "saved, the word still marked in it")
     -- Delete context: neither part left, so the note goes (user, 2026-11-30)
     n = icons()[1]
     d.hold(centre(n.frame))
@@ -239,7 +239,7 @@ return function(d)
     local item2 = top():itemRect(2)
     d.tap(item2.x + 100, item2.y + item2.h / 2)
     d.wait(1.5)
-    d.check(Selection.indexOf(hl, item) == nil and #icons() == 0,
+    d.check(Annotations.indexOf(hl, item) == nil and #icons() == 0,
         "Delete context with no translation left: the note deleted, its icon gone")
 
     -- Note mode: the icon still at the screen's edge, its tap the same
@@ -253,7 +253,7 @@ return function(d)
     d.shot("noteicons-notemode")
     d.tap(centre(n.frame))
     d.wait(1)
-    d.check(top().viewing == "comment", "in note mode: its tap shows it")
+    d.check(top().state == "View", "in note mode: its tap shows it")
     top():onClose()
     d.wait(0.5)
     NoteMode.exit(ui)

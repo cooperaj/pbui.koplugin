@@ -17,10 +17,10 @@ return function(d)
         .. '<div><font class="grammar" color="green">adverb</font></div>at an earlier time<ol><li><div>antérieurement'
         .. '</div></li><li><div>auparavant</div></li><li><div>précédemment</div></li><li><div>autrefois</div></li>'
         .. '</ol></div>'
-    local text = Dictionary.htmlText(wikdict)
+    local text = require("pbui/dicttext").html(wikdict)
     d.check(text == "/ˈpɹiːvi.əsli/, /ˈpɹivi.əsli/\nadverb\nat an earlier time\n1. antérieurement\n2. auparavant"
         .. "\n3. précédemment\n4. autrefois", "an HTML definition, a line a block: " .. text)
-    text = Dictionary.htmlText("<b>word</b> <i>n.</i><br>one<p>two</p><ul><li>a</li><li>b</li></ul><link rel=x>end")
+    text = require("pbui/dicttext").html("<b>word</b> <i>n.</i><br>one<p>two</p><ul><li>a</li><li>b</li></ul><link rel=x>end")
     d.check(text == "word n.\none\ntwo\n• a\n• b\nend", "bullets, paragraphs, other tags dropped: " .. text)
     local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
 
@@ -227,7 +227,7 @@ return function(d)
     ui.dictionary:showDict(long, results, boxes)
     d.wait(1)
     p = top()
-    d.check(p.name == "pbui_dict_panel" and p.word == Dictionary.oneLine(long), "the header's word on one line")
+    d.check(p.name == "pbui_dict_panel" and p.word == require("pbui/dicttext").oneLine(long), "the header's word on one line")
     p:onClose()
     d.wait(0.5)
 

@@ -1,0 +1,98 @@
+--[[--
+The comment dialog (commentdialog.lua) for each thing it's opened for, in the state the
+firmware's NotesViewComment.qml uses, and what its buttons change (through annotations.lua
+and dictnote.lua):
+
+- a new comment on KOReader's selection (the selection popup's and note mode's comment):
+  saved as a highlight with its note, in the colour chosen;
+- a highlight's comment: viewed (DELETE | EDIT), edited with its colour, or deleted (the
+  highlight stays);
+- a dictionary note's translation: viewed, edited or deleted (the rest stays a dictionary
+  note), and its context: edited or deleted.
+
+Which of these a note gets is notekinds.lua's.
+]]
+
+local Annotations = require("pbui/annotations")
+local CommentDialog = require("pbui/commentdialog")
+local DictNote = require("pbui/dictnote")
+
+local NoteDialogs = {}
+
+-- The dialog in a state, with the marker colours to choose from
+local function open(hl, state, args)
+    args.state = state
+    args.colors = Annotations.COLORS
+    args.paint_color = function(name) return hl:getHighlightColor(name, nil, true) end
+    CommentDialog:new(args):show()
+end
+
+--- A new comment on KOReader's selection sel: SAVE saves it as a highlight with its note,
+--- in the colour chosen (color: the one ringed at first); on_saved after, on_cancel for
+--- CANCEL
+function NoteDialogs.newComment(hl, sel, args)
+    open(hl, "Create", {
+        color = args.color,
+        highlighted_text = sel.text,
+        on_save = function(text, chosen)
+            Annotations.saveSelection(hl, sel, { color = chosen, note = text })
+            if args.on_saved then args.on_saved() end
+        end,
+        on_cancel = args.on_cancel,
+    })
+end
+
+--- A highlight's comment edited with its colour, or deleted (the highlight stays); with no
+--- comment yet, one added
+function NoteDialogs.editComment(hl, item)
+    open(hl, item.note and "Edit" or "Create", {
+        text = item.note,
+        highlighted_text = item.text,
+        color = item.color,
+        on_save = function(text, chosen)
+            Annotations.recolor(hl, item, chosen)
+            Annotations.setNote(hl, item, text)
+        end,
+        on_delete = function() Annotations.setNote(hl, item, nil) end,
+    })
+end
+
+--- A highlight's comment shown: DELETE removes it, EDIT edits it
+function NoteDialogs.viewComment(hl, item)
+    open(hl, "View", {
+        text = item.note or "",
+        on_delete = function() Annotations.setNote(hl, item, nil) end,
+        on_edit = function() NoteDialogs.editComment(hl, item) end,
+    })
+end
+
+--- A dictionary note's translation edited, or deleted
+function NoteDialogs.editTranslation(hl, item)
+    open(hl, "EditTranslation", {
+        text = DictNote.translation(item),
+        highlighted_text = item.text,
+        on_save = function(text) DictNote.setTranslation(hl, item, text) end,
+        on_delete = function() DictNote.setTranslation(hl, item, nil) end,
+    })
+end
+
+--- A dictionary note's translation shown: DELETE removes it, EDIT edits it
+function NoteDialogs.viewTranslation(hl, item)
+    open(hl, "ViewTranslation", {
+        text = DictNote.translation(item),
+        on_delete = function() DictNote.setTranslation(hl, item, nil) end,
+        on_edit = function() NoteDialogs.editTranslation(hl, item) end,
+    })
+end
+
+--- A dictionary note's context edited, or deleted
+function NoteDialogs.editContext(hl, item)
+    open(hl, "EditContext", {
+        text = DictNote.contextText(item),
+        highlighted_text = item.text,
+        on_save = function(text) DictNote.setContext(hl, item, text) end,
+        on_delete = function() DictNote.setContext(hl, item, nil) end,
+    })
+end
+
+return NoteDialogs

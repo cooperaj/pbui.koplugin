@@ -49,15 +49,17 @@ local ffi = require("ffi")
 require("ffi/posix_h") -- memcmp
 local _ = require("gettext")
 
+local Annotations = require("pbui/annotations")
 local Choice = require("pbui/choice")
 local ColorDialog = require("pbui/colordialog")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local JumpBack = require("pbui/jumpback")
 local NoteHelp = require("pbui/notehelp")
+local NoteDialogs = require("pbui/notedialogs")
 local NoteIcons = require("pbui/noteicons")
+local NoteKinds = require("pbui/notekinds")
 local Overlay = require("pbui/overlay")
-local Selection = require("pbui/selection")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
@@ -344,12 +346,12 @@ function NoteMode:chooseColor()
     if not hl then return end
     self.color_dialog = ColorDialog:new{
         anchor = self:button("marker").rect,
-        colors = Selection.COLORS,
+        colors = Annotations.COLORS,
         current = hl.view.highlight.saved_color,
         paint_color = function(name) return hl:getHighlightColor(name, nil, true) end,
         on_close = function(color)
             self.color_dialog = nil
-            if color then Selection.rememberColor(hl, color) end
+            if color then Annotations.rememberColor(hl, color) end
             self:refreshBar()
         end,
     }
@@ -410,20 +412,15 @@ end
 function NoteMode:markWord(ges)
     local hl = self.ui.highlight
     if not selectWord(hl, ges) then return end
-    Selection.saveSelection(hl, hl.selected_text, hl.view.highlight.saved_color)
+    Annotations.saveSelection(hl, hl.selected_text, { color = hl.view.highlight.saved_color })
 end
 
 function NoteMode:commentWord(ges)
     local hl = self.ui.highlight
     if not selectWord(hl, ges) then return end
-    local sel = hl.selected_text
-    Selection.commentDialog(hl, {
+    NoteDialogs.newComment(hl, hl.selected_text, {
         color = hl.view.highlight.saved_color,
-        highlighted_text = sel.text,
-        on_save = function(text, chosen)
-            Selection.saveSelection(hl, sel, chosen, text)
-            self:refreshBar()
-        end,
+        on_saved = function() self:refreshBar() end,
         on_cancel = function()
             hl:clear()
             UIManager:setDirty(hl.dialog, "ui")
@@ -459,15 +456,14 @@ function NoteMode:markMenu(index)
     if self.ui.rolling then
         add(_("Edit"), "marker", function() self:editMark(item) end)
     end
+    -- View comment shows it (DELETE | EDIT), as the margin icon's tap does: the firmware's
+    -- menu has Edit (the borders) and View comment apart
     if item.note and item.note ~= "" then
-        add(_("View comment"), "comment", function() Selection.editComment(hl, item) end)
+        add(_("View comment"), "comment", function() NoteKinds.view(hl, item) end)
     else
-        add(_("Comment"), "comment", function() Selection.editComment(hl, item) end)
+        add(_("Comment"), "comment", function() NoteKinds.edit(hl, item) end)
     end
-    add(_("Clean"), "eraser", function()
-        local i = Selection.indexOf(hl, item)
-        if i then hl:deleteHighlight(i) end
-    end)
+    add(_("Clean"), "eraser", function() Annotations.delete(hl, item) end)
     Choice:new{
         choices = choices,
         area = self:pageArea(),
@@ -480,7 +476,7 @@ function NoteMode:onPageTap(ges)
     -- Only the page: not its counter's strip below
     if not hl or ges.pos.y >= self.page.area_h then return end
     ges = self:pageGesture(ges)
-    local index = Selection.highlightAtScreen(hl, ges.pos)
+    local index = Annotations.highlightAtScreen(hl, ges.pos)
     if self.tool == "eraser" then
         if index then hl:deleteHighlight(index) end
         return
