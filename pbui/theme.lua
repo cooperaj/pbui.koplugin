@@ -73,10 +73,19 @@ local font_dirs = {
     "/ebrmain/fonts",
     Theme.device_dir .. "/system/fonts",
 }
+-- Font:getFace() only loads a font outside KOReader's own fonts folder from the folders it
+-- lists, and on a PocketBook it lists /ebrmain/fonts only with "Enable system fonts" on
+-- (KOReader's system_fonts setting). Set when the firmware's font is there but KOReader
+-- can't load it for that; systemfonts.lua offers to turn it on.
+Theme.needs_system_fonts = false
 local function findFont(file, fallback)
     for _, dir in ipairs(font_dirs) do
         local path = dir .. "/" .. file
-        if lfs.attributes(path, "mode") == "file" then return path end
+        if lfs.attributes(path, "mode") == "file" then
+            if Font:getFace(path, 12) then return path end
+            logger.info("pbui: KOReader can't load", path)
+            if dir == font_dirs[1] then Theme.needs_system_fonts = true end
+        end
     end
     logger.info("pbui: no", file, "found, using", fallback)
     return fallback

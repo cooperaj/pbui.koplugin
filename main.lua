@@ -35,6 +35,7 @@ local Selection = require("pbui/selection")
 local SettingsScreen = require("pbui/settings")
 local Sheet = require("pbui/sheet")
 local SystemNight = require("pbui/systemnight")
+local SystemFonts = require("pbui/systemfonts")
 local SystemPanel = require("pbui/systempanel")
 local Theme = require("pbui/theme")
 
@@ -212,6 +213,8 @@ function PBUI:onReaderReady()
     -- Once every plugin is in, the Gestures plugin among them
     LightGestures.install(self.ui)
     self.page:updateStatusBar()
+    -- The firmware's fonts need KOReader's system fonts setting: offered once a start
+    SystemFonts.offer()
 end
 
 function PBUI:onCloseDocument()
