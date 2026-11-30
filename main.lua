@@ -316,8 +316,15 @@ function PBUI:checkWifiSwitch()
     NetAgent.checkSwitch(function() self.page:repaintStatusBar() end)
 end
 
-function PBUI:onNetworkConnected() self.page:repaintStatusBar() end
-function PBUI:onNetworkDisconnected() self.page:repaintStatusBar() end
+-- Logged here too: KOReader only logs these at debug level, and some don't come from it
+function PBUI:onNetworkConnected()
+    logger.info("pbui: network connected")
+    self.page:repaintStatusBar()
+end
+function PBUI:onNetworkDisconnected()
+    logger.info("pbui: network disconnected")
+    self.page:repaintStatusBar()
+end
 
 function PBUI:onSetDimensions()
     Theme.reset()

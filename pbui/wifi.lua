@@ -55,6 +55,20 @@ function Wifi.available()
     return NetAgent.available()
 end
 
+-- Who asked, for the log: the first frame outside KOReader's network code and this file
+local function caller()
+    for level = 3, 30 do
+        local info = debug.getinfo(level, "Sl")
+        if not info then break end
+        local src = info.short_src or "?"
+        if info.what ~= "C" and not src:find("ui/network/", 1, true)
+                and not src:find("pbui/wifi.lua", 1, true) then
+            return (src:match("[^/]*/[^/]*$") or src) .. ":" .. tostring(info.currentline)
+        end
+    end
+    return "?"
+end
+
 local installed = false
 local attempt -- the connection under way: a table, replaced or cleared to cancel it
 
@@ -79,6 +93,8 @@ function Wifi.install()
     end
 
     function NetworkMgr:turnOnWifi(complete_callback, interactive)
+        logger.info("pbui: wifi: on asked,", interactive and "by the user" or "in the background",
+            "from", caller())
         if not Wifi.enabled() then return own_on(self, complete_callback, interactive) end
         local a = {}
         attempt = a
@@ -140,6 +156,7 @@ function Wifi.install()
     end
 
     function NetworkMgr:turnOffWifi(complete_callback)
+        logger.info("pbui: wifi: off asked from", caller())
         if not Wifi.enabled() then return own_off(self, complete_callback) end
         attempt = nil
         if keepAlive then UIManager:unschedule(keepAlive) end
