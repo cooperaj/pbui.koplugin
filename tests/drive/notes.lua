@@ -1,5 +1,5 @@
 -- The Contents screen's notes tab: a highlight and a note, opening and closing them, all at
--- once, and going to one from its page.
+-- once, and going to one from its page (without KOReader's marker).
 return function(d)
     local UIManager = require("ui/uimanager")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
@@ -80,10 +80,19 @@ return function(d)
     d.check(top() == c and #notes.rows == 1 and #ui.annotation.annotations == 1, "deleted, the list redrawn")
     d.shot("notes-deleted")
 
-    -- The page goes to the note
+    -- The page goes to the note, without KOReader's marker (a black box at the line; the
+    -- firmware has none): no marker position in its GotoXPointer
+    local marker
+    local own_goto = ui.rolling.onGotoXPointer
+    ui.rolling.onGotoXPointer = function(r, xp_, marker_xp)
+        marker = marker_xp
+        return own_goto(r, xp_, marker_xp)
+    end
     local p = notes.rows[1].page_rect
     d.tap(p.x + p.w - 20, p.y + p.h / 2)
     d.wait(1.5)
+    ui.rolling.onGotoXPointer = own_goto
+    d.check(marker == nil, "no marker on the line")
     d.check(top() ~= c, "closed after going to the note")
     d.check(ui:getCurrentPage() == first_page, "on the note's page: " .. ui:getCurrentPage() .. " vs " .. first_page)
 

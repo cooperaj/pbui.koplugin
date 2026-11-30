@@ -223,7 +223,9 @@ function Contents:goTo(page, xpointer)
     self:onClose()
     if self.ui.link then self.ui.link:addCurrentLocationToStack() end
     if xpointer and self.ui.rolling then
-        self.ui:handleEvent(Event:new("GotoXPointer", xpointer, xpointer))
+        -- No marker_xp: KOReader's marker (a black box at the line, a second) isn't the
+        -- firmware's
+        self.ui:handleEvent(Event:new("GotoXPointer", xpointer))
     else
         self.ui:handleEvent(Event:new("GotoPage", page))
     end
@@ -506,7 +508,7 @@ function Contents:bookmarksList()
             if ui.bookmark.gotoBookmark then
                 self:onClose()
                 if ui.link then ui.link:addCurrentLocationToStack() end
-                ui.bookmark:gotoBookmark(row.item.page, row.item.pos0)
+                ui.bookmark:gotoBookmark(row.item.page) -- no marker (see goTo)
             else
                 self:goTo(row.pageno)
             end

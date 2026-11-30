@@ -724,7 +724,9 @@ function Notes:goTo(row)
     local ui = self.ui
     self.screen:onClose()
     if ui.link then ui.link:addCurrentLocationToStack() end
-    ui.bookmark:gotoBookmark(row.item.page, row.item.pos0)
+    -- No marker_xp: KOReader's marker (a black box at the line, a second) isn't the
+    -- firmware's
+    ui.bookmark:gotoBookmark(row.item.page)
 end
 
 
