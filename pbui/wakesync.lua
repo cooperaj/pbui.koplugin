@@ -33,7 +33,10 @@ On a wake or a book opening with Wi-Fi off:
   firmware's idle (driver unloaded, the panel's switch still on). Not KOReader's
   turnOffWifi: its NetDisconnect holds the UI for seconds, and a userpatch replacing it
   may switch the panel's Wi-Fi off.
-- going to sleep before then turns it off at once, so it isn't left on all night.
+- going to sleep before then turns it off at once, so it isn't left on all night; so does
+  the book closing (KOReader quitting or restarting closes it too), which would otherwise
+  leave Wi-Fi connected with nothing to turn it off. What the plugins queue as it closes
+  waits on disk for the next session.
 
 Not on the system panel's wake (its Suspend and Resume aren't a sleep, systempanel.lua),
 nor when Wi-Fi is already on or connecting, which is someone else's, nor without a plugin
@@ -204,27 +207,33 @@ function WakeSync.onResume(ui, from_panel)
     start(ui, "wake")
 end
 
---- A book opened in the reader (ReaderReady). One opened while a session's under way
---- joins it: its plugins are the ones to wait for now.
+--- A book opened in the reader (ReaderReady)
 function WakeSync.onBookOpen(ui)
-    if session then
-        session.ui = ui
-        return
-    end
     start(ui, "book open")
 end
 
---- The device is going to sleep (or the panel opening): a connection made here doesn't
---- stay on through it
-function WakeSync.onSuspend()
+-- Ends the session under way, its Wi-Fi off if it got that far
+local function finish(why)
     if not session then return end
     local n = net()
     local connected, connecting = session.connected_at ~= nil, session.connecting
     stop()
     if connected or connecting then
-        logger.info("pbui: wake sync: going to sleep, turning Wi-Fi off")
+        logger.info("pbui: wake sync:", why, "- turning Wi-Fi off")
     end
     if connected then n.turnOff() elseif connecting then n.giveUp() end
+end
+
+--- The device is going to sleep (or the panel opening): a connection made here doesn't
+--- stay on through it
+function WakeSync.onSuspend()
+    finish("going to sleep")
+end
+
+--- The book is closing (CloseDocument): another book, or KOReader quitting or restarting,
+--- which would end the session's ticks with Wi-Fi still on
+function WakeSync.onCloseDocument()
+    finish("the book's closing")
 end
 
 --- KOReader's Network menu entry (main.lua's addToMainMenu), on a device that can

@@ -287,6 +287,7 @@ function PBUI:onReaderReady()
 end
 
 function PBUI:onCloseDocument()
+    WakeSync.onCloseDocument()
     NoteMode.exit(self.ui)
     A2.finish()
     self.page:free()

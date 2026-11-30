@@ -110,16 +110,26 @@ return function(d)
     d.wait(1)
     d.check(calls.turnOff == 1, "and nothing after")
 
-    -- A book opening: a session as a wake; another opening meanwhile joins it
+    -- A book opening: a session as a wake; the book closing (KOReader quitting or
+    -- restarting closes it too) ends it, Wi-Fi off
+    reset()
+    linked = true
+    WakeSync.onBookOpen(ui)
+    d.wait(1.5)
+    d.check(calls.connect == 1 and calls.announce == 1 and WakeSync.active(), "a book opening connects")
+    WakeSync.onCloseDocument()
+    d.check(calls.turnOff == 1 and not WakeSync.active(), "the book closing turns it off")
     reset()
     WakeSync.onBookOpen(ui)
     d.wait(0.3)
-    d.check(calls.connect == 1 and WakeSync.active(), "a book opening connects")
+    WakeSync.onCloseDocument()
+    d.check(calls.giveUp == 1 and not WakeSync.active(), "closing mid-connect gives up")
+    reset()
+    switch = nil
     WakeSync.onBookOpen(ui)
-    d.wait(0.3)
-    d.check(calls.connect == 1 and WakeSync.active(), "another opening joins it, no second connect")
-    WakeSync.onSuspend()
-    d.check(not WakeSync.active(), "and a sleep ends it")
+    WakeSync.onCloseDocument()
+    d.check(calls.giveUp == 0 and calls.turnOff == 0 and not WakeSync.active(),
+        "closing before connecting, nothing to turn off")
     reset()
     WakeSync.setEnabled(false)
     WakeSync.onBookOpen(ui)
