@@ -27,6 +27,12 @@ box's right, dp(25.6) from the frame's edge and centred on the box, which ends w
 begin. ··· sits between the box and the colours, centred on the box. A tap beside it does nothing; × closes it as CANCEL does.
 
 The keyboard is KOReader's, drawn as the firmware's (keyboard.lua).
+
+Viewing (`viewing`, the firmware's View and ViewTranslation states, the `note-icon-tap` and
+`dict-note-icon-tap` captures, from a note's margin icon, noteicons.lua): the same frame,
+where it would be above the keyboard, but no keyboard, colours or ···; the text read-only,
+in a box without a border ("comment", titled Comments) or with one ("translation", Saved
+translation); DELETE | EDIT, EDIT opening the editing form (on_edit).
 ]]
 
 local Device = require("device")
@@ -66,6 +72,12 @@ local CommentDialog = Overlay:extend{
     on_delete = nil,
     -- Called for CANCEL, ×, or Back
     on_cancel = nil,
+    -- Viewing rather than editing: "comment" or "translation"
+    viewing = nil,
+    -- Viewing: called for EDIT
+    on_edit = nil,
+    -- The title, if not the state's own
+    title_text = nil,
 }
 
 
@@ -80,7 +92,7 @@ function CommentDialog:init()
     self.border = dp(4.32)
     self.fw = math.min(sw - dp(16), landscape and dp(669) or dp(459))
     self.box_x = dp(25.6)
-    self.show_colors = Device:hasColorScreen() and self.colors ~= nil
+    self.show_colors = Device:hasColorScreen() and self.colors ~= nil and not self.viewing
     -- The colours' cells (ColorPalette.qml): a row of them, or 2 x 2 in landscape
     local btn = dp(50.13)
     self.cell_w, self.cell_h = btn + 2 * dp(10.66), btn + 2 * dp(8.53)
@@ -88,7 +100,7 @@ function CommentDialog:init()
     self.more_gap = dp(10.66)
     if landscape then
         -- The box ends where ··· and the colours begin
-        local right = self.box_x + self.more_gap + self.more.w
+        local right = self.viewing and self.box_x or self.box_x + self.more_gap + self.more.w
         if self.show_colors then right = right + 2 * math.floor(self.cell_w) end
         self.box_w = self.fw - self.box_x - right
         -- The firmware's, and the height of its keyboard's suggestions strip, which the
@@ -118,15 +130,18 @@ function CommentDialog:init()
         height = self.box_h - 2 - 2 * pad_v,
         padding = pad,
         bordersize = 0, margin = 0,
-        focused = true,
+        focused = not self.viewing,
         scroll = true,
         allow_newline = true,
         parent = self,
         edit_callback = function() self:changed() end,
         scroll_callback = function() self:scrolled() end,
     }
-    self[1] = self.input
-    self:delayClipboard()
+    -- Viewing, the text box isn't a child: its taps would bring up the keyboard
+    if not self.viewing then
+        self[1] = self.input
+        self:delayClipboard()
+    end
     self:layout()
 end
 
@@ -143,7 +158,11 @@ function CommentDialog:layout()
     local cell_w, cell_h, more, gap = self.cell_w, self.cell_h, self.more, self.more_gap
     local n = self.show_colors and #self.colors or 0
     self.cells = nil
-    if self.landscape then
+    if self.viewing then
+        -- No colours or ···: the buttons follow the box
+        self.more_rel = nil
+        y = y + self.box_h + dp(13)
+    elseif self.landscape then
         -- ··· and the 2 x 2 colours to the box's right, centred on it (the grid is taller
         -- than the box, as in the firmware)
         local box = self.box_rel
@@ -216,6 +235,12 @@ function CommentDialog:scrolled()
     UIManager:setDirty(self, function() return "ui", track end)
 end
 
+function CommentDialog:title()
+    if self.title_text then return self.title_text end
+    if self.viewing == "translation" then return _("Saved translation") end
+    return _("Comments")
+end
+
 function CommentDialog:canSave()
     local text = self.input:getText() or ""
     if not text:match("%S") then return false end
@@ -243,7 +268,7 @@ function CommentDialog:paintTo(bb)
     local f = self.frame
     local border = self.border
     Draw.dialogFrame(bb, f, border)
-    Draw.text(bb, _("Comments"), Theme.face("body_small", true), self:abs(self.title_rel), "left")
+    Draw.text(bb, self:title(), Theme.face("body_small", true), self:abs(self.title_rel), "left")
     Draw.icon(bb, self.pressed == "close" and "close_inv" or "close", self:abs(self.close_rel))
     Draw.fill(bb, f.x + dp(13), f.y + self.line_y, f.w - 2 * dp(13), 1, Theme.BLACK)
     local b = self:abs(self.box_rel)
@@ -258,7 +283,7 @@ function CommentDialog:paintTo(bb)
     if sb then sb.enable = false end
     self.input:paintTo(bb, self.input_pos.x, self.input_pos.y)
     if sb then sb.enable = overflow end
-    bb:paintBorder(b.x, b.y, b.w, b.h, 1, Theme.BLACK)
+    if self.viewing ~= "comment" then bb:paintBorder(b.x, b.y, b.w, b.h, 1, Theme.BLACK) end
     if overflow and tw.text_widget and tw.text_widget.getVisibleHeightRatios then
         -- Scrolled to a last page that's only partly filled, KOReader's share in sight runs
         -- past the text's end (high > 1: a page of lines from the top one), which put the
@@ -275,18 +300,30 @@ function CommentDialog:paintTo(bb)
     for _, c in ipairs(self.cells or {}) do
         Draw.swatch(bb, self:abs(c.rel), self.paint_color(c.name), c.name == self.color)
     end
-    Draw.icon(bb, self.pressed == "more" and "more_inv" or "more", self:abs(self.more_rel))
+    if self.more_rel then
+        Draw.icon(bb, self.pressed == "more" and "more_inv" or "more", self:abs(self.more_rel))
+    end
     -- The buttons, under a line and split by one
     local l = self:abs(self.left_rel)
     Draw.fill(bb, f.x + border, l.y, f.w - 2 * border, 1, Theme.BLACK)
-    self:paintButton(bb, self.left_rel, self.editing and _("Delete") or _("Cancel"), true, self.pressed == "left")
-    self:paintButton(bb, self.right_rel, _("Save"), self:canSave(), self.pressed == "right")
+    self:paintButton(bb, self.left_rel, (self.editing or self.viewing) and _("Delete") or _("Cancel"), true, self.pressed == "left")
+    if self.viewing then
+        self:paintButton(bb, self.right_rel, _("Edit"), true, self.pressed == "right")
+    else
+        self:paintButton(bb, self.right_rel, _("Save"), self:canSave(), self.pressed == "right")
+    end
     local rr = self:abs(self.right_rel)
     Draw.fill(bb, rr.x, rr.y, 1, rr.h, Theme.BLACK)
 end
 
 function CommentDialog:show()
     UIManager:show(self)
+    if self.viewing then
+        -- Where it would be above the keyboard (its size is known before it's shown)
+        self:place()
+        UIManager:setDirty(self, "ui")
+        return
+    end
     self.input:onShowKeyboard()
     -- The keyboard is up: placed above it
     self:place()
@@ -318,12 +355,18 @@ function CommentDialog:onTap(_, ges)
     local left, right = self:abs(self.left_rel), self:abs(self.right_rel)
     if pos:intersectWith(left) then
         return self:press("left", left, function()
-            if self.editing then
+            if self.editing or self.viewing then
                 self:close()
                 if self.on_delete then self.on_delete() end
             else
                 self:onClose()
             end
+        end)
+    end
+    if pos:intersectWith(right) and self.viewing then
+        return self:press("right", right, function()
+            self:close()
+            if self.on_edit then self.on_edit() end
         end)
     end
     if pos:intersectWith(right) then
@@ -334,8 +377,8 @@ function CommentDialog:onTap(_, ges)
             self.on_save(text, self.color)
         end)
     end
-    local more = self:abs(self.more_rel)
-    if pos:intersectWith(Geom:new{ x = more.x - dp(10), y = more.y - dp(10), w = more.w + dp(20), h = more.h + dp(20) }) then
+    local more = self.more_rel and self:abs(self.more_rel)
+    if more and pos:intersectWith(Geom:new{ x = more.x - dp(10), y = more.y - dp(10), w = more.w + dp(20), h = more.h + dp(20) }) then
         return self:press("more", more, function()
             UIManager:setDirty(self, function() return "ui", more end)
             self:showMore()

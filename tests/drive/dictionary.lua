@@ -10,6 +10,18 @@ return function(d)
     local _ = require("gettext")
     local Dictionary = require("pbui/dictionary")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+
+    -- An HTML definition saved as text, a line a block (WikDict's en-fr "previously", from
+    -- the device: KOReader's htmlToPlainText alone ran it into one line)
+    local wikdict = '\n<div>/<font color="gray">ˈpɹiːvi.əsli</font>/, /<font color="gray">ˈpɹivi.əsli</font>/<br>\n'
+        .. '<div><font class="grammar" color="green">adverb</font></div>at an earlier time<ol><li><div>antérieurement'
+        .. '</div></li><li><div>auparavant</div></li><li><div>précédemment</div></li><li><div>autrefois</div></li>'
+        .. '</ol></div>'
+    local text = Dictionary.htmlText(wikdict)
+    d.check(text == "/ˈpɹiːvi.əsli/, /ˈpɹivi.əsli/\nadverb\nat an earlier time\n1. antérieurement\n2. auparavant"
+        .. "\n3. précédemment\n4. autrefois", "an HTML definition, a line a block: " .. text)
+    text = Dictionary.htmlText("<b>word</b> <i>n.</i><br>one<p>two</p><ul><li>a</li><li>b</li></ul><link rel=x>end")
+    d.check(text == "word n.\none\ntwo\n• a\n• b\nend", "bullets, paragraphs, other tags dropped: " .. text)
     local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
 
     d.reader():handleEvent(Event:new("GotoPage", 12))

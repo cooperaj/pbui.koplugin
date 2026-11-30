@@ -129,8 +129,8 @@ function Notes:collectRows()
             local kind = ui.bookmark.getBookmarkType(item)
             if kind == "highlight" or kind == "note" then
                 local pageno = item.pageno or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
-                local dict = item.pbui_dict
-                if dict and dict.note ~= item.note then dict = nil end
+                -- Still a dictionary note (Dictionary.isNote, as its margin icon tells)
+                local dict = require("pbui/dictionary").isNote(item) and item.pbui_dict or nil
                 table.insert(all, { item = item, kind = kind, pageno = pageno, dict = dict, index = i })
             end
         end

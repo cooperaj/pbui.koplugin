@@ -20,6 +20,16 @@ KOReader:
 A dictionary note keeps its parts in the highlight's `pbui_dict` field too: the dictionary,
 the senses saved, the text around the word, and the note as written. The notes tab shows
 them as the firmware's notes do while the note is still as written (notes.lua).
+
+Its parts are the firmware's: the translation (the senses) and the context. The margin
+icon's Saved translation (noteicons.lua) shows and edits the translation alone; DELETE
+removes it and the rest stays a dictionary note (the `stock-dict-note-deleted` capture:
+the word and its context). KOReader's note is always the text the parts make
+(Dictionary.noteText), kept with them, so without the plugin KOReader shows what's left.
+An edited translation is one sense of free text. Its icon's long press (the
+`dict-note-icon-hold` capture) edits or deletes each part (Edit context, the firmware's
+EditContext): an edited context keeps the word marked where it still is in it.
+With both parts gone the note is deleted (the firmware keeps the word, for its audio).
 ]]
 
 local Device = require("device")
@@ -54,10 +64,42 @@ function Dictionary.noteMode()
     return G_reader_settings:readSetting(NOTE_SETTING) or "all"
 end
 
+-- Block elements KOReader's htmlToPlainText would run together (it breaks lines only at
+-- <br> and <p>)
+local BLOCKS = { "div", "li", "ol", "ul", "dl", "dt", "dd", "tr", "table", "blockquote",
+                 "h1", "h2", "h3", "h4", "h5", "h6" }
+
+--- A dictionary's HTML definition as text, a line for each block, as the panel shows it:
+--- KOReader's htmlToPlainText, the blocks first made <br>s, an ordered list's items
+--- numbered ("1. ") and others bulleted ("• ") (WikDict's translations are an <ol> of <div>s)
+function Dictionary.htmlText(html)
+    -- The source's own line breaks are spaces, as in any HTML
+    html = html:gsub("%s*\n%s*", " ")
+    html = html:gsub("<%s*[oO][lL]%f[^%w][^>]*>(.-)<%s*/%s*[oO][lL]%s*>", function(list)
+        local n = 0
+        return "<br>" .. list:gsub("<%s*[lL][iI]%f[^%w][^>]*>", function()
+            n = n + 1
+            return "<br>" .. n .. ". "
+        end) .. "<br>"
+    end)
+    html = html:gsub("<%s*[lL][iI]%f[^%w][^>]*>", "<br>• ")
+    for _, tag in ipairs(BLOCKS) do
+        for _, t in ipairs({ tag, tag:upper() }) do
+            html = html:gsub("<%s*/?%s*" .. t .. "%f[^%w][^>]*>", "<br>")
+        end
+    end
+    local text = util.htmlToPlainText(html)
+    -- One line break between blocks, however many closed there
+    text = text:gsub("[ \t]*\n[%s]*", "\n")
+    -- An item's number or bullet with its text, when the item's text is a block of its own
+    text = ("\n" .. text):gsub("(\n%d+%.)\n", "%1 "):gsub("(\n•)\n", "%1 ")
+    return util.trim(text)
+end
+
 local function plain(result)
     if not result then return "" end
     local text = result.definition or ""
-    if result.is_html then text = util.htmlToPlainText(text) end
+    if result.is_html then return Dictionary.htmlText(text) end
     return util.trim(text)
 end
 
@@ -106,6 +148,70 @@ function Dictionary.noteText(senses, context)
     end
     if #parts == 0 then return nil end
     return table.concat(parts, "\n\n")
+end
+
+--- Whether a highlight is still a dictionary note: its parts, and KOReader's note still
+--- the text they make (changed elsewhere, in KOReader's own editor, it's a plain note)
+function Dictionary.isNote(item)
+    local d = item and item.pbui_dict
+    return d ~= nil and d.note == item.note
+end
+
+--- A dictionary note's translation part as text ("" without one)
+function Dictionary.translationText(item)
+    local d = item.pbui_dict
+    return d and Dictionary.noteText(d.senses, nil) or ""
+end
+
+-- KOReader's note made again from a dictionary note's parts; with neither a translation
+-- nor a context left, the note is deleted, highlight and all: the firmware keeps it, but
+-- all it offers then is the word's audio, which KOReader hasn't (user, 2026-11-30)
+local function updateParts(hl, item)
+    local d = item.pbui_dict
+    local Selection = require("pbui/selection")
+    if not d.senses and not d.context then
+        local i = Selection.indexOf(hl, item)
+        if i then hl:deleteHighlight(i) end
+        return
+    end
+    d.note = Dictionary.noteText(d.senses, d.context)
+    Selection.setNote(hl, item, d.note)
+end
+
+--- A dictionary note's translation set to text (nil or blank: removed), and KOReader's note
+--- made again from the parts
+function Dictionary.setTranslation(hl, item, text)
+    local d = item.pbui_dict
+    if not d then return end
+    d.senses = (text and text:match("%S")) and { { text = text } } or nil
+    updateParts(hl, item)
+end
+
+--- A dictionary note's context as plain text ("" without one)
+function Dictionary.contextText(item)
+    local c = item.pbui_dict and item.pbui_dict.context
+    if not c then return "" end
+    return util.trim(c.before .. c.word .. c.after)
+end
+
+--- A dictionary note's context set to text (nil or blank: removed), the word marked where
+--- it is in it, and KOReader's note made again from the parts
+function Dictionary.setContext(hl, item, text)
+    local d = item.pbui_dict
+    if not d then return end
+    if text and text:match("%S") then
+        local word = d.context and d.context.word or Dictionary.oneLine(item.text)
+        local i, j
+        if word ~= "" then i, j = text:find(word, 1, true) end
+        if i then
+            d.context = Dictionary.context(text:sub(1, i - 1), word, text:sub(j + 1))
+        else
+            d.context = { before = Dictionary.oneLine(text), word = "", after = "" }
+        end
+    else
+        d.context = nil
+    end
+    updateParts(hl, item)
 end
 
 local function save(ui, panel, senses)

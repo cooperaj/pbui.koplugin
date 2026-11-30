@@ -54,8 +54,8 @@ local ColorDialog = require("pbui/colordialog")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local JumpBack = require("pbui/jumpback")
-local NoteEdit = require("pbui/noteedit")
 local NoteHelp = require("pbui/notehelp")
+local NoteIcons = require("pbui/noteicons")
 local Overlay = require("pbui/overlay")
 local Selection = require("pbui/selection")
 local Theme = require("pbui/theme")
@@ -167,6 +167,8 @@ function NoteMode:paintPage(own, v, bb, x, y)
     Draw.fill(bb, x + p.x + p.w, y + p.y, sw - p.x - p.w, p.h, Theme.WHITE)
     Draw.copyRaw(bb, scaled, x + p.x, y + p.y, 0, 0, p.w, p.h)
     Draw.copyRaw(bb, buf, x, y + p.area_h, 0, p.area_h, sw, sh - p.area_h)
+    -- The notes' icons at the screen's edge, not made smaller (noteicons.lua)
+    NoteIcons.paint(self.ui, bb, x, y, function(b) return self:toScreen(b) end)
 end
 
 --- The buffers the smaller page uses, freed
@@ -429,40 +431,19 @@ function NoteMode:commentWord(ges)
     })
 end
 
+-- Edit's handles where the page shows the mark; the page not drawn again under them
+function NoteMode:editArgs()
+    return {
+        to_screen = function(b) return self:toScreen(b) end,
+        to_page = function(p) return self:toPage(p) end,
+        on_open = function() self.frozen = true end,
+        on_close = function() self.frozen = false end,
+    }
+end
+
 --- Edit: the mark's handles, then × ✓ or comment
 function NoteMode:editMark(item)
-    local hl = self.ui.highlight
-    local index = Selection.indexOf(hl, item)
-    local boxes = index and Selection.highlightBoxes(hl, index)
-    if not (boxes and #boxes > 0) then return end
-    -- The handles go where the mark shows, on the smaller page
-    local function shown(list)
-        local out = {}
-        for i, b in ipairs(list) do out[i] = self:toScreen(b) end
-        return out
-    end
-    local pending
-    -- The page doesn't change under the handles: not drawn again until they're gone
-    self.frozen = true
-    NoteEdit:new{
-        on_close = function()
-            self.frozen = false
-        end,
-        boxes = shown(boxes),
-        on_drag = function(p0, p1)
-            local new, new_boxes = Selection.textBetween(hl, self:toPage(p0), self:toPage(p1))
-            if not new then return end
-            pending = new
-            return shown(new_boxes)
-        end,
-        on_action = function(action)
-            if action ~= "cancel" and pending then
-                item = Selection.moveHighlight(hl, item, pending)
-            end
-            if action == "comment" then Selection.editComment(hl, item) end
-            UIManager:setDirty(hl.dialog, "ui")
-        end,
-    }:show()
+    NoteIcons.editBorders(self.ui, item, self:editArgs())
 end
 
 --- A tap on a mark with the marker or comment: the firmware's menu for it
@@ -517,6 +498,7 @@ function NoteMode:onTap(_, ges)
     -- The way back's buttons (jumpback.lua), at the bottom left in the page counter's strip,
     -- which isn't made smaller: as on the page
     if JumpBack.onTap(self.ui, ges) then return true end
+    if NoteIcons.onTap(self.ui, ges) then return true end
     self:onPageTap(ges)
     return true
 end
@@ -524,6 +506,7 @@ end
 -- A long press does what a tap does (the firmware's onPressAndHold); its release, nothing
 function NoteMode:onHold(_, ges)
     if ges.pos:intersectWith(self.bar) then return true end
+    if NoteIcons.onHold(self.ui, ges, self:editArgs()) then return true end
     self:onPageTap(ges)
     return true
 end

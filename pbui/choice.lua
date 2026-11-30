@@ -8,6 +8,10 @@ dp(280) wide; or centred on `center` (kept in the area). Choices with an icon sh
 the radio button would be; with `plain`, choices are text alone, from the left margin
 (TreePopup's internalLeftMargin).
 
+Given `beside`, a rect (a note's margin icon, noteicons.lua; the `note-icon-hold` capture),
+it's the firmware's menu for a note: just right of the rect, pointing at it, centred on it
+and kept on screen, everything but the rect faded.
+
 A choice with a `sublist` opens it in its place, under the choice's text as a title, as the
 firmware's TreePopup does (placingMethod Substitute, DictionaryMorePopup.qml): the title
 in BodySBold, pixelsFromDesign(95) high with its text 20 from the bottom. A choice's own
@@ -45,6 +49,8 @@ local Choice = Overlay:extend{
     area = nil,
     -- And, optionally, a rect to centre it on instead
     center = nil,
+    -- Or a rect to show it beside, pointing at it
+    beside = nil,
     -- Text alone, no radio buttons or icons
     plain = false,
     -- A title above the choices (a sublist's)
@@ -71,7 +77,7 @@ function Choice:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     -- Not pointing at a row: centred over the whole screen, all of it faded
-    if not self.row and not self.area then self.area = self.dimen:copy() end
+    if not self.row and not self.area and not self.beside then self.area = self.dimen:copy() end
     self:listen{ "tap" }
     self:keys{ Cancel = "Back" }
 
@@ -106,8 +112,18 @@ function Choice:init()
         self.popup = Geom:new{ x = px, y = py, w = pw, h = ph }
         return
     end
-    -- Beside the row at the screen's right, centred on it, kept on screen
     local margin = dp(2.3)
+    if self.beside then
+        -- Its pointer's tip at the rect's right edge
+        local b = self.beside
+        local px = math.min(w - margin - pw, b.x + b.w + dp(7.4))
+        local center = b.y + math.floor(b.h / 2)
+        local py = math.max(margin, math.min(h - margin - ph, center - math.floor(ph / 2)))
+        self.popup = Geom:new{ x = px, y = py, w = pw, h = ph }
+        self.pointer_y = math.max(py + dp(16), math.min(py + ph - dp(16), center))
+        return
+    end
+    -- Beside the row at the screen's right, centred on it, kept on screen
     local px = w - dp(5) - pw
     local center = self.row.y + math.floor(self.row.h / 2)
     local py = math.max(margin, math.min(h - margin - ph, center - math.floor(ph / 2)))
@@ -126,7 +142,9 @@ end
 -- Fades everything but the row, once, and keeps it (see Panel:paintFade)
 -- The given area faded, or everything but the row it's for
 function Choice:paintFade(bb)
-    if self.area then
+    if self.beside then
+        self.fader:paint(bb, self.dimen, self.beside)
+    elseif self.area then
         self.fader:paint(bb, self.area, nil, self.dimen)
     else
         local r = self.row
@@ -140,7 +158,7 @@ function Choice:paintTo(bb, x, y)
     local border = self.border
     Draw.dialogFrame(bb, p, border)
     -- The pointer: a notch out of the left edge at the row
-    if self.row then
+    if self.pointer_y then
         local tip = dp(7.4)
         local half = dp(7.4)
         for i = 0, tip do

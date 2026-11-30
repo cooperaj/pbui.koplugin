@@ -24,6 +24,7 @@ local JumpBack = require("pbui/jumpback")
 local Keyboard = require("pbui/keyboard")
 local LightGestures = require("pbui/lightgestures")
 local Menu = require("pbui/menu")
+local NoteIcons = require("pbui/noteicons")
 local NoteMode = require("pbui/notemode")
 local Options = require("pbui/options")
 local PageOverlay = require("pbui/pageoverlay")
@@ -134,8 +135,26 @@ function PBUI:registerZones()
             ges = "tap",
             screen_zone = { ratio_x = 0, ratio_y = 0.8, ratio_w = 0.6, ratio_h = 0.2 },
             overrides = { "readerhighlight_tap", "tap_link", "readermenu_tap", "pbui_status_bar_tap",
-                          "readerfooter_tap", "tap_left_bottom_corner", "tap_forward", "tap_backward" },
+                          "readerfooter_tap", "tap_left_bottom_corner", "tap_forward", "tap_backward",
+                          "pbui_note_icons_tap" },
             handler = function(ges) return JumpBack.onTap(self.ui, ges) end,
+        },
+        -- The notes' icons at the page's left edge (noteicons.lua): only a tap or long
+        -- press on an icon; anywhere else goes on as before
+        {
+            id = "pbui_note_icons_tap",
+            ges = "tap",
+            screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 0.2, ratio_h = 1 },
+            overrides = { "readerhighlight_tap", "tap_link", "readermenu_tap", "pbui_status_bar_tap",
+                          "readerfooter_tap", "tap_left_bottom_corner", "tap_forward", "tap_backward" },
+            handler = function(ges) return NoteIcons.onTap(self.ui, ges) end,
+        },
+        {
+            id = "pbui_note_icons_hold",
+            ges = "hold",
+            screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 0.2, ratio_h = 1 },
+            overrides = { "readerhighlight_hold" },
+            handler = function(ges) return NoteIcons.onHold(self.ui, ges) end,
         },
         -- Dictionary mode takes every tap and long press, before anything else does
         {
@@ -143,7 +162,7 @@ function PBUI:registerZones()
             ges = "tap",
             screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
             overrides = { "readerhighlight_tap_select_mode", "readerhighlight_tap", "tap_link", "pbui_jumpback_tap",
-                          "readermenu_tap", "pbui_status_bar_tap", "readerfooter_tap",
+                          "pbui_note_icons_tap", "readermenu_tap", "pbui_status_bar_tap", "readerfooter_tap",
                           "readerconfigmenu_tap", "readerconfigmenu_ext_tap", "tap_forward", "tap_backward" },
             handler = function(ges) return DictMode.onTap(self.ui, ges) end,
         },
@@ -151,7 +170,7 @@ function PBUI:registerZones()
             id = "pbui_dictmode_hold",
             ges = "hold",
             screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
-            overrides = { "readerhighlight_hold" },
+            overrides = { "readerhighlight_hold", "pbui_note_icons_hold" },
             handler = function() return DictMode.state(self.ui) ~= nil end,
         },
     })
@@ -209,6 +228,7 @@ end
 
 function PBUI:onReaderReady()
     self:takeMenuGestures()
+    NoteIcons.install(self.ui)
     self:registerZones()
     -- Once every plugin is in, the Gestures plugin among them
     LightGestures.install(self.ui)

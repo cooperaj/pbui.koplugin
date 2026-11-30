@@ -48,6 +48,43 @@ function Draw.icon(bb, name, rect, turn)
     return true
 end
 
+local ink_masks = {}
+
+--- Draws a theme icon's ink alone, centred in rect: its strokes drawn, what's beneath
+--- showing through the rest, as the firmware draws its icons over the page (the margin
+--- note icons, noteicons.lua). The device's theme icons come with their transparent
+--- pixels made white (Icons, fromIBitmap), which drawn as they are would hide what's
+--- beneath; so the icon is drawn once on white in a buffer of its own, inverted there into
+--- a mask (strokes 255), and black is painted through it as KOReader paints a glyph
+--- (colorblitFrom). Returns false if there's no such icon.
+function Draw.iconInk(bb, name, rect)
+    local mask = ink_masks[name]
+    if mask == nil then
+        local icon = Icons.widget(name)
+        mask = false
+        if icon then
+            local size = icon:getSize()
+            mask = Blitbuffer.new(size.w, size.h, Blitbuffer.TYPE_BB8)
+            mask:fill(Blitbuffer.COLOR_WHITE)
+            icon:paintTo(mask, 0, 0)
+            mask:invertRect(0, 0, size.w, size.h)
+        end
+        ink_masks[name] = mask
+    end
+    if not mask then return false end
+    local w, h = mask:getWidth(), mask:getHeight()
+    local x, y = rect.x + math.floor((rect.w - w) / 2), rect.y + math.floor((rect.h - h) / 2)
+    -- Night mode: the raw pixels, black there being white (as Draw.fill)
+    if bb:getInverse() == 0 then
+        bb:colorblitFrom(mask, x, y, 0, 0, w, h, Blitbuffer.COLOR_BLACK)
+    else
+        bb:setInverse(0)
+        bb:colorblitFrom(mask, x, y, 0, 0, w, h, Blitbuffer.COLOR_WHITE)
+        bb:setInverse(1)
+    end
+    return true
+end
+
 -- Night mode, and KOReader's C blitter -------------------------------------------------
 --
 -- KOReader shows night mode by flagging the screen's buffer inverted. Where its C blitter is

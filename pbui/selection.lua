@@ -255,12 +255,27 @@ function Selection.commentDialog(hl, args)
         on_save = args.on_save,
         on_delete = args.on_delete,
         on_cancel = args.on_cancel,
+        viewing = args.viewing,
+        on_edit = args.on_edit,
+        title_text = args.title_text,
     }:show()
 end
 
 --- The comment dialog for a highlight: its comment and colour saved, or its comment removed
 --- (the highlight stays)
 function Selection.editComment(hl, item)
+    local Dictionary = require("pbui/dictionary")
+    if Dictionary.isNote(item) then
+        -- A dictionary note's translation alone: the firmware's EditSavedTranslation
+        local text = Dictionary.translationText(item)
+        return Selection.commentDialog(hl, {
+            title_text = _("Edit saved translation"),
+            text = text,
+            highlighted_text = item.text,
+            on_save = function(new) Dictionary.setTranslation(hl, item, new) end,
+            on_delete = function() Dictionary.setTranslation(hl, item, nil) end,
+        })
+    end
     Selection.commentDialog(hl, {
         text = item.note,
         highlighted_text = item.text,
@@ -270,6 +285,40 @@ function Selection.editComment(hl, item)
             Selection.setNote(hl, item, text)
         end,
         on_delete = function() Selection.setNote(hl, item, nil) end,
+    })
+end
+
+--- A dictionary note's context edited (the firmware's EditContext): DELETE removes it
+function Selection.editContext(hl, item)
+    local Dictionary = require("pbui/dictionary")
+    Selection.commentDialog(hl, {
+        title_text = _("Edit context"),
+        text = Dictionary.contextText(item),
+        highlighted_text = item.text,
+        on_save = function(text) Dictionary.setContext(hl, item, text) end,
+        on_delete = function() Dictionary.setContext(hl, item, nil) end,
+    })
+end
+
+--- A note's comment shown, as its margin icon's tap shows it (noteicons.lua): the comment
+--- dialog's View state; for a dictionary note ViewTranslation, its translation alone.
+--- DELETE removes the comment (the highlight stays), or the translation (the rest stays a
+--- dictionary note, as the firmware's); EDIT edits it.
+function Selection.viewComment(hl, item)
+    local Dictionary = require("pbui/dictionary")
+    if Dictionary.isNote(item) then
+        return Selection.commentDialog(hl, {
+            viewing = "translation",
+            text = Dictionary.translationText(item),
+            on_delete = function() Dictionary.setTranslation(hl, item, nil) end,
+            on_edit = function() Selection.editComment(hl, item) end,
+        })
+    end
+    Selection.commentDialog(hl, {
+        viewing = "comment",
+        text = item.note or "",
+        on_delete = function() Selection.setNote(hl, item, nil) end,
+        on_edit = function() Selection.editComment(hl, item) end,
     })
 end
 
