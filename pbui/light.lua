@@ -10,8 +10,8 @@ on, a change made in KOReader is undone on exit, sometimes far from where it was
 
 libinkview exports them, though its headers don't (6.10, from its disassembly):
 
-- `int hw_is_frontlight_auto_supported(void)`: non-zero if the device has a light sensor,
-  or device.cfg's support_fl_time (brightness by the time of day).
+- `int hw_is_frontlight_auto_supported(void)`: 1 if the device has a light sensor, else 2
+  with device.cfg's support_fl_time (brightness by the time of day), else 0.
 - `int hw_is_frontlight_auto(void)`, `int hw_is_frontlight_color_auto(void)`: non-zero
   when on (the colour one returns its bit, 2).
 - `void hw_set_frontlight_auto_enabled(int)`, `void hw_set_frontlight_color_auto_enabled(int)`:
@@ -51,6 +51,9 @@ local function getSystem()
         "hw_set_frontlight_auto_enabled", "hw_set_frontlight_color_auto_enabled" })
 end
 
+-- hw_is_frontlight_auto_supported()'s value for brightness by the time of day
+local AUTO_BY_TIME = 2
+
 -- KOReader's auto warmth: its modes, and the one to turn on with when none was used before
 -- (the sun's times, for the location set in its menu)
 local AUTOWARMTH_OFF, AUTOWARMTH_SUN = 0, 1
@@ -83,6 +86,15 @@ function Light.isAuto(id, ui)
     end
     local aw = id == "warmth" and autowarmth(ui)
     return aw and aw.activate ~= AUTOWARMTH_OFF and aw.control_warmth and true or false
+end
+
+--- Whether the status bar's lamp shows its A (the theme's panel_lamp_auto), as InkView's
+--- own bar decides it (6.11's iv_update_panel): brightness on Auto by the time of day. Auto
+--- by a light sensor, or warmth's, keeps the plain lamp.
+function Light.isStatusAuto()
+    local iv = getSystem()
+    return iv and iv.hw_is_frontlight_auto_supported() == AUTO_BY_TIME
+        and iv.hw_is_frontlight_auto() ~= 0 or false
 end
 
 -- KOReader's auto warmth set to stop managing the warmth: it keeps managing night mode if

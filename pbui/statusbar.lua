@@ -1,7 +1,7 @@
 --[[--
 The system's status bar, as it shows above the reader's menu: the day and time, a handle
-for the system panel, and Wi-Fi, frontlight and battery icons. KOReader fills the screen,
-so the plugin draws its own.
+for the system panel, and Wi-Fi, frontlight (with an A on Auto, as the firmware's) and
+battery icons. KOReader fills the screen, so the plugin draws its own.
 
 Measured from the firmware's captures: the bar is dp(56) high with a line under it; the
 time starts dp(15.6) in; the icons are the theme's, side by side, dp(15.2) from the right
@@ -15,6 +15,7 @@ local Widget = require("ui/widget/widget")
 
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Light = require("pbui/light")
 local Theme = require("pbui/theme")
 
 local StatusBar = Widget:extend{
@@ -53,7 +54,7 @@ end
 
 local function frontlightIcon()
     if Device:hasFrontlight() and Device:getPowerDevice():isFrontlightOn() then
-        return "panel_lamp"
+        return Light.isStatusAuto() and "panel_lamp_auto" or "panel_lamp"
     end
 end
 
