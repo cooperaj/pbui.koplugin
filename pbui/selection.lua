@@ -175,7 +175,16 @@ function Selection.saveSelection(hl, sel, color, note)
     if note ~= nil then sel.note = note end
     sel.color = color
     Selection.rememberColor(hl, color)
-    hl:saveHighlight(true)
+    local index = hl:saveHighlight(true)
+    -- Shim: the device's KOReader (v2026.07.2) extends the selection to the sentence's
+    -- punctuation by putting a new one in its place, which hasn't the note, so the
+    -- highlight was saved without it; newer KOReader extends it in place. The note is set
+    -- on the saved highlight as an edit sets it. Not needed once the device runs a
+    -- KOReader whose saveHighlight keeps selected_text's fields.
+    local item = index and hl.ui.annotation.annotations[index]
+    if item and note and note:match("%S") and item.note ~= note then
+        Selection.setNote(hl, item, note)
+    end
     hl:clear()
 end
 
