@@ -223,8 +223,9 @@ end
 function Menu:onClose()
     self:cancelDrag()
     UIManager:close(self)
-    UIManager:setDirty(nil, "ui", self.top_rect)
-    UIManager:setDirty(nil, "ui", self.bottom_rect)
+    -- One refresh over both panels, so they go together: KOReader only merges refreshes
+    -- that overlap, and the panels' don't, so two would go to the screen one after the other
+    UIManager:setDirty(nil, "ui", self.top_rect:combine(self.bottom_rect))
     return true
 end
 
