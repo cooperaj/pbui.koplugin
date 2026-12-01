@@ -177,9 +177,9 @@ function JitGuard.reenable()
     return #fns
 end
 
--- TEMPORARY (2026-12-01, while the trigger is investigated): a message on screen each heal,
--- so it can be reported. Remove before release.
-JitGuard.NOTIFY = true
+-- A message on screen at each heal as well as the log's warning, for chasing what sets it
+-- off on a device. Off in releases: a heal is meant to go unnoticed.
+JitGuard.NOTIFY = false
 
 local MIN_GAP, MAX_GAP = 10, 600 -- s between heals
 local gap = MIN_GAP
