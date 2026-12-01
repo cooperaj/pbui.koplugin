@@ -20,6 +20,7 @@ local DictMode = require("pbui/dictmode")
 local DisplayTab = require("pbui/sheet_display")
 local FastBlit = require("pbui/fastblit")
 local FontTab = require("pbui/sheet_font")
+local HighlightColor = require("pbui/highlightcolor")
 local JumpBack = require("pbui/jumpback")
 local Keyboard = require("pbui/keyboard")
 local LightGestures = require("pbui/lightgestures")
@@ -70,6 +71,9 @@ function PBUI:init()
     -- settings: room for the page's lines, and KOReader's status bar hidden unless the
     -- Display tab shows it
     self.page:hookMargins()
+    -- Coloured highlights as the firmware shows them: day-mode colour in night mode, and the
+    -- HQ colour refresh. Before FastBlit, whose stand-in it then gets
+    HighlightColor.install()
     Selection.install(self.ui)
     Dictionary.install(self.ui)
     Search.install(self.ui)
