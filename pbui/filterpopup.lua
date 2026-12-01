@@ -125,7 +125,7 @@ local function paintSwatches(bb, colors, rect)
     local spots = { { -off, -off }, { off, -off }, { -off, off }, { off, off } }
     for i, c in ipairs(colors) do
         local s = spots[i]
-        if s then bb:paintCircle(cx + s[1], cy + s[2], r, c) end
+        if s then Draw.circle(bb, cx + s[1], cy + s[2], r, c) end
     end
 end
 
@@ -155,7 +155,7 @@ function FilterPopup:paintTo(bb)
             end
             if c.badge then
                 -- A small colour spot at the icon's top left (the firmware's small_circle)
-                bb:paintCircle(ir.x + dp(14), r.y + math.floor((r.h - self.icon_w) / 2) + dp(14), dp(7), c.badge)
+                Draw.circle(bb, ir.x + dp(14), r.y + math.floor((r.h - self.icon_w) / 2) + dp(14), dp(7), c.badge)
             end
         end
         local right = inner_r
@@ -188,7 +188,7 @@ function FilterPopup:paintMenu(bb)
         local r = self:itemRect(i)
         local chosen = c.checked or self.pressed == i
         if chosen then
-            bb:paintRoundedRect(block_l, r.y, block_r - block_l, r.h, Theme.BLACK, dp(5.4))
+            Draw.roundedRect(bb, block_l, r.y, block_r - block_l, r.h, Theme.BLACK, dp(5.4))
         end
         Draw.text(bb, c.text, self.face, Geom:new{ x = p.x + self.text_x, y = r.y, w = p.w - 2 * self.text_x, h = r.h },
             "left", chosen and Theme.WHITE or Theme.BLACK)

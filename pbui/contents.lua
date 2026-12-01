@@ -171,7 +171,7 @@ function Contents:paintTo(bb, x, y)
         end
         if b.badge then
             -- A colour's spot at the icon's top left (the firmware's small_circle)
-            bb:paintCircle(r.x + dp(14), r.y + dp(14), dp(7), b.badge)
+            Draw.circle(bb, r.x + dp(14), r.y + dp(14), dp(7), b.badge)
         end
     end
     Draw.fill(bb, 0, self.header_line_y, w, Theme.line, Theme.BLACK)
@@ -183,7 +183,7 @@ function Contents:paintTo(bb, x, y)
             local lh = dp(4 * 0.53333)
             local inner = dp(8 * 0.53333)
             local ly = t.rect.y + t.rect.h - 1 - lh
-            bb:paintRoundedRect(t.rect.x, ly, t.rect.w, inner, Theme.BLACK, math.floor(inner / 2))
+            Draw.roundedRect(bb, t.rect.x, ly, t.rect.w, inner, Theme.BLACK, math.floor(inner / 2))
             Draw.fill(bb, t.rect.x, ly + lh, t.rect.w, inner - lh + 1, Theme.WHITE)
         end
     end

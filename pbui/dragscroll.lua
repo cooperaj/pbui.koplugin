@@ -17,6 +17,7 @@ properly where it stopped; a quick flick carries it on FLICK times as far.
 
 
 local A2 = require("pbui/a2")
+local Draw = require("pbui/draw")
 local Theme = require("pbui/theme")
 local Throttle = require("pbui/throttle")
 
@@ -55,7 +56,7 @@ function DragScroll:paintBar(bb, rect)
     local bar_w = dp(4)
     local bar_h = math.max(dp(20), math.floor(a.h * self.area().h / self.height()))
     local bar_y = a.y + dp(4) + math.floor((a.h - dp(8) - bar_h) * self.offset / max)
-    bb:paintRoundedRect(a.x + a.w - dp(4) - bar_w, bar_y, bar_w, bar_h, Theme.BLACK, math.floor(bar_w / 2))
+    Draw.roundedRect(bb, a.x + a.w - dp(4) - bar_w, bar_y, bar_w, bar_h, Theme.BLACK, math.floor(bar_w / 2))
 end
 
 --- Moves to offset and redraws in mode ("ui" redraws even if it didn't move).

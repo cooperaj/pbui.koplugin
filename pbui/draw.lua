@@ -25,6 +25,7 @@ its tests can't catch them by looking at the result. Keep to the helpers here.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local ffi = require("ffi")
 local TextWidget = require("ui/widget/textwidget")
 
 local FastBlit = require("pbui/fastblit")
@@ -280,13 +281,147 @@ function Draw.pixel(bb, x, y, color)
     end
 end
 
+-- Circles and rounded rects ----------------------------------------------------------
+--
+-- KOReader's bb:paintCircle and bb:paintRoundedRect (its paintRoundedCorner) fill a pixel
+-- at a time through setPixelClamped. LuaJIT can't compile their loops ("loop unroll limit
+-- reached"), so each pixel is a call from uncompiled code into BB:getInverse, and in night
+-- mode Color:invert. Enough of those (a screenful of colour swatches is about 100,000) and
+-- LuaJIT blacklists those tiny helpers for good; at its next flush every per-pixel copy that
+-- goes through them stops compiling, and a full-screen refresh on a colour PocketBook
+-- takes 20 to 40 s until KOReader restarts (jitguard.lua undoes it, if it happens anyway).
+-- So the plugin draws them here instead: KOReader's own midpoint loops, the same pixels,
+-- but each run of them filled at once (paintRect for greys, FastBlit.fillRect for colours).
+-- Whole-pixel coordinates and radii only, as the plugin's are.
+
+-- A run of a shape's pixels in color, clipped: greys by KOReader's paintRect (as
+-- Draw.fill), colours raw where FastBlit can, else by KOReader's paintRectRGB32
+local function run(bb, x, y, w, h, color)
+    if w <= 0 or h <= 0 then return end
+    if ffi.istype(Blitbuffer.Color8, color) then return Draw.fill(bb, x, y, w, h, color) end
+    if FastBlit.fillRect(bb, x, y, w, h, color) then return end
+    bb:paintRectRGB32(x, y, w, h, color)
+end
+
+--- bb:paintCircle(cx, cy, r, color, w): a circle of radius r, w wide in from its edge
+--- (filled if w is nil), the same pixels as KOReader's.
+function Draw.circle(bb, cx, cy, r, color, w)
+    color = color or Blitbuffer.COLOR_BLACK
+    if r == 0 then return end
+    if w == nil or w > r then w = r end
+    -- The outer circle, and the inner one the filling stops at
+    local x, y, delta = 0, r, 5 / 4 - r
+    local r2 = r - w
+    local x2, y2, delta2 = 0, r2, 5 / 4 - r2
+    -- The two axles
+    local n = r - r2
+    run(bb, cx, cy + r2 + 1, 1, n, color)
+    run(bb, cx, cy - r, 1, n, color)
+    run(bb, cx + r2 + 1, cy, n, 1, color)
+    run(bb, cx - r, cy, n, 1, color)
+    while x < y do
+        x = x + 1
+        if delta > 0 then
+            y = y - 1
+            delta = delta + 2 * x - 2 * y + 2
+        else
+            delta = delta + 2 * x + 1
+        end
+        if x2 > y2 then
+            y2 = y2 + 1
+            x2 = x2 + 1
+        else
+            x2 = x2 + 1
+            if delta2 > 0 then
+                y2 = y2 - 1
+                delta2 = delta2 + 2 * x2 - 2 * y2 + 2
+            else
+                delta2 = delta2 + 2 * x2 + 1
+            end
+        end
+        -- KOReader's eight pixels for each of y down to y2 + 1, as eight runs
+        n = y - y2
+        if n > 0 then
+            run(bb, cx + x, cy + y2 + 1, 1, n, color)
+            run(bb, cx + y2 + 1, cy + x, n, 1, color)
+            run(bb, cx + y2 + 1, cy - x, n, 1, color)
+            run(bb, cx + x, cy - y, 1, n, color)
+            run(bb, cx - x, cy - y, 1, n, color)
+            run(bb, cx - y, cy - x, n, 1, color)
+            run(bb, cx - y, cy + x, n, 1, color)
+            run(bb, cx - x, cy + y2 + 1, 1, n, color)
+        end
+    end
+    if r == w then run(bb, cx, cy, 1, 1, color) end
+end
+
+-- KOReader's paintRoundedCorner: the four corners of the w x h rect at off_x, off_y,
+-- radius r, bw wide in from the edge
+local function roundedCorners(bb, off_x, off_y, w, h, bw, r, color)
+    if 2 * r > h or 2 * r > w or r == 0 then return end
+    r = math.min(r, h, w)
+    if bw > r then bw = r end
+    local x, y, delta = 0, r, 5 / 4 - r
+    local r2 = r - bw
+    local x2, y2, delta2 = 0, r2, 5 / 4 - r2
+    local right, bottom = w - r + off_x - 1, h - r + off_y - 1
+    local left, top = r + off_x, r + off_y
+    while x < y do
+        x = x + 1
+        if delta > 0 then
+            y = y - 1
+            delta = delta + 2 * x - 2 * y + 2
+        else
+            delta = delta + 2 * x + 1
+        end
+        if x2 > y2 then
+            y2 = y2 + 1
+            x2 = x2 + 1
+        else
+            x2 = x2 + 1
+            if delta2 > 0 then
+                y2 = y2 - 1
+                delta2 = delta2 + 2 * x2 - 2 * y2 + 2
+            else
+                delta2 = delta2 + 2 * x2 + 1
+            end
+        end
+        local n = y - y2
+        if n > 0 then
+            run(bb, right + x, bottom + y2 + 1, 1, n, color)
+            run(bb, right + y2 + 1, bottom + x, n, 1, color)
+            run(bb, right + y2 + 1, top - x, n, 1, color)
+            run(bb, right + x, top - y, 1, n, color)
+            run(bb, left - x, top - y, 1, n, color)
+            run(bb, left - y, top - x, n, 1, color)
+            run(bb, left - y, bottom + x, n, 1, color)
+            run(bb, left - x, bottom + y2 + 1, 1, n, color)
+        end
+    end
+end
+
+--- bb:paintRoundedRect(x, y, w, h, color, r): a filled rect with corners of radius r, the
+--- same pixels as KOReader's (in a colour too, where KOReader's would be grey).
+function Draw.roundedRect(bb, x, y, w, h, color, r)
+    color = color or Blitbuffer.COLOR_BLACK
+    x, y, w, h = math.ceil(x), math.ceil(y), math.ceil(w), math.ceil(h)
+    if not r or r == 0 then return run(bb, x, y, w, h, color) end
+    if h < 2 * r then r = math.floor(h / 2) end
+    if w < 2 * r then r = math.floor(w / 2) end
+    roundedCorners(bb, x, y, w, h, r, r, color)
+    -- KOReader's border r wide and its middle: a cross
+    run(bb, x + r, y, w - 2 * r, h, color)
+    run(bb, x, y + r, r, h - 2 * r, color)
+    run(bb, x + w - r, y + r, r, h - 2 * r, color)
+end
+
 --- The firmware dialogs' frame: a black rounded rect, and inside it, border in, a white
 --- one. The radius is the outer corners'; by default the shared controls' (5.3 dp, plus
 --- half the border).
 function Draw.dialogFrame(bb, rect, border, radius)
     radius = radius or math.floor(Theme.dp(5.3) + border / 2)
-    bb:paintRoundedRect(rect.x, rect.y, rect.w, rect.h, Theme.BLACK, radius)
-    bb:paintRoundedRect(rect.x + border, rect.y + border, rect.w - 2 * border, rect.h - 2 * border,
+    Draw.roundedRect(bb, rect.x, rect.y, rect.w, rect.h, Theme.BLACK, radius)
+    Draw.roundedRect(bb, rect.x + border, rect.y + border, rect.w - 2 * border, rect.h - 2 * border,
         Theme.WHITE, math.max(0, radius - border))
 end
 
@@ -304,10 +439,10 @@ function Draw.swatch(bb, rect, color, ringed)
     local dp = Theme.dp
     local cx, cy = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
     if ringed then
-        bb:paintCircle(cx, cy, dp(22.13), Theme.BLACK)
-        bb:paintCircle(cx, cy, dp(22.13) - math.max(1, dp(1.6)), Theme.WHITE)
+        Draw.circle(bb, cx, cy, dp(22.13), Theme.BLACK)
+        Draw.circle(bb, cx, cy, dp(22.13) - math.max(1, dp(1.6)), Theme.WHITE)
     end
-    bb:paintCircle(cx, cy, dp(18.13), color)
+    Draw.circle(bb, cx, cy, dp(18.13), color)
 end
 
 -- Rounded corners as the firmware draws them, by radius: for each row of a corner's square,

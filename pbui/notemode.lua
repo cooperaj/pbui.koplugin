@@ -280,7 +280,7 @@ function NoteMode:paintTo(bb)
         local r = math.floor(d / 2)
         local hl = self.ui.highlight
         local color = hl and hl.view.highlight.saved_color or "yellow"
-        bb:paintCircle(m.x + dp(11.73) + r, m.y + dp(7.46) + r, r, hl and hl:getHighlightColor(color, nil, true) or Theme.GREY)
+        Draw.circle(bb, m.x + dp(11.73) + r, m.y + dp(7.46) + r, r, hl and hl:getHighlightColor(color, nil, true) or Theme.GREY)
     end
     -- The chosen tool's bar, over the bottom line
     local t = self:button(self.tool).rect

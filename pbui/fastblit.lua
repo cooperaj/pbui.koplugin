@@ -277,6 +277,31 @@ function FastBlit.blendRect(bb, x, y, w, h, color)
     return true
 end
 
+--- A rect of bb set to color, the same bytes as KOReader's setPixel a pixel would store
+--- (the colour inverted on a flagged buffer, RGB32 taking its alpha), where KOReader's own
+--- coloured fill would go a pixel at a time (paintRectRGB32 on RGB24). Returns true if done.
+function FastBlit.fillRect(bb, x, y, w, h, color)
+    local p, bytes, stride, rw, rh = rgbRect(bb, x, y, w, h)
+    if p == nil then return false end
+    if p == false then return true end
+    local c = color:getColorRGB32()
+    local r, g, b, a = c.r, c.g, c.b, c.alpha
+    if bb:getInverse() == 1 then r, g, b = 255 - r, 255 - g, 255 - b end
+    for row = 0, rh - 1 do
+        local d = p + row * stride
+        if bytes == 4 then
+            for i = 0, (rw - 1) * 4, 4 do
+                d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = a
+            end
+        else
+            for i = 0, (rw - 1) * 3, 3 do
+                d[i] = r; d[i + 1] = g; d[i + 2] = b
+            end
+        end
+    end
+    return true
+end
+
 -- A stand-in for the target buffer: its blitFrom and coloured fills fast when they can be,
 -- everything else the target's own
 local function standIn(target)

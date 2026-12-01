@@ -310,7 +310,7 @@ function CommentDialog:paintTo(bb)
         local bar_h = math.min(track.h, math.max(dp(25), math.floor(track.h * (high - low))))
         local at = 1 - (high - low) > 0 and math.min(1, math.max(0, low / (1 - (high - low)))) or 0
         local bar_y = track.y + math.floor((track.h - bar_h) * at)
-        bb:paintRoundedRect(track.x, bar_y, track.w, bar_h, Theme.BLACK, math.floor(track.w / 2))
+        Draw.roundedRect(bb, track.x, bar_y, track.w, bar_h, Theme.BLACK, math.floor(track.w / 2))
     end
     -- The colours, the chosen one ringed
     for _, c in ipairs(self.cells or {}) do

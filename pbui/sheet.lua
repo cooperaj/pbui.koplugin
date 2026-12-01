@@ -97,7 +97,7 @@ function Sheet:paintTabs(bb)
     local b = self.tabs[self.current].button
     local lh = dp(self.underline)
     lh = lh + lh % 2
-    bb:paintRoundedRect(b.x, b.y + b.h - lh, b.w, lh, Theme.BLACK, math.floor(lh / 2))
+    Draw.roundedRect(bb, b.x, b.y + b.h - lh, b.w, lh, Theme.BLACK, math.floor(lh / 2))
 end
 
 function Sheet:paintTo(bb, x, y)
