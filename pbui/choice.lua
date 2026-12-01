@@ -32,6 +32,7 @@ local Screen = Device.screen
 
 local Draw = require("pbui/draw")
 local Fade = require("pbui/fade")
+local HighlightColor = require("pbui/highlightcolor")
 local Icons = require("pbui/icons")
 local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
@@ -73,7 +74,8 @@ function Choice.fits(count)
 end
 
 function Choice:init()
-    self.fader = Fade.new(FADE)
+    -- A sublist may be handed its popup's fade (FilterPopup)
+    self.fader = self.fader or Fade.new(FADE)
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     -- Not pointing at a row: centred over the whole screen, all of it faded
@@ -198,13 +200,15 @@ end
 
 function Choice:show()
     UIManager:show(self)
+    -- Plain, not the HQ flash for colour beneath (the notes'): the page is only dimmed
+    HighlightColor.plainRefresh(self.dimen)
     UIManager:setDirty(nil, "ui", self.dimen)
 end
 
 function Choice:onClose()
     UIManager:close(self)
     UIManager:setDirty(nil, "ui", self.dimen)
-    self.fader:free()
+    if self.fader then self.fader:free() end
     return true
 end
 
@@ -217,11 +221,16 @@ function Choice:onTap(_, ges)
             UIManager:setDirty(self, function() return "fast", r end)
             UIManager:forceRePaint()
             UIManager:scheduleIn(0.1, function()
-                self:onClose()
                 local c = self.choices[i]
                 if c.sublist then
+                    -- Shown before this closes, so a popup covering the screen keeps what's
+                    -- beneath from being drawn again in between
                     self:openSublist(c)
-                elseif c.callback then
+                    self:onClose()
+                    return
+                end
+                self:onClose()
+                if c.callback then
                     c.callback()
                 elseif self.on_choose then
                     self.on_choose(i)

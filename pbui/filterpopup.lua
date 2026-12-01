@@ -49,6 +49,10 @@ end
 function FilterPopup:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     Choice.init(self) -- gestures and keys; its layout is replaced below
+    -- It paints the whole screen (the rest faded), so what's beneath isn't drawn again under
+    -- it: a tab asking for dithered refreshes (the notes' colours) gets one when the last
+    -- popup closes, not one each time a popup opens or gives way to its sublist
+    self.covers_fullscreen = true
     -- The shared controls' popup (ListPopup.qml, PopupMenu.qml): dialogBorderWidth
     self.border = fd(8)
     local border = self.border
@@ -201,7 +205,11 @@ end
 
 -- A sublist in the popup's place, under the same button
 function FilterPopup:openSublist(c)
+    -- Over the same faded screen: this one's fade handed on, the screen beneath not drawn again
+    local fader = self.fader
+    self.fader = nil
     FilterPopup:new{
+        fader = fader,
         choices = c.sublist,
         below = self.below,
         on_choose = self.on_choose,

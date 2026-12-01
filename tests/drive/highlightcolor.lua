@@ -116,6 +116,7 @@ return function(d)
             refreshUIImp = function() table.insert(calls, "ui") end,
             refreshFlashPartialImp = function() table.insert(calls, "hq") end,
             refreshFlashUIImp = function() table.insert(calls, "hq") end,
+            refreshFastImp = function(_, _, _, _, _, dither) table.insert(calls, "fast " .. tostring(dither)) end,
             panel_has_color = has_2605 and true or nil,
         }
         return s
@@ -132,7 +133,18 @@ return function(d)
     s:refreshPartialImp(0, 0, 100, 100, nil)  -- a page without colour, over colour: HQ, then clear
     s:refreshPartialImp(0, 0, 10, 10, nil)    -- nothing coloured left
     s:refreshUIImp(0, 0, 10, 10, nil)
-    d.check(table.concat(calls, ",") == "hq,hq,hq,partial,ui", "refreshes: " .. table.concat(calls, ","))
+    s:refreshFastImp(0, 0, 10, 10, true)      -- a fast one never dithered (#2613)
+    s:refreshPartialImp(0, 0, 10, 10, true)   -- colour again
+    HighlightColor.plainRefresh({ x = 0, y = 0, w = 100, h = 100 })
+    s:refreshUIImp(5, 5, 10, 10, nil)         -- not the popup's: over colour, HQ
+    s:refreshUIImp(0, 0, 100, 100, nil)       -- the popup opening: plain
+    s:refreshPartialImp(0, 0, 10, 10, true)
+    HighlightColor.plainRefresh({ x = 0, y = 0, w = 100, h = 100 })
+    s:refreshUIImp(0, 0, 100, 100, true)      -- a popup with colour of its own: HQ
+    s:refreshUIImp(0, 0, 10, 10, true)
+    s:refreshUIImp(0, 0, 100, 100, nil)       -- the plain request used up: over colour, HQ
+    d.check(table.concat(calls, ",") == "hq,hq,hq,partial,ui,fast false,hq,hq,ui,hq,hq,hq,hq",
+        "refreshes: " .. table.concat(calls, ","))
     Device.isPocketBook = own_pb
     d.check(HighlightColor.needsHQ(fakeScreen(false)) == false, "no HQ shim off a PocketBook")
 end

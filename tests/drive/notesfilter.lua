@@ -60,6 +60,7 @@ return function(d)
     -- The filter's popup: its choices and counts, All Notes ticked
     local p = tapButton("filter")
     d.check(p.name == "pbui_filter_popup" and #p.choices == 4, "the filter's popup: " .. tostring(p.name))
+    d.check(not p.dithered, "the filter's own popup not dithered (no swatches)")
     d.check(p.choices[1].checked and p.choices[1].count == 4 and p.choices[2].count == 2
         and p.choices[3].count == 1 and p.choices[4].count == 1, "with counts: 4, 2 highlights, 1 comment, 1 dictionary note")
     d.check(c:headerButtons()[1].inverted, "its button inverted while it's open")
@@ -69,18 +70,37 @@ return function(d)
     d.check(c:headerButtons()[1].icon == "filtered_comment" and not c:headerButtons()[1].inverted, "the header's icon follows it")
     d.shot("notes-filtered")
 
-    -- Highlights (by colour on colour screens)
+    -- Highlights (by colour on colour screens). On a tab with colours, refreshes are dithered
+    -- (the colour boost, which flashes): not the popups' opening, nor the filter's giving way
+    -- to its colours, only the closing
+    local refreshes = {}
+    local own_refresh = UIManager._refresh
+    UIManager._refresh = function(um, mode, region, dither)
+        -- A fast refresh isn't dithered on PocketBooks whatever it's asked (the button's
+        -- pressed look, on the tab, asks)
+        if mode and mode ~= "fast" then table.insert(refreshes, dither and true or false) end
+        return own_refresh(um, mode, region, dither)
+    end
+    local function dithered()
+        local n = 0
+        for _, v in ipairs(refreshes) do if v then n = n + 1 end end
+        refreshes = {}
+        return n
+    end
     p = tapButton("filter")
     tapChoice(p, _("Highlights"))
     if Device:hasColorScreen() then
         local sub = top()
         d.check(sub.name == "pbui_filter_popup" and #sub.choices == 5, "the colours")
+        d.check(dithered() == 0, "no dithered refresh opening the popup, nor its sublist")
         tapChoice(sub, _("Blue"))
+        d.check(not c.dithered or dithered() > 0, "a dithered refresh as it closes")
         d.check(#notes.rows == 1 and notes.rows[1].item.color == "blue", "blue highlights")
         d.check(type(c:headerButtons()[1].badge) ~= "nil", "the colour's spot on the header's icon")
     else
         d.check(#notes.rows == 2, "the highlights: " .. #notes.rows)
     end
+    UIManager._refresh = own_refresh
     -- None to show: the filter's message
     notes:setFilter("highlight", "purple")
     d.wait(0.5)

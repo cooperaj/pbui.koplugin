@@ -24,7 +24,7 @@ area colour was in until a page-sized refresh without colour. Until the device's
 has that (its framebuffer gains panel_has_color), the same is done here: a non-flashing
 partial refresh of colour, or over a panel colour was last shown on, goes the way of its
 flashing counterpart (PartialUpdateHQ on that base), the flag kept from the dithered hint
-in place of #2605's pixel scan.
+in place of #2605's pixel scan. And a fast refresh drops the dithered hint, as #2613 does.
 ]]
 
 local bit = require("bit")
@@ -119,6 +119,16 @@ end
 -- The non-flashing partial refreshes and their flashing (HQ) counterparts
 local HQ_OF = { refreshPartialImp = "refreshFlashPartialImp", refreshUIImp = "refreshFlashUIImp" }
 
+-- The region of a popup's opening refresh, to go plain (HighlightColor.plainRefresh)
+local plain_rect
+
+--- The next refresh over rect (a popup opening over the screen, its dimmed page beneath)
+--- isn't upgraded to HQ for colour shown before: that flashes, and the popup's closing
+--- refresh, colour and all, comes soon after. One carrying colour itself still is.
+function HighlightColor.plainRefresh(rect)
+    plain_rect = rect and { x = rect.x, y = rect.y, w = rect.w, h = rect.h } or nil
+end
+
 --- The screen's non-flashing partial refreshes of colour (or over colour last shown) go
 --- the way of their flashing counterparts (HQ), where HighlightColor.needsHQ(screen)
 function HighlightColor.installRefresh(screen)
@@ -132,14 +142,32 @@ function HighlightColor.installRefresh(screen)
         screen[name] = function(fb, x, y, w, h, dither)
             local color = dither and true or false
             local use_hq = color or panel_color
+            -- A popup opening (HighlightColor.plainRefresh): not upgraded for colour beneath
+            local plain = plain_rect
+            if plain and x and w and x <= plain.x and y <= plain.y
+                    and x + w >= plain.x + plain.w and y + h >= plain.y + plain.h then
+                plain_rect = nil
+                if not color then use_hq = false end
+            end
             local bb = fb.full_bb or fb.bb
             if bb and w and h and w * h >= bb.w * bb.h * 0.5 then
                 panel_color = color
+                plain_rect = nil -- a popup's that never came, not left for a later one
             elseif color then
                 panel_color = true
             end
             if use_hq then return hq(fb, x, y, w, h, dither) end
             return own(fb, x, y, w, h, dither)
+        end
+    end
+    -- A fast refresh (DynamicUpdate, black and white) without the colour boost, as
+    -- koreader-base #2613: on v2026.07.2 a dithered one runs it over the whole screen,
+    -- saved and put back (about 200 ms, a pressed button on a tab with colour)
+    local own_fast = screen.refreshFastImp
+    if own_fast then
+        screen.highlightcolor_refreshFastImp = own_fast
+        screen.refreshFastImp = function(fb, x, y, w, h)
+            return own_fast(fb, x, y, w, h, false)
         end
     end
 end
