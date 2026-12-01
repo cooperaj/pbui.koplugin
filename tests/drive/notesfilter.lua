@@ -33,6 +33,9 @@ return function(d)
     local c = top()
     local notes = c.tabs[3].list
     local buttons = c:headerButtons()
+    local Screen = Device.screen
+    d.check(not (Device:hasColorScreen() and Screen:isColorEnabled()) or c.dithered,
+        "a colour screen: the notes' tab refreshed dithered, as Book info's cover")
     d.check(#buttons == 3 and buttons[1].id == "filter" and buttons[2].id == "sort", "the header's filter, sort and text size")
     d.check(buttons[1].icon == "empik_filter" and #notes.rows == 4, "All Notes to start with: " .. #notes.rows)
 
@@ -114,7 +117,6 @@ return function(d)
     -- In night mode: the popup's fade buffer keeps the inverted flag off (KOReader's C
     -- blitter only works on unflagged buffers: draw.lua), and still shows right: the popup's
     -- white dark, the page beside it faded
-    local Screen = Device.screen
     UIManager:broadcastEvent(require("ui/event"):new("ToggleNightMode"))
     d.wait(0.5)
     p = tapButton("filter")

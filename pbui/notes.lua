@@ -344,10 +344,29 @@ local function fadeEnd(bb, x, y, w, h)
     Draw.fadeColumns(bb, x + w - f, y, f, h, true)
 end
 
+-- The firmware colours the notes' bars on colour screens only; elsewhere they're the background
+local function inColour()
+    return Device:hasColorScreen() and Screen.isColorEnabled and Screen:isColorEnabled()
+end
+
+-- A note's colour, or nil
+function Notes:barColor(row)
+    return self.ui.highlight and self.ui.highlight:getHighlightColor(row.item.color)
+end
+
+-- Whether a note shows a colour bar, for dithered refreshes (Contents:layout), as Book
+-- info's cover: the colour PocketBooks' saturation boost, as the firmware's colours
+function Notes:hasPicture()
+    if not inColour() then return false end
+    for _, row in ipairs(self.rows or {}) do
+        if row.item and self:barColor(row) then return true end
+    end
+    return false
+end
+
 function Notes:paintBar(bb, row, x, y, h)
-    -- The firmware colours it on colour screens only; elsewhere it's the background
-    if not (Device:hasColorScreen() and Screen.isColorEnabled and Screen:isColorEnabled()) then return end
-    local color = self.ui.highlight and self.ui.highlight:getHighlightColor(row.item.color)
+    if not inColour() then return end
+    local color = self:barColor(row)
     if not color then return end
     if Blitbuffer.isColor8(color) then
         Draw.fill(bb, x, y, dp(13), h, color)
