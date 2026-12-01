@@ -33,6 +33,14 @@ About 27 ms for a 1264 x 1680 page in day mode, 30 in night mode, with no slowdo
 night mode flips. Anything else (rotated buffers, 4-bit and 16-bit types, a blit with a
 setter) is left to KOReader's own blitFrom, unchanged.
 
+Two more of the same kind, where KOReader goes a pixel at a time with its C blitter off:
+- a coloured highlight (ReaderView:drawHighlightRect: multiplyRectRGB in day mode,
+  blendRectRGB32 in night mode), through the same stand-in: FastBlit.multiplyRect and
+  FastBlit.blendRect, the same bytes as KOReader's, on unrotated RGB24 and RGB32 buffers;
+- the screen put back after a colour PocketBook's dithered refresh (fb:restoreFromSavedBB,
+  the whole screen whatever the refresh's size, 48 ms in day mode and 261 in night through
+  blitDefault): FastBlit.restore puts the saved bytes back as they were.
+
 The hook is a stand-in for the screen, given to ReaderView's page drawing functions, whose
 blitFrom is FastBlit.copy; everything else it's asked for is the screen's. It's at
 ReaderView, not the document, because crengine's call cache copies a page it already has
@@ -45,6 +53,7 @@ copy this file to koreader/patches/2-fast-page-blit.lua; run that way (dofile, n
 name), it installs itself. From a plugin, require it and call FastBlit.install().
 ]]
 
+local bit = require("bit")
 local ffi = require("ffi")
 local Blitbuffer = require("ffi/blitbuffer")
 
@@ -198,8 +207,78 @@ function FastBlit.copy(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
     return true
 end
 
--- A stand-in for the target buffer: its blitFrom fast when it can be, everything else the
--- target's own
+-- div255 as KOReader's (ffi/blitbuffer.lua)
+local rshift = bit.rshift
+local function div255(v)
+    v = v + 128
+    return rshift(rshift(v, 8) + v, 8)
+end
+
+-- An unrotated RGB24 or RGB32 buffer KOReader would fill a pixel at a time (its C
+-- blitter off), its rect bounded as KOReader's: the first byte of the rect, bytes a pixel,
+-- the stride and the bounded rect; nil if not
+local function rgbRect(bb, x, y, w, h)
+    local t = bb:getType()
+    if (t ~= RGB24 and t ~= RGB32) or bb:getRotation() ~= 0 or bb:canUseCbb() then return end
+    x, y, w, h = bb:getBoundedRect(x, y, w, h)
+    if w <= 0 or h <= 0 then return false end
+    local bytes = BYTES[t]
+    return ffi.cast(u8p, bb.data) + y * bb.stride + x * bytes, bytes, bb.stride, w, h
+end
+
+--- bb:multiplyRectRGB(x, y, w, h, color), fast, where KOReader's own would go a pixel at
+--- a time (setPixelMultiply): each pixel's r, g, b times color's, /255 as KOReader's, the
+--- colour inverted first on a flagged buffer, RGB32's alpha kept. Returns true if done.
+function FastBlit.multiplyRect(bb, x, y, w, h, color)
+    local p, bytes, stride, rw, rh = rgbRect(bb, x, y, w, h)
+    if p == nil then return false end
+    if p == false then return true end
+    local c = color and color:getColorRGB24() or Blitbuffer.ColorRGB24(0x80, 0x80, 0x80)
+    local r, g, b = c.r, c.g, c.b
+    if bb:getInverse() == 1 then r, g, b = 255 - r, 255 - g, 255 - b end
+    for row = 0, rh - 1 do
+        local d = p + row * stride
+        for i = 0, (rw - 1) * bytes, bytes do
+            d[i] = div255(d[i] * r); d[i + 1] = div255(d[i + 1] * g); d[i + 2] = div255(d[i + 2] * b)
+        end
+    end
+    return true
+end
+
+--- bb:blendRectRGB32(x, y, w, h, color), fast, where KOReader's own would go a pixel at a
+--- time (setPixelBlend): color over each pixel by its alpha, as KOReader's, the colour
+--- inverted first on a flagged buffer (opaque: set, RGB32's alpha too; otherwise
+--- RGB32's alpha kept). Returns true if done.
+function FastBlit.blendRect(bb, x, y, w, h, color)
+    local p, bytes, stride, rw, rh = rgbRect(bb, x, y, w, h)
+    if p == nil then return false end
+    if p == false then return true end
+    local c = color and color:getColorRGB32() or Blitbuffer.ColorRGB32(0x80, 0x80, 0x80, 0xFF)
+    local r, g, b, a = c.r, c.g, c.b, c.alpha
+    if a == 0 then return true end
+    if bb:getInverse() == 1 then r, g, b = 255 - r, 255 - g, 255 - b end
+    local opaque, ainv = a == 0xFF, 255 - a
+    local ra, ga, ba = r * a, g * a, b * a
+    for row = 0, rh - 1 do
+        local d = p + row * stride
+        if opaque then
+            for i = 0, (rw - 1) * bytes, bytes do
+                d[i] = r; d[i + 1] = g; d[i + 2] = b
+                if bytes == 4 then d[i + 3] = 0xFF end
+            end
+        else
+            for i = 0, (rw - 1) * bytes, bytes do
+                d[i] = div255(d[i] * ainv + ra)
+                d[i + 1] = div255(d[i + 1] * ainv + ga)
+                d[i + 2] = div255(d[i + 2] * ainv + ba)
+            end
+        end
+    end
+    return true
+end
+
+-- A stand-in for the target buffer: its blitFrom and coloured fills fast when they can be,
+-- everything else the target's own
 local function standIn(target)
     return setmetatable({
         blitFrom = function(_, src, dest_x, dest_y, offs_x, offs_y, w, h, setter, ...)
@@ -207,6 +286,14 @@ local function standIn(target)
                 return
             end
             target:blitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h, setter, ...)
+        end,
+        multiplyRectRGB = function(_, x, y, w, h, color)
+            if FastBlit.multiplyRect(target, x, y, w, h, color) then return end
+            target:multiplyRectRGB(x, y, w, h, color)
+        end,
+        blendRectRGB32 = function(_, x, y, w, h, color)
+            if FastBlit.blendRect(target, x, y, w, h, color) then return end
+            target:blendRectRGB32(x, y, w, h, color)
         end,
     }, {
         __index = function(_, k)
@@ -217,8 +304,10 @@ local function standIn(target)
     })
 end
 
--- ReaderView's functions that hand the screen's buffer to the document to draw the page
-FastBlit.VIEW_DRAWS = { "drawPageView", "drawScrollView", "drawSinglePage", "drawScrollPages" }
+-- ReaderView's functions that hand the screen's buffer to the document to draw the page,
+-- and the one that draws a highlight on it (a coloured one by multiplyRectRGB in day mode,
+-- blendRectRGB32 in night mode)
+FastBlit.VIEW_DRAWS = { "drawPageView", "drawScrollView", "drawSinglePage", "drawScrollPages", "drawHighlightRect" }
 
 local function wrap(class, name)
     local own = class[name]
@@ -230,10 +319,38 @@ local function wrap(class, name)
     end
 end
 
---- Hooks the page's drawing, once
+--- fb:restoreFromSavedBB(), fast: what a colour PocketBook's dithered refresh saved
+--- (fb:saveCurrentBB, a bb:copy) goes back as the bytes it was, where KOReader's own would
+--- put it back a pixel at a time (the whole screen, whatever the refresh's size). Returns
+--- true if done.
+function FastBlit.restore(fb)
+    local bb, saved = fb.bb, fb.saved_bb
+    if not (bb and saved) then return false end
+    if saved:getType() ~= bb:getType() or saved.w ~= bb.w or saved.h ~= bb.h
+            or saved.stride ~= bb.stride or saved:getRotation() ~= bb:getRotation()
+            or saved:getInverse() ~= bb:getInverse() then
+        return false
+    end
+    if not FastBlit.generic(bb, saved) then return false end
+    ffi.copy(bb.data, saved.data, bb.stride * bb.h)
+    saved:free()
+    fb.saved_bb = nil
+    return true
+end
+
+--- Hooks the page's drawing and the screen's restore after a dithered refresh, once
 function FastBlit.install()
     local ReaderView = require("apps/reader/modules/readerview")
     for _, name in ipairs(FastBlit.VIEW_DRAWS) do wrap(ReaderView, name) end
+    local Screen = require("device").screen
+    local own = Screen and Screen.restoreFromSavedBB
+    if own and not Screen.fastblit_restoreFromSavedBB then
+        Screen.fastblit_restoreFromSavedBB = own
+        Screen.restoreFromSavedBB = function(fb, ...)
+            if FastBlit.restore(fb) then return end
+            return own(fb, ...)
+        end
+    end
 end
 
 -- Run as a KOReader user patch (dofile: no module name): installed at once

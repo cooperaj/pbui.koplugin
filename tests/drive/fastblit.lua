@@ -80,6 +80,86 @@ return function(d)
     page:free()
     screen:free()
 
+    -- A highlight's colour (multiplyRectRGB, blendRectRGB32): the same bytes as KOReader's
+    -- per-pixel fills, flagged or not, the rect partly off the buffer
+    local fills_done, fill_bad = 0, {}
+    local colors = {
+        { "RGB32 opaque", Blitbuffer.ColorRGB32(0xFF, 0xD7, 0x00, 0xFF) },
+        { "RGB32 alpha 0x33", Blitbuffer.ColorRGB32(0x2E, 0x8B, 0x57, 0x33) },
+        { "RGB32 alpha 0", Blitbuffer.ColorRGB32(0x10, 0x20, 0x30, 0x00) },
+        { "RGB24", Blitbuffer.ColorRGB24(0x80, 0x40, 0xC0) },
+        { "grey", Blitbuffer.Color8(0x99) },
+    }
+    for dn, dt in pairs({ RGB24 = T.TYPE_BBRGB24, RGB32 = T.TYPE_BBRGB32 }) do
+        for _, inverse in ipairs({ 0, 1 }) do
+            for _, cc in ipairs(colors) do
+                for _, op in ipairs({ { "multiply", "multiplyRect", "multiplyRectRGB" }, { "blend", "blendRect", "blendRectRGB32" } }) do
+                    local a = filled(dt, 41, 29)
+                    local b = a:copy()
+                    a:setInverse(inverse)
+                    b:setInverse(inverse)
+                    if FastBlit[op[2]](a, 30, 20, 20, 15, cc[2]) then
+                        fills_done = fills_done + 1
+                        b[op[3]](b, 30, 20, 20, 15, cc[2])
+                        local ok, at = same(a, b)
+                        if not ok then
+                            table.insert(fill_bad, string.format("%s %s %s %d at %d", op[1], dn, cc[1], inverse, at))
+                        end
+                    end
+                    a:free()
+                    b:free()
+                end
+            end
+        end
+    end
+    d.check(#fill_bad == 0, "highlight fills the same bytes as KOReader's: " .. table.concat(fill_bad, ", "))
+    d.check(fills_done == 40, "highlight fills done fast: " .. fills_done)
+
+    -- The screen put back after a dithered refresh: the bytes saved, as KOReader's restore
+    for _, inverse in ipairs({ 0, 1 }) do
+        local fake = { bb = filled(T.TYPE_BBRGB24, 41, 29) }
+        fake.bb:setInverse(inverse)
+        local orig = fake.bb:copy()
+        fake.saved_bb = fake.bb:copy()
+        local p = ffi.cast("uint8_t *", fake.bb.data)
+        for i = 0, tonumber(fake.bb.stride) * 29 - 1 do p[i] = 255 - p[i] end -- what the refresh changed
+        local generic = FastBlit.generic(fake.bb, fake.saved_bb)
+        local taken = FastBlit.restore(fake)
+        d.check(taken == generic, "restore taken only where KOReader's is generic, "
+            .. (inverse == 1 and "night" or "day") .. ": " .. tostring(generic))
+        if not taken then
+            fake.bb:blitFullFrom(fake.saved_bb)
+            fake.saved_bb:free()
+            fake.saved_bb = nil
+        end
+        d.check(fake.saved_bb == nil and same(fake.bb, orig),
+            "restore after a dithered refresh, the saved bytes back " .. (inverse == 1 and "night" or "day"))
+        fake.bb:free()
+        orig:free()
+    end
+    -- Its own copy, as taken on KOReader v2026.07.2 (whose restore is generic): the same
+    -- bytes as KOReader's
+    local own_generic = FastBlit.generic
+    FastBlit.generic = function() return true end
+    for _, inverse in ipairs({ 0, 1 }) do
+        local fake = { bb = filled(T.TYPE_BBRGB24, 41, 29) }
+        fake.bb:setInverse(inverse)
+        local saved = fake.bb:copy()
+        fake.saved_bb = saved:copy()
+        local p = ffi.cast("uint8_t *", fake.bb.data)
+        for i = 0, tonumber(fake.bb.stride) * 29 - 1 do p[i] = 255 - p[i] end
+        local theirs = fake.bb:copy()
+        theirs:setInverse(inverse)
+        theirs:blitFullFrom(saved)
+        d.check(FastBlit.restore(fake) and same(fake.bb, theirs),
+            "restore's own copy the same bytes as KOReader's, " .. (inverse == 1 and "night" or "day"))
+        fake.bb:free()
+        saved:free()
+        theirs:free()
+    end
+    FastBlit.generic = own_generic
+    d.check(Screen.fastblit_restoreFromSavedBB ~= nil, "installed on the screen's restoreFromSavedBB")
+
     -- With the C blitter on, its paths are KOReader's
     Blitbuffer:setUseCBB(true)
     local g1, g2 = Blitbuffer.new(4, 4, T.TYPE_BB8), Blitbuffer.new(4, 4, T.TYPE_BB8)
