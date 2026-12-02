@@ -25,7 +25,8 @@ taps (and long presses, the same):
   Edit shows the mark's handles to drag, with × ✓ and comment (noteedit.lua);
 - eraser: a tap on a mark removes it, without asking;
 - camera: a press and drag, or a tap, makes the screenshot area (snapshot.lua), its corners
-  and inside dragged to change it, with × ✓. While it's up the page is still (the last
+  and inside dragged to change it, with × ✓; ✓ saves it as a screenshot note
+  (snapnote.lua). While it's up the page is still (the last
   picture of it again, as under Edit's handles) and it takes every touch on the page; a
   change of tool, a page turn or leaving the mode drops it. A2 while it's dragged.
 Swipes and the page keys turn pages, and the way back (jumpback.lua) answers its taps as on
@@ -67,6 +68,7 @@ local NoteDialogs = require("pbui/notedialogs")
 local NoteIcons = require("pbui/noteicons")
 local NoteKinds = require("pbui/notekinds")
 local Overlay = require("pbui/overlay")
+local SnapNote = require("pbui/snapnote")
 local Snapshot = require("pbui/snapshot")
 local Theme = require("pbui/theme")
 
@@ -119,7 +121,7 @@ function NoteMode.hookView(ui)
     local view = ui.view
     if not view or view.pbui_note_paint then return end
     local own = view.paintTo
-    view.pbui_note_paint = true
+    view.pbui_note_paint = own
     view.paintTo = function(v, bb, x, y)
         local m = ui.pbui_note_mode
         if not m then return own(v, bb, x, y) end
@@ -715,17 +717,46 @@ function NoteMode:snapTap(pos)
             local r = snap:rect()
             local p0 = self:toPage(r)
             local p1 = self:toPage(Geom:new{ x = r.x + r.w, y = r.y + r.h })
-            self:dropSnapshot()
+            -- Saved from the page as it is under the area, before it's drawn again
             self:applySnapshot(Geom:new{ x = p0.x, y = p0.y, w = p1.x - p0.x, h = p1.y - p0.y })
+            self:dropSnapshot()
         end)
     end
     return true
 end
 
---- ✓ on the screenshot area: area is its box on the page as KOReader draws it. The tool
---- stays chosen.
+--- The page as KOReader draws it by day, at full size, in a buffer of its own (to free):
+--- for a screenshot. In night mode the screen's page can't be used as it is: its page is
+--- inverted but its coloured highlights aren't (highlightcolor.lua), so neither its
+--- pixels nor their inverse are the page by day. So it's drawn again, unflagged, with
+--- KOReader's night mode off for the draw (its highlights and images then drawn by day).
+function NoteMode:dayPage()
+    local view = self.ui.view
+    local own = type(view.pbui_note_paint) == "function" and view.pbui_note_paint
+    if not own then return end
+    local sw, sh = Screen:getWidth(), Screen:getHeight()
+    local buf = Draw.buffer(sw, sh, Screen.bb)
+    Draw.fill(buf, 0, 0, sw, sh, Theme.WHITE)
+    local night = Screen.night_mode
+    Screen.night_mode = false
+    local ok, err = pcall(own, view, buf, 0, 0)
+    Screen.night_mode = night
+    if not ok then
+        buf:free()
+        logger.warn("pbui: page not drawn for the screenshot", err)
+        return
+    end
+    return buf
+end
+
+--- ✓ on the screenshot area: area is its box on the page as KOReader draws it, saved as a
+--- screenshot note (snapnote.lua) from the page by day at full size. The tool stays chosen.
 function NoteMode:applySnapshot(area)
-    logger.info("pbui: screenshot area on the page", area.x, area.y, area.w, area.h)
+    local buf = self:dayPage()
+    if not buf then return end
+    local item = SnapNote.save(self.ui, buf:viewport(0, 0, buf:getWidth(), self.page.area_h), area)
+    buf:free()
+    return item
 end
 
 return NoteMode

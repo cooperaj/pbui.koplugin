@@ -18,6 +18,7 @@ The script returns a function given these, run once KOReader's main loop has sta
     d.reader()                   -- the open ReaderUI, to check its state
     d.check(condition, message)  -- fails the run unless condition holds
     d.shot(name)                 -- saves <screenshot-dir>/<name>.png
+    d.copy(path, name)           -- copies a file to <screenshot-dir>/<name>.png
     d.log(...)
 
 KOReader quits when it ends, or after an error.
@@ -157,6 +158,12 @@ local function start(UIManager)
         local path = shot_dir .. "/" .. name .. ".png"
         Screen:shot(path)
         print("drive: " .. path)
+    end
+    -- Copies a file the run made (an image, say) beside the screenshots, as <name>.png
+    function d.copy(path, name)
+        local to = shot_dir .. "/" .. name .. ".png"
+        require("ffi/util").copyFile(path, to)
+        print("drive: " .. to)
     end
     function d.log(...)
         logger.info("drive:", ...)

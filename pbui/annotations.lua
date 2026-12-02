@@ -20,8 +20,8 @@ local Annotations = {}
 Annotations.COLORS = { "blue", "purple", "yellow", "green" }
 
 -- The plugin's own fields on a note, kept when KOReader saves it again (moveHighlight):
--- a dictionary note's parts (dictnote.lua)
-Annotations.PLUGIN_FIELDS = { "pbui_dict" }
+-- a dictionary note's parts (dictnote.lua), a screenshot note's screenshot (snapnote.lua)
+Annotations.PLUGIN_FIELDS = { "pbui_dict", "pbui_snapshot" }
 
 --- Where a note is now in KOReader's list, or nil if it's gone
 function Annotations.indexOf(hl, item)

@@ -37,6 +37,7 @@ local Search = require("pbui/search")
 local Selection = require("pbui/selection")
 local SettingsScreen = require("pbui/settings")
 local Sheet = require("pbui/sheet")
+local SnapNote = require("pbui/snapnote")
 local SystemNight = require("pbui/systemnight")
 local SystemFonts = require("pbui/systemfonts")
 local SystemPanel = require("pbui/systempanel")
@@ -67,6 +68,10 @@ function PBUI:init()
     if self.ui.view then
         self.ui.view:registerViewModule("pbui_page", self.page)
         BookmarkFlag.install(self.ui.view.dogear, self.page)
+    end
+    if self.ui.bookmark then
+        -- Screenshot notes aren't the page's bookmark (snapnote.lua)
+        SnapNote.install(self.ui)
     end
     -- Before the book is first laid out, which happens once every module has read its
     -- settings: room for the page's lines, and KOReader's status bar hidden unless the
