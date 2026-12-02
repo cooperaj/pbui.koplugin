@@ -55,7 +55,7 @@ return function(d)
     d.wait(1)
     d.check(not notes.open[notes.rows[1].item] and not notes.open[notes.rows[2].item], "all closed")
 
-    -- A long press on a row: the stock popup beside it, Delete note
+    -- A long press on a row: the stock popup beside it, its kind's items and Delete note
     ry = notes.body.y - notes.scroll.offset + notes.rows[2].y
     -- Its pressed frame first, briefly
     local frames = {}
@@ -70,11 +70,35 @@ return function(d)
     d.check(#frames == 1 and frames[1].y <= ry + 40 and frames[1].y + frames[1].h >= ry + 40, "the row's frame flashed first")
     d.check(notes.pressed == nil, "and gone again")
     local menu = top()
-    d.check(menu.name == "pbui_choice" and #menu.choices == 1 and menu.choices[1].text == require("gettext")("Delete note"),
-        "the row's menu: Delete note")
+    local _ = require("gettext")
+    local function texts(m)
+        local t = {}
+        for _i, ch in ipairs(m.choices or {}) do table.insert(t, ch.text) end
+        return table.concat(t, "|")
+    end
+    d.check(menu.name == "pbui_choice" and texts(menu) == table.concat({ _("Edit comment"),
+        _("Delete comment"), _("Delete note") }, "|"), "the comment's menu: " .. texts(menu))
     d.check(menu.row and menu.pointer_y >= ry and menu.pointer_y <= ry + notes.rows[2].h, "pointing at the row")
     d.shot("notes-row-menu")
-    local item = menu:itemRect(1)
+    UIManager:close(menu)
+    d.wait(0.5)
+
+    -- The highlight's: Add comment, Delete note (no Rename quote)
+    local hrow = notes.rows[1]
+    d.hold(600, notes.body.y - notes.scroll.offset + hrow.y + 40)
+    d.wait(0.8)
+    menu = top()
+    d.check(texts(menu) == table.concat({ _("Add comment"), _("Delete note") }, "|"),
+        "the highlight's menu: " .. texts(menu))
+    UIManager:close(menu)
+    d.wait(0.5)
+
+    -- The comment's Delete note
+    ry = notes.body.y - notes.scroll.offset + notes.rows[2].y
+    d.hold(600, ry + 40)
+    d.wait(0.8)
+    menu = top()
+    local item = menu:itemRect(#menu.choices)
     d.tap(item.x + 100, item.y + item.h / 2)
     d.wait(1)
     d.check(top() == c and #notes.rows == 1 and #ui.annotation.annotations == 1, "deleted, the list redrawn")

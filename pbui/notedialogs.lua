@@ -50,7 +50,7 @@ end
 
 --- A highlight's comment edited with its colour, or deleted (the highlight stays); with no
 --- comment yet, one added
-function NoteDialogs.editComment(hl, item)
+function NoteDialogs.editComment(hl, item, on_done)
     open(hl, item.note and "Edit" or "Create", {
         text = item.note,
         highlighted_text = item.text,
@@ -58,8 +58,12 @@ function NoteDialogs.editComment(hl, item)
         on_save = function(text, chosen)
             Annotations.recolor(hl, item, chosen)
             Annotations.setNote(hl, item, text)
+            if on_done then on_done() end
         end,
-        on_delete = function() Annotations.setNote(hl, item, nil) end,
+        on_delete = function()
+            Annotations.setNote(hl, item, nil)
+            if on_done then on_done() end
+        end,
     })
 end
 
@@ -109,12 +113,17 @@ function NoteDialogs.viewComment(hl, item)
 end
 
 --- A dictionary note's translation edited, or deleted
-function NoteDialogs.editTranslation(hl, item)
+-- args.on_done, if given, once a dialog has changed the note (a list showing it)
+local function done(args)
+    if args and args.on_done then args.on_done() end
+end
+
+function NoteDialogs.editTranslation(hl, item, args)
     open(hl, "EditTranslation", {
         text = DictNote.translation(item),
         highlighted_text = item.text,
-        on_save = function(text) DictNote.setTranslation(hl, item, text) end,
-        on_delete = function() DictNote.setTranslation(hl, item, nil) end,
+        on_save = function(text) DictNote.setTranslation(hl, item, text); done(args) end,
+        on_delete = function() DictNote.setTranslation(hl, item, nil); done(args) end,
     })
 end
 
@@ -128,12 +137,12 @@ function NoteDialogs.viewTranslation(hl, item)
 end
 
 --- A dictionary note's context edited, or deleted
-function NoteDialogs.editContext(hl, item)
+function NoteDialogs.editContext(hl, item, args)
     open(hl, "EditContext", {
         text = DictNote.contextText(item),
         highlighted_text = item.text,
-        on_save = function(text) DictNote.setContext(hl, item, text) end,
-        on_delete = function() DictNote.setContext(hl, item, nil) end,
+        on_save = function(text) DictNote.setContext(hl, item, text); done(args) end,
+        on_delete = function() DictNote.setContext(hl, item, nil); done(args) end,
     })
 end
 

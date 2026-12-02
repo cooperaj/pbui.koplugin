@@ -29,8 +29,9 @@ shows note_screenshot and its date, open or closed; open, "Screenshot", its crop
 without a comment has no colour bar (it's a page bookmark to KOReader).
 
 A long press on a row flashes its pressed frame, then opens the firmware's popup beside it
-(`stock-notes-row-menu`), with only Delete note (a screenshot's files go with it): its Add comment, Rename quote and Select Multiple have nothing to act on
-in KOReader's annotations.
+(`stock-notes-row-menu`), with the firmware's items for its kind (Notes:rowChoices): Add
+comment, Edit and Delete comment, Rename screenshot, Delete note (a screenshot's files with
+it). Rename quote and Select Multiple are left out (see rowChoices).
 
 The header's filter (NotesFilterPopup.qml, filterpopup.lua): All Notes, Highlights (and,
 on colour screens, by colour: All, then KOReader's four), Comments, and Dictionary notes
@@ -783,15 +784,50 @@ function Notes:onHold(pos)
     end))
 end
 
--- A row's long-press choices: Delete note; a screenshot's first Add comment and Rename
--- screenshot without a comment (the `notes-snapshot-row-menu` capture), Rename screenshot,
--- Edit comment and Delete comment with one (`notes-snapshot-comment-row-menu`). Their
--- Select Multiple is left out, as for every row.
+-- A row's long-press choices, then Delete note:
+-- - a highlight's: Add comment (the `notes-highlight-row-menu` capture); a comment's: Edit
+--   comment, Delete comment (as a screenshot's with one). The firmware's Rename quote is
+--   left out (user, 2026-12-02): it lets the quote say anything, with no way to see the
+--   highlighted text short of its page;
+-- - a screenshot's: Add comment and Rename screenshot without a comment
+--   (`notes-snapshot-row-menu`), Rename screenshot, Edit and Delete comment with one
+--   (`notes-snapshot-comment-row-menu`).
+-- - a dictionary note's: its margin icon's items (notekinds.lua: Edit saved translation,
+--   Edit context, Delete context; the `notes-dict-row-menu` capture). Its Edit translated
+--   word is left out as Rename quote is: the word is the highlighted text.
+-- Their Select Multiple is left out: KOReader has nothing it could act on.
 function Notes:rowChoices(row)
     local choices, actions = {}, {}
     local function add(text, icon, action)
         table.insert(choices, { text = text, icon = icon })
         table.insert(actions, action)
+    end
+    local id = row.kind and row.kind.id
+    if id == "highlight" or id == "comment" then
+        local item = row.item
+        local hl = self.ui.highlight
+        local function edit() NoteDialogs.editComment(hl, item, function() self:reload() end) end
+        if id == "highlight" then
+            add(_("Add comment"), "comment", edit)
+        else
+            add(_("Edit comment"), "edit_comment", edit)
+            add(_("Delete comment"), "reader_delete_comment", function()
+                Annotations.setNote(hl, item, nil)
+                self:reload()
+            end)
+        end
+    end
+    if id == "translation" and row.kind.menu then
+        local item = row.item
+        local hl = self.ui.highlight
+        local args = { on_done = function() self:reload() end }
+        for _i, entry in ipairs(row.kind.menu(item)) do
+            add(entry.text, entry.icon, function()
+                entry.action(hl, item, args)
+                -- What's done at once (Delete context) shows at once; a dialog's on save
+                self:reload()
+            end)
+        end
     end
     if row.snap then
         local item = row.item

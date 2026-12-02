@@ -1,7 +1,7 @@
 -- The notes tab's filter and sort: the header's buttons; the filter's popup with its counts,
 -- each choice showing only its notes, the header's icon following it, the message when
 -- none match, and back to All Notes when the tab is shown again; the sort's popup, each
--- order, and By chapter's headings.
+-- order, and By chapter's headings; a dictionary note's row menu.
 return function(d)
     local UIManager = require("ui/uimanager")
     local Device = require("device")
@@ -150,6 +150,21 @@ return function(d)
     p:onCancel()
     d.wait(0.5)
     UIManager:broadcastEvent(require("ui/event"):new("ToggleNightMode"))
+    d.wait(0.5)
+
+    -- The dictionary note's row: its margin icon's items, then Delete note
+    G_reader_settings:delSetting("pbui_notes_sort")
+    notes:setFilter("dict", nil)
+    d.wait(0.5)
+    local drow = notes.rows[1]
+    d.hold(600, notes.body.y - notes.scroll.offset + drow.y + 30)
+    d.wait(0.8)
+    local dm = top()
+    local dt = {}
+    for _i, ch in ipairs(dm.choices or {}) do table.insert(dt, ch.text) end
+    d.check(drow.kind.id == "translation" and table.concat(dt, "|") == _("Edit saved translation") .. "|" .. _("Delete note"),
+        "the dictionary note's menu: " .. table.concat(dt, "|"))
+    UIManager:close(dm)
     d.wait(0.5)
 
     -- Tidy up
