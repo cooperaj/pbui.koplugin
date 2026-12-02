@@ -28,6 +28,11 @@ KOReader highlight on it, with its note and colour, saved as KOReader saves one 
 and pbui_snapshot carried over, `own_anchor` set: the highlight is the screenshot's own).
 Its comment taken away (removeComment), a highlight of the screenshot's own goes back to
 being a page bookmark; one that was there before keeps its highlight.
+
+Deleting (the preview's trash): deleteAll takes the note out (KOReader's highlight delete,
+or the bookmark taken out as ReaderBookmark does) and removes the full image and the crop;
+deleteScreenshot removes the files and pbui_snapshot from a commented note, leaving a
+plain comment highlight (user, 2026-11-30).
 ]]
 
 local DataStorage = require("datastorage")
@@ -160,6 +165,38 @@ local function removeBookmark(ui, item)
     if not index then return end
     table.remove(ui.annotation.annotations, index)
     ui:handleEvent(Event:new("AnnotationsModified", { item, index_modified = -index }))
+end
+
+-- The full image and the crop, removed
+local function removeFiles(s)
+    if s.file then os.remove(s.file) end
+    if s.crop then os.remove(SnapNote.CACHE_DIR .. "/" .. s.crop) end
+end
+
+--- A screenshot note deleted, with its files.
+function SnapNote.deleteAll(ui, item)
+    local s = item.pbui_snapshot
+    if item.drawer then
+        local index = Annotations.indexOf(ui.highlight, item)
+        if index then ui.highlight:deleteHighlight(index) end
+    else
+        removeBookmark(ui, item)
+    end
+    if s then removeFiles(s) end
+end
+
+--- A screenshot note's screenshot deleted: a commented one stays as a plain comment
+--- highlight; one without a comment goes altogether. Returns what's left, if anything.
+function SnapNote.deleteScreenshot(ui, item)
+    local s = item.pbui_snapshot
+    if not (item.drawer and item.note and item.note:match("%S")) then
+        SnapNote.deleteAll(ui, item)
+        return
+    end
+    item.pbui_snapshot = nil
+    if s then removeFiles(s) end
+    ui.annotation:onAnnotationsModified({ item })
+    return item
 end
 
 --- Whether a comment can be added: the note is a bookmark with a word to highlight.

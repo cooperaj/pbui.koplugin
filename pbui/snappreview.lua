@@ -22,18 +22,26 @@ with an ellipsis); and no add comment button. A tap on it edits it; add comment 
 (the comment dialog, notedialogs.lua's snapshotComment): the preview then opens again on
 the note as it is.
 
-Edit screenshot and the trash are the later steps of the screenshot notes (7 and 6); for
-now they only show pressed.
+The trash (SnapshotPreview.qml's delete_btn): without a comment, the note goes at once,
+with its files; with one, the firmware's common dialog (commondialog.lua; the
+`snapshot-delete-dialog` capture): "Do you want to delete the whole note, comment or
+screenshot?", DELETE ALL | DELETE SCREENSHOT | DELETE COMMENT. The first two close the
+preview; DELETE COMMENT leaves it open on the note without its comment (snapnote.lua).
+
+Edit screenshot is a later step of the screenshot notes (7); for now it only shows
+pressed.
 ]]
 
 local Geom = require("ui/geometry")
 local RenderImage = require("ui/renderimage")
+local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local _ = require("gettext")
 
 local TextBoxWidget = require("ui/widget/textboxwidget")
 
 local CheckDialog = require("pbui/checkdialog")
+local CommonDialog = require("pbui/commondialog")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local NoteDialogs = require("pbui/notedialogs")
@@ -199,10 +207,52 @@ end
 -- The comment dialog, adding or editing; the preview opens again on the note as it's left
 function SnapPreview:editComment()
     local ui = self.ui
+    self:letGo()
     NoteDialogs.snapshotComment(ui.highlight, self.item, function(item)
         self:onClose()
         SnapPreview.open(ui, item)
     end)
+end
+
+-- The preview redrawn with its buttons let go, before a dialog opens over it: the dialog
+-- fades the screen as it is at its first paint, which would keep the press in it
+function SnapPreview:letGo()
+    UIManager:setDirty(self, "ui", self.dialog)
+    UIManager:forceRePaint()
+end
+
+-- Closes the preview, and redraws the page (its margin icon gone or changed)
+function SnapPreview:closeOnPage()
+    self:onClose()
+    UIManager:setDirty(self.ui.highlight.dialog, "ui")
+end
+
+-- The trash: at once without a comment, else the firmware's three-button dialog
+function SnapPreview:delete()
+    local ui, item = self.ui, self.item
+    if not self.has_comment then
+        SnapNote.deleteAll(ui, item)
+        return self:closeOnPage()
+    end
+    self:letGo()
+    CommonDialog:new{
+        title = _("Screenshot"),
+        text = _("Do you want to delete the whole note, comment or screenshot?"),
+        buttons = { _("Delete all"), _("Delete screenshot"), _("Delete comment") },
+        on_choose = function(i)
+            if i == 1 then
+                SnapNote.deleteAll(ui, item)
+                self:closeOnPage()
+            elseif i == 2 then
+                SnapNote.deleteScreenshot(ui, item)
+                self:closeOnPage()
+            else
+                local new = SnapNote.removeComment(ui, item)
+                self:onClose()
+                SnapPreview.open(ui, new)
+            end
+        end,
+    }:show()
 end
 
 -- The firmware's later steps: shown pressed, nothing yet
@@ -216,7 +266,7 @@ function SnapPreview:onTap(_, ges)
         { "close", self.close_rel, function() self:onClose() end },
         { "edit", self.edit_rel, notYet("Edit screenshot") },
         { "comment", self.add_rel, function() self:editComment() end },
-        { "trash", self.trash_rel, notYet("delete") },
+        { "trash", self.trash_rel, function() self:delete() end },
     }
     for _, c in ipairs(controls) do
         local rect = c[2] and self:abs(c[2])
