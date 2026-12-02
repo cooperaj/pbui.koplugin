@@ -258,7 +258,10 @@ function NoteIcons.menu(ui, note, edit_args)
         end
     end
     table.insert(choices, { text = _("Delete note"), icon = "trash" })
-    table.insert(actions, function() Annotations.delete(hl, item) end)
+    table.insert(actions, function()
+        if kind and kind.delete then return kind.delete(hl, item) end
+        Annotations.delete(hl, item)
+    end)
     Choice:new{
         choices = choices,
         beside = note.frame,

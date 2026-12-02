@@ -1,7 +1,7 @@
 -- Screenshot notes' margin icons (noteicons.lua, notekinds.lua): once saved, the snapshot
 -- icon at the screen's edge level with the note's word, in note mode and out of it; it
 -- follows the word when the text reflows; gone on another page; a tap opens its preview,
--- a long press nothing yet; one on a line close below stacks with it; the notes tab
+-- a long press its menu; one on a line close below stacks with it; the notes tab
 -- leaves the note out.
 return function(d)
     local Event = require("ui/event")
@@ -82,7 +82,7 @@ return function(d)
     d.check(icon and math.abs(icon.frame.y + icon.frame.h / 2 - (line.y + line.h / 2)) <= 1, "reading: level with its word")
     d.shot("snapicons-reading")
 
-    -- A tap: its preview (snappreview.lua); a long press: no menu
+    -- A tap: its preview (snappreview.lua); a long press: its menu
     local before = top()
     d.tap(center(icon.frame))
     d.wait(0.5)
@@ -91,7 +91,21 @@ return function(d)
     d.wait(0.5)
     d.hold(center(icon.frame))
     d.wait(0.5)
-    d.check(top() == before, "a long press opens no menu")
+    local menu = top()
+    local texts = {}
+    for _, ch in ipairs(menu.choices or {}) do table.insert(texts, ch.text) end
+    local _ = require("gettext")
+    d.check(menu.name == "pbui_choice" and table.concat(texts, "|") ==
+        _("Add comment") .. "|" .. _("View screenshot") .. "|" .. _("Delete note"),
+        "a long press: Add comment, View screenshot, Delete note: " .. table.concat(texts, "|"))
+    d.shot("snapicons-menu")
+    -- View screenshot: the preview
+    menu.on_choose(2)
+    UIManager:close(menu)
+    d.wait(1)
+    d.check(top().name == "pbui_snap_preview", "View screenshot opens the preview")
+    top():onClose()
+    d.wait(0.5)
 
     -- The text reflowed (a bigger font): the icon follows its word
     local size = ui.document.configurable.font_size
@@ -122,10 +136,20 @@ return function(d)
     end
     d.check(not listed, "not on the notes tab yet")
 
-    -- Tidied away
+    -- Its menu's Delete note: the note and its files gone
     ui:handleEvent(Event:new("SetFontSize", size))
-    os.remove(item.pbui_snapshot.file)
-    os.remove(SnapNote.CACHE_DIR .. "/" .. item.pbui_snapshot.crop)
-    table.remove(ui.annotation.annotations, Annotations.indexOf(ui.highlight, item))
+    d.wait(1.5)
+    ui:handleEvent(Event:new("GotoXPointer", item.page))
+    d.wait(1)
+    local file, crop = item.pbui_snapshot.file, SnapNote.CACHE_DIR .. "/" .. item.pbui_snapshot.crop
+    d.hold(center(iconFor(item).frame))
     d.wait(0.5)
+    local m2 = top()
+    m2.on_choose(#m2.choices)
+    UIManager:close(m2)
+    d.wait(1)
+    local lfs = require("libs/libkoreader-lfs")
+    d.check(Annotations.indexOf(ui.highlight, item) == nil and not lfs.attributes(file) and not lfs.attributes(crop),
+        "Delete note: the note and its files gone")
+    d.check(iconFor(item) == nil, "its icon gone")
 end

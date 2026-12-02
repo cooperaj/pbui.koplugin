@@ -16,22 +16,25 @@ A kind has:
 
 - in_list: false to leave it out of the notes tab;
 - menu = false: no long-press menu at all;
+- delete(hl, item): its menu's Delete note, if not KOReader's own highlight delete;
 - deletable = false: not deleted with a highlight's bin, note mode's eraser or Clean (a
   screenshot note's image would be left behind: deleting one is its preview's).
 
 The screenshot notes (snapnote.lua) are two more kinds, tried first: one with a comment (a
 highlight on its word) and one without (a page bookmark). Their margin icon is placed
 from their word (noteicons.lua). Until the later steps of the screenshot notes
-(SilverBullet Projects/pbui/Plans/Screenshot notes) they're kept off the notes tab and
-have no menu (its Delete note would leave the image behind); a tap on their icon opens
+(SilverBullet Projects/pbui/Plans/Screenshot notes) they're kept off the notes tab, and one
+with a comment has no menu yet (its stock menu not yet seen); a tap on their icon opens
 their preview.
 ]]
 
+local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 
 local Annotations = require("pbui/annotations")
 local DictNote = require("pbui/dictnote")
 local NoteDialogs = require("pbui/notedialogs")
+local SnapNote = require("pbui/snapnote")
 local SnapPreview = require("pbui/snappreview")
 
 local function hasComment(item)
@@ -67,7 +70,21 @@ local KINDS = {
         in_list = false,
         view = viewSnapshot,
         edit = NoteDialogs.snapshotComment,
-        menu = false,
+        -- The `snapshot-icon-hold` capture: Add comment, View screenshot, then Delete note
+        -- (with its files)
+        menu = function(item)
+            local items = {}
+            if SnapNote.canComment(item) then
+                table.insert(items, { text = _("Add comment"), icon = "comment",
+                    action = function(hl, it) NoteDialogs.snapshotComment(hl, it) end })
+            end
+            table.insert(items, { text = _("View screenshot"), icon = "camera", action = viewSnapshot })
+            return items
+        end,
+        delete = function(hl, item)
+            SnapNote.deleteAll(hl.ui, item)
+            UIManager:setDirty(hl.dialog, "ui")
+        end,
         deletable = false,
     },
     -- A dictionary note (dictnote.lua): its translation and context, each edited apart
