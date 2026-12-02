@@ -610,11 +610,12 @@ function NoteMode:snapRefresh(before, mode)
     UIManager:setDirty(self.ui, function() return mode or "ui", r end)
 end
 
---- The area dropped, if it's up, the page drawn as it is again.
-function NoteMode:dropSnapshot()
+--- The area dropped, if it's up, the page drawn as it is again (and also, a rect, with it).
+function NoteMode:dropSnapshot(also)
     local snap = self.snapshot
     if not snap then return end
     local before = snap:extent()
+    if also then before = before:combine(also) end
     self:snapA2Exit()
     self.snapshot = nil
     self.frozen = false
@@ -717,9 +718,10 @@ function NoteMode:snapTap(pos)
             local r = snap:rect()
             local p0 = self:toPage(r)
             local p1 = self:toPage(Geom:new{ x = r.x + r.w, y = r.y + r.h })
-            -- Saved from the page as it is under the area, before it's drawn again
-            self:applySnapshot(Geom:new{ x = p0.x, y = p0.y, w = p1.x - p0.x, h = p1.y - p0.y })
-            self:dropSnapshot()
+            -- Saved from the page as it is under the area, before it's drawn again; its
+            -- margin icon (noteicons.lua) drawn with the page, at the screen's edge
+            local saved = self:applySnapshot(Geom:new{ x = p0.x, y = p0.y, w = p1.x - p0.x, h = p1.y - p0.y })
+            self:dropSnapshot(saved and self:iconColumn())
         end)
     end
     return true
@@ -747,6 +749,12 @@ function NoteMode:dayPage()
         return
     end
     return buf
+end
+
+-- The page's height at the screen's left edge, where the notes' icons go (noteicons.lua)
+function NoteMode:iconColumn()
+    local size = Icons.size("reader_marks_notes_icons_snapshot")
+    return Geom:new{ x = 0, y = self.page.y, w = size.w + 2 * dp(3), h = self.page.h }
 end
 
 --- ✓ on the screenshot area: area is its box on the page as KOReader draws it, saved as a

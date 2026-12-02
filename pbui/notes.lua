@@ -129,7 +129,7 @@ function Notes:collectRows()
         for i, item in ipairs(ui.annotation.annotations or {}) do
             -- Its kind (notekinds.lua), as its margin icon tells it: page bookmarks have none
             local kind = NoteKinds.of(item)
-            if kind then
+            if kind and kind.in_list ~= false then
                 local pageno = item.pageno or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
                 local dict = kind.id == "translation" and item.pbui_dict or nil
                 table.insert(all, { item = item, kind = kind, pageno = pageno, dict = dict, index = i })

@@ -14,9 +14,18 @@ A kind has:
   `{ text, icon, action(hl, item, args) }` (every menu then ends with Delete note,
   NoteIcons.menu).
 
-The screenshot notes (docs/snapshot-plan.md) are two more kinds.
+- in_list: false to leave it out of the notes tab;
+- menu = false: no long-press menu at all.
+
+The screenshot notes (snapnote.lua) are two more kinds, tried first: one with a comment (a
+highlight on its word) and one without (a page bookmark). Their margin icon is placed
+from their word (noteicons.lua). Until the later steps of the screenshot notes
+(SilverBullet Projects/pbui/Plans/Screenshot notes) they're kept off the notes tab, a tap
+on their icon only shows it pressed, and they have no menu (its Delete note would leave
+the image behind).
 ]]
 
+local logger = require("logger")
 local _ = require("gettext")
 
 local Annotations = require("pbui/annotations")
@@ -27,7 +36,36 @@ local function hasComment(item)
     return item.note ~= nil and item.note:match("%S") ~= nil
 end
 
+-- A screenshot note's tap, until its preview comes (the plan's step 4)
+local function viewSnapshot(_hl, item)
+    logger.info("pbui: screenshot note tapped", item.pbui_snapshot.file)
+end
+
 local KINDS = {
+    -- A screenshot note with a comment: a highlight on its word
+    {
+        id = "snapshot_comment",
+        is = function(item) return item.pbui_snapshot ~= nil and item.drawer ~= nil and hasComment(item) end,
+        margin_icon = "reader_marks_notes_icons_snapshot_comment",
+        list_icon = "note_screenshot",
+        group = "screenshot",
+        in_list = false,
+        view = viewSnapshot,
+        edit = NoteDialogs.editComment,
+        menu = false,
+    },
+    -- A screenshot note alone: a page bookmark at its word
+    {
+        id = "snapshot",
+        is = function(item) return item.pbui_snapshot ~= nil end,
+        margin_icon = "reader_marks_notes_icons_snapshot",
+        list_icon = "note_screenshot",
+        group = "screenshot",
+        in_list = false,
+        view = viewSnapshot,
+        edit = viewSnapshot,
+        menu = false,
+    },
     -- A dictionary note (dictnote.lua): its translation and context, each edited apart
     {
         id = "translation",

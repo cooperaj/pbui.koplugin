@@ -4,7 +4,7 @@ The firmware's note icons (reader-qml/notes/NotesIcons.qml, in PageDecorator.qml
 the page has an icon at the screen's left edge, level with its first line.
 
 - Which: the note's kind's margin_icon (notekinds.lua): a comment's, a dictionary
-  note's translation icon; a marker alone has none.
+  note's translation icon, a screenshot's; a marker alone has none.
 - How: the icon's ink alone (Draw.iconInk) at its size, defaultBorderWidth (dp(3)) in
   from the screen's edge and from the frame's edges, the frame that thick and black, over
   the page lightened by half; the frame centred on the note's first line. Shown while
@@ -20,7 +20,11 @@ the page has an icon at the screen's left edge, level with its first line.
 
 Where each note's first line is comes from KOReader: ReaderView lists every highlight box
 it draws in view.highlight.visible_boxes, which Annotations.highlightBoxes reads; so the
-icons are worked out as the page is drawn, after KOReader's own drawing.
+icons are worked out as the page is drawn, after KOReader's own drawing. A screenshot
+note without a comment is a page bookmark, with no box: its line is its word's (the
+firmware's icon is level with the word it ties the screenshot to), found as ReaderView
+finds a highlight's (getPosFromXPointer to tell it's on the page, then
+getScreenBoxesFromPositions; getPageBoxesFromPositions in a paged book).
 ]]
 
 local Geom = require("ui/geometry")
@@ -61,6 +65,36 @@ local function notesShown(ui)
             end
         end
     end
+    -- Screenshot notes without a comment: page bookmarks, at their word
+    local doc = ui.document
+    local top, bottom
+    if ui.rolling then
+        top = doc:getCurrentPos()
+        bottom = top + ui.dimen.h
+    end
+    for index, item in ipairs(ui.annotation.annotations) do
+        local snap = item.pbui_snapshot
+        if snap and not item.drawer and not seen[index] then
+            local kind = NoteKinds.of(item)
+            local word = snap.word or {}
+            local pos0, pos1 = word.pos0 or item.page, word.pos1 or item.page
+            local word_boxes
+            if ui.rolling then
+                local at = doc:getPosFromXPointer(pos0)
+                if at and at >= top and at < bottom then
+                    word_boxes = Annotations.screenBoxes(hl, doc:getScreenBoxesFromPositions(pos0, pos1, true))
+                end
+            elseif item.page == view.state.page and type(pos0) == "table" then
+                word_boxes = Annotations.screenBoxes(hl, doc:getPageBoxesFromPositions(item.page, pos0, pos1), item.page)
+            end
+            local first_line = word_boxes and word_boxes[1]
+            if kind and kind.margin_icon and first_line then
+                table.insert(notes, { index = index, item = item, kind = kind.id, icon = kind.margin_icon,
+                                      line = first_line })
+            end
+        end
+    end
+    table.sort(notes, function(a, b) return a.line.y < b.line.y end)
     return notes
 end
 
@@ -172,6 +206,7 @@ function NoteIcons.menu(ui, note, edit_args)
     local hl = ui.highlight
     local item = note.item
     local kind = NoteKinds.of(item)
+    if kind and kind.menu == false then return end
     local choices, actions = {}, {}
     local args = { edit_borders = function(it) NoteIcons.editBorders(ui, it, edit_args) end }
     for _, entry in ipairs(kind and kind.menu(item) or {}) do
