@@ -9,9 +9,9 @@ the help still shows on entering). Its text and lines sit dp(19) in from the bor
 
 Only × closes it; the box ticks and unticks, and takes effect at once.
 
-The rows are the stock ones for the tools the plugin has: the marker, comment, the eraser
-(its text without pencil lines) and the notes list. The firmware's screenshot and pencil
-rows are left out with those tools.
+The rows are the stock ones for the tools the plugin has: the marker, comment, the camera
+(screenshots, snapshot.lua), the eraser (its text without pencil lines) and the notes
+list. The firmware's pencil row is left out with that tool.
 ]]
 
 local Device = require("device")
@@ -37,6 +37,7 @@ local function rows()
     return {
         { icon = "marker", text = marker },
         { icon = "comment", text = _("Add comment") },
+        { icon = "camera", text = _("Save the part of the page as an image simply drawing a line from the first to the last point.") },
         { icon = "eraser", text = _("Eraser removes a marker completely; the text of the book will remain.") },
         { icon = "list_menu", text = _("All notes are saved in synopsis of the book.") },
     }
