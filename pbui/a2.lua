@@ -87,6 +87,11 @@ function A2.begin()
     Screen.refreshA2Imp = refreshA2Imp
 end
 
+--- True between begin() and finish() where A2 is real (on the device).
+function A2.active()
+    return active
+end
+
 --- Back to KOReader's refreshes, out of A2.
 function A2.finish()
     if not active then return end

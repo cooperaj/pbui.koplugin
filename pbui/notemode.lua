@@ -3,8 +3,8 @@ The firmware's Note mode (NotesModeView.qml, NotesColorModePanel.qml), from the 
 button: a toolbar across the top of the page in place of the status bar, and the tool
 chosen on it works on the page.
 
-The toolbar (dp(57) high, a line along its top and bottom): marker, comment, eraser and the
-notes list, spread across from dp(21.33) in (dp(44.8) in landscape); then a line dp(45)
+The toolbar (dp(57) high, a line along its top and bottom): marker, comment, eraser, camera
+and the notes list, spread across from dp(21.33) in (dp(44.8) in landscape); then a line dp(45)
 high, ? and ×. The chosen tool has a bar dp(3) thick and dp(67.2) wide (dp(84.26) in
 landscape) under it, over the toolbar's bottom line. On colour screens the marker's icon
 has an arrow and a dot of the marker's colour (dp(16), dp(11.73) in and dp(7.46) down); a
@@ -12,8 +12,8 @@ tap on the marker while it's chosen opens the colour popup (colordialog.lua) and
 turns up while it's open. The colour is the selection popup's, shared, as the firmware's
 marker colour is.
 
-The firmware's pencil and screenshot have no equivalent in KOReader and are left out, as it
-leaves out the pencil and eraser on devices without a pen; the eraser stays, for marks.
+The firmware's pencil has no equivalent in KOReader and is left out, as it leaves out the
+pencil and eraser on devices without a pen; the eraser stays, for marks.
 
 On the page, as the firmware's (found on the device): no dragging out a selection, only
 taps (and long presses, the same):
@@ -23,7 +23,11 @@ taps (and long presses, the same):
 - with either, a tap on a mark opens the firmware's popup menu (NotesModeMenu.qml): Edit
   (books KOReader lays out itself), Comment or View comment, Clean (removes the mark);
   Edit shows the mark's handles to drag, with × ✓ and comment (noteedit.lua);
-- eraser: a tap on a mark removes it, without asking.
+- eraser: a tap on a mark removes it, without asking;
+- camera: a press and drag, or a tap, makes the screenshot area (snapshot.lua), its corners
+  and inside dragged to change it, with × ✓. While it's up the page is still (the last
+  picture of it again, as under Edit's handles) and it takes every touch on the page; a
+  change of tool, a page turn or leaving the mode drops it. A2 while it's dragged.
 Swipes and the page keys turn pages, and the way back (jumpback.lua) answers its taps as on
 the page. The notes list opens the Contents screen's notes tab; closing it comes back to the
 mode.
@@ -49,6 +53,9 @@ local ffi = require("ffi")
 require("ffi/posix_h") -- memcmp
 local _ = require("gettext")
 
+local logger = require("logger")
+
+local A2 = require("pbui/a2")
 local Annotations = require("pbui/annotations")
 local Choice = require("pbui/choice")
 local ColorDialog = require("pbui/colordialog")
@@ -60,6 +67,7 @@ local NoteDialogs = require("pbui/notedialogs")
 local NoteIcons = require("pbui/noteicons")
 local NoteKinds = require("pbui/notekinds")
 local Overlay = require("pbui/overlay")
+local Snapshot = require("pbui/snapshot")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
@@ -99,7 +107,7 @@ function NoteMode:init()
     -- The marker's colour dot gets InkView's colour boost
     self.dithered = true
     self.tool = "marker"
-    self:listen{ "tap", "hold", "hold_release", "swipe", "pan", "pan_release" }
+    self:listen{ "tap", "hold", "hold_pan", "hold_release", "swipe", "pan", "pan_release" }
     self:keys{ Close = "Back", NextPage = "PgFwd", PrevPage = "PgBack" }
     self:layout()
 end
@@ -229,6 +237,7 @@ function NoteMode:layout()
         { id = "marker" },
         { id = "comment", icon = "comment", pressed = "comment_inv" },
         { id = "eraser", icon = "eraser", pressed = "eraser_inv" },
+        { id = "camera", icon = "camera", pressed = "camera_inv" },
         { id = "list", icon = "list_menu", pressed = "list_menu_inv" },
     }
     local widths = 0
@@ -286,6 +295,11 @@ function NoteMode:paintTo(bb)
     local t = self:button(self.tool).rect
     Draw.fill(bb, t.x + math.floor((t.w - self.select_w) / 2), bar.y + bar.h - self.select_h + dp(1),
               self.select_w, self.select_h, Theme.BLACK)
+    -- The screenshot area, over the page; × or ✓ pressed as self.pressed
+    if self.snapshot then
+        local pressed = self.pressed
+        self.snapshot:paint(bb, type(pressed) == "string" and pressed:match("^snap_(.*)") or nil)
+    end
 end
 
 function NoteMode:refreshBar(mode)
@@ -302,6 +316,7 @@ end
 function NoteMode:onClose()
     if self.closed then return true end
     self.closed = true
+    self:dropSnapshot()
     if self.ui.pbui_note_mode == self then self.ui.pbui_note_mode = nil end
     if self.color_dialog then self.color_dialog:close() end
     if self.ui.highlight then self.ui.highlight:clear() end
@@ -314,6 +329,7 @@ end
 
 function NoteMode:onSetDimensions(dimen)
     -- The smaller page's size changes with the screen
+    self:dropSnapshot()
     self:freePage()
     self.dimen = Geom:new{ x = 0, y = 0, w = dimen and dimen.w or Screen:getWidth(), h = dimen and dimen.h or Screen:getHeight() }
     self:layout()
@@ -329,6 +345,7 @@ function NoteMode:pressButton(b, action)
 end
 
 function NoteMode:choose(tool)
+    if tool ~= self.tool then self:dropSnapshot() end
     self.tool = tool
     self:refreshBar()
 end
@@ -369,10 +386,11 @@ function NoteMode:onBarTap(pos)
                     return self:pressButton(b, function() self:chooseColor() end)
                 end
                 return self:pressButton(b, function() self:choose("marker") end)
-            elseif b.id == "comment" or b.id == "eraser" then
+            elseif b.id == "comment" or b.id == "eraser" or b.id == "camera" then
                 return self:pressButton(b, function() self:choose(b.id) end)
             elseif b.id == "list" then
                 return self:pressButton(b, function()
+                    self:dropSnapshot()
                     if self.open_contents then self.open_contents("notes") end
                 end)
             elseif b.id == "help" then
@@ -491,42 +509,223 @@ end
 
 function NoteMode:onTap(_, ges)
     if ges.pos:intersectWith(self.bar) then return self:onBarTap(ges.pos) end
+    -- The screenshot area takes every touch on the page (AdjustableRegion's MouseArea)
+    if self.snapshot then return self:snapTap(ges.pos) end
     -- The way back's buttons (jumpback.lua), at the bottom left in the page counter's strip,
     -- which isn't made smaller: as on the page
     if JumpBack.onTap(self.ui, ges) then return true end
     if NoteIcons.onTap(self.ui, ges) then return true end
+    if self.tool == "camera" then return self:snapTap(ges.pos) end
     self:onPageTap(ges)
     return true
 end
 
--- A long press does what a tap does (the firmware's onPressAndHold); its release, nothing
+-- A long press does what a tap does (the firmware's onPressAndHold); with the camera, it
+-- picks up the area or starts one, then follows the finger
 function NoteMode:onHold(_, ges)
     if ges.pos:intersectWith(self.bar) then return true end
+    if self.snapshot then return self:snapPress(ges.pos) end
     if NoteIcons.onHold(self.ui, ges, self:editArgs()) then return true end
+    if self.tool == "camera" then return self:snapPress(ges.pos) end
     self:onPageTap(ges)
     return true
 end
 
-function NoteMode:onHoldRelease() return true end
-function NoteMode:onPan() return true end
-function NoteMode:onPanRelease() return true end
+function NoteMode:onHoldPan(_, ges)
+    if self.snapshot and self.snapshot.drag then self:snapMove(ges.pos) end
+    return true
+end
 
--- Swipes turn pages, as on the page
-function NoteMode:onSwipe(_, ges)
-    if not ges.pos:intersectWith(self.bar) then
-        self.ui:handleEvent(Event:new("Gesture", ges))
+function NoteMode:onHoldRelease(_, ges)
+    if self.snapshot and self.snapshot.drag then self:snapDrop(ges and ges.pos) end
+    return true
+end
+
+function NoteMode:onPan(_, ges)
+    local snap = self.snapshot
+    if not (snap and snap.drag) then
+        if not (snap or self.tool == "camera") then return true end
+        local start = ges.start_pos or ges.pos
+        if start:intersectWith(self.bar) then return true end
+        self:snapPress(start)
+        snap = self.snapshot
+        if not (snap and snap.drag) then return true end
     end
+    self:snapMove(ges.pos)
+    return true
+end
+
+function NoteMode:onPanRelease(_, ges)
+    if self.snapshot and self.snapshot.drag then self:snapDrop(ges and ges.pos) end
+    return true
+end
+
+-- Swipes turn pages, as on the page; with the screenshot area up, a quick drag of it
+function NoteMode:onSwipe(_, ges)
+    if ges.pos:intersectWith(self.bar) then return true end
+    local snap = self.snapshot
+    if snap then
+        if snap.drag then return true end
+        self:snapPress(ges.pos)
+        if snap.drag and ges.end_pos then
+            self:snapMove(ges.end_pos)
+            self:snapDrop()
+        end
+        return true
+    end
+    self.ui:handleEvent(Event:new("Gesture", ges))
     return true
 end
 
 function NoteMode:onNextPage()
+    self:dropSnapshot()
     self.ui:handleEvent(Event:new("GotoViewRel", 1))
     return true
 end
 
 function NoteMode:onPrevPage()
+    self:dropSnapshot()
     self.ui:handleEvent(Event:new("GotoViewRel", -1))
     return true
+end
+
+-- The screenshot area -------------------------------------------------------------------
+
+-- Seconds A2 stays on after the area is let go (AdjustableRegion's exit_a2_timer)
+local SNAP_A2_EXIT = 0.75
+
+-- The smaller page's box on the screen
+function NoteMode:snapBounds()
+    local p = self.page
+    return Geom:new{ x = p.x, y = p.y, w = p.w, h = p.h }
+end
+
+-- Redraws what the area covered before and covers now, the page under it (still) included
+function NoteMode:snapRefresh(before, mode)
+    local after = self.snapshot and self.snapshot:extent()
+    local r = before and after and before:combine(after) or before or after
+    if not r then return end
+    UIManager:setDirty(self.ui, function() return mode or "ui", r end)
+end
+
+--- The area dropped, if it's up, the page drawn as it is again.
+function NoteMode:dropSnapshot()
+    local snap = self.snapshot
+    if not snap then return end
+    local before = snap:extent()
+    self:snapA2Exit()
+    self.snapshot = nil
+    self.frozen = false
+    if not self.closed then self:snapRefresh(before) end
+end
+
+-- A new area at pos, on the page; a tap's is let go at once, grown to its size
+function NoteMode:snapNew(pos, tapped)
+    if not pos:intersectWith(self:snapBounds()) then return end
+    local snap = Snapshot.new(self:snapBounds())
+    snap:start(pos)
+    self.snapshot = snap
+    -- The page stays as it is under the area: its last picture again at each move
+    self.frozen = true
+    if tapped then
+        snap:drop()
+        self:snapRefresh()
+        return
+    end
+    self:snapA2Enter()
+    self:snapRefresh(nil, "a2")
+end
+
+-- A press at pos: the area's corner or inside picked up, or a new area started there
+function NoteMode:snapPress(pos)
+    local snap = self.snapshot
+    if not snap then
+        self:snapNew(pos)
+        return true
+    end
+    if snap.drag then return true end
+    local what = snap:hit(pos)
+    if what and what ~= "cancel" and what ~= "apply" then
+        -- In A2, × ✓ gone in its first frame
+        local before = snap:extent()
+        snap:grab(what, pos)
+        self:snapA2Enter()
+        self:snapRefresh(before, "a2")
+    end
+    return true
+end
+
+function NoteMode:snapMove(pos)
+    local snap = self.snapshot
+    local before = snap:extent()
+    snap:move(pos)
+    self:snapRefresh(before, "a2")
+end
+
+function NoteMode:snapDrop(pos)
+    local snap = self.snapshot
+    if pos then snap:move(pos) end
+    local before = snap:extent()
+    snap:drop()
+    if not A2.active() then return self:snapRefresh(before) end
+    -- As the firmware: the area let go and × ✓ shown as one more A2 frame, then A2 left
+    -- SNAP_A2_EXIT later (AdjustableRegion's exit_a2_timer), unless a drag starts again;
+    -- leaving A2 redraws the screen properly, so no refresh of ours after it
+    self:snapRefresh(before, "a2")
+    self.snap_exit = function()
+        self.snap_exit = nil
+        A2.finish()
+    end
+    UIManager:scheduleIn(SNAP_A2_EXIT, self.snap_exit)
+end
+
+-- A2 for a drag of the area: still on if it was let go a moment ago
+function NoteMode:snapA2Enter()
+    if self.snap_exit then
+        UIManager:unschedule(self.snap_exit)
+        self.snap_exit = nil
+    end
+    A2.begin()
+end
+
+-- Out of A2 now, if a drag of the area left it on
+function NoteMode:snapA2Exit()
+    local snap = self.snapshot
+    if self.snap_exit then
+        UIManager:unschedule(self.snap_exit)
+        self.snap_exit = nil
+        A2.finish()
+    elseif snap and snap.drag then
+        A2.finish()
+    end
+end
+
+-- A tap with the camera: × or ✓ on the area's box, or a new area there
+function NoteMode:snapTap(pos)
+    local snap = self.snapshot
+    if not snap then
+        self:snapNew(pos, true)
+        return true
+    end
+    local what = snap:hit(pos)
+    if what == "cancel" then
+        return self:press("snap_cancel", snap:buttonRect("cancel"), function() self:dropSnapshot() end)
+    elseif what == "apply" then
+        return self:press("snap_apply", snap:buttonRect("apply"), function()
+            local r = snap:rect()
+            local p0 = self:toPage(r)
+            local p1 = self:toPage(Geom:new{ x = r.x + r.w, y = r.y + r.h })
+            self:dropSnapshot()
+            self:applySnapshot(Geom:new{ x = p0.x, y = p0.y, w = p1.x - p0.x, h = p1.y - p0.y })
+        end)
+    end
+    return true
+end
+
+--- ✓ on the screenshot area: area is its box on the page as KOReader draws it. The tool
+--- stays chosen.
+function NoteMode:applySnapshot(area)
+    logger.info("pbui: screenshot area on the page", area.x, area.y, area.w, area.h)
 end
 
 return NoteMode
