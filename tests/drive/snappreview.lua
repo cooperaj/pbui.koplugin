@@ -1,8 +1,7 @@
 -- A screenshot note's preview (snappreview.lua): from a tap on its margin icon, reading and
 -- in note mode; the dialog dp(59) in from either side, "Screenshot" and ×, the crop framed
--- and scaled down to fit (never up); Edit screenshot shows pressed and closes nothing
--- yet, nor does a tap beside it; add comment opens the comment dialog; × closes
--- it; it shows the crop again after the cache loses it.
+-- and scaled down to fit (never up); a tap beside it does nothing; add comment opens the
+-- comment dialog; × closes it; it shows the crop again after the cache loses it.
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -58,11 +57,6 @@ return function(d)
     d.check(p.image and p.image:getWidth() == s.rect.w and p.image:getHeight() == s.rect.h, "the small crop at its size")
     d.shot("snappreview-small")
     -- Its buttons: pressed, nothing closes; nor a tap beside the dialog
-    for _, k in ipairs({ "edit_rel" }) do
-        d.tap(center(p:abs(p[k])))
-        d.wait(0.5)
-        d.check(top() == p, "its " .. k:gsub("_rel", "") .. " button closes nothing yet")
-    end
     d.tap(10, 10)
     d.wait(0.5)
     d.check(top() == p, "a tap beside it does nothing")

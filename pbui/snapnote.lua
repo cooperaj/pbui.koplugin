@@ -29,6 +29,11 @@ and pbui_snapshot carried over, `own_anchor` set: the highlight is the screensho
 Its comment taken away (removeComment), a highlight of the screenshot's own goes back to
 being a page bookmark; one that was there before keeps its highlight.
 
+Edit screenshot (replace): the area taken again from the page, the old files removed, the
+note tied to the new area's middle word (a bookmark moved there, a highlight of its own
+moved there with its comment). Each screenshot keeps its word's box on the page as it was
+taken (word.box), so an edit can find the area again after the text reflows.
+
 Deleting (the preview's trash): deleteAll takes the note out (KOReader's highlight delete,
 or the bookmark taken out as ReaderBookmark does) and removes the full image and the crop;
 deleteScreenshot removes the files and pbui_snapshot from a commented note, leaving a
@@ -83,14 +88,40 @@ end
 function SnapNote.anchor(ui, rect)
     local doc = ui.document
     local word, pos = middleWord(ui, rect)
+    local w, page, pageno
     if ui.rolling then
         local xp = word and word.pos0 or doc:getXPointer()
-        local w = word and { pos0 = word.pos0, pos1 = word.pos1, text = word.word }
-        return xp, doc:getPageFromXPointer(xp), w
+        w = word and { pos0 = word.pos0, pos1 = word.pos1, text = word.word }
+        page, pageno = xp, doc:getPageFromXPointer(xp)
+    else
+        page = (pos and pos.page) or ui.view.state.page
+        pageno = page
+        w = word and { pos0 = word.pos0 or word.pos, pos1 = word.pos1 or word.pos, text = word.word }
     end
-    local page = (pos and pos.page) or ui.view.state.page
-    local w = word and { pos0 = word.pos0 or word.pos, pos1 = word.pos1 or word.pos, text = word.word }
-    return page, page, w
+    -- The word as KOReader shows a selection's text (its lookup keeps the space after it);
+    -- where it is on the page now: an edit moves the area by as much as it moves
+    if w then
+        w.text = w.text and util.cleanupSelectedText(w.text)
+        local box = SnapNote.wordBox(ui, w)
+        w.box = box and { x = box.x, y = box.y, w = box.w, h = box.h }
+    end
+    return page, pageno, w
+end
+
+--- A screenshot note's word's box on the page as KOReader draws it now, or nil if it
+--- isn't on the page shown.
+function SnapNote.wordBox(ui, word)
+    if not (word and word.pos0) then return end
+    local doc, hl = ui.document, ui.highlight
+    local boxes
+    if ui.rolling then
+        if not doc:isXPointerInCurrentPage(word.pos0) then return end
+        boxes = Annotations.screenBoxes(hl, doc:getScreenBoxesFromPositions(word.pos0, word.pos1, true))
+    elseif type(word.pos0) == "table" and word.pos0.page == ui.view.state.page then
+        boxes = Annotations.screenBoxes(hl, doc:getPageBoxesFromPositions(word.pos0.page, word.pos0, word.pos1),
+            word.pos0.page)
+    end
+    return boxes and boxes[1]
 end
 
 -- A file name's part from the book's, safe on any file system
@@ -113,14 +144,19 @@ end
 --- Saves a screenshot note of rect (on the page as KOReader draws it) from page_bb (the
 --- page as KOReader draws it by day, at full size, unflagged). Returns the note, or nil if it couldn't be
 --- written.
-function SnapNote.save(ui, page_bb, rect)
+-- The full image and the crop of rect written from page_bb; the screenshot's fields (but
+-- own_anchor) and where it's tied, or nil if they couldn't be written. avoid: a file name
+-- not to take (an edit's old one, if made in the same second)
+local function writeShot(ui, page_bb, rect, avoid)
     local iw, ih = page_bb:getWidth(), page_bb:getHeight()
     local x = math.max(0, math.min(iw - 1, rect.x))
     local y = math.max(0, math.min(ih - 1, rect.y))
     local w = math.max(1, math.min(iw - x, rect.w))
     local h = math.max(1, math.min(ih - y, rect.h))
     local page, pageno, word = SnapNote.anchor(ui, { x = x, y = y, w = w, h = h })
-    local name = ("pbui-note_%s_p%d_%s.png"):format(bookName(ui), pageno or 0, os.date("%Y-%m-%d_%H%M%S"))
+    local stem = ("pbui-note_%s_p%d_%s"):format(bookName(ui), pageno or 0, os.date("%Y-%m-%d_%H%M%S"))
+    local name = stem .. ".png"
+    if name == avoid then name = stem .. "_2.png" end
     local dir = screenshotDir(ui)
     local file = dir .. "/" .. name
     if not (util.makePath(dir) and util.makePath(SnapNote.CACHE_DIR)) then
@@ -135,11 +171,14 @@ function SnapNote.save(ui, page_bb, rect)
     local crop = page_bb:viewport(x, y, w, h)
     ok, err = pcall(writePNG, crop, SnapNote.CACHE_DIR .. "/" .. name)
     if not ok then logger.warn("pbui: screenshot crop not written", err) end
-    local item = SnapNote.addBookmark(ui, page, {
-        pbui_snapshot = { file = file, rect = { x = x, y = y, w = w, h = h }, w = iw, h = ih,
-                          crop = name, word = word },
-    })
-    logger.info("pbui: screenshot note saved", file)
+    return { file = file, rect = { x = x, y = y, w = w, h = h }, w = iw, h = ih, crop = name, word = word }, page
+end
+
+function SnapNote.save(ui, page_bb, rect)
+    local shot, page = writeShot(ui, page_bb, rect)
+    if not shot then return end
+    local item = SnapNote.addBookmark(ui, page, { pbui_snapshot = shot })
+    logger.info("pbui: screenshot note saved", shot.file)
     return item
 end
 
@@ -197,6 +236,39 @@ function SnapNote.deleteScreenshot(ui, item)
     if s then removeFiles(s) end
     ui.annotation:onAnnotationsModified({ item })
     return item
+end
+
+--- A screenshot note's screenshot taken again (its preview's Edit screenshot): rect from
+--- page_bb, as save takes one. The old files go; the note is tied to the new area's
+--- middle word: a bookmark moves to it, a highlight of the screenshot's own moves to it
+--- with its comment and colour (one there before stays where it is). Returns the note as
+--- it now is (or as it was, if the files couldn't be written).
+function SnapNote.replace(ui, item, page_bb, rect)
+    local old = item.pbui_snapshot
+    local shot, page = writeShot(ui, page_bb, rect, old and old.crop)
+    if not shot then return item end
+    if old then removeFiles(old) end
+    shot.own_anchor = old and old.own_anchor
+    local hl = ui.highlight
+    local new = item
+    if not item.drawer then
+        removeBookmark(ui, item)
+        new = SnapNote.addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = shot })
+    elseif shot.own_anchor and shot.word and shot.word.pos0 then
+        local w = shot.word
+        local wpage = type(w.pos0) == "table" and w.pos0.page or nil
+        new = Annotations.moveHighlight(hl, item, {
+            text = w.text, pos0 = w.pos0, pos1 = w.pos1,
+            pboxes = wpage and ui.document:getPageBoxesFromPositions(wpage, w.pos0, w.pos1) or nil,
+        })
+        new.pbui_snapshot = shot
+        ui.annotation:onAnnotationsModified({ new })
+    else
+        item.pbui_snapshot = shot
+        ui.annotation:onAnnotationsModified({ item })
+    end
+    logger.info("pbui: screenshot note taken again", shot.file)
+    return new
 end
 
 --- Whether a comment can be added: the note is a bookmark with a word to highlight.

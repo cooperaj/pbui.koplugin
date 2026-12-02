@@ -69,6 +69,8 @@ function PBUI:init()
         self.ui.view:registerViewModule("pbui_page", self.page)
         BookmarkFlag.install(self.ui.view.dogear, self.page)
     end
+    -- The Contents screen, for note mode however it's entered (its notes list)
+    self.ui.pbui_open_contents = function(tab) self:showContents(tab) end
     if self.ui.bookmark then
         -- Screenshot notes aren't the page's bookmark (snapnote.lua)
         SnapNote.install(self.ui)

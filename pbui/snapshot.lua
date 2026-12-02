@@ -111,6 +111,18 @@ function Snapshot:grow()
     self.x1, self.y1, self.x2, self.y2 = x, y, x + w, y + h
 end
 
+--- The area set to rect (on the screen), kept on the page and grown to the minimum if it's
+--- less, × ✓ placed: an existing screenshot's area, up again for an edit.
+function Snapshot:setRect(rect)
+    local b = self.bounds
+    local w, h = math.min(rect.w, b.w), math.min(rect.h, b.h)
+    self.x1 = clamp(rect.x - b.x, 0, b.w - w)
+    self.y1 = clamp(rect.y - b.y, 0, b.h - h)
+    self.x2, self.y2 = self.x1 + w, self.y1 + h
+    self.drag = { kind = "new" }
+    self:drop()
+end
+
 -- Changing it -------------------------------------------------------------------------------
 
 -- The corners, the one on top first, each with the ends of the area it moves

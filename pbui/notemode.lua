@@ -26,7 +26,8 @@ taps (and long presses, the same):
 - eraser: a tap on a mark removes it, without asking;
 - camera: a press and drag, or a tap, makes the screenshot area (snapshot.lua), its corners
   and inside dragged to change it, with × ✓; ✓ saves it as a screenshot note
-  (snapnote.lua). While it's up the page is still (the last
+  (snapnote.lua). A screenshot's Edit screenshot (snappreview.lua) brings its own area up
+  again (editSnapshot): ✓ then takes it again for that note, × leaves it as it was. While it's up the page is still (the last
   picture of it again, as under Edit's handles) and it takes every touch on the page; a
   change of tool, a page turn or leaving the mode drops it. A2 while it's dragged.
 Swipes and the page keys turn pages, and the way back (jumpback.lua) answers its taps as on
@@ -88,13 +89,16 @@ function NoteMode.state(ui)
     return ui.pbui_note_mode
 end
 
+--- Enters the mode (or gives it, if it's on). args: open_contents (by default the
+--- reader's, ui.pbui_open_contents), quiet (no help on entering).
 function NoteMode.enter(ui, args)
+    args = args or {}
     if ui.pbui_note_mode then return ui.pbui_note_mode end
-    local m = NoteMode:new{ ui = ui, open_contents = args and args.open_contents }
+    local m = NoteMode:new{ ui = ui, open_contents = args.open_contents or ui.pbui_open_contents }
     ui.pbui_note_mode = m
     NoteMode.hookView(ui)
     m:show()
-    if G_reader_settings:nilOrTrue(HELP_SETTING) then m:showHelp() end
+    if not args.quiet and G_reader_settings:nilOrTrue(HELP_SETTING) then m:showHelp() end
     return m
 end
 
@@ -725,7 +729,13 @@ function NoteMode:snapTap(pos)
             local p1 = self:toPage(Geom:new{ x = r.x + r.w, y = r.y + r.h })
             -- Saved from the page as it is under the area, before it's drawn again; its
             -- margin icon (noteicons.lua) drawn with the page, at the screen's edge
-            local saved = self:applySnapshot(Geom:new{ x = p0.x, y = p0.y, w = p1.x - p0.x, h = p1.y - p0.y })
+            local area = Geom:new{ x = p0.x, y = p0.y, w = p1.x - p0.x, h = p1.y - p0.y }
+            local saved
+            if snap.editing then
+                saved = self:applyEdit(snap.editing, area)
+            else
+                saved = self:applySnapshot(area)
+            end
             self:dropSnapshot(saved and self:iconColumn())
         end)
     end
@@ -760,6 +770,38 @@ end
 function NoteMode:iconColumn()
     local size = Icons.size("reader_marks_notes_icons_snapshot")
     return Geom:new{ x = 0, y = self.page.y, w = size.w + 2 * dp(3), h = self.page.h }
+end
+
+--- Edit screenshot: the camera chosen and the note's area up again where it was on the
+--- page, moved by as much as its word has if the text has reflowed since.
+function NoteMode:editSnapshot(item)
+    local s = item and item.pbui_snapshot
+    if not s then return end
+    self:choose("camera")
+    local r = s.rect
+    local rect = Geom:new{ x = r.x, y = r.y, w = r.w, h = r.h }
+    local was = s.word and s.word.box
+    local now = was and SnapNote.wordBox(self.ui, s.word)
+    if now then
+        rect.x = rect.x + now.x - was.x
+        rect.y = rect.y + now.y - was.y
+    end
+    local snap = Snapshot.new(self:snapBounds())
+    snap:setRect(self:toScreen(rect))
+    snap.editing = item
+    self.snapshot = snap
+    self.frozen = true
+    self:snapRefresh()
+    return snap
+end
+
+--- ✓ on an edited screenshot's area: the note's screenshot taken again (snapnote.lua).
+function NoteMode:applyEdit(item, area)
+    local buf = self:dayPage()
+    if not buf then return end
+    local new = SnapNote.replace(self.ui, item, buf:viewport(0, 0, buf:getWidth(), self.page.area_h), area)
+    buf:free()
+    return new
 end
 
 --- ✓ on the screenshot area: area is its box on the page as KOReader draws it, saved as a

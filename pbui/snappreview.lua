@@ -28,8 +28,9 @@ with its files; with one, the firmware's common dialog (commondialog.lua; the
 screenshot?", DELETE ALL | DELETE SCREENSHOT | DELETE COMMENT. The first two close the
 preview; DELETE COMMENT leaves it open on the note without its comment (snapnote.lua).
 
-Edit screenshot is a later step of the screenshot notes (7); for now it only shows
-pressed.
+Edit screenshot: unlike the firmware, which offers a new dp(160) square in the middle,
+note mode opens with the note's own area up again (user, 2026-12-02: a true edit), ✓
+taking it again for the note (notemode.lua's editSnapshot).
 ]]
 
 local Geom = require("ui/geometry")
@@ -255,16 +256,21 @@ function SnapPreview:delete()
     }:show()
 end
 
--- The firmware's later steps: shown pressed, nothing yet
-local function notYet(what)
-    return function() logger.info("pbui: screenshot preview,", what, "comes in a later step") end
+-- Edit screenshot: note mode, with the note's area up again
+function SnapPreview:editShot()
+    local ui, item = self.ui, self.item
+    self:onClose()
+    -- Required here: note mode requires the margin icons, whose note kinds require this
+    local NoteMode = require("pbui/notemode")
+    local m = NoteMode.enter(ui, { quiet = true })
+    m:editSnapshot(item)
 end
 
 function SnapPreview:onTap(_, ges)
     local pos = ges.pos
     local controls = {
         { "close", self.close_rel, function() self:onClose() end },
-        { "edit", self.edit_rel, notYet("Edit screenshot") },
+        { "edit", self.edit_rel, function() self:editShot() end },
         { "comment", self.add_rel, function() self:editComment() end },
         { "trash", self.trash_rel, function() self:delete() end },
     }
