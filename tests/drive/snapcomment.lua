@@ -101,6 +101,30 @@ return function(d)
     p:onClose()
     d.wait(1)
 
+    -- Its icon's long press: the firmware's menu for a commented screenshot
+    d.hold(center(iconOf(snap).frame))
+    d.wait(0.8)
+    local hold_menu = top()
+    local texts = {}
+    for _, ch in ipairs(hold_menu.choices or {}) do table.insert(texts, ch.text) end
+    local _ = require("gettext")
+    local want = { _("View comment"), _("Edit comment"), _("Delete comment"), _("Edit borders"),
+                   _("View screenshot"), _("Delete screenshot"), _("Delete note") }
+    d.check(hold_menu.name == "pbui_choice" and table.concat(texts, "|") == table.concat(want, "|"),
+        "its menu: " .. table.concat(texts, "|"))
+    d.shot("snapcomment-menu")
+    UIManager:close(hold_menu)
+    d.wait(0.5)
+
+    -- Its highlight moved (as Edit borders does): the anchor follows it
+    local w = snap.word
+    local moved = Annotations.moveHighlight(ui.highlight, item, {
+        text = item.text, pos0 = w.pos0, pos1 = ui.document:getNextVisibleWordEnd(w.pos1) or w.pos1,
+    })
+    d.check(moved ~= item and moved.pbui_snapshot == snap and snap.word.pos1 == moved.pos1 and snap.word.box ~= nil,
+        "moved: its anchor the highlight's new ends")
+    item = moved
+
     -- Its word's popup: no bin
     local box = Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, item))[1]
     d.tap(center(box))

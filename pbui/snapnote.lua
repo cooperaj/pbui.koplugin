@@ -29,6 +29,9 @@ and pbui_snapshot carried over, `own_anchor` set: the highlight is the screensho
 Its comment taken away (removeComment), a highlight of the screenshot's own goes back to
 being a page bookmark; one that was there before keeps its highlight.
 
+Its highlight moved (Edit borders, the popup's handles), the anchor follows its new ends
+(followMove).
+
 Edit screenshot (replace): the area taken again from the page, the old files removed, the
 note tied to the new area's middle word (a bookmark moved there, a highlight of its own
 moved there with its comment). Each screenshot keeps its word's box on the page as it was
@@ -257,6 +260,9 @@ function SnapNote.replace(ui, item, page_bb, rect)
     elseif shot.own_anchor and shot.word and shot.word.pos0 then
         local w = shot.word
         local wpage = type(w.pos0) == "table" and w.pos0.page or nil
+        -- The new screenshot on it first: moving it, followMove sees that one (already
+        -- tied to these ends) and leaves the old alone
+        item.pbui_snapshot = shot
         new = Annotations.moveHighlight(hl, item, {
             text = w.text, pos0 = w.pos0, pos1 = w.pos1,
             pboxes = wpage and ui.document:getPageBoxesFromPositions(wpage, w.pos0, w.pos1) or nil,
@@ -344,6 +350,29 @@ function SnapNote.cropPath(item)
     image:free()
     return ok and path or nil
 end
+
+-- A screenshot's highlight moved (its menu's Edit borders, the popup's handles: the firmware
+-- lets the anchor word be chosen that way, the `snapshot-edit-borders` capture): its
+-- anchor is the highlight's new ends. Its area is first brought to the page as it's laid
+-- out now (by as much as the old word has moved since it was taken), then the new word's
+-- box kept with it, so Edit screenshot still finds the area.
+local function followMove(hl, _old, new)
+    local s = new.pbui_snapshot
+    if not s then return end
+    local ui = hl.ui
+    local word = s.word
+    local was = word and word.box
+    local now = was and SnapNote.wordBox(ui, word)
+    if now and s.rect then
+        s.rect.x = s.rect.x + now.x - was.x
+        s.rect.y = s.rect.y + now.y - was.y
+    end
+    local w = { pos0 = new.pos0, pos1 = new.pos1, text = new.text and util.cleanupSelectedText(new.text) }
+    local box = SnapNote.wordBox(ui, w)
+    w.box = box and { x = box.x, y = box.y, w = box.w, h = box.h }
+    s.word = w
+end
+table.insert(Annotations.MOVED_HOOKS, followMove)
 
 --- KOReader's page bookmark lookup, looking past screenshot notes (once per reader).
 function SnapNote.install(ui)

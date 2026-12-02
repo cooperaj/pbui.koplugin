@@ -23,9 +23,8 @@ A kind has:
 The screenshot notes (snapnote.lua) are two more kinds, tried first: one with a comment (a
 highlight on its word) and one without (a page bookmark). Their margin icon is placed
 from their word (noteicons.lua). Until the later steps of the screenshot notes
-(SilverBullet Projects/pbui/Plans/Screenshot notes) they're kept off the notes tab, and one
-with a comment has no menu yet (its stock menu not yet seen); a tap on their icon opens
-their preview.
+(SilverBullet Projects/pbui/Plans/Screenshot notes) they're kept off the notes tab; a tap on
+their icon opens their preview, a long press the firmware's menu for each.
 ]]
 
 local UIManager = require("ui/uimanager")
@@ -46,6 +45,12 @@ local function viewSnapshot(hl, item)
     SnapPreview.open(hl.ui, item)
 end
 
+-- A screenshot note's Delete note: the note and its files
+local function deleteSnapshot(hl, item)
+    SnapNote.deleteAll(hl.ui, item)
+    UIManager:setDirty(hl.dialog, "ui")
+end
+
 local KINDS = {
     -- A screenshot note with a comment: a highlight on its word
     {
@@ -57,7 +62,29 @@ local KINDS = {
         in_list = false,
         view = viewSnapshot,
         edit = NoteDialogs.snapshotComment,
-        menu = false,
+        -- The `snapshot-comment-icon-hold` capture: the comment's items, Edit borders, then
+        -- the screenshot's, then Delete note (with its files). Its comment taken away, the
+        -- note goes back to a bookmark (snapnote.lua)
+        menu = function()
+            return {
+                { text = _("View comment"), icon = "note_comment", action = NoteDialogs.viewSnapshotComment },
+                { text = _("Edit comment"), icon = "edit_comment", action = NoteDialogs.snapshotComment },
+                { text = _("Delete comment"), icon = "reader_delete_comment",
+                  action = function(hl, it)
+                      SnapNote.removeComment(hl.ui, it)
+                      UIManager:setDirty(hl.dialog, "ui")
+                  end },
+                { text = _("Edit borders"), icon = "marker", rolling = true,
+                  action = function(_, it, args) args.edit_borders(it) end },
+                { text = _("View screenshot"), icon = "camera", action = viewSnapshot },
+                { text = _("Delete screenshot"), icon = "reader_delete_snapshot",
+                  action = function(hl, it)
+                      SnapNote.deleteScreenshot(hl.ui, it)
+                      UIManager:setDirty(hl.dialog, "ui")
+                  end },
+            }
+        end,
+        delete = deleteSnapshot,
         deletable = false,
     },
     -- A screenshot note alone: a page bookmark at its word
@@ -81,10 +108,7 @@ local KINDS = {
             table.insert(items, { text = _("View screenshot"), icon = "camera", action = viewSnapshot })
             return items
         end,
-        delete = function(hl, item)
-            SnapNote.deleteAll(hl.ui, item)
-            UIManager:setDirty(hl.dialog, "ui")
-        end,
+        delete = deleteSnapshot,
         deletable = false,
     },
     -- A dictionary note (dictnote.lua): its translation and context, each edited apart

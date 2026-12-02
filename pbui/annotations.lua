@@ -23,6 +23,11 @@ Annotations.COLORS = { "blue", "purple", "yellow", "green" }
 -- a dictionary note's parts (dictnote.lua), a screenshot note's screenshot (snapnote.lua)
 Annotations.PLUGIN_FIELDS = { "pbui_dict", "pbui_snapshot" }
 
+-- Called as fn(hl, old, new) once moveHighlight has saved a highlight again at new ends,
+-- its plugin fields carried over: what keeps its own record of the ends follows them
+-- (snapnote.lua: a screenshot's anchor word)
+Annotations.MOVED_HOOKS = {}
+
 --- Where a note is now in KOReader's list, or nil if it's gone
 function Annotations.indexOf(hl, item)
     for i, a in ipairs(hl.ui.annotation.annotations) do
@@ -196,6 +201,7 @@ function Annotations.moveHighlight(hl, item, sel)
     local new = new_index and hl.ui.annotation.annotations[new_index]
     if not new then return item end
     for _, k in ipairs(Annotations.PLUGIN_FIELDS) do new[k] = item[k] end
+    for _, hook in ipairs(Annotations.MOVED_HOOKS) do hook(hl, item, new) end
     UIManager:setDirty(hl.dialog, "ui")
     return new
 end

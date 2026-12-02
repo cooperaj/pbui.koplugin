@@ -87,6 +87,19 @@ function NoteDialogs.snapshotComment(hl, item, on_done)
     })
 end
 
+--- A screenshot note's comment viewed (DELETE | EDIT): DELETE takes it back to a bookmark
+--- (snapnote.lua), EDIT edits it as snapshotComment does.
+function NoteDialogs.viewSnapshotComment(hl, item)
+    open(hl, "View", {
+        text = item.note or "",
+        on_delete = function()
+            SnapNote.removeComment(hl.ui, item)
+            UIManager:setDirty(hl.dialog, "ui")
+        end,
+        on_edit = function() NoteDialogs.snapshotComment(hl, item) end,
+    })
+end
+
 function NoteDialogs.viewComment(hl, item)
     open(hl, "View", {
         text = item.note or "",
