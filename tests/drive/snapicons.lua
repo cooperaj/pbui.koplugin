@@ -1,7 +1,7 @@
 -- Screenshot notes' margin icons (noteicons.lua, notekinds.lua): once saved, the snapshot
 -- icon at the screen's edge level with the note's word, in note mode and out of it; it
--- follows the word when the text reflows; gone on another page; a tap shows it pressed and
--- opens nothing yet, nor does a long press; the notes tab leaves the note out.
+-- follows the word when the text reflows; gone on another page; a tap opens its preview,
+-- a long press nothing yet; the notes tab leaves the note out.
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -56,11 +56,13 @@ return function(d)
     d.check(icon and math.abs(icon.frame.y + icon.frame.h / 2 - (line.y + line.h / 2)) <= 1, "reading: level with its word")
     d.shot("snapicons-reading")
 
-    -- A tap: pressed, nothing opens yet; a long press: no menu
+    -- A tap: its preview (snappreview.lua); a long press: no menu
     local before = top()
     d.tap(center(icon.frame))
     d.wait(0.5)
-    d.check(top() == before, "a tap opens nothing yet")
+    d.check(top().name == "pbui_snap_preview", "a tap opens its preview")
+    top():onClose()
+    d.wait(0.5)
     d.hold(center(icon.frame))
     d.wait(0.5)
     d.check(top() == before, "a long press opens no menu")

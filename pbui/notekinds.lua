@@ -20,25 +20,25 @@ A kind has:
 The screenshot notes (snapnote.lua) are two more kinds, tried first: one with a comment (a
 highlight on its word) and one without (a page bookmark). Their margin icon is placed
 from their word (noteicons.lua). Until the later steps of the screenshot notes
-(SilverBullet Projects/pbui/Plans/Screenshot notes) they're kept off the notes tab, a tap
-on their icon only shows it pressed, and they have no menu (its Delete note would leave
-the image behind).
+(SilverBullet Projects/pbui/Plans/Screenshot notes) they're kept off the notes tab and
+have no menu (its Delete note would leave the image behind); a tap on their icon opens
+their preview.
 ]]
 
-local logger = require("logger")
 local _ = require("gettext")
 
 local Annotations = require("pbui/annotations")
 local DictNote = require("pbui/dictnote")
 local NoteDialogs = require("pbui/notedialogs")
+local SnapPreview = require("pbui/snappreview")
 
 local function hasComment(item)
     return item.note ~= nil and item.note:match("%S") ~= nil
 end
 
--- A screenshot note's tap, until its preview comes (the plan's step 4)
-local function viewSnapshot(_hl, item)
-    logger.info("pbui: screenshot note tapped", item.pbui_snapshot.file)
+-- A screenshot note's tap: its preview (snappreview.lua)
+local function viewSnapshot(hl, item)
+    SnapPreview.open(hl.ui, item)
 end
 
 local KINDS = {
