@@ -10,6 +10,10 @@ the page has an icon at the screen's left edge, level with its first line.
   the page lightened by half; the frame centred on the note's first line. Shown while
   reading and in note mode, where the page is smaller (notemode.lua) but the icons are
   not: they stay at the screen's edge, level with the line where the smaller page shows it.
+- Stacked: icons that would overlap (notes on lines close together) are stacked as a
+  group, the frames sharing border lines, centred on the middle of where each would be
+  (the `note-icons-stacked` and `note-icons-stacked-three` captures; the firmware's
+  NotesIconsModel is given the border for this).
 - Pressed (a tap or long press), the icon's _inv version, as the firmware's BitmapButton's
   pressedIcon: drawn straight onto the screen with a fast refresh of the icon alone (a
   repaint would draw the whole page again, slow on the device), then drawn back without a
@@ -100,14 +104,52 @@ end
 
 --- Draws the icons over the page just drawn: to_screen, if given, takes a box on the page as
 --- KOReader draws it to where it shows (note mode's smaller page). Remembered for taps.
+-- Each icon's frame's top: level with its line, but icons that would overlap stacked as
+-- one group, the frames sharing borders, centred on the middle of where they'd each be
+-- (the `note-icons-stacked` and `note-icons-stacked-three` captures); a group that then
+-- overlaps the one above joins it. tops[i] for the notes in order of their lines.
+local function stackTops(centres, heights, border)
+    local groups = {}
+    for i, c in ipairs(centres) do
+        table.insert(groups, { first = i, last = i, sum = c, n = 1, h = heights[i] })
+        while #groups > 1 do
+            local g, above = groups[#groups], groups[#groups - 1]
+            local g_top = g.sum / g.n - g.h / 2
+            local above_bottom = above.sum / above.n + above.h / 2
+            if g_top >= above_bottom - border then break end
+            above.last, above.sum, above.n = g.last, above.sum + g.sum, above.n + g.n
+            above.h = above.h + g.h - border
+            table.remove(groups)
+        end
+    end
+    local tops = {}
+    for _, g in ipairs(groups) do
+        local top = math.floor(g.sum / g.n - g.h / 2 + 0.5)
+        for i = g.first, g.last do
+            tops[i] = top
+            top = top + heights[i] - border
+        end
+    end
+    return tops
+end
+
 function NoteIcons.paint(ui, bb, x, y, to_screen)
     local shown = {}
     local border = dp(3) -- defaultBorderWidth
-    for _, note in ipairs(notesShown(ui)) do
+    local notes = notesShown(ui)
+    local centres, heights = {}, {}
+    for i, note in ipairs(notes) do
         local size = Icons.size(note.icon)
         local line = to_screen and to_screen(note.line) or note.line
-        local w, h = size.w + 2 * border, size.h + 2 * border
-        local frame = Geom:new{ x = x, y = y + line.y + math.floor((line.h - h) / 2), w = w, h = h }
+        note.size = size
+        heights[i] = size.h + 2 * border
+        centres[i] = y + line.y + line.h / 2
+    end
+    local tops = stackTops(centres, heights, border)
+    for i, note in ipairs(notes) do
+        local size = note.size
+        local w, h = size.w + 2 * border, heights[i]
+        local frame = Geom:new{ x = x, y = tops[i], w = w, h = h }
         note.frame = frame
         note.inner = Geom:new{ x = frame.x + border, y = frame.y + border, w = size.w, h = size.h }
         Draw.lighten(bb, frame.x, frame.y, frame.w, frame.h, 0.5)

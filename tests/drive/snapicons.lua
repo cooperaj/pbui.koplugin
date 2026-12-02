@@ -1,7 +1,8 @@
 -- Screenshot notes' margin icons (noteicons.lua, notekinds.lua): once saved, the snapshot
 -- icon at the screen's edge level with the note's word, in note mode and out of it; it
 -- follows the word when the text reflows; gone on another page; a tap opens its preview,
--- a long press nothing yet; the notes tab leaves the note out.
+-- a long press nothing yet; one on a line close below stacks with it; the notes tab
+-- leaves the note out.
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -47,6 +48,31 @@ return function(d)
     d.check(icon and math.abs(icon.frame.y + icon.frame.h / 2 - (line.y + line.h / 2)) <= 1 and icon.frame.x == 0,
         "at the screen's edge, level with its word")
     d.shot("snapicons-notemode")
+
+    -- A second one a line or so lower: the two icons stacked, sharing a border, around the
+    -- middle of the two lines (the `note-icons-stacked` captures), not one over the other
+    local line_h = wordLine(item).h
+    d.pan(b.x + 200, b.y + 600 + line_h, b.x + 800, b.y + 900 + line_h)
+    d.tap(center(m.snapshot:buttonRect("apply")))
+    d.wait(1)
+    local second
+    for _, a in ipairs(ui.annotation.annotations) do
+        if a.pbui_snapshot and a ~= item then second = a end
+    end
+    local i1, i2 = iconFor(item), iconFor(second)
+    d.check(i1 and i2 and i2.frame.y == i1.frame.y + i1.frame.h - require("pbui/theme").dp(3),
+        ("stacked under it, sharing a border: %s %s"):format(i1 and i1.frame.y, i2 and i2.frame.y))
+    -- The stack centred on the middle of the two lines
+    local l1, l2 = m:toScreen(wordLine(item)), m:toScreen(wordLine(second))
+    local mid = ((l1.y + l1.h / 2) + (l2.y + l2.h / 2)) / 2
+    local stack_mid = (i1.frame.y + i2.frame.y + i2.frame.h) / 2
+    d.check(math.abs(stack_mid - mid) <= 1, ("centred on the two lines: %.1f %.1f"):format(stack_mid, mid))
+    d.shot("snapicons-stacked")
+    os.remove(second.pbui_snapshot.file)
+    os.remove(SnapNote.CACHE_DIR .. "/" .. second.pbui_snapshot.crop)
+    table.remove(ui.annotation.annotations, Annotations.indexOf(ui.highlight, second))
+    UIManager:setDirty(ui, "ui")
+    d.wait(0.5)
 
     -- Out of note mode: the same, level with the word on the page
     NoteMode.exit(ui)
