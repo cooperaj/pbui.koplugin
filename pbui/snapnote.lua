@@ -22,6 +22,12 @@ KOReader takes any note that isn't a highlight for its page's bookmark (ReaderBo
 getDogearBookmarkIndex): the flag would show and its toggle would delete the screenshot.
 install() has it look past screenshot notes, so the page's own bookmark is the only one.
 Without the plugin, KOReader shows the note as a page bookmark.
+
+A comment (addComment): the firmware then highlights the word, so the note becomes a
+KOReader highlight on it, with its note and colour, saved as KOReader saves one (datetime
+and pbui_snapshot carried over, `own_anchor` set: the highlight is the screenshot's own).
+Its comment taken away (removeComment), a highlight of the screenshot's own goes back to
+being a page bookmark; one that was there before keeps its highlight.
 ]]
 
 local DataStorage = require("datastorage")
@@ -124,20 +130,95 @@ function SnapNote.save(ui, page_bb, rect)
     local crop = page_bb:viewport(x, y, w, h)
     ok, err = pcall(writePNG, crop, SnapNote.CACHE_DIR .. "/" .. name)
     if not ok then logger.warn("pbui: screenshot crop not written", err) end
-    -- As ReaderBookmark:toggleBookmark adds a page bookmark, with the screenshot on it
+    local item = SnapNote.addBookmark(ui, page, {
+        pbui_snapshot = { file = file, rect = { x = x, y = y, w = w, h = h }, w = iw, h = ih,
+                          crop = name, word = word },
+    })
+    logger.info("pbui: screenshot note saved", file)
+    return item
+end
+
+--- A page bookmark at page (an xpointer or page number) added as
+--- ReaderBookmark:toggleBookmark adds one, with fields (datetime among them, if given).
+function SnapNote.addBookmark(ui, page, fields)
     local chapter = ui.toc:getTocTitleByPage(page)
     if chapter == "" then chapter = nil end
     local item = {
         page = page,
         text = chapter and T(_("in %1"), chapter) or nil,
         chapter = chapter,
-        pbui_snapshot = { file = file, rect = { x = x, y = y, w = w, h = h }, w = iw, h = ih,
-                          crop = name, word = word },
     }
+    for k, v in pairs(fields) do item[k] = v end
     local index = ui.annotation:addItem(item)
     ui:handleEvent(Event:new("AnnotationsModified", { item, index_modified = index }))
-    logger.info("pbui: screenshot note saved", file)
     return item
+end
+
+-- A page bookmark taken out, as ReaderBookmark:toggleBookmark removes one
+local function removeBookmark(ui, item)
+    local index = Annotations.indexOf(ui.highlight, item)
+    if not index then return end
+    table.remove(ui.annotation.annotations, index)
+    ui:handleEvent(Event:new("AnnotationsModified", { item, index_modified = -index }))
+end
+
+--- Whether a comment can be added: the note is a bookmark with a word to highlight.
+function SnapNote.canComment(item)
+    local s = SnapNote.of(item)
+    return s ~= nil and (item.drawer ~= nil or (s.word ~= nil and s.word.pos0 ~= nil))
+end
+
+--- A comment (and its highlight colour) on a screenshot note. A bookmark becomes a
+--- highlight on its word; a highlight gets the note. Returns the note as it now is.
+function SnapNote.addComment(ui, item, text, color)
+    local hl = ui.highlight
+    if item.drawer then
+        if color then Annotations.recolor(hl, item, color) end
+        Annotations.setNote(hl, item, text)
+        return item
+    end
+    local s = item.pbui_snapshot
+    local word = s.word
+    if not (word and word.pos0) then return item end
+    removeBookmark(ui, item)
+    local page = type(word.pos0) == "table" and word.pos0.page or nil
+    hl.selected_text = {
+        is_extended = true, -- the word alone, not stretched to the sentence
+        datetime = item.datetime,
+        color = color or hl.view.highlight.saved_color,
+        note = text,
+        text = word.text,
+        pos0 = word.pos0,
+        pos1 = word.pos1,
+        pboxes = page and ui.document:getPageBoxesFromPositions(page, word.pos0, word.pos1) or nil,
+    }
+    local index = hl:saveHighlight()
+    hl.selected_text = nil
+    local new = index and ui.annotation.annotations[index]
+    if not new then return item end
+    new.pbui_snapshot = s
+    s.own_anchor = true
+    -- As Annotations.saveSelection: an older KOReader may save it without its note
+    if new.note ~= text then Annotations.setNote(hl, new, text) end
+    hl:clear()
+    return new
+end
+
+--- A screenshot note's comment taken away: its own highlight goes back to a page bookmark
+--- at its word; a highlight that was there before stays, without the note. Returns the
+--- note as it now is.
+function SnapNote.removeComment(ui, item)
+    local hl = ui.highlight
+    local s = item.pbui_snapshot
+    if not (item.drawer and s and s.own_anchor) then
+        Annotations.setNote(hl, item, nil)
+        return item
+    end
+    local index = Annotations.indexOf(hl, item)
+    if index then hl:deleteHighlight(index) end
+    s.own_anchor = nil
+    local page = ui.rolling and item.pos0 or (s.word and s.word.pos0 and s.word.pos0.page) or item.pageno
+    return SnapNote.addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = s })
 end
 
 --- The crop's file, made again from the full image if it's gone; nil if neither is there.

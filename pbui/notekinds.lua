@@ -15,7 +15,9 @@ A kind has:
   NoteIcons.menu).
 
 - in_list: false to leave it out of the notes tab;
-- menu = false: no long-press menu at all.
+- menu = false: no long-press menu at all;
+- deletable = false: not deleted with a highlight's bin, note mode's eraser or Clean (a
+  screenshot note's image would be left behind: deleting one is its preview's).
 
 The screenshot notes (snapnote.lua) are two more kinds, tried first: one with a comment (a
 highlight on its word) and one without (a page bookmark). Their margin icon is placed
@@ -51,8 +53,9 @@ local KINDS = {
         group = "screenshot",
         in_list = false,
         view = viewSnapshot,
-        edit = NoteDialogs.editComment,
+        edit = NoteDialogs.snapshotComment,
         menu = false,
+        deletable = false,
     },
     -- A screenshot note alone: a page bookmark at its word
     {
@@ -63,8 +66,9 @@ local KINDS = {
         group = "screenshot",
         in_list = false,
         view = viewSnapshot,
-        edit = viewSnapshot,
+        edit = NoteDialogs.snapshotComment,
         menu = false,
+        deletable = false,
     },
     -- A dictionary note (dictnote.lua): its translation and context, each edited apart
     {
@@ -140,6 +144,12 @@ function NoteKinds.view(hl, item)
     local kind = NoteKinds.of(item)
     if not kind then return end
     return (kind.view or kind.edit)(hl, item)
+end
+
+--- Whether a note may go with a highlight's own deleting (the popup's bin, the eraser)
+function NoteKinds.deletable(item)
+    local kind = NoteKinds.of(item)
+    return not (kind and kind.deletable == false)
 end
 
 --- A note edited, as the selection popup's comment edits it

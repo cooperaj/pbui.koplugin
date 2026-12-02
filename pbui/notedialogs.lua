@@ -10,12 +10,18 @@ and dictnote.lua):
 - a dictionary note's translation: viewed, edited or deleted (the rest stays a dictionary
   note), and its context: edited or deleted.
 
+- a screenshot note's comment (snapnote.lua): added or edited, the note then a highlight
+  on its word; deleted (or saved empty), back to a page bookmark.
+
 Which of these a note gets is notekinds.lua's.
 ]]
 
 local Annotations = require("pbui/annotations")
 local CommentDialog = require("pbui/commentdialog")
 local DictNote = require("pbui/dictnote")
+local SnapNote = require("pbui/snapnote")
+
+local UIManager = require("ui/uimanager")
 
 local NoteDialogs = {}
 
@@ -58,6 +64,29 @@ function NoteDialogs.editComment(hl, item)
 end
 
 --- A highlight's comment shown: DELETE removes it, EDIT edits it
+--- A screenshot note's comment, added (Create) or edited (Edit, with DELETE); on_done
+--- with the note as it then is, unless cancelled.
+function NoteDialogs.snapshotComment(hl, item, on_done)
+    local function done(new)
+        UIManager:setDirty(hl.dialog, "ui")
+        if on_done then on_done(new) end
+    end
+    local has = item.note ~= nil and item.note:match("%S") ~= nil
+    open(hl, has and "Edit" or "Create", {
+        text = has and item.note or nil,
+        highlighted_text = item.drawer and item.text or (item.pbui_snapshot.word or {}).text,
+        color = item.color or hl.view.highlight.saved_color,
+        on_save = function(text, chosen)
+            if text and text:match("%S") then
+                done(SnapNote.addComment(hl.ui, item, text, chosen))
+            else
+                done(SnapNote.removeComment(hl.ui, item))
+            end
+        end,
+        on_delete = function() done(SnapNote.removeComment(hl.ui, item)) end,
+    })
+end
+
 function NoteDialogs.viewComment(hl, item)
     open(hl, "View", {
         text = item.note or "",

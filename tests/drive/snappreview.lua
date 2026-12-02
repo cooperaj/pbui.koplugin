@@ -1,7 +1,8 @@
 -- A screenshot note's preview (snappreview.lua): from a tap on its margin icon, reading and
 -- in note mode; the dialog dp(59) in from either side, "Screenshot" and ×, the crop framed
--- and scaled down to fit (never up); its buttons show pressed and close nothing yet, nor
--- does a tap beside it; × closes it; it shows the crop again after the cache loses it.
+-- and scaled down to fit (never up); Edit screenshot and the trash show pressed and close
+-- nothing yet, nor does a tap beside it; add comment opens the comment dialog; × closes
+-- it; it shows the crop again after the cache loses it.
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -57,7 +58,7 @@ return function(d)
     d.check(p.image and p.image:getWidth() == s.rect.w and p.image:getHeight() == s.rect.h, "the small crop at its size")
     d.shot("snappreview-small")
     -- Its buttons: pressed, nothing closes; nor a tap beside the dialog
-    for _, k in ipairs({ "edit_rel", "comment_rel", "trash_rel" }) do
+    for _, k in ipairs({ "edit_rel", "trash_rel" }) do
         d.tap(center(p:abs(p[k])))
         d.wait(0.5)
         d.check(top() == p, "its " .. k:gsub("_rel", "") .. " button closes nothing yet")
@@ -65,6 +66,17 @@ return function(d)
     d.tap(10, 10)
     d.wait(0.5)
     d.check(top() == p, "a tap beside it does nothing")
+    -- Add comment: the comment dialog; CANCEL leaves the note as it was
+    d.tap(center(p:abs(p.add_rel)))
+    d.wait(1)
+    local c
+    for _, w in ipairs(UIManager._window_stack) do
+        if w.widget.name == "pbui_comment_dialog" then c = w.widget end
+    end
+    d.check(c ~= nil, "add comment opens the comment dialog")
+    d.tap(center(c:abs(c.left_rel)))
+    d.wait(1)
+    d.check(top() == p and small.drawer == nil and small.note == nil, "CANCEL: back to the preview, the note as it was")
     d.tap(center(p:abs(p.close_rel)))
     d.wait(1)
     d.check(top() == m, "× closes it, back to note mode")

@@ -97,6 +97,7 @@ local function popup(hl, args)
     local p = SelectionPopup:new{
         boxes = args.boxes,
         existing = args.existing,
+        deletable = args.deletable,
         has_note = args.has_note,
         colors = Annotations.COLORS,
         current_color = args.color,
@@ -179,6 +180,8 @@ function Selection.showForHighlight(hl, index, original_dialog)
     popup(hl, {
         boxes = boxes,
         existing = true,
+        -- A screenshot note's word has no bin (user, 2026-11-30): it's deleted from its preview
+        deletable = NoteKinds.deletable(item),
         on_drag = on_drag,
         on_drop = on_drop,
         has_note = item.note ~= nil and item.note ~= "",

@@ -37,6 +37,8 @@ local SelectionPopup = Overlay:extend{
     boxes = nil,
     -- For an existing highlight: there's a bin, and the comment icon shows if it has a note
     existing = false,
+    -- false: an existing highlight without the bin (a screenshot note's word)
+    deletable = true,
     has_note = false,
     -- The highlight colours, by KOReader's names, and the one to ring
     colors = nil,
@@ -171,7 +173,9 @@ function SelectionPopup:layoutPanel()
     local cell_w, cell_h = btn + 2 * dp(10.66), btn + 2 * dp(8.53)
     local pal_w = #self.colors * cell_w
     local gap = dp(10.66)
-    local bottom_w = pal_w + (self.existing and icon + gap or 0)
+    -- The bin, for a highlight that may be deleted from here
+    local has_trash = self.existing and self.deletable ~= false
+    local bottom_w = pal_w + (has_trash and icon + gap or 0)
     local pw = (top_w > bottom_w and top_w or bottom_w + 3 * gap) + 2 * border
     pw = math.min(pw, self.dimen.w - 2 * dp(8))
     self.pw, self.ph = pw, ph
@@ -183,7 +187,7 @@ function SelectionPopup:layoutPanel()
         b.dy = top_margin
         b.size = icon
     end
-    local part_margin = (pw - bottom_w - 2 * border) / (2 + (self.existing and 1 or 0))
+    local part_margin = (pw - bottom_w - 2 * border) / (2 + (has_trash and 1 or 0))
     local pal_x = math.floor(part_margin + border)
     local pal_y = ph - math.floor((ph / 2 + border - cell_h) / 2) - cell_h
     self.cells = {}
@@ -191,7 +195,8 @@ function SelectionPopup:layoutPanel()
         self.cells[i] = { name = name, dx = pal_x + math.floor((i - 1) * cell_w), dy = pal_y,
                           w = math.floor(cell_w), h = math.floor(cell_h) }
     end
-    if self.existing then
+    self.trash = nil
+    if has_trash then
         self.trash = { action = "delete", icon = "trash", pressed = "ps_trash_inv", size = icon,
                        dx = math.floor(pal_x + pal_w + gap), dy = math.floor(pal_y + (cell_h - icon) / 2) }
     end
@@ -204,10 +209,16 @@ function SelectionPopup:placePanel()
     local ph, pw = self.ph, self.pw
     local b, e = self.begin.rect, self["end"].rect
     local line_h = self.line_h
+    -- The pointer below the panel reaches its length less the border past the panel's
+    -- bottom: the panel goes that much higher, so its tip ends at the word's top, as on the
+    -- firmware (the `highlight-hold` capture), rather than over it (on the device the
+    -- pointer's transparent corners come out white, and hid the top of a highlight)
+    local base = Icons.size("context_menu_pointer", dp(12), dp(17))
+    local reach = base.w - self.border
     local state, centered = "Bottom", false
     local center_y = b.y
-    local y_shift = -ph - line_h
-    if center_y < ph + line_h then
+    local y_shift = -ph - line_h - reach
+    if center_y < ph + line_h + reach then
         state = "Top"
         y_shift = e.h + dp(10.67)
         center_y = e.y
@@ -238,7 +249,6 @@ function SelectionPopup:placePanel()
     -- The pointer: context_menu_pointer turned to point down (or up), placed as the QML's
     -- rotation about a corner leaves it
     local nose_cx = math.max(dp(36), math.min(pw - dp(36), center_x - px))
-    local base = Icons.size("context_menu_pointer", dp(12), dp(17))
     local iw, ih = base.w, base.h
     if state == "Bottom" then
         self.pointer = { widget = Icons.turnedWidget("context_menu_pointer", 3),

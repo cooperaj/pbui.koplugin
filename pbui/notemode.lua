@@ -483,7 +483,9 @@ function NoteMode:markMenu(index)
     else
         add(_("Comment"), "comment", function() NoteKinds.edit(hl, item) end)
     end
-    add(_("Clean"), "eraser", function() Annotations.delete(hl, item) end)
+    if NoteKinds.deletable(item) then
+        add(_("Clean"), "eraser", function() Annotations.delete(hl, item) end)
+    end
     Choice:new{
         choices = choices,
         area = self:pageArea(),
@@ -498,7 +500,10 @@ function NoteMode:onPageTap(ges)
     ges = self:pageGesture(ges)
     local index = Annotations.highlightAtScreen(hl, ges.pos)
     if self.tool == "eraser" then
-        if index then hl:deleteHighlight(index) end
+        -- Not a screenshot note: its image would be left behind (its preview deletes it)
+        if index and NoteKinds.deletable(self.ui.annotation.annotations[index]) then
+            hl:deleteHighlight(index)
+        end
         return
     end
     if index then return self:markMenu(index) end

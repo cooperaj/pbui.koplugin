@@ -1,0 +1,161 @@
+-- A screenshot note's comment (snapnote.lua, notedialogs.lua, snappreview.lua): the
+-- preview's add comment opens the comment dialog; saved, the page bookmark becomes a
+-- highlight on its word with the note and colour (its date and screenshot kept), the
+-- preview opens again with the comment under the crop and no add comment, and the margin
+-- icon has the bubble; a tap on the comment edits it; DELETE takes it back to a bookmark;
+-- its word's popup has no bin, and note mode's eraser and Clean leave it.
+return function(d)
+    local Event = require("ui/event")
+    local UIManager = require("ui/uimanager")
+    local Annotations = require("pbui/annotations")
+    local NoteMode = require("pbui/notemode")
+    local SnapNote = require("pbui/snapnote")
+
+    local ui = d.reader()
+    ui:handleEvent(Event:new("GotoPage", 12))
+    d.wait(1)
+    G_reader_settings:saveSetting("pbui_note_help", false)
+    local m = NoteMode.enter(ui, {})
+    d.wait(1)
+    local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
+    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function find(name)
+        for i = #UIManager._window_stack, 1, -1 do
+            local w = UIManager._window_stack[i].widget
+            if w.name == name then return w end
+        end
+    end
+    local function tapRel(w, rel)
+        d.tap(center(w:abs(rel)))
+        d.wait(1)
+    end
+    local function snapNotes()
+        local out = {}
+        for _, a in ipairs(ui.annotation.annotations) do
+            if a.pbui_snapshot then table.insert(out, a) end
+        end
+        return out
+    end
+    local function iconOf(snap)
+        for _, note in ipairs(ui.pbui_note_icons or {}) do
+            if note.item.pbui_snapshot == snap then return note end
+        end
+    end
+
+    d.tap(center(m:button("camera").rect))
+    d.wait(0.5)
+    local b = m:snapBounds()
+    d.pan(b.x + 200, b.y + 600, b.x + 800, b.y + 900)
+    d.tap(center(m.snapshot:buttonRect("apply")))
+    d.wait(1)
+    NoteMode.exit(ui)
+    d.wait(1)
+    local item = snapNotes()[1]
+    local snap = item.pbui_snapshot
+    local datetime = item.datetime
+    local count = #ui.annotation.annotations
+
+    -- The preview's add comment: the comment dialog
+    d.tap(center(iconOf(snap).frame))
+    d.wait(1)
+    local p = top()
+    d.check(p.name == "pbui_snap_preview" and p.add_rel ~= nil and p.comment_rel == nil, "the preview, with add comment")
+    tapRel(p, p.add_rel)
+    local c = find("pbui_comment_dialog")
+    d.check(c ~= nil and not c.editing, "the comment dialog, for a new comment")
+    c.input:addChars("Why the duel starts.")
+    d.wait(0.3)
+    tapRel(c, c.cells[2].rel)
+    tapRel(c, c.right_rel)
+
+    -- A highlight on its word now, with the note and colour, its date and screenshot kept
+    local notes = snapNotes()
+    item = notes[1]
+    d.check(#notes == 1 and #ui.annotation.annotations == count, "still one note")
+    d.check(item.drawer ~= nil and item.note == "Why the duel starts." and item.color == c.colors[2],
+        "a highlight with its note and colour: " .. tostring(item.color))
+    d.check(item.pbui_snapshot == snap and snap.own_anchor and item.datetime == datetime, "its screenshot and date kept")
+    d.check(item.pos0 == snap.word.pos0 and item.text == snap.word.text, "on its word: " .. tostring(item.text))
+    p = find("pbui_snap_preview")
+    d.check(p and p.item == item and p.comment_rel ~= nil and p.add_rel == nil,
+        "the preview again, with the comment and no add comment")
+    d.shot("snapcomment-preview")
+    p:onClose()
+    d.wait(1)
+    d.check(iconOf(snap) and iconOf(snap).icon == "reader_marks_notes_icons_snapshot_comment", "its icon with the bubble")
+    d.shot("snapcomment-page")
+
+    -- A tap on the comment edits it
+    d.tap(center(iconOf(snap).frame))
+    d.wait(1)
+    p = top()
+    tapRel(p, p.comment_rel)
+    c = find("pbui_comment_dialog")
+    d.check(c ~= nil and c.editing and c.input:getText() == "Why the duel starts.", "its comment to edit")
+    c.input:addChars(" Really.")
+    d.wait(0.3)
+    tapRel(c, c.right_rel)
+    d.check(item.note == "Why the duel starts. Really.", "edited")
+    p = find("pbui_snap_preview")
+    d.check(p and p.item == item, "the preview again")
+    p:onClose()
+    d.wait(1)
+
+    -- Its word's popup: no bin
+    local box = Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, item))[1]
+    d.tap(center(box))
+    d.wait(1)
+    local popup = top()
+    d.check(popup.name == "pbui_selection_popup" and popup.existing and popup.trash == nil, "its word's popup, no bin")
+    popup:close()
+    d.wait(0.5)
+
+    -- Note mode: the eraser leaves it, and its menu has no Clean
+    m = NoteMode.enter(ui, {})
+    d.wait(1)
+    d.tap(center(m:button("eraser").rect))
+    d.wait(0.5)
+    local sbox = m:toScreen(box)
+    d.tap(center(sbox))
+    d.wait(1)
+    d.check(Annotations.indexOf(ui.highlight, item) ~= nil, "the eraser leaves it")
+    d.tap(center(m:button("marker").rect))
+    d.wait(0.5)
+    d.tap(center(sbox))
+    d.wait(1)
+    local menu = top()
+    local clean = false
+    for _, ch in ipairs(menu.choices or {}) do
+        if ch.text == require("gettext")("Clean") then clean = true end
+    end
+    d.check(menu.name == "pbui_choice" and not clean, "its menu has no Clean")
+    UIManager:close(menu)
+    d.wait(0.5)
+    NoteMode.exit(ui)
+    d.wait(1)
+
+    -- DELETE: back to a page bookmark at its word
+    d.tap(center(iconOf(snap).frame))
+    d.wait(1)
+    p = top()
+    tapRel(p, p.comment_rel)
+    c = find("pbui_comment_dialog")
+    tapRel(c, c.left_rel)
+    notes = snapNotes()
+    item = notes[1]
+    d.check(#notes == 1 and item.drawer == nil and item.note == nil and item.page == snap.word.pos0,
+        "comment deleted: a page bookmark at its word again")
+    d.check(item.pbui_snapshot == snap and not snap.own_anchor and item.datetime == datetime, "its screenshot and date kept")
+    p = find("pbui_snap_preview")
+    d.check(p and p.add_rel ~= nil and p.comment_rel == nil, "the preview again, add comment back")
+    p:onClose()
+    d.wait(1)
+    d.check(iconOf(snap) and iconOf(snap).icon == "reader_marks_notes_icons_snapshot", "its icon without the bubble")
+    d.check(not ui.bookmark:isPageBookmarked(), "the page still not bookmarked by it")
+
+    -- Tidied away
+    os.remove(snap.file)
+    os.remove(SnapNote.CACHE_DIR .. "/" .. snap.crop)
+    table.remove(ui.annotation.annotations, Annotations.indexOf(ui.highlight, item))
+    d.wait(0.5)
+end
