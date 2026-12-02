@@ -16,7 +16,8 @@ note so it goes wherever the book's notes go.
   xpointer in a flowing book, so it follows reflow; the page number in a paged one), added
   as ReaderBookmark adds one (chapter, datetime, pageno by KOReader's addItem), with
   `pbui_snapshot = { file, rect = {x, y, w, h} in the image's pixels, w, h = the image's
-  size, crop = the crop's file name, word = {pos0, pos1, text} if there was one }`.
+  size, crop = the crop's file name, word = {pos0, pos1, text, box} if there was one,
+  title = its name once renamed }`.
 
 KOReader takes any note that isn't a highlight for its page's bookmark (ReaderBookmark's
 getDogearBookmarkIndex): the flag would show and its toggle would delete the screenshot.
@@ -62,6 +63,21 @@ SnapNote.CACHE_DIR = DataStorage:getDataDir() .. "/cache/pbui-snapshots"
 --- A screenshot note's own field, or nil
 function SnapNote.of(item)
     return item and item.pbui_snapshot
+end
+
+--- A screenshot note's name: "Screenshot" until it's renamed (the notes tab's Rename
+--- screenshot, the `notes-snapshot-row-menu` capture).
+function SnapNote.title(item)
+    local s = item and item.pbui_snapshot
+    return s and s.title or _("Screenshot")
+end
+
+--- Renames a screenshot note.
+function SnapNote.rename(ui, item, title)
+    local s = item.pbui_snapshot
+    if not s then return end
+    s.title = title
+    ui.annotation:onAnnotationsModified({ item })
 end
 
 -- The word at the middle of rect (on the page as KOReader draws it): the middle itself

@@ -2,11 +2,9 @@
 The firmware's search, in place of KOReader's search dialogs (the `search` and
 `search-results` captures; reader-qml/qml/SearchView.qml):
 
-- The bar (the firmware draws it natively; measured from `search`): across the screen just
-  above the keyboard, about dp(56.5) high, over the page faded (#80FFFFFF): a box with a
-  dp(1.38) border holding the magnifier, a line, and the text ("Search" in
-  grey while empty), then × in a cell of its own with a 1 px border. The keyboard's Enter
-  searches; × or Back closes it.
+- The bar: the firmware's input bar (inputbar.lua) with the magnifier, "Search" in grey
+  while empty; the keyboard's Enter (labelled Search) or the magnifier searches; × or Back
+  closes it.
 - The results (SearchView.qml): the page with the first match on it, and a box at the
   bottom right, dp(21) from the edge and dp(5) from the bottom, a dp(2) black border with
   dp(3.2) corners, holding ◀ (btn_arrow_left), the magnifier and ▶ (btn_arrow_right),
@@ -29,12 +27,12 @@ previous and next, the matches shaded as KOReader shades them.
 local Device = require("device")
 local Geom = require("ui/geometry")
 local InfoMessage = require("ui/widget/infomessage")
-local InputText = require("ui/widget/inputtext")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 local _ = require("gettext")
 
 local Draw = require("pbui/draw")
+local InputBar = require("pbui/inputbar")
 local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
 
@@ -45,115 +43,20 @@ local Search = {}
 
 -- The bar ---------------------------------------------------------------------------------
 
-local SearchBar = Overlay:extend{
+-- The firmware's input bar (inputbar.lua) with the magnifier: Enter or the magnifier searches
+local SearchBar = InputBar:extend{
     name = "pbui_search_bar",
-    -- Gets taps beside the keyboard, as KOReader's input dialogs do
-    is_always_active = true,
-    text = "",
+    icon = "search",
+    -- Called with the text to search for
     on_search = nil,
 }
 
 function SearchBar:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self:listen{ "tap" }
-    self:keys{ Close = "Back" }
-    self.bar_h = dp(56.55)
-    self.thick = dp(1.38)
-    self.close_w = dp(50.11)
-    self.box_w = sw - self.close_w
-    self.mag_w = dp(52.87)
-    local text_x = dp(69.89)
-    self.input = InputText:new{
-        text = self.text or "",
-        hint = _("Search"),
-        face = Theme.face("body_large"),
-        width = self.box_w - self.thick - text_x - dp(8),
-        bordersize = 0, padding = 0, margin = 0,
-        focused = true,
-        scroll = false,
-        parent = self,
-        enter_callback = function() self:search() end,
-        -- The keyboard's Enter reads "Search", as the firmware's does here (keyboard.lua)
-        pbui_enter_label = _("Search"),
-    }
-    self[1] = self.input
-    self.text_x = text_x
-    self:place()
-end
-
-function SearchBar:place()
-    local kb = self.input:getKeyboardDimen()
-    local kb_top = (kb and kb.h > 0) and (self.dimen.h - kb.h) or self.dimen.h
-    -- The bar's last row is the keyboard's black top line, as the firmware's
-    -- (`stock-keyboard`)
-    local overlap = (kb and kb.h > 0) and 1 or 0
-    self.bar = Geom:new{ x = 0, y = kb_top - self.bar_h + overlap, w = self.dimen.w, h = self.bar_h }
-    local ih = self.input:getSize().h
-    self.input_pos = { x = self.text_x, y = self.bar.y + math.floor((self.bar_h - ih) / 2) }
-    self.input.dimen = Geom:new{ x = self.input_pos.x, y = self.input_pos.y, w = self.input:getSize().w, h = ih }
-    self.close_rect = Geom:new{ x = self.box_w, y = self.bar.y, w = self.close_w, h = self.bar_h }
-end
-
-function SearchBar:paintTo(bb)
-    if not self.faded then
-        Draw.lighten(bb, 0, 0, self.dimen.w, self.bar.y, 0.5)
-        self.faded = true
-    end
-    local b, t = self.bar, self.thick
-    Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
-    -- The box: magnifier, line, text
-    bb:paintBorder(b.x, b.y, self.box_w, b.h, t, Theme.BLACK)
-    Draw.icon(bb, "search", Geom:new{ x = b.x + t, y = b.y, w = self.mag_w - t, h = b.h })
-    Draw.fill(bb, b.x + self.mag_w, b.y + t, 1, b.h - 2 * t, Theme.BLACK)
-    self.input:paintTo(bb, self.input_pos.x, self.input_pos.y)
-    -- ×, in a cell with a thin border
-    local c = self.close_rect
-    -- (its lines level with the box's outer edges, `stock-keyboard`)
-    Draw.fill(bb, c.x, c.y, c.w, 1, Theme.BLACK)
-    Draw.fill(bb, c.x, c.y + c.h - 1, c.w, 1, Theme.BLACK)
-    Draw.fill(bb, c.x + c.w - 1, c.y, 1, c.h, Theme.BLACK)
-    Draw.icon(bb, self.pressed and "close_inv" or "close", c)
-end
-
-function SearchBar:show()
-    UIManager:show(self)
-    self.input:onShowKeyboard()
-    self:place()
-    UIManager:setDirty(self, "ui")
-end
-
-function SearchBar:close()
-    if self.closed then return end
-    self.closed = true
-    self.input:onCloseKeyboard()
-    UIManager:close(self, "ui")
-    UIManager:setDirty(nil, "ui")
-end
-
-function SearchBar:onClose()
-    self:close()
-    return true
-end
-
-function SearchBar:search()
-    local text = self.input:getText() or ""
-    if not text:match("%S") then return end
-    self:close()
-    self.on_search(text)
-end
-
-function SearchBar:onTap(_, ges)
-    if ges.pos:intersectWith(self.close_rect) then
-        return self:press(true, self.close_rect, function() self:onClose() end)
-    end
-    if ges.pos:intersectWith(Geom:new{ x = 0, y = self.bar.y, w = self.mag_w, h = self.bar_h }) then
-        self:search()
-        return true
-    end
-    -- The page above it: leaves the search, as the firmware's
-    if ges.pos.y < self.bar.y then return self:onClose() end
-    return true
+    self.hint = _("Search")
+    -- The keyboard's Enter reads "Search", as the firmware's does here (keyboard.lua)
+    self.enter_label = _("Search")
+    self.on_enter = function(text) self.on_search(text) end
+    InputBar.init(self)
 end
 
 -- The results' box ------------------------------------------------------------------------

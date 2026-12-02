@@ -59,10 +59,11 @@ return function(d)
 
     -- The filter's popup: its choices and counts, All Notes ticked
     local p = tapButton("filter")
-    d.check(p.name == "pbui_filter_popup" and #p.choices == 4, "the filter's popup: " .. tostring(p.name))
+    d.check(p.name == "pbui_filter_popup" and #p.choices == 5, "the filter's popup: " .. tostring(p.name))
     d.check(not p.dithered, "the filter's own popup not dithered (no swatches)")
     d.check(p.choices[1].checked and p.choices[1].count == 4 and p.choices[2].count == 2
-        and p.choices[3].count == 1 and p.choices[4].count == 1, "with counts: 4, 2 highlights, 1 comment, 1 dictionary note")
+        and p.choices[3].count == 1 and p.choices[4].count == 0 and p.choices[5].count == 1,
+        "with counts: 4, 2 highlights, 1 comment, no screenshots, 1 dictionary note")
     d.check(c:headerButtons()[1].inverted, "its button inverted while it's open")
     d.shot("notes-filter")
     tapChoice(p, _("Comments"))

@@ -22,9 +22,8 @@ A kind has:
 
 The screenshot notes (snapnote.lua) are two more kinds, tried first: one with a comment (a
 highlight on its word) and one without (a page bookmark). Their margin icon is placed
-from their word (noteicons.lua). Until the later steps of the screenshot notes
-(SilverBullet Projects/pbui/Plans/Screenshot notes) they're kept off the notes tab; a tap on
-their icon opens their preview, a long press the firmware's menu for each.
+from their word (noteicons.lua); a tap on it opens their preview, a long press the
+firmware's menu for each. The notes tab lists them under Screenshots.
 ]]
 
 local UIManager = require("ui/uimanager")
@@ -59,7 +58,6 @@ local KINDS = {
         margin_icon = "reader_marks_notes_icons_snapshot_comment",
         list_icon = "note_screenshot",
         group = "screenshot",
-        in_list = false,
         view = viewSnapshot,
         edit = NoteDialogs.snapshotComment,
         -- The `snapshot-comment-icon-hold` capture: the comment's items, Edit borders, then
@@ -94,7 +92,6 @@ local KINDS = {
         margin_icon = "reader_marks_notes_icons_snapshot",
         list_icon = "note_screenshot",
         group = "screenshot",
-        in_list = false,
         view = viewSnapshot,
         edit = NoteDialogs.snapshotComment,
         -- The `snapshot-icon-hold` capture: Add comment, View screenshot, then Delete note

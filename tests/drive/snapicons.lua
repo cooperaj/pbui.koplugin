@@ -1,8 +1,8 @@
 -- Screenshot notes' margin icons (noteicons.lua, notekinds.lua): once saved, the snapshot
 -- icon at the screen's edge level with the note's word, in note mode and out of it; it
 -- follows the word when the text reflows; gone on another page; a tap opens its preview,
--- a long press its menu; one on a line close below stacks with it; the notes tab
--- leaves the note out.
+-- a long press its menu; one on a line close below stacks with it; it's on the notes
+-- tab.
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -126,7 +126,7 @@ return function(d)
     d.wait(1)
     d.check(iconFor(item) == nil, "none on another page")
 
-    -- Left out of the notes tab
+    -- On the notes tab
     local Notes = require("pbui/notes")
     local tab = Notes:new{ ui = ui }
     tab:collectRows()
@@ -134,7 +134,7 @@ return function(d)
     for _, row in ipairs(tab.rows or {}) do
         if row.item == item then listed = true end
     end
-    d.check(not listed, "not on the notes tab yet")
+    d.check(listed, "on the notes tab")
 
     -- Its menu's Delete note: the note and its files gone
     ui:handleEvent(Event:new("SetFontSize", size))

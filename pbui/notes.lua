@@ -23,8 +23,13 @@ icon and the word; open, each sense saved under the dictionary icon, its part of
 above it, then after a line the text around the word under the quote icon, wrapping as
 any text does, the word inverted where it falls. Only while its note is as it was saved; edited, it's a plain note.
 
+A screenshot note (snapnote.lua; the `snapshot-note-preview` capture, DefaultNoteView.qml)
+shows note_screenshot and its date, open or closed; open, "Screenshot", its crop framed
+(scaled down to the column and half the list), dp(10), then its comment if it has one. One
+without a comment has no colour bar (it's a page bookmark to KOReader).
+
 A long press on a row flashes its pressed frame, then opens the firmware's popup beside it
-(`stock-notes-row-menu`), with only Delete note: its Add comment, Rename quote and Select Multiple have nothing to act on
+(`stock-notes-row-menu`), with only Delete note (a screenshot's files go with it): its Add comment, Rename quote and Select Multiple have nothing to act on
 in KOReader's annotations.
 
 The header's filter (NotesFilterPopup.qml, filterpopup.lua): All Notes, Highlights (and,
@@ -32,7 +37,8 @@ on colour screens, by colour: All, then KOReader's four), Comments, and Dictiona
 (the firmware's Translations), each with its count, the chosen one ticked; the header's
 icon shows it (empik_filter, filtered_highlights with the colour's spot, filtered_comment,
 filtered_translations). It starts at All Notes each time the tab is shown, as the
-firmware's (its Reseter). Screenshots and Pencils are left out: KOReader has neither.
+firmware's (its Reseter). Screenshots (camera, filtered_screenshots) after Comments, as
+the firmware's; Pencils are left out: KOReader has none.
 Nothing to show: the firmware's message for the filter, under its icon.
 
 The header's sort (NotesComplexSortReceipt.qml), kept between books: by page 1-99 or 99-1,
@@ -48,6 +54,7 @@ Not yet: the saved senses' own ▶ (each opens and closes on the firmware's).
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local RenderImage = require("ui/renderimage")
 local Device = require("device")
 local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
@@ -62,9 +69,12 @@ local DragScroll = require("pbui/dragscroll")
 local FilterPopup = require("pbui/filterpopup")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local InputBar = require("pbui/inputbar")
+local NoteDialogs = require("pbui/notedialogs")
 local Overlay = require("pbui/overlay")
 local NoteKinds = require("pbui/notekinds")
 local ScrollList = require("pbui/scrolllist")
+local SnapNote = require("pbui/snapnote")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
@@ -132,11 +142,12 @@ function Notes:collectRows()
             if kind and kind.in_list ~= false then
                 local pageno = item.pageno or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
                 local dict = kind.id == "translation" and item.pbui_dict or nil
-                table.insert(all, { item = item, kind = kind, pageno = pageno, dict = dict, index = i })
+                table.insert(all, { item = item, kind = kind, pageno = pageno, dict = dict, index = i,
+                                    snap = item.pbui_snapshot })
             end
         end
     end
-    local counts = { all = #all, highlight = 0, comment = 0, dict = 0, colors = {} }
+    local counts = { all = #all, highlight = 0, comment = 0, screenshot = 0, dict = 0, colors = {} }
     for _i, row in ipairs(all) do
         local g = group(row)
         counts[g] = counts[g] + 1
@@ -203,7 +214,10 @@ function Notes:free()
         if row.note_box then row.note_box:free() end
         for _, b in ipairs(row.sense_boxes or {}) do b:free() end
         if row.context_bb then row.context_bb:free() end
+        if row.snap_bb then row.snap_bb:free() end
+        if row.snap_label then row.snap_label:free() end
         row.text_box, row.note_box, row.sense_boxes, row.context_bb = nil, nil, nil, nil
+        row.snap_bb, row.snap_label = nil, nil
     end
 end
 
@@ -288,7 +302,13 @@ function Notes:rowHeight(row)
     if row.dict then return self:dictHeight(row) end
     local w = metrics.col_r - metrics.type_x
     if not row.text_box then
-        row.text_box = TextBoxWidget:new{ text = row.item.text or "", face = Theme.facePoints(self:mainPt()), width = w }
+        -- A screenshot's: "Screenshot", then its crop and dp(10) (DefaultNoteView.qml)
+        local text = row.snap and SnapNote.title(row.item) or row.item.text or ""
+        row.text_box = TextBoxWidget:new{ text = text, face = Theme.facePoints(self:mainPt()), width = w }
+    end
+    if row.snap then
+        if not row.snap_bb then row.snap_bb = self:snapImage(row, w) end
+        if row.snap_bb then h = h + dp(5.5) + row.snap_bb:getHeight() + 1 + dp(10) end
     end
     h = h + row.text_box:getSize().h
     if row.item.note and row.item.note ~= "" then
@@ -302,6 +322,20 @@ function Notes:rowHeight(row)
         h = h + dp(5.5) + (pointer and pointer:getSize().h or 0) + row.note_box:getSize().h + dp(22)
     end
     return h + dp(5.5) * 2
+end
+
+-- A screenshot's crop for its open row: at its size, scaled down to fit the column and
+-- half the list's height
+function Notes:snapImage(row, w)
+    local path = SnapNote.cropPath(row.item)
+    local image = path and RenderImage:renderImageFile(path)
+    if not image then return end
+    local iw, ih = image:getWidth(), image:getHeight()
+    local scale = math.min(1, (w - 1) / iw, (self.body.h / 2) / ih)
+    if scale < 1 then
+        image = RenderImage:scaleBlitBuffer(image, math.max(1, math.floor(iw * scale)), math.max(1, math.floor(ih * scale)), true)
+    end
+    return image
 end
 
 function Notes:layout(body)
@@ -351,6 +385,8 @@ end
 
 -- A note's colour, or nil
 function Notes:barColor(row)
+    -- A screenshot without a comment is no highlight: no colour
+    if not row.item.drawer then return end
     return self.ui.highlight and self.ui.highlight:getHighlightColor(row.item.color)
 end
 
@@ -359,7 +395,7 @@ end
 function Notes:hasPicture()
     if not inColour() then return false end
     for _, row in ipairs(self.rows or {}) do
-        if row.item and self:barColor(row) then return true end
+        if row.item and (self:barColor(row) or row.snap) then return true end
     end
     return false
 end
@@ -426,7 +462,16 @@ function Notes:paintRow(bb, row, ry)
     -- The line: the text closed, the date open, faded at its end
     local tx = x0 + metrics.text_x
     local tw = row.page_rect.x - fd(22.5) - tx
-    local line = (open and not row.dict) and noteDate(row.item.datetime) or (row.item.text or ""):gsub("%s+", " ")
+    -- A screenshot's line is its name closed, its date open (the `snapshot-note-preview` and
+    -- `notes-snapshot-row-menu` captures)
+    local line
+    if open and not row.dict then
+        line = noteDate(row.item.datetime)
+    elseif row.snap then
+        line = SnapNote.title(row.item)
+    else
+        line = (row.item.text or ""):gsub("%s+", " ")
+    end
     local sizes = Notes.TEXT_SIZES[self:textSize()]
     local lface = Theme.facePoints(open and sizes.header or sizes.main)
     local t = TextWidget:new{ text = line, face = lface }
@@ -446,6 +491,14 @@ function Notes:paintRow(bb, row, ry)
         local y = ry + metrics.header_h
         row.text_box:paintTo(bb, x0 + metrics.type_x, y)
         y = y + row.text_box:getSize().h
+        -- A screenshot's crop, framed
+        if row.snap_bb then
+            y = y + dp(5.5)
+            local iw, ih = row.snap_bb:getWidth(), row.snap_bb:getHeight()
+            Draw.blitFrom(bb, row.snap_bb, x0 + metrics.type_x, y, 0, 0, iw, ih)
+            bb:paintBorder(x0 + metrics.type_x, y, iw + 1, ih + 1, 1, Theme.BLACK)
+            y = y + ih + 1 + dp(10)
+        end
         if row.note_box then
             local pointer = Icons.widget("note_comment_pointer")
             local ph = pointer and pointer:getSize().h or 0
@@ -590,10 +643,12 @@ Notes.FILTERS = {
         empty = _("There are no highlights in this book yet.") },
     comment = { title = _("Comments"), icon = "synopsis_notes_comment", header = "filtered_comment",
         empty = _("There are no comments in this book yet.") },
+    screenshot = { title = _("Screenshots"), icon = "camera", header = "filtered_screenshots",
+        empty = _("There are no screenshots in this book yet.") },
     dict = { title = _("Dictionary notes"), icon = "translation", header = "filtered_translations",
         empty = _("There are no dictionary notes in this book yet.") },
 }
-local FILTER_ORDER = { "all", "highlight", "comment", "dict" }
+local FILTER_ORDER = { "all", "highlight", "comment", "screenshot", "dict" }
 
 function Notes:colorOf(name)
     local hl = self.ui.highlight
@@ -719,16 +774,72 @@ function Notes:onHold(pos)
     -- The row's pressed frame flashes first, as on a tap (the firmware's)
     self.screen:pressControl(Overlay.control(self, "pressed", { row = row, part = "row" }, r, function()
         self.screen:redraw(r)
+        local choices, actions = self:rowChoices(row)
         Choice:new{
             row = Geom:new{ x = r.x, y = top, w = r.w, h = bottom - top },
-            choices = { { text = _("Delete note"), icon = "trash" } },
-            on_choose = function() self:delete(row) end,
+            choices = choices,
+            on_choose = function(i) actions[i]() end,
         }:show()
     end))
 end
 
+-- A row's long-press choices: Delete note; a screenshot's first Add comment and Rename
+-- screenshot without a comment (the `notes-snapshot-row-menu` capture), Rename screenshot,
+-- Edit comment and Delete comment with one (`notes-snapshot-comment-row-menu`). Their
+-- Select Multiple is left out, as for every row.
+function Notes:rowChoices(row)
+    local choices, actions = {}, {}
+    local function add(text, icon, action)
+        table.insert(choices, { text = text, icon = icon })
+        table.insert(actions, action)
+    end
+    if row.snap then
+        local item = row.item
+        local hl = self.ui.highlight
+        local function edit() NoteDialogs.snapshotComment(hl, item, function() self:reload() end) end
+        if item.note and item.note:match("%S") then
+            add(_("Rename screenshot"), "rename", function() self:rename(row) end)
+            add(_("Edit comment"), "edit_comment", edit)
+            add(_("Delete comment"), "reader_delete_comment", function()
+                SnapNote.removeComment(self.ui, item)
+                self:reload()
+            end)
+        else
+            if SnapNote.canComment(item) then add(_("Add comment"), "comment", edit) end
+            add(_("Rename screenshot"), "rename", function() self:rename(row) end)
+        end
+    end
+    add(_("Delete note"), "trash", function() self:delete(row) end)
+    return choices, actions
+end
+
+-- The list made again from the book's notes, and redrawn
+function Notes:reload()
+    self:layout(self.body)
+    self.screen:redraw(self.body)
+end
+
+-- Rename screenshot: the firmware's input bar with the name, all selected
+function Notes:rename(row)
+    local item = row.item
+    InputBar:new{
+        text = SnapNote.title(item),
+        bold = true,
+        select_all = true,
+        on_enter = function(text)
+            SnapNote.rename(self.ui, item, text)
+            self:reload()
+        end,
+    }:show()
+end
+
 function Notes:delete(row)
-    Annotations.delete(self.ui.highlight, row.item)
+    -- A kind's own delete first (a screenshot's takes its files with it)
+    if row.kind and row.kind.delete then
+        row.kind.delete(self.ui.highlight, row.item)
+    else
+        Annotations.delete(self.ui.highlight, row.item)
+    end
     self.open[row.item] = nil
     self:layout(self.body)
     self.screen:redraw(self.body)

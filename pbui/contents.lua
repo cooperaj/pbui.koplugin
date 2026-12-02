@@ -475,7 +475,8 @@ function Contents:bookmarksList()
             local annotation = ui.annotation
             if not annotation or not ui.bookmark then return rows end
             for _, item in ipairs(annotation.annotations or {}) do
-                if ui.bookmark.getBookmarkType(item) == "bookmark" then
+                -- A screenshot note is a page bookmark to KOReader, but not one here
+                if ui.bookmark.getBookmarkType(item) == "bookmark" and not item.pbui_snapshot then
                     local pageno = item.pageno
                         or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
                     table.insert(rows, { item = item, pageno = pageno, label = ui.bookmark:getBookmarkPageString(item.page) })
