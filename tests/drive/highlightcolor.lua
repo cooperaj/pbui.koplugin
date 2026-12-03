@@ -145,6 +145,32 @@ return function(d)
     s:refreshUIImp(0, 0, 100, 100, nil)       -- the plain request used up: over colour, HQ
     d.check(table.concat(calls, ",") == "hq,hq,hq,partial,ui,fast false,hq,hq,ui,hq,hq,hq,hq",
         "refreshes: " .. table.concat(calls, ","))
+
+    -- Just after a full refresh, the whole screen again (the device's show events on
+    -- opening a book) stays plain, colour or not; a smaller refresh or any input ends that
+    calls = {}
+    local s2 = fakeScreen(false)
+    s2.refreshFullImp = function() table.insert(calls, "full") end
+    HighlightColor.installRefresh(s2)
+    s2:refreshPartialImp(0, 0, 10, 10, true)   -- colour shown
+    s2:refreshFullImp(0, 0, 100, 100)
+    s2:refreshUIImp(0, 0, 100, 100, true)      -- the whole screen again, twice: plain
+    s2:refreshUIImp(0, 0, 100, 100, true)
+    s2:refreshUIImp(0, 0, 10, 10, true)        -- a smaller one: HQ, and the full one's over
+    s2:refreshUIImp(0, 0, 100, 100, true)      -- HQ again
+    s2:refreshFullImp(0, 0, 100, 100)
+    -- Input ends it: an event through UIManager's hooked handler (a handler of the test's
+    -- own, doing nothing)
+    local UIManager = require("ui/uimanager")
+    d.check(UIManager.highlightcolor_input ~= nil, "the input hook in place")
+    UIManager.event_handlers.pbui_test = function() end
+    UIManager:handleInputEvent("pbui_test")
+    UIManager.event_handlers.pbui_test = nil
+    s2:refreshUIImp(0, 0, 100, 100, true)      -- after input: HQ
+    d.check(table.concat(calls, ",") == "hq,full,ui,ui,hq,hq,full,hq", "after a full refresh: " .. table.concat(calls, ","))
+    -- The test screen's hook taken off, KOReader's own handler back
+    UIManager.handleInputEvent = UIManager.highlightcolor_input
+    UIManager.highlightcolor_input = nil
     Device.isPocketBook = own_pb
     d.check(HighlightColor.needsHQ(fakeScreen(false)) == false, "no HQ shim off a PocketBook")
 end

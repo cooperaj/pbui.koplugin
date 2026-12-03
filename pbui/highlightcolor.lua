@@ -138,6 +138,30 @@ function HighlightColor.installRefresh(screen)
     screen.highlightcolor_hq = true
     -- Whether colour was last shown on the panel (#2605's panel_has_color)
     local panel_color = false
+    -- Whether the whole screen was just shown in full (KOReader's full refresh: colour and
+    -- all as it should be), with no input and no smaller refresh since. A refresh of the
+    -- whole screen then draws what's already there: the device's show / foreground events
+    -- on opening a book repaint everything twice after the full refresh, which went HQ, two
+    -- flashes more. Kept plain. (A repaint bringing new colour with no input after a full
+    -- refresh would go plain too; none is known.)
+    local fresh = false
+    local own_full = screen.refreshFullImp
+    if own_full then
+        screen.highlightcolor_refreshFullImp = own_full
+        screen.refreshFullImp = function(fb, ...)
+            fresh = true
+            return own_full(fb, ...)
+        end
+        local UIManager = require("ui/uimanager")
+        if not UIManager.highlightcolor_input then
+            local own_input = UIManager.handleInputEvent
+            UIManager.highlightcolor_input = own_input
+            UIManager.handleInputEvent = function(um, ...)
+                fresh = false
+                return own_input(um, ...)
+            end
+        end
+    end
     for name, hq_name in pairs(HQ_OF) do
         local own, hq = screen[name], screen[hq_name]
         screen["highlightcolor_" .. name] = own
@@ -152,6 +176,13 @@ function HighlightColor.installRefresh(screen)
                 if not color or plain.force then use_hq = false end
             end
             local bb = fb.full_bb or fb.bb
+            -- The whole screen again, just after it was shown in full: plain
+            local whole = bb and x and w and x <= 0 and y <= 0 and w >= bb.w and h >= bb.h
+            if fresh and whole then
+                use_hq = false
+            elseif not whole then
+                fresh = false
+            end
             if bb and w and h and w * h >= bb.w * bb.h * 0.5 then
                 panel_color = color
                 plain_rect = nil -- a popup's that never came, not left for a later one
