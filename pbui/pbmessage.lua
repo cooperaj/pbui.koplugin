@@ -4,9 +4,9 @@ message, and each of them. All lie over the page faded (`#80FFFFFF`), in a box c
 across the screen near its bottom, a theme icon on its left and the text beside it,
 left-aligned, wrapping at a word or, for a word too long for a line, anywhere, centred
 down the icon. The two questions have two buttons along the bottom, each half the box, in
-capitals, a 1 px line above them and between them; the left one or Back closes the dialog
-and calls its cancel, the right one closes it and calls its action; a tap elsewhere does
-nothing.
+capitals, a 1 px line above them and between them (buttonrow.lua); the left one or Back
+closes the dialog and calls its cancel, the right one closes it and calls its action; a
+tap elsewhere does nothing.
 
 - PbMessage.question{ text, on_yes, on_no }: NO | YES (or its own labels). Native (InkView's own dialog,
   which the reader's eraser calls from PenBridge), so not in any QML: its sizes are from
@@ -52,6 +52,7 @@ local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 
+local ButtonRow = require("pbui/buttonrow")
 local CheckDialog = require("pbui/checkdialog")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
@@ -208,15 +209,13 @@ function Ask:init()
     self:keys{ Cancel = "Back" }
 end
 
---- The buttons `bh` high from `by` down, between `inset` from either side, split at the
---- middle of the box
+--- The buttons (buttonrow.lua) `bh` high from `by` down, inside a border `inset` thick,
+--- meeting at the middle of the box
 function Ask:layoutButtons(w, by, bh, inset, labels)
-    local mid = math.floor(w / 2)
-    self.buttons_y, self.mid_x = by, mid
-    self.cells = {
-        { id = "cancel", label = labels[1], rel = Geom:new{ x = inset, y = by, w = mid - inset, h = bh } },
-        { id = "ok", label = labels[2], rel = Geom:new{ x = mid + 1, y = by, w = w - inset - mid - 1, h = bh } },
-    }
+    if self.buttons then self.buttons:free() end
+    self.buttons = ButtonRow.new{ w = w, border = inset, y = by - 1, labels = labels, face = self:face(), min_h = bh }
+    self.cells = self.buttons.cells
+    self.buttons_y, self.mid_x = by, self.cells[2].rel.x - 1
 end
 
 function Ask:paintTo(bb)
@@ -224,35 +223,30 @@ function Ask:paintTo(bb)
     local d = self.dialog
     Draw.dialogFrame(bb, d, self.border, self.radius)
     self:paintRow(bb)
-    -- A line above the buttons, from border to border, and one between them
-    Draw.fill(bb, d.x + self.border, d.y + self.buttons_y - 1, d.w - 2 * self.border, 1, Theme.BLACK)
-    Draw.fill(bb, d.x + self.mid_x, d.y + self.buttons_y, 1, d.h - self.buttons_y - self.border, Theme.BLACK)
-    local face = self:face()
-    for _, c in ipairs(self.cells) do
-        local r = self:abs(c.rel)
-        Draw.text(bb, c.label:upper(), face, r, "center")
-        if self.pressed == c.id then Draw.invertRegion(bb, r.x, r.y, r.w, r.h) end
-    end
+    self.buttons:paint(bb, d, self.pressed)
 end
 
-function Ask:choose(id)
+function Ask:freeContent()
+    Message.freeContent(self)
+    if self.buttons then self.buttons:free() end
+    self.buttons = nil
+end
+
+--- The left button (cancel) or the right (the action): the dialog closed, then its call
+function Ask:choose(i)
     self:onClose()
-    local action = id == "ok" and self.on_ok or self.on_cancel
+    local action = i == 2 and self.on_ok or self.on_cancel
     if action then action() end
 end
 
 function Ask:onTap(_, ges)
-    for _, c in ipairs(self.cells) do
-        local r = self:abs(c.rel)
-        if ges.pos:intersectWith(r) then
-            return self:press(c.id, r, function() self:choose(c.id) end)
-        end
-    end
+    local i, r = self.buttons:at(self.dialog, ges.pos)
+    if i then return self:press(i, r, function() self:choose(i) end) end
     return true
 end
 
 function Ask:onCancel()
-    self:choose("cancel")
+    self:choose(1)
     return true
 end
 
