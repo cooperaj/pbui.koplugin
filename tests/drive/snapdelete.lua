@@ -11,6 +11,7 @@ return function(d)
     local Annotations = require("pbui/annotations")
     local NoteMode = require("pbui/notemode")
     local SnapNote = require("pbui/snapnote")
+    local SnapFiles = require("pbui/snapfiles")
 
     local ui = d.reader()
     ui:handleEvent(Event:new("GotoPage", 12))
@@ -26,7 +27,7 @@ return function(d)
             if w.name == name then return w end
         end
     end
-    local function files(s) return s.file, SnapNote.CACHE_DIR .. "/" .. s.crop end
+    local function files(s) return s.file, SnapFiles.CACHE_DIR .. "/" .. s.crop end
     local function iconOf(snap)
         for _, note in ipairs(ui.pbui_note_icons or {}) do
             if note.item.pbui_snapshot == snap then return note end

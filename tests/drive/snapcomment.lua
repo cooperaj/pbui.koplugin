@@ -3,13 +3,14 @@
 -- highlight on its word with the note and colour (its date and screenshot kept), the
 -- preview opens again with the comment under the crop and no add comment, and the margin
 -- icon has the bubble; a tap on the comment edits it; DELETE takes it back to a bookmark;
--- its word's popup has no bin, note mode's eraser asks first, and Clean leaves it.
+-- its word's popup has no bin, note mode's eraser asks first, and its mark menu has no
+-- Clean, and Comment (no View comment) starts a second note over the word.
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
     local Annotations = require("pbui/annotations")
     local NoteMode = require("pbui/notemode")
-    local SnapNote = require("pbui/snapnote")
+    local SnapFiles = require("pbui/snapfiles")
 
     local ui = d.reader()
     ui:handleEvent(Event:new("GotoPage", 12))
@@ -154,12 +155,30 @@ return function(d)
     d.tap(center(sbox))
     d.wait(1)
     local menu = top()
-    local clean = false
-    for _, ch in ipairs(menu.choices or {}) do
-        if ch.text == require("gettext")("Clean") then clean = true end
+    local mtexts = {}
+    for _, ch in ipairs(menu.choices or {}) do table.insert(mtexts, ch.text) end
+    local _ = require("gettext")
+    -- As the firmware's: Comment, not View comment, and it starts a new comment
+    d.check(menu.name == "pbui_choice" and table.concat(mtexts, "|") == _("Edit") .. "|" .. _("Comment"),
+        "its menu: Edit, Comment (no View comment, no Clean): " .. table.concat(mtexts, "|"))
+    local before_n, note_was = #ui.annotation.annotations, item.note
+    menu:choose(2)
+    d.wait(1)
+    c = find("pbui_comment_dialog")
+    d.check(c ~= nil and c.state == "Create", "Comment: the dialog for a new comment")
+    c.input:addChars("A second note.")
+    d.wait(0.3)
+    tapRel(c, c.right_rel)
+    d.wait(1)
+    local second
+    for _, a in ipairs(ui.annotation.annotations) do
+        if a.note == "A second note." then second = a end
     end
-    d.check(menu.name == "pbui_choice" and not clean, "its menu has no Clean")
-    UIManager:close(menu)
+    d.check(#ui.annotation.annotations == before_n + 1 and second ~= nil and not second.pbui_snapshot
+        and second.text:find(snap.word.text, 1, true) ~= nil
+        and Annotations.indexOf(ui.highlight, item) ~= nil and item.note == note_was,
+        "a second note over the word; the screenshot's comment kept")
+    if second then ui.highlight:deleteHighlight(Annotations.indexOf(ui.highlight, second)) end
     d.wait(0.5)
     NoteMode.exit(ui)
     d.wait(1)
@@ -185,7 +204,7 @@ return function(d)
 
     -- Tidied away
     os.remove(snap.file)
-    os.remove(SnapNote.CACHE_DIR .. "/" .. snap.crop)
+    os.remove(SnapFiles.CACHE_DIR .. "/" .. snap.crop)
     table.remove(ui.annotation.annotations, Annotations.indexOf(ui.highlight, item))
     d.wait(0.5)
 end

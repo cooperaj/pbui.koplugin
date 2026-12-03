@@ -59,10 +59,9 @@ local IN_POPUP = { ["02_highlight"] = true, ["04_add_note"] = true, ["06_diction
 --- plugins' are there too), shown as the firmware's popup menu over where the popup was.
 --- For a highlight (index), as KOReader's highlight dialog does for its "…".
 function Selection.moreMenu(hl, index, near)
-    local choices, actions = {}, {}
+    local choices = {}
     local function add(text, callback)
-        table.insert(choices, { text = text })
-        table.insert(actions, callback)
+        table.insert(choices, { text = text, callback = callback })
     end
     if index then
         local item = hl.ui.annotation.annotations[index]
@@ -87,7 +86,6 @@ function Selection.moreMenu(hl, index, near)
         choices = choices,
         plain = true,
         center = near,
-        on_choose = function(i) actions[i]() end,
         on_cancel = done,
     }:show()
 end
@@ -182,10 +180,10 @@ function Selection.showForHighlight(hl, index, original_dialog)
         boxes = boxes,
         existing = true,
         -- A screenshot note's word has no bin (user, 2026-11-30): it's deleted from its preview
-        deletable = NoteKinds.deletable(item),
+        deletable = NoteKinds.markDeletable(item),
         on_drag = on_drag,
         on_drop = on_drop,
-        has_note = item.note ~= nil and item.note ~= "",
+        has_note = Annotations.hasComment(item),
         color = item.color,
         on_action = function(action, color)
             -- As the handles left it

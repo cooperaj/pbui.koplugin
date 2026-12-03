@@ -72,6 +72,12 @@ function PBUI:init()
     end
     -- The Contents screen, for note mode however it's entered (its notes list)
     self.ui.pbui_open_contents = function(tab) self:showContents(tab) end
+    -- A screenshot note's Edit screenshot (snappreview.lua): note mode, its area up again.
+    -- Set here so the preview needn't require note mode, which requires it (through the
+    -- margin icons and the note kinds)
+    self.ui.pbui_edit_snapshot = function(item)
+        NoteMode.enter(self.ui, { quiet = true }):editSnapshot(item)
+    end
     if self.ui.bookmark then
         -- Screenshot notes aren't the page's bookmark (snapnote.lua)
         SnapNote.install(self.ui)

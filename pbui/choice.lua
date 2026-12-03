@@ -42,7 +42,8 @@ local fd = Theme.fromDesign
 
 local Choice = Overlay:extend{
     name = "pbui_choice",
-    -- The choices: { text = ..., checked = bool } or { text = ..., icon = name }
+    -- The choices: { text = ..., checked = bool } or { text = ..., icon = name }; with
+    -- `callback`, called when it's chosen (else on_choose)
     choices = nil,
     -- The row it's for, kept unfaded, which it points at
     row = nil,
@@ -227,27 +228,31 @@ function Choice:onTap(_, ges)
             self.pressed = i
             UIManager:setDirty(self, function() return "fast", r end)
             UIManager:forceRePaint()
-            UIManager:scheduleIn(0.1, function()
-                local c = self.choices[i]
-                if c.sublist then
-                    -- Shown before this closes, so a popup covering the screen keeps what's
-                    -- beneath from being drawn again in between
-                    self:openSublist(c)
-                    self:onClose()
-                    return
-                end
-                self:onClose()
-                if c.callback then
-                    c.callback()
-                elseif self.on_choose then
-                    self.on_choose(i)
-                end
-            end)
+            UIManager:scheduleIn(0.1, function() self:choose(i) end)
             return true
         end
     end
     -- Anywhere else closes it unchanged
     return self:onCancel()
+end
+
+--- The i-th choice taken, as a tap on it takes it once it has shown pressed: its sublist
+--- opened, or the popup closed and its callback (or on_choose) called
+function Choice:choose(i)
+    local c = self.choices[i]
+    if c.sublist then
+        -- Shown before this closes, so a popup covering the screen keeps what's beneath
+        -- from being drawn again in between
+        self:openSublist(c)
+        self:onClose()
+        return
+    end
+    self:onClose()
+    if c.callback then
+        c.callback()
+    elseif self.on_choose then
+        self.on_choose(i)
+    end
 end
 
 -- A choice's sublist, in the popup's place

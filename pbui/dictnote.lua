@@ -78,6 +78,44 @@ function DictNote.onSelection(ui)
     return sel and DictNote.at(ui, sel.pos0, sel.pos1)
 end
 
+--- What the dictionary panel opens on: the highlight it was opened from (the selection
+--- popup's dictionary sets hl.pbui_lookup_item; taken once), and the dictionary note there:
+--- that highlight if it is one, else one over its words (beside its comment) or over
+--- KOReader's current selection. Either may be nil.
+function DictNote.forPanel(ui)
+    local hl = ui.highlight
+    local item = hl and hl.pbui_lookup_item
+    if hl then hl.pbui_lookup_item = nil end
+    if not (item and Annotations.indexOf(hl, item)) then item = nil end
+    if item and DictNote.is(item) then return item, item end
+    if item then return item, DictNote.at(ui, item.pos0, item.pos1) end
+    return nil, DictNote.onSelection(ui)
+end
+
+--- The dictionary panel's marker's save: a note of these parts on what the panel is on
+--- (source: the highlight it was opened from, else KOReader's current selection). A plain
+--- highlight becomes the note; one with a comment keeps it, and the note is a second one
+--- over the same words (the firmware's: two notes, two margin icons). parts: dict (the
+--- dictionary's name), senses, context_words (how many words of the text around it, nil
+--- for none). Returns the note.
+function DictNote.saveFor(hl, source, parts)
+    local own = hl.selected_text
+    if source then Annotations.selectAgain(hl, source) end
+    local context
+    if parts.context_words then
+        local before, after = hl:getSelectedWordContext(parts.context_words)
+        if before or after then context = DictNote.context(before, hl.selected_text.text, after) end
+    end
+    local note
+    if source and not Annotations.hasComment(source) then
+        note = DictNote.convert(hl, source, parts.dict, parts.senses, context)
+    else
+        note = DictNote.save(hl, parts.dict, parts.senses, context)
+    end
+    if source then hl.selected_text = own end
+    return note
+end
+
 --- Saves KOReader's current selection as a dictionary note of these parts (dict: the
 --- dictionary's name); the selection stays, as the panel stays open on it. Returns it.
 function DictNote.save(hl, dict, senses, context)

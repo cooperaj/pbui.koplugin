@@ -24,16 +24,13 @@ taps (and long presses, the same):
   (books KOReader lays out itself), Comment or View comment, Clean (removes the mark);
   Edit shows the mark's handles to drag, with × ✓ and comment (noteedit.lua);
 - eraser: a tap, or a drag across the page, removes the marks it touched when the finger
-  lifts; marks with a note (a comment, a dictionary note, a commented screenshot) after the
-  firmware's question (NoteMode:erase). Swipes then don't turn pages;
-- camera: a press and drag, or a tap, makes the screenshot area (snapshot.lua), its corners
-  and inside dragged to change it, with × ✓; ✓ saves it as a screenshot note
-  (snapnote.lua). A screenshot's Edit screenshot (snappreview.lua) brings its own area up
-  again (editSnapshot): ✓ then takes it again for that note, × leaves it as it was. While it's up the page is still (the last
-  picture of it again, as under Edit's handles) and it takes every touch on the page; a
-  change of tool, a page turn or leaving the mode drops it. A2 while it's dragged.
-Swipes (but not with the eraser) and the page keys turn pages, and the way back (jumpback.lua) answers its taps as on
-the page. The notes list opens the Contents screen's notes tab; closing it comes back to the
+  lifts; marks with a note after the firmware's question (notemodeerase.lua). Swipes then
+  don't turn pages;
+- camera: the screenshot area, ✓ saving it as a screenshot note; a screenshot's Edit
+  screenshot brings its own area up again (notemodesnap.lua). While it's up the page is
+  still and the area takes every touch on the page.
+Swipes (but not with the eraser) and the page keys turn pages, and the way back
+(jumpback.lua) answers its taps as on the page. The notes list opens the Contents screen's notes tab; closing it comes back to the
 mode.
 
 So the toolbar covers none of the page, the page is shown smaller while the mode is on, as
@@ -56,12 +53,8 @@ local Screen = Device.screen
 local ffi = require("ffi")
 require("ffi/posix_h") -- memcmp
 local _ = require("gettext")
-local T = require("ffi/util").template
-local util = require("util")
 
-local logger = require("logger")
 
-local A2 = require("pbui/a2")
 local Annotations = require("pbui/annotations")
 local Choice = require("pbui/choice")
 local ColorDialog = require("pbui/colordialog")
@@ -72,10 +65,9 @@ local NoteHelp = require("pbui/notehelp")
 local NoteDialogs = require("pbui/notedialogs")
 local NoteIcons = require("pbui/noteicons")
 local NoteKinds = require("pbui/notekinds")
+local NoteModeErase = require("pbui/notemodeerase")
+local NoteModeSnap = require("pbui/notemodesnap")
 local Overlay = require("pbui/overlay")
-local PbMessage = require("pbui/pbmessage")
-local SnapNote = require("pbui/snapnote")
-local Snapshot = require("pbui/snapshot")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
@@ -86,6 +78,10 @@ local NoteMode = Overlay:extend{
     -- Opens the Contents screen on a tab
     open_contents = nil,
 }
+
+-- The camera and the eraser, each in a module of its own
+NoteModeSnap.into(NoteMode)
+NoteModeErase.into(NoteMode)
 
 local HELP_SETTING = "pbui_note_help"
 
@@ -476,33 +472,32 @@ function NoteMode:editMark(item)
 end
 
 --- A tap on a mark with the marker or comment: the firmware's menu for it
+--- (NotesModeMenu.qml), its own items rather than a kind's menu, each done as the note's
+--- kind does it (notekinds.lua)
 function NoteMode:markMenu(index)
     local hl = self.ui.highlight
     local item = self.ui.annotation.annotations[index]
     if not item then return end
-    local choices, actions = {}, {}
-    local function add(text, icon, action)
-        table.insert(choices, { text = text, icon = icon })
-        table.insert(actions, action)
+    local choices = {}
+    local function add(text, icon, callback)
+        table.insert(choices, { text = text, icon = icon, callback = callback })
     end
     if self.ui.rolling then
         add(_("Edit"), "marker", function() self:editMark(item) end)
     end
     -- View comment shows it (DELETE | EDIT), as the margin icon's tap does: the firmware's
-    -- menu has Edit (the borders) and View comment apart
-    if item.note and item.note ~= "" then
-        add(_("View comment"), "comment", function() NoteKinds.view(hl, item) end)
-    else
-        add(_("Comment"), "comment", function() NoteKinds.edit(hl, item) end)
+    -- menu has Edit (the borders) and View comment apart. A commented screenshot's word
+    -- has Comment, a new comment over it (NoteKinds.markComment)
+    local args = {
+        on_saved = function() self:refreshBar() end,
+        on_cancel = function() UIManager:setDirty(hl.dialog, "ui") end,
+    }
+    add(NoteKinds.markViews(item) and _("View comment") or _("Comment"), "comment",
+        function() NoteKinds.markComment(hl, item, args) end)
+    if NoteKinds.markDeletable(item) then
+        add(_("Clean"), "eraser", function() NoteKinds.delete(hl, item) end)
     end
-    if NoteKinds.deletable(item) then
-        add(_("Clean"), "eraser", function() Annotations.delete(hl, item) end)
-    end
-    Choice:new{
-        choices = choices,
-        area = self:pageArea(),
-        on_choose = function(i) actions[i]() end,
-    }:show()
+    Choice:new{ choices = choices, area = self:pageArea() }:show()
 end
 
 function NoteMode:onPageTap(ges)
@@ -609,76 +604,6 @@ function NoteMode:onSwipe(_, ges)
     return true
 end
 
--- The eraser ----------------------------------------------------------------------------
--- As the firmware's (PenBridge; the Eraser plan's answers): a tap, or a drag across the
--- page (no trail drawn), acts when the finger lifts, on every highlight it touched (where
--- several overlap, each). Plain marks go at once; notes (a comment, a dictionary note, a
--- screenshot with a comment: NoteKinds.hasNote) are asked about in one question, never
--- skipped (it keeps a note from going by accident): one quoted, "This note contains the
--- comment "…" Delete comment?" (cut to 50 characters and "..."), more "Delete comments:
--- n?"; YES deletes each entirely (a screenshot with its files), NO leaves them. Margin
--- icons and a screenshot with no comment (nothing marked) aren't touched.
-
-local QUOTE_CHARS = 50
-
--- A note's text quoted as the firmware's question quotes it: line breaks kept, cut at 50
--- characters
-local function quote(text)
-    local chars = util.splitToChars(text or "")
-    if #chars <= QUOTE_CHARS then return text or "" end
-    return table.concat(chars, "", 1, QUOTE_CHARS) .. "..."
-end
-
-function NoteMode:erasePan(ges)
-    if not self.erasing then
-        local start = ges.start_pos or ges.pos
-        if start:intersectWith(self.bar) or start.y >= self.page.area_h then return true end
-        self.erasing = { self:toPage(start) }
-    end
-    table.insert(self.erasing, self:toPage(ges.pos))
-    return true
-end
-
-function NoteMode:eraseLift(ges)
-    local points = self.erasing
-    self.erasing = nil
-    if ges and ges.pos then table.insert(points, self:toPage(ges.pos)) end
-    self:erase(points)
-    return true
-end
-
---- Erases what the path (points on the page as KOReader draws it) touched: plain marks at
---- once, notes after the firmware's question
-function NoteMode:erase(points)
-    local hl = self.ui.highlight
-    local notes = {}
-    for _, item in ipairs(Annotations.highlightsAt(hl, points)) do
-        if NoteKinds.hasNote(item) then
-            table.insert(notes, item)
-        else
-            NoteKinds.delete(hl, item)
-        end
-    end
-    UIManager:setDirty(self.ui, "ui")
-    if #notes == 0 then return true end
-    local text
-    if #notes == 1 then
-        text = T(_('This note contains the comment "%1"'), quote(notes[1].note)) .. " " .. _("Delete comment?")
-    else
-        text = T(_("Delete comments: %1?"), #notes)
-    end
-    PbMessage.question{
-        text = text,
-        on_yes = function()
-            for _, item in ipairs(notes) do
-                if Annotations.indexOf(hl, item) then NoteKinds.delete(hl, item) end
-            end
-            UIManager:setDirty(self.ui, "ui")
-        end,
-    }
-    return true
-end
-
 function NoteMode:onNextPage()
     self:dropSnapshot()
     self.ui:handleEvent(Event:new("GotoViewRel", 1))
@@ -689,224 +614,6 @@ function NoteMode:onPrevPage()
     self:dropSnapshot()
     self.ui:handleEvent(Event:new("GotoViewRel", -1))
     return true
-end
-
--- The screenshot area -------------------------------------------------------------------
-
--- Seconds A2 stays on after the area is let go (AdjustableRegion's exit_a2_timer)
-local SNAP_A2_EXIT = 0.75
-
--- The smaller page's box on the screen
-function NoteMode:snapBounds()
-    local p = self.page
-    return Geom:new{ x = p.x, y = p.y, w = p.w, h = p.h }
-end
-
--- Redraws what the area covered before and covers now, the page under it (still) included
-function NoteMode:snapRefresh(before, mode)
-    local after = self.snapshot and self.snapshot:extent()
-    local r = before and after and before:combine(after) or before or after
-    if not r then return end
-    UIManager:setDirty(self.ui, function() return mode or "ui", r end)
-end
-
---- The area dropped, if it's up, the page drawn as it is again (and also, a rect, with it).
-function NoteMode:dropSnapshot(also)
-    local snap = self.snapshot
-    if not snap then return end
-    local before = snap:extent()
-    if also then before = before:combine(also) end
-    self:snapA2Exit()
-    self.snapshot = nil
-    self.frozen = false
-    if not self.closed then self:snapRefresh(before) end
-end
-
--- A new area at pos, on the page; a tap's is let go at once, grown to its size
-function NoteMode:snapNew(pos, tapped)
-    if not pos:intersectWith(self:snapBounds()) then return end
-    local snap = Snapshot.new(self:snapBounds())
-    snap:start(pos)
-    self.snapshot = snap
-    -- The page stays as it is under the area: its last picture again at each move
-    self.frozen = true
-    if tapped then
-        snap:drop()
-        self:snapRefresh()
-        return
-    end
-    self:snapA2Enter()
-    self:snapRefresh(nil, "a2")
-end
-
--- A press at pos: the area's corner or inside picked up, or a new area started there
-function NoteMode:snapPress(pos)
-    local snap = self.snapshot
-    if not snap then
-        self:snapNew(pos)
-        return true
-    end
-    if snap.drag then return true end
-    local what = snap:hit(pos)
-    if what and what ~= "cancel" and what ~= "apply" then
-        -- In A2, × ✓ gone in its first frame
-        local before = snap:extent()
-        snap:grab(what, pos)
-        self:snapA2Enter()
-        self:snapRefresh(before, "a2")
-    end
-    return true
-end
-
-function NoteMode:snapMove(pos)
-    local snap = self.snapshot
-    local before = snap:extent()
-    snap:move(pos)
-    self:snapRefresh(before, "a2")
-end
-
-function NoteMode:snapDrop(pos)
-    local snap = self.snapshot
-    if pos then snap:move(pos) end
-    local before = snap:extent()
-    snap:drop()
-    if not A2.active() then return self:snapRefresh(before) end
-    -- As the firmware: the area let go and × ✓ shown as one more A2 frame, then A2 left
-    -- SNAP_A2_EXIT later (AdjustableRegion's exit_a2_timer), unless a drag starts again;
-    -- leaving A2 redraws the screen properly, so no refresh of ours after it
-    self:snapRefresh(before, "a2")
-    self.snap_exit = function()
-        self.snap_exit = nil
-        A2.finish()
-    end
-    UIManager:scheduleIn(SNAP_A2_EXIT, self.snap_exit)
-end
-
--- A2 for a drag of the area: still on if it was let go a moment ago
-function NoteMode:snapA2Enter()
-    if self.snap_exit then
-        UIManager:unschedule(self.snap_exit)
-        self.snap_exit = nil
-    end
-    A2.begin()
-end
-
--- Out of A2 now, if a drag of the area left it on
-function NoteMode:snapA2Exit()
-    local snap = self.snapshot
-    if self.snap_exit then
-        UIManager:unschedule(self.snap_exit)
-        self.snap_exit = nil
-        A2.finish()
-    elseif snap and snap.drag then
-        A2.finish()
-    end
-end
-
--- A tap with the camera: × or ✓ on the area's box, or a new area there
-function NoteMode:snapTap(pos)
-    local snap = self.snapshot
-    if not snap then
-        self:snapNew(pos, true)
-        return true
-    end
-    local what = snap:hit(pos)
-    if what == "cancel" then
-        return self:press("snap_cancel", snap:buttonRect("cancel"), function() self:dropSnapshot() end)
-    elseif what == "apply" then
-        return self:press("snap_apply", snap:buttonRect("apply"), function()
-            local r = snap:rect()
-            local p0 = self:toPage(r)
-            local p1 = self:toPage(Geom:new{ x = r.x + r.w, y = r.y + r.h })
-            -- Saved from the page as it is under the area, before it's drawn again; its
-            -- margin icon (noteicons.lua) drawn with the page, at the screen's edge
-            local area = Geom:new{ x = p0.x, y = p0.y, w = p1.x - p0.x, h = p1.y - p0.y }
-            local saved
-            if snap.editing then
-                saved = self:applyEdit(snap.editing, area)
-            else
-                saved = self:applySnapshot(area)
-            end
-            self:dropSnapshot(saved and self:iconColumn())
-            -- The firmware's notice (capture `snapmsg`), after something chosen: skippable
-            if saved and not snap.editing then
-                PbMessage.notice{ text = _("Snapshot of the selected area is saved."), skippable = true }
-            end
-        end)
-    end
-    return true
-end
-
---- The page as KOReader draws it by day, at full size, in a buffer of its own (to free):
---- for a screenshot. In night mode the screen's page can't be used as it is: its page is
---- inverted but its coloured highlights aren't (highlightcolor.lua), so neither its
---- pixels nor their inverse are the page by day. So it's drawn again, unflagged, with
---- KOReader's night mode off for the draw (its highlights and images then drawn by day).
-function NoteMode:dayPage()
-    local view = self.ui.view
-    local own = type(view.pbui_note_paint) == "function" and view.pbui_note_paint
-    if not own then return end
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    local buf = Draw.buffer(sw, sh, Screen.bb)
-    Draw.fill(buf, 0, 0, sw, sh, Theme.WHITE)
-    local night = Screen.night_mode
-    Screen.night_mode = false
-    local ok, err = pcall(own, view, buf, 0, 0)
-    Screen.night_mode = night
-    if not ok then
-        buf:free()
-        logger.warn("pbui: page not drawn for the screenshot", err)
-        return
-    end
-    return buf
-end
-
--- The page's height at the screen's left edge, where the notes' icons go (noteicons.lua)
-function NoteMode:iconColumn()
-    local size = Icons.size("reader_marks_notes_icons_snapshot")
-    return Geom:new{ x = 0, y = self.page.y, w = size.w + 2 * dp(3), h = self.page.h }
-end
-
---- Edit screenshot: the camera chosen and the note's area up again where it was on the
---- page, moved by as much as its word has if the text has reflowed since.
-function NoteMode:editSnapshot(item)
-    local s = item and item.pbui_snapshot
-    if not s then return end
-    self:choose("camera")
-    local r = s.rect
-    local rect = Geom:new{ x = r.x, y = r.y, w = r.w, h = r.h }
-    local was = s.word and s.word.box
-    local now = was and SnapNote.wordBox(self.ui, s.word)
-    if now then
-        rect.x = rect.x + now.x - was.x
-        rect.y = rect.y + now.y - was.y
-    end
-    local snap = Snapshot.new(self:snapBounds())
-    snap:setRect(self:toScreen(rect))
-    snap.editing = item
-    self.snapshot = snap
-    self.frozen = true
-    self:snapRefresh()
-    return snap
-end
-
---- ✓ on an edited screenshot's area: the note's screenshot taken again (snapnote.lua).
-function NoteMode:applyEdit(item, area)
-    local buf = self:dayPage()
-    if not buf then return end
-    local new = SnapNote.replace(self.ui, item, buf:viewport(0, 0, buf:getWidth(), self.page.area_h), area)
-    buf:free()
-    return new
-end
-
---- ✓ on the screenshot area: area is its box on the page as KOReader draws it, saved as a
---- screenshot note (snapnote.lua) from the page by day at full size. The tool stays chosen.
-function NoteMode:applySnapshot(area)
-    local buf = self:dayPage()
-    if not buf then return end
-    local item = SnapNote.save(self.ui, buf:viewport(0, 0, buf:getWidth(), self.page.area_h), area)
-    buf:free()
-    return item
 end
 
 return NoteMode

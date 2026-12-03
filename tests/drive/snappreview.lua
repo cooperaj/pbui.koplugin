@@ -7,7 +7,7 @@ return function(d)
     local UIManager = require("ui/uimanager")
     local Annotations = require("pbui/annotations")
     local NoteMode = require("pbui/notemode")
-    local SnapNote = require("pbui/snapnote")
+    local SnapFiles = require("pbui/snapfiles")
     local Theme = require("pbui/theme")
     local Screen = require("device").screen
     local function Screen_w() return Screen:getWidth() end
@@ -94,7 +94,7 @@ return function(d)
     d.wait(0.5)
 
     -- The cache lost: the crop made again for it
-    os.remove(SnapNote.CACHE_DIR .. "/" .. s.crop)
+    os.remove(SnapFiles.CACHE_DIR .. "/" .. s.crop)
     ui:handleEvent(Event:new("GotoPage", 12))
     d.wait(1)
     d.tap(center(iconFor(small).frame))
@@ -107,7 +107,7 @@ return function(d)
     -- Tidied away
     for it in pairs(made) do
         os.remove(it.pbui_snapshot.file)
-        os.remove(SnapNote.CACHE_DIR .. "/" .. it.pbui_snapshot.crop)
+        os.remove(SnapFiles.CACHE_DIR .. "/" .. it.pbui_snapshot.crop)
         table.remove(ui.annotation.annotations, Annotations.indexOf(ui.highlight, it))
     end
     d.wait(0.5)

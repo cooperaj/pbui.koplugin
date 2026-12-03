@@ -17,16 +17,9 @@ and its reader's tabs/NotesTab.qml, checked against the captures (`contents-note
   EXPAND ALL / COLLAPSE ALL between the page buttons.
 - It scrolls with the finger, with a scroll bar and the page buttons.
 
-A dictionary note (saved from the dictionary panel's marker, dictionary.lua) shows as the
-firmware's saved translations do (the `stock-translation-notes` capture): the translation
-icon and the word; open, each sense saved under the dictionary icon, its part of speech
-above it, then after a line the text around the word under the quote icon, wrapping as
-any text does, the word inverted where it falls. Only while its note is as it was saved; edited, it's a plain note.
-
-A screenshot note (snapnote.lua; the `snapshot-note-preview` capture, DefaultNoteView.qml)
-shows note_screenshot and its date, open or closed; open, "Screenshot", its crop framed
-(scaled down to the column and half the list), dp(10), then its comment if it has one. One
-without a comment has no colour bar (it's a page bookmark to KOReader).
+What's under an open row's line depends on its kind: the text and the comment, a
+screenshot's crop, a dictionary note's senses and context (noterows.lua, which has the
+layouts and their captures).
 
 A long press on a row flashes its pressed frame, then opens the firmware's popup beside it
 (`stock-notes-row-menu`), with the firmware's items for its kind (Notes:rowChoices): Add
@@ -55,25 +48,22 @@ Not yet: the saved senses' own ▶ (each opens and closes on the firmware's).
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
-local RenderImage = require("ui/renderimage")
 local Device = require("device")
 local Geom = require("ui/geometry")
-local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
 local _ = require("gettext")
 local Screen = Device.screen
 
 local Annotations = require("pbui/annotations")
 local Choice = require("pbui/choice")
-local DictNote = require("pbui/dictnote")
 local DragScroll = require("pbui/dragscroll")
 local FilterPopup = require("pbui/filterpopup")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
 local InputBar = require("pbui/inputbar")
-local NoteDialogs = require("pbui/notedialogs")
 local Overlay = require("pbui/overlay")
 local NoteKinds = require("pbui/notekinds")
+local NoteRows = require("pbui/noterows")
 local ScrollList = require("pbui/scrolllist")
 local SnapNote = require("pbui/snapnote")
 local Theme = require("pbui/theme")
@@ -140,11 +130,9 @@ function Notes:collectRows()
         for i, item in ipairs(ui.annotation.annotations or {}) do
             -- Its kind (notekinds.lua), as its margin icon tells it: page bookmarks have none
             local kind = NoteKinds.of(item)
-            if kind and kind.in_list ~= false then
+            if kind then
                 local pageno = item.pageno or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
-                local dict = kind.id == "translation" and item.pbui_dict or nil
-                table.insert(all, { item = item, kind = kind, pageno = pageno, dict = dict, index = i,
-                                    snap = item.pbui_snapshot })
+                table.insert(all, { item = item, kind = kind, layout = NoteRows.of(kind), pageno = pageno, index = i })
             end
         end
     end
@@ -211,14 +199,7 @@ end
 
 function Notes:free()
     for _, row in ipairs(self.rows or {}) do
-        if row.text_box then row.text_box:free() end
-        if row.note_box then row.note_box:free() end
-        for _, b in ipairs(row.sense_boxes or {}) do b:free() end
-        if row.context_bb then row.context_bb:free() end
-        if row.snap_bb then row.snap_bb:free() end
-        if row.snap_label then row.snap_label:free() end
-        row.text_box, row.note_box, row.sense_boxes, row.context_bb = nil, nil, nil, nil
-        row.snap_bb, row.snap_label = nil, nil
+        if row.layout then row.layout.free(row) end
     end
 end
 
@@ -238,105 +219,11 @@ function Notes:metrics()
     }
 end
 
--- An open dictionary note: its senses' column, a level in from the row's
-function Notes:dictColumns()
-    local metrics = self.m
-    local icon_x = metrics.type_x + (metrics.type_x - metrics.arrow_x)
-    return icon_x, icon_x + metrics.icon_w + fd(28)
-end
-
-function Notes:dictHeight(row)
-    local metrics = self.m
-    local _, text_x = self:dictColumns()
-    local w = metrics.col_r - text_x
-    local h = metrics.header_h
-    if not row.sense_boxes then
-        row.sense_boxes = {}
-        for _, s in ipairs(row.dict.senses or {}) do
-            local text = s.pos and (s.pos .. "\n" .. s.text) or s.text
-            table.insert(row.sense_boxes, TextBoxWidget:new{ text = text, face = Theme.facePoints(self:mainPt()), width = w })
-        end
-    end
-    for _, b in ipairs(row.sense_boxes) do
-        h = h + b:getSize().h + 2 * dp(10)
-    end
-    if row.dict.context then
-        if not row.context_bb then row.context_bb = self:renderContext(row.dict.context, w) end
-        h = h + Theme.line + row.context_bb:getHeight() + 2 * dp(10)
-    end
-    return h
-end
-
--- The text around the word, wrapped, into a buffer of its own with the word inverted (not
--- on the screen's: draw.lua, "Two device pitfalls", 2)
-function Notes:renderContext(c, w)
-    local util = require("util")
-    -- Spaced as saved now, for notes saved before
-    c = DictNote.context(c.before, c.word, c.after)
-    local before, word = c.before, c.word
-    local tb = TextBoxWidget:new{ text = before .. word .. c.after, face = Theme.facePoints(self:mainPt()), width = w }
-    local h = tb:getSize().h
-    local bb = Draw.buffer(w, h, Screen.bb)
-    bb:fill(Blitbuffer.COLOR_WHITE)
-    tb:paintTo(bb, 0, 0)
-    local word_chars = util.splitToChars(word)
-    local first = #util.splitToChars(before) + 1
-    local last = first + #word_chars -- the character after it
-    local lh = tb.line_height_px
-    -- Character by character, so a word broken over two lines is inverted on both
-    for i = first, last - 1 do
-        local x1, y1 = tb:_getXYForCharPos(i)
-        local x2, y2 = tb:_getXYForCharPos(i + 1)
-        if y2 ~= y1 or x2 <= x1 then x2 = x1 + Draw.textWidth(word_chars[i - first + 1] or "", tb.face) end
-        bb:invertRect(x1, y1, math.max(0, math.min(w, x2) - x1), lh)
-    end
-    tb:free()
-    return bb
-end
-
--- A row's height: the header, and when it's open, the text and the note
+-- A row's height: its line, and when it's open, what its layout shows under it (noterows.lua)
 function Notes:rowHeight(row)
     if row.header then return dp(56) end -- listElementHeight
-    local metrics = self.m
-    local h = metrics.header_h
-    if not self.open[row.item] then return h end
-    if row.dict then return self:dictHeight(row) end
-    local w = metrics.col_r - metrics.type_x
-    if not row.text_box then
-        -- A screenshot's: "Screenshot", then its crop and dp(10) (DefaultNoteView.qml)
-        local text = row.snap and SnapNote.title(row.item) or row.item.text or ""
-        row.text_box = TextBoxWidget:new{ text = text, face = Theme.facePoints(self:mainPt()), width = w }
-    end
-    if row.snap then
-        if not row.snap_bb then row.snap_bb = self:snapImage(row, w) end
-        if row.snap_bb then h = h + dp(5.5) + row.snap_bb:getHeight() + 1 + dp(10) end
-    end
-    h = h + row.text_box:getSize().h
-    if row.item.note and row.item.note ~= "" then
-        if not row.note_box then
-            row.note_box = TextBoxWidget:new{
-                text = row.item.note, face = Theme.facePoints(self:mainPt()), width = w - 2 * fd(22.5),
-            }
-        end
-        -- dp(5.5) between, the pointer above the box, dp(10) + dp(12) around the text
-        local pointer = Icons.widget("note_comment_pointer")
-        h = h + dp(5.5) + (pointer and pointer:getSize().h or 0) + row.note_box:getSize().h + dp(22)
-    end
-    return h + dp(5.5) * 2
-end
-
--- A screenshot's crop for its open row: at its size, scaled down to fit the column and
--- half the list's height
-function Notes:snapImage(row, w)
-    local path = SnapNote.cropPath(row.item)
-    local image = path and RenderImage:renderImageFile(path)
-    if not image then return end
-    local iw, ih = image:getWidth(), image:getHeight()
-    local scale = math.min(1, (w - 1) / iw, (self.body.h / 2) / ih)
-    if scale < 1 then
-        image = RenderImage:scaleBlitBuffer(image, math.max(1, math.floor(iw * scale)), math.max(1, math.floor(ih * scale)), true)
-    end
-    return image
+    if not self.open[row.item] then return self.m.header_h end
+    return row.layout.height(self, row)
 end
 
 function Notes:layout(body)
@@ -396,7 +283,7 @@ end
 function Notes:hasPicture()
     if not inColour() then return false end
     for _, row in ipairs(self.rows or {}) do
-        if row.item and (self:barColor(row) or row.snap) then return true end
+        if row.item and (self:barColor(row) or row.layout.picture) then return true end
     end
     return false
 end
@@ -463,16 +350,8 @@ function Notes:paintRow(bb, row, ry)
     -- The line: the text closed, the date open, faded at its end
     local tx = x0 + metrics.text_x
     local tw = row.page_rect.x - fd(22.5) - tx
-    -- A screenshot's line is its name closed, its date open (the `snapshot-note-preview` and
-    -- `notes-snapshot-row-menu` captures)
-    local line
-    if open and not row.dict then
-        line = noteDate(row.item.datetime)
-    elseif row.snap then
-        line = SnapNote.title(row.item)
-    else
-        line = (row.item.text or ""):gsub("%s+", " ")
-    end
+    -- Its date while it's open, for most layouts (noterows.lua)
+    local line = (open and row.layout.dated) and noteDate(row.item.datetime) or row.layout.line(row)
     local sizes = Notes.TEXT_SIZES[self:textSize()]
     local lface = Theme.facePoints(open and sizes.header or sizes.main)
     local t = TextWidget:new{ text = line, face = lface }
@@ -486,32 +365,7 @@ function Notes:paintRow(bb, row, ry)
     -- The page after the line, which may have run under it
     Draw.text(bb, page, face, row.page_rect, "right")
 
-    if open and row.dict then
-        self:paintDict(bb, row, ry)
-    elseif open then
-        local y = ry + metrics.header_h
-        row.text_box:paintTo(bb, x0 + metrics.type_x, y)
-        y = y + row.text_box:getSize().h
-        -- A screenshot's crop, framed
-        if row.snap_bb then
-            y = y + dp(5.5)
-            local iw, ih = row.snap_bb:getWidth(), row.snap_bb:getHeight()
-            Draw.blitFrom(bb, row.snap_bb, x0 + metrics.type_x, y, 0, 0, iw, ih)
-            bb:paintBorder(x0 + metrics.type_x, y, iw + 1, ih + 1, 1, Theme.BLACK)
-            y = y + ih + 1 + dp(10)
-        end
-        if row.note_box then
-            local pointer = Icons.widget("note_comment_pointer")
-            local ph = pointer and pointer:getSize().h or 0
-            y = y + dp(5.5) + ph
-            local box = Geom:new{ x = x0 + metrics.type_x, y = y, w = metrics.col_r - metrics.type_x, h = row.note_box:getSize().h + dp(22) }
-            -- Rounded unless it starts above the screen: the C corners take unsigned
-            -- coordinates (and it's under the header there anyway)
-            bb:paintBorder(box.x, box.y, box.w, box.h, Theme.line, Theme.BLACK, box.y >= 0 and math.floor(ph / 2) or 0)
-            if pointer then pointer:paintTo(bb, box.x + dp(16), box.y - ph + Theme.line) end
-            row.note_box:paintTo(bb, box.x + fd(22.5), box.y + dp(10))
-        end
-    end
+    if open then row.layout.paint(self, bb, row, x0, ry) end
 
     -- The dotted line along the bottom of the row's column
     Draw.dottedLine(bb, x0 + metrics.col_x, ry + row.h - Theme.line, metrics.col_r - metrics.col_x, Theme.BLACK)
@@ -520,27 +374,6 @@ function Notes:paintRow(bb, row, ry)
         -- sides (TouchNoteView.qml): only the column stops pixelsFromDesign(26) short
         bb:paintBorder(x0 + metrics.col_x, ry, self.body.w - 2 * metrics.col_x, row.h, 3, Theme.BLACK)
     end
-end
-
--- An open dictionary note's senses and the text around the word
-function Notes:paintDict(bb, row, ry)
-    local metrics, b = self.m, self.body
-    local x0 = b.x
-    local icon_x, text_x = self:dictColumns()
-    local y = ry + metrics.header_h
-    for _, box in ipairs(row.sense_boxes) do
-        y = y + dp(10)
-        Draw.icon(bb, "note_dictionary", Geom:new{ x = x0 + icon_x, y = y, w = metrics.icon_w, h = metrics.icon_w })
-        box:paintTo(bb, x0 + text_x, y)
-        y = y + box:getSize().h + dp(10)
-    end
-    local c = row.dict.context
-    if not c then return end
-    Draw.fill(bb, x0 + metrics.type_x - dp(5), y, metrics.col_r - metrics.type_x + dp(5), Theme.line, Theme.BLACK)
-    y = y + Theme.line + dp(10)
-    Draw.icon(bb, "note_context_quote", Geom:new{ x = x0 + icon_x, y = y, w = metrics.icon_w, h = metrics.icon_w })
-    local cb = row.context_bb
-    Draw.blitFrom(bb, cb, x0 + text_x, y, 0, 0, cb:getWidth(), cb:getHeight())
 end
 
 -- No notes: the firmware's message; some, but none the filter shows: its message, under
@@ -768,78 +601,34 @@ function Notes:onHold(pos)
     -- The row's pressed frame flashes first, as on a tap (the firmware's)
     self.screen:pressControl(Overlay.control(self, "pressed", { row = row, part = "row" }, r, function()
         self.screen:redraw(r)
-        local choices, actions = self:rowChoices(row)
         Choice:new{
             row = Geom:new{ x = r.x, y = top, w = r.w, h = bottom - top },
-            choices = choices,
-            on_choose = function(i) actions[i]() end,
+            choices = self:rowChoices(row),
         }:show()
     end))
 end
 
--- A row's long-press choices, then Delete note:
--- - a highlight's: Add comment (the `notes-highlight-row-menu` capture); a comment's: Edit
---   comment, Delete comment (as a screenshot's with one). The firmware's Rename quote is
---   left out (user, 2026-12-02): it lets the quote say anything, with no way to see the
---   highlighted text short of its page;
--- - a screenshot's: Add comment and Rename screenshot without a comment
---   (`notes-snapshot-row-menu`), Rename screenshot, Edit and Delete comment with one
---   (`notes-snapshot-comment-row-menu`).
--- - a dictionary note's: its margin icon's items (notekinds.lua: Edit saved translation,
---   Edit context, Delete context; the `notes-dict-row-menu` capture). Its Edit translated
---   word is left out as Rename quote is: the word is the highlighted text.
--- Their Select Multiple is left out: KOReader has nothing it could act on.
+-- A row's long-press choices: its kind's items for a row (notekinds.lua), then Delete note.
+-- The firmware's items its kinds leave out:
+-- - Rename quote (highlights and comments; the `notes-highlight-row-menu` capture): it lets
+--   the quote say anything, with no way to see the highlighted text short of its page
+--   (user, 2026-12-02);
+-- - a dictionary note's Edit translated word, for the same reason: the word is the
+--   highlighted text (`notes-dict-row-menu`);
+-- - Select Multiple: KOReader has nothing it could act on.
 function Notes:rowChoices(row)
-    local choices, actions = {}, {}
-    local function add(text, icon, action)
-        table.insert(choices, { text = text, icon = icon })
-        table.insert(actions, action)
+    local item, hl = row.item, self.ui.highlight
+    local args = {
+        on_done = function() self:reload() end,
+        rename = function() self:rename(row) end,
+    }
+    local choices = {}
+    for _i, entry in ipairs(NoteKinds.menu(item, "row", true)) do
+        table.insert(choices, { text = entry.text, icon = entry.icon,
+                                callback = function() entry.action(hl, item, args) end })
     end
-    local id = row.kind and row.kind.id
-    if id == "highlight" or id == "comment" then
-        local item = row.item
-        local hl = self.ui.highlight
-        local function edit() NoteDialogs.editComment(hl, item, function() self:reload() end) end
-        if id == "highlight" then
-            add(_("Add comment"), "comment", edit)
-        else
-            add(_("Edit comment"), "edit_comment", edit)
-            add(_("Delete comment"), "reader_delete_comment", function()
-                Annotations.setNote(hl, item, nil)
-                self:reload()
-            end)
-        end
-    end
-    if id == "translation" and row.kind.menu then
-        local item = row.item
-        local hl = self.ui.highlight
-        local args = { on_done = function() self:reload() end }
-        for _i, entry in ipairs(row.kind.menu(item)) do
-            add(entry.text, entry.icon, function()
-                entry.action(hl, item, args)
-                -- What's done at once (Delete context) shows at once; a dialog's on save
-                self:reload()
-            end)
-        end
-    end
-    if row.snap then
-        local item = row.item
-        local hl = self.ui.highlight
-        local function edit() NoteDialogs.snapshotComment(hl, item, function() self:reload() end) end
-        if item.note and item.note:match("%S") then
-            add(_("Rename screenshot"), "rename", function() self:rename(row) end)
-            add(_("Edit comment"), "edit_comment", edit)
-            add(_("Delete comment"), "reader_delete_comment", function()
-                SnapNote.removeComment(self.ui, item)
-                self:reload()
-            end)
-        else
-            if SnapNote.canComment(item) then add(_("Add comment"), "comment", edit) end
-            add(_("Rename screenshot"), "rename", function() self:rename(row) end)
-        end
-    end
-    add(_("Delete note"), "trash", function() self:delete(row) end)
-    return choices, actions
+    table.insert(choices, { text = _("Delete note"), icon = "trash", callback = function() self:delete(row) end })
+    return choices
 end
 
 -- The list made again from the book's notes, and redrawn
@@ -851,24 +640,21 @@ end
 -- Rename screenshot: the firmware's input bar with the name, all selected
 function Notes:rename(row)
     local item = row.item
-    InputBar:new{
+    InputBar.rename{
         text = SnapNote.title(item),
-        bold = true,
-        select_all = true,
         on_enter = function(text)
             SnapNote.rename(self.ui, item, text)
             self:reload()
         end,
-    }:show()
+    }
 end
 
 -- Delete note: asked first, as everywhere (NoteKinds.askDelete), then the list without it
 function Notes:delete(row)
-    NoteKinds.askDelete(self.ui.highlight, row.item, function()
+    NoteKinds.askDelete(self.ui.highlight, row.item, { on_done = function()
         self.open[row.item] = nil
-        self:layout(self.body)
-        self.screen:redraw(self.body)
-    end)
+        self:reload()
+    end })
 end
 
 function Notes:goTo(row)

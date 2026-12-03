@@ -17,8 +17,10 @@ KOReader:
 - ···: the definition's font size, what a note saves, and More: Wikipedia, Translate,
   Search (in the book) and Copy.
 
-The marker saves a dictionary note (dictnote.lua: its parts, and how they're edited and
-deleted); the definition is made text by dicttext.lua.
+The marker saves a dictionary note (dictnote.lua: its parts, how they're edited and
+deleted, what the panel is on and whether a highlight becomes the note or gets one beside
+it: DictNote.forPanel, saveFor); the definition is made text by dicttext.lua. This module
+keeps the panel and its buttons.
 ]]
 
 local Device = require("device")
@@ -34,11 +36,13 @@ local Screen = Device.screen
 local Annotations = require("pbui/annotations")
 local Choice = require("pbui/choice")
 local DefSelect = require("pbui/defselect")
+local DictMode = require("pbui/dictmode")
 local DictNote = require("pbui/dictnote")
 local DictPanel = require("pbui/dictpanel")
 local DictText = require("pbui/dicttext")
 local Gcide = require("pbui/gcide")
 local PbMessage = require("pbui/pbmessage")
+local Selection = require("pbui/selection")
 
 local Dictionary = {}
 
@@ -60,31 +64,16 @@ end
 local function save(ui, panel, senses)
     local hl = ui.highlight
     local mode = Dictionary.noteMode()
-    -- Opened from a highlight's popup: a plain highlight becomes the note; one with a
-    -- comment keeps it, and the note is a second one over the same words (the firmware's:
-    -- two notes, two margin icons)
-    local source = panel.source
-    local own = hl.selected_text
-    if source then
-        hl.selected_text = { text = source.text, pos0 = source.pos0, pos1 = source.pos1, pboxes = source.pboxes }
-    end
-    local context
-    if mode == "context" or mode == "all" then
-        -- The text around the word, as KOReader gives it around a selection
-        local before, after = hl:getSelectedWordContext(CONTEXT_WORDS)
-        if before or after then
-            context = DictNote.context(before, hl.selected_text.text, after)
-        end
-    end
+    -- On what the panel's on (DictNote.saveFor: a plain highlight becomes the note, one
+    -- with a comment gets a second note beside it)
     if mode == "word" or mode == "context" then senses = nil end
     local r = panel:result()
-    if source and not (source.note and source.note:match("%S")) then
-        panel.note = DictNote.convert(hl, source, r and r.dict, senses, context)
-    else
-        panel.note = DictNote.save(hl, r and r.dict, senses, context)
-    end
-    if source then hl.selected_text = own end
-    UIManager:setDirty(hl.dialog, "ui")
+    panel.note = DictNote.saveFor(hl, panel.source, {
+        dict = r and r.dict,
+        senses = senses,
+        -- The text around the word, as KOReader gives it around a selection
+        context_words = (mode == "context" or mode == "all") and CONTEXT_WORDS or nil,
+    })
     panel:setHasNote(true)
     -- The firmware's message (Dictionary.qml's saveNote): the word in bold, for 4 seconds
     local before, after = _("Translation for %1 has been saved to your Notes"):match("^(.-)%%1(.*)$")
@@ -92,19 +81,6 @@ local function save(ui, panel, senses)
         parts = { { text = before }, { text = panel.word, bold = true }, { text = after } },
         icon = "done", timeout = 4, skippable = true,
     }
-end
-
--- What a panel opens on: the highlight it was opened from (selection.lua), taken once, and
--- the dictionary note: that highlight if it is one, else one on KOReader's current selection
-local function opensOn(ui)
-    local hl = ui.highlight
-    local item = hl and hl.pbui_lookup_item
-    if hl then hl.pbui_lookup_item = nil end
-    if not (item and Annotations.indexOf(hl, item)) then item = nil end
-    if item and DictNote.is(item) then return item, item end
-    -- A comment's words may carry a dictionary note of their own beside it
-    if item then return item, DictNote.at(ui, item.pos0, item.pos1) end
-    return nil, DictNote.onSelection(ui)
 end
 
 local function marker(ui, panel)
@@ -228,7 +204,7 @@ function Dictionary.show(ui, word, results, boxes, opts)
     -- A selection over several lines comes with its line breaks: the header has one line
     word = DictText.oneLine(word)
     local hl = ui.highlight
-    local source, note = opensOn(ui)
+    local source, note = DictNote.forPanel(ui)
     local panel
     panel = DictPanel:new{
         word = word,
@@ -259,7 +235,7 @@ function Dictionary.show(ui, word, results, boxes, opts)
     -- The panel underlines the word: the selection's own marks stand aside, and the page
     -- under them is painted again (nothing else would: a lookup can take a moment)
     if hl then
-        local marks = require("pbui/selection").marksRegion(hl)
+        local marks = Selection.marksRegion(hl)
         hl.pbui_dict = panel
         if marks then UIManager:setDirty(hl.dialog, function() return "ui", marks end) end
     end
@@ -280,7 +256,6 @@ function Dictionary.install(ui)
         d:dismissLookupInfo()
         local found = not results[1].no_result
         local reader = d.ui
-        local DictMode = require("pbui/dictmode")
         local m = DictMode.state(reader)
         local panel
         panel = Dictionary.show(reader, word, found and results or nil, boxes, {

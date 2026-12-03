@@ -12,6 +12,7 @@ return function(d)
     local Annotations = require("pbui/annotations")
     local NoteMode = require("pbui/notemode")
     local SnapNote = require("pbui/snapnote")
+    local SnapFiles = require("pbui/snapfiles")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
     local function Notes_empty(n) return require("pbui/notes").FILTERS[n.filter].empty end
@@ -88,8 +89,7 @@ return function(d)
     d.check(table.concat(texts, "|") == _("Add comment") .. "|" .. _("Rename screenshot") .. "|" .. _("Delete note"),
         "its menu: " .. table.concat(texts, "|"))
     d.shot("snapnotes-menu")
-    rmenu.on_choose(2)
-    UIManager:close(rmenu)
+    rmenu:choose(2)
     d.wait(1)
     local bar
     for i = #UIManager._window_stack, 1, -1 do
@@ -161,11 +161,10 @@ return function(d)
     d.hold(600, ry + 30)
     d.wait(1)
     local menu = top()
-    menu.on_choose(#menu.choices)
-    UIManager:close(menu)
+    menu:choose(#menu.choices)
     d.wait(1)
     d.check(Annotations.indexOf(ui.highlight, snaps[1]) == nil and not lfs.attributes(s1.file)
-        and not lfs.attributes(SnapNote.CACHE_DIR .. "/" .. s1.crop), "Delete note: the note and its files gone")
+        and not lfs.attributes(SnapFiles.CACHE_DIR .. "/" .. s1.crop), "Delete note: the note and its files gone")
     d.check(#notes.rows == 1, "one screenshot left")
 
     -- None left: the firmware's message

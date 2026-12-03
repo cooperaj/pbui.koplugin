@@ -1,0 +1,102 @@
+{
+  "title": "Note kinds and what each offers where",
+  "legend": [
+    ["*", "books KOReader lays out itself only (Edit borders, Edit)"],
+    ["†", "only when the note has that part"],
+    ["‡", "only when the screenshot has a word to highlight"],
+    ["≠", "differs from the stock reader, on purpose"]
+  ],
+  "kinds": [
+    { "id": "highlight", "label": "Highlight", "sub": "marker alone" },
+    { "id": "comment", "label": "Comment", "sub": "highlight with a note" },
+    { "id": "translation", "label": "Dictionary note", "sub": "saved translation" },
+    { "id": "snapshot", "label": "Screenshot", "sub": "page bookmark at its word" },
+    { "id": "snapshot_comment", "label": "Screenshot + comment", "sub": "highlight on its word" },
+    { "id": "bookmark", "label": "Page bookmark", "sub": "the page flag" }
+  ],
+  "places": [
+    { "id": "icon_tap", "label": "Margin icon: tap", "module": "noteicons.lua" },
+    { "id": "icon", "label": "Margin icon: long press", "module": "noteicons.lua, notekinds.lua", "checked": true },
+    { "id": "row", "label": "Notes tab row: long press", "module": "notes.lua, notekinds.lua", "checked": true },
+    { "id": "bookmarks", "label": "Bookmarks tab row: long press", "module": "contents.lua" },
+    { "id": "popup", "label": "Selection popup: long press on its word", "module": "selection.lua", "checked": true },
+    { "id": "mark", "label": "Note mode: tap on its mark", "module": "notemode.lua", "checked": true },
+    { "id": "eraser", "label": "Note mode: eraser", "module": "notemodeerase.lua", "checked": true },
+    { "id": "preview", "label": "Screenshot preview", "module": "snappreview.lua" }
+  ],
+  "cells": {
+    "highlight": {
+      "icon_tap": { "none": "no icon" },
+      "icon": { "none": "no icon" },
+      "row": { "items": ["Add comment", "Delete note"],
+               "left_out": ["Rename quote ≠", "Select Multiple ≠"] },
+      "bookmarks": { "none": "not listed" },
+      "popup": { "items": ["Colours", "Comment", "···", "Web search", "Dictionary", "Bin"] },
+      "mark": { "items": ["Edit *", "Comment", "Clean"] },
+      "eraser": { "items": ["Deleted at once"] },
+      "preview": { "none": "" }
+    },
+    "comment": {
+      "icon_tap": { "items": ["View comment: DELETE | EDIT"] },
+      "icon": { "items": ["View comment", "Edit comment", "Delete comment", "Edit borders *", "Delete note"],
+                "left_out": ["Add pencil ≠", "Add screenshot (not built)"] },
+      "row": { "items": ["Edit comment", "Delete comment", "Delete note"],
+               "left_out": ["Rename quote ≠", "Select Multiple ≠"] },
+      "bookmarks": { "none": "not listed" },
+      "popup": { "items": ["Colours", "Comment: edit", "···", "Web search", "Dictionary", "Bin"] },
+      "mark": { "items": ["Edit *", "View comment", "Clean"] },
+      "eraser": { "items": ["Asked first, then deleted"] },
+      "preview": { "none": "" }
+    },
+    "translation": {
+      "icon_tap": { "items": ["Saved translation: DELETE | EDIT"] },
+      "icon": { "items": ["Edit saved translation †", "Edit context †", "Delete context †", "Delete note"] },
+      "row": { "items": ["Edit saved translation †", "Edit context †", "Delete context †", "Delete note"],
+               "left_out": ["Edit translated word ≠", "Select Multiple ≠"] },
+      "bookmarks": { "none": "not listed" },
+      "popup": { "items": ["Colours", "Comment: edit translation", "···", "Web search", "Dictionary", "Bin"] },
+      "mark": { "items": ["Edit *", "View comment: saved translation", "Clean"] },
+      "eraser": { "items": ["Asked first, then deleted"] },
+      "preview": { "none": "" }
+    },
+    "snapshot": {
+      "icon_tap": { "items": ["Preview"] },
+      "icon": { "items": ["Add comment ‡", "View screenshot", "Delete note"] },
+      "row": { "items": ["Add comment ‡", "Rename screenshot", "Delete note"],
+               "left_out": ["Select Multiple ≠"] },
+      "bookmarks": { "none": "not listed" },
+      "popup": { "none": "nothing marked" },
+      "mark": { "none": "nothing marked: a tap marks the word" },
+      "eraser": { "items": ["Not touched"] },
+      "preview": { "items": ["Edit screenshot: its own area ≠", "Add comment ‡", "Trash: at once"] }
+    },
+    "snapshot_comment": {
+      "icon_tap": { "items": ["Preview"] },
+      "icon": { "items": ["View comment", "Edit comment", "Delete comment", "Edit borders *", "View screenshot", "Delete screenshot", "Delete note"] },
+      "row": { "items": ["Rename screenshot", "Edit comment", "Delete comment", "Delete note"],
+               "left_out": ["Select Multiple ≠"] },
+      "bookmarks": { "none": "not listed" },
+      "popup": { "items": ["Colours", "Comment: edit", "···", "Web search", "Dictionary"],
+                 "left_out": ["Bin ≠"] },
+      "mark": { "items": ["Edit *", "Comment: a new note"],
+                "left_out": ["Clean ≠ (does nothing on stock)"] },
+      "eraser": { "items": ["Asked first, then deleted with its files"] },
+      "preview": { "items": ["Edit screenshot: its own area ≠", "Comment: tap to edit", "Trash: DELETE ALL | DELETE SCREENSHOT | DELETE COMMENT"] }
+    },
+    "bookmark": {
+      "icon_tap": { "none": "no icon" },
+      "icon": { "none": "no icon" },
+      "row": { "none": "not listed" },
+      "bookmarks": { "items": ["Open", "Rename", "Delete: no question"] },
+      "popup": { "none": "" },
+      "mark": { "none": "" },
+      "eraser": { "none": "" },
+      "preview": { "none": "" }
+    }
+  },
+  "notes": [
+    "Delete note asks first wherever it's offered (CANCEL | OK; left out with Streamline interactions).",
+    "Where notes overlap on a word, the popup and note mode act on the plain mark or comment first.",
+    "Checked against notekinds.lua by tests/drive/notekinds.lua (the places marked ✓)."
+  ]
+}

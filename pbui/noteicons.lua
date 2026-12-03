@@ -18,9 +18,10 @@ the page has an icon at the screen's left edge, level with its first line.
   pressedIcon: drawn straight onto the screen with a fast refresh of the icon alone (a
   repaint would draw the whole page again, slow on the device), then drawn back without a
   refresh as what it opens shows: that one's refresh covers it.
-- A tap: the kind's view (the comment dialog's View or ViewTranslation state). A long
-  press: the firmware's menu beside the icon (`note-icon-hold`, `dict-note-icon-hold`):
-  the kind's own items, then Delete note.
+- A tap: the kind's view (the comment dialog's View or ViewTranslation state, a
+  screenshot's preview). A long press: the firmware's menu beside the icon
+  (`note-icon-hold`, `dict-note-icon-hold`, `snapshot-icon-hold`): the kind's items for
+  the icon's menu (NoteKinds.menu), then Delete note.
 
 Where each note's first line is comes from KOReader: ReaderView lists every highlight box
 it draws in view.highlight.visible_boxes, which Annotations.highlightBoxes reads; so the
@@ -237,33 +238,27 @@ function NoteIcons.editBorders(ui, item, args)
         on_action = function(action)
             if action ~= "cancel" then drop() end
             if action == "comment" then NoteKinds.edit(hl, state.item) end
+            -- The page without the handles, × too (a move redraws it anyway: in note mode
+            -- the page is no longer frozen under them)
             UIManager:setDirty(hl.dialog, "ui")
         end,
     }:show()
 end
 
---- The firmware's menu for a note, beside its icon: its kind's items, then Delete note.
---- edit_args go to editBorders.
+--- The firmware's menu for a note, beside its icon: its kind's items for the icon's menu,
+--- then Delete note. edit_args go to editBorders.
 function NoteIcons.menu(ui, note, edit_args)
     local hl = ui.highlight
     local item = note.item
-    local kind = NoteKinds.of(item)
-    if kind and kind.menu == false then return end
-    local choices, actions = {}, {}
     local args = { edit_borders = function(it) NoteIcons.editBorders(ui, it, edit_args) end }
-    for _, entry in ipairs(kind and kind.menu(item) or {}) do
-        if not entry.rolling or ui.rolling then
-            table.insert(choices, { text = entry.text, icon = entry.icon })
-            table.insert(actions, function() entry.action(hl, item, args) end)
-        end
+    local choices = {}
+    for _, entry in ipairs(NoteKinds.menu(item, "icon", ui.rolling)) do
+        table.insert(choices, { text = entry.text, icon = entry.icon,
+                                callback = function() entry.action(hl, item, args) end })
     end
-    table.insert(choices, { text = _("Delete note"), icon = "trash" })
-    table.insert(actions, function() NoteKinds.askDelete(hl, item) end)
-    Choice:new{
-        choices = choices,
-        beside = note.frame,
-        on_choose = function(i) actions[i]() end,
-    }:show()
+    table.insert(choices, { text = _("Delete note"), icon = "trash",
+                            callback = function() NoteKinds.askDelete(hl, item) end })
+    Choice:new{ choices = choices, beside = note.frame }:show()
 end
 
 function NoteIcons.onHold(ui, ges, edit_args)

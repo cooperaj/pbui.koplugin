@@ -179,7 +179,7 @@ return function(d)
     n:collectRows()
     local found
     for _, row in ipairs(n.rows) do if row.item == added then found = row end end
-    d.check(found and found.dict ~= nil, "a dictionary note on the notes tab")
+    d.check(found and found.layout == require("pbui/noterows").dict, "a dictionary note on the notes tab")
     -- Open there, with the text around the word long enough that the word is on a later line
     local ctx = added.pbui_dict.context
     local own_before = ctx.before

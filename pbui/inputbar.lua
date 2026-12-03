@@ -177,4 +177,12 @@ function InputBar:onTap(_, ges)
     return true
 end
 
+--- The bar for renaming (a bookmark, a screenshot note): the name in bold, all of it
+--- selected; on_enter(text) with the new name. Returns the bar, shown.
+function InputBar.rename(args)
+    local bar = InputBar:new{ text = args.text, bold = true, select_all = true, on_enter = args.on_enter }
+    bar:show()
+    return bar
+end
+
 return InputBar

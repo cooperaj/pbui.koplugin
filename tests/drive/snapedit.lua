@@ -10,6 +10,7 @@ return function(d)
     local Annotations = require("pbui/annotations")
     local NoteMode = require("pbui/notemode")
     local SnapNote = require("pbui/snapnote")
+    local SnapFiles = require("pbui/snapfiles")
     local Geom = require("ui/geometry")
     local function Geom_of(x, y) return Geom:new{ x = x, y = y, w = 0, h = 0 } end
 
@@ -94,7 +95,7 @@ return function(d)
     local ns = new.pbui_snapshot
     d.check(#ui.annotation.annotations == count and new.datetime == item.datetime, "one note still, its date kept")
     d.check(ns.file ~= s.file and exists(ns.file) and not exists(s.file)
-        and not exists(SnapNote.CACHE_DIR .. "/" .. s.crop) and exists(SnapNote.CACHE_DIR .. "/" .. ns.crop),
+        and not exists(SnapFiles.CACHE_DIR .. "/" .. s.crop) and exists(SnapFiles.CACHE_DIR .. "/" .. ns.crop),
         "new files, the old ones gone")
     d.check(ns.rect.y > s.rect.y + 200 and new.page == ns.word.pos0 and ns.word.pos0 ~= s.word.pos0,
         "tied to the new area's word: " .. tostring(ns.word.text))
@@ -147,7 +148,7 @@ return function(d)
 
     -- Tidied away
     os.remove(s.file)
-    os.remove(SnapNote.CACHE_DIR .. "/" .. s.crop)
+    os.remove(SnapFiles.CACHE_DIR .. "/" .. s.crop)
     local i = Annotations.indexOf(ui.highlight, item)
     if i then ui.highlight:deleteHighlight(i) end
     G_reader_settings:saveSetting("pbui_note_help", false)

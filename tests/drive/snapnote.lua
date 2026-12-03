@@ -10,6 +10,7 @@ return function(d)
     local Annotations = require("pbui/annotations")
     local NoteMode = require("pbui/notemode")
     local SnapNote = require("pbui/snapnote")
+    local SnapFiles = require("pbui/snapfiles")
 
     local ui = d.reader()
     ui:handleEvent(Event:new("GotoPage", 12))
@@ -59,7 +60,7 @@ return function(d)
     local corner = image:getPixel(2, 2):getColor8().a
     d.check(corner > 200, "by day: " .. corner)
     image:free()
-    local crop_path = SnapNote.CACHE_DIR .. "/" .. s.crop
+    local crop_path = SnapFiles.CACHE_DIR .. "/" .. s.crop
     local crop = RenderImage:renderImageFile(crop_path)
     d.check(crop and crop:getWidth() == s.rect.w and crop:getHeight() == s.rect.h, "the crop written, the area's size")
     crop:free()
@@ -102,7 +103,7 @@ return function(d)
     local item3 = take(b.x + 100, b.y + 100, b.x + 900, b.y + 250)
     local ctype = colourType(item3.pbui_snapshot.file)
     d.check(ctype == 2 or ctype == 6, "a page with colour written in colour: " .. ctype)
-    local crop3 = RenderImage:renderImageFile(SnapNote.CACHE_DIR .. "/" .. item3.pbui_snapshot.crop)
+    local crop3 = RenderImage:renderImageFile(SnapFiles.CACHE_DIR .. "/" .. item3.pbui_snapshot.crop)
     local yellow = false
     for y = 0, crop3:getHeight() - 1, 2 do
         for x = 0, crop3:getWidth() - 1, 2 do
@@ -126,7 +127,7 @@ return function(d)
     image:free()
     -- The yellow word, taken in night mode: yellow, its text black, as by day
     local item4 = take(b.x + 100, b.y + 100, b.x + 900, b.y + 250)
-    local crop4 = RenderImage:renderImageFile(SnapNote.CACHE_DIR .. "/" .. item4.pbui_snapshot.crop)
+    local crop4 = RenderImage:renderImageFile(SnapFiles.CACHE_DIR .. "/" .. item4.pbui_snapshot.crop)
     local seen = {}
     for y = 0, crop4:getHeight() - 1, 3 do
         for x = 0, crop4:getWidth() - 1, 3 do
@@ -142,7 +143,7 @@ return function(d)
     for k, v in pairs(seen) do if v > n then top, n = k, v end end
     local r, g, bl = top:match("(%d+),(%d+),(%d+)")
     d.check(r and tonumber(r) > 200 and tonumber(g) > 200 and tonumber(bl) < 150, "the yellow word in night mode, yellow: " .. top)
-    d.copy(SnapNote.CACHE_DIR .. "/" .. item4.pbui_snapshot.crop, "snapnote-crop-night-colour")
+    d.copy(SnapFiles.CACHE_DIR .. "/" .. item4.pbui_snapshot.crop, "snapnote-crop-night-colour")
     if not was then UIManager:broadcastEvent(Event:new("ToggleNightMode")) end
     d.wait(0.5)
     d.shot("snapnote-saved")
@@ -150,14 +151,14 @@ return function(d)
     -- Copies to look at, beside the screenshots
     for tag, it in pairs({ day = item, night = item2, colour = item3 }) do
         d.copy(it.pbui_snapshot.file, "snapnote-full-" .. tag)
-        d.copy(SnapNote.CACHE_DIR .. "/" .. it.pbui_snapshot.crop, "snapnote-crop-" .. tag)
+        d.copy(SnapFiles.CACHE_DIR .. "/" .. it.pbui_snapshot.crop, "snapnote-crop-" .. tag)
     end
 
     -- Tidied away
     NoteMode.exit(ui)
     for it in pairs(made) do
         if it.pbui_snapshot then os.remove(it.pbui_snapshot.file) end
-        if it.pbui_snapshot then os.remove(SnapNote.CACHE_DIR .. "/" .. it.pbui_snapshot.crop) end
+        if it.pbui_snapshot then os.remove(SnapFiles.CACHE_DIR .. "/" .. it.pbui_snapshot.crop) end
         for i, a in ipairs(annotations()) do
             if a == it then table.remove(annotations(), i) break end
         end

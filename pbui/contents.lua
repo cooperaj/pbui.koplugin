@@ -485,17 +485,13 @@ end
 -- Rename (the `bookmarks-tab-rename` capture): the firmware's input bar with the name, all
 -- selected
 function Contents:renameBookmark(item, list)
-    InputBar:new{
+    InputBar.rename{
         text = bookmarkName(item),
-        bold = true,
-        select_all = true,
         on_enter = function(text)
-            item.text = text
-            item.text_edited = true
-            self.ui.annotation:onAnnotationsModified({ item })
+            Annotations.renameBookmark(self.ui, item, text)
             list:refresh()
         end,
-    }:show()
+    }
 end
 
 function Contents:bookmarksList()
@@ -542,20 +538,23 @@ function Contents:bookmarksList()
                 row = rect,
                 plain = true,
                 fit = true,
-                choices = { { text = _("Open") }, { text = _("Rename") }, { text = _("Delete") } },
-                on_cancel = done,
-                on_choose = function(i)
-                    done()
-                    if i == 1 then
+                choices = {
+                    { text = _("Open"), callback = function()
+                        done()
                         list.select(row)
-                    elseif i == 2 then
+                    end },
+                    { text = _("Rename"), callback = function()
+                        done()
                         self:renameBookmark(row.item, list)
-                    else
+                    end },
+                    { text = _("Delete"), callback = function()
+                        done()
                         local index = Annotations.indexOf(ui.highlight, row.item)
                         if index then ui.bookmark:removeItem(row.item, index) end
                         list:refresh()
-                    end
-                end,
+                    end },
+                },
+                on_cancel = done,
             }:show()
         end,
         select = function(row)

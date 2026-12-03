@@ -2,15 +2,8 @@
 Screenshot notes (note mode's camera, snapshot.lua): what ✓ saves, kept on KOReader's own
 note so it goes wherever the book's notes go.
 
-- The full image: the page as KOReader draws it by day at full size (note mode draws it
-  again for this: not the smaller picture, the toolbar or the area's lines), written with
-  KOReader's writePNG into its screenshot folder (Screenshoter:getScreenshotDir) as
-  `pbui-note_<book>_p<page>_<YYYY-MM-DD_HHMMSS>.png`: a file a reader sees is a note of
-  this book's, from that page. In colour when there's colour on it (LodePNG writes a page
-  without any as grey).
-- The crop: the area cut from the same buffer, in KOReader's cache folder
-  (cache/pbui-snapshots/, same name); made again from the full image if the cache is
-  cleared (cropPath).
+- The files (snapfiles.lua): the full image, the page by day at full size, in KOReader's
+  screenshot folder, and the crop of the area, cached.
 - The note: the firmware ties a screenshot to the word in the middle of its area, marking
   nothing on the page without a comment. Here, a KOReader page bookmark at that word (its
   xpointer in a flowing book, so it follows reflow; the page number in a paged one), added
@@ -44,21 +37,16 @@ deleteScreenshot removes the files and pbui_snapshot from a commented note, leav
 plain comment highlight (user, 2026-11-30).
 ]]
 
-local DataStorage = require("datastorage")
-local Device = require("device")
 local Event = require("ui/event")
-local RenderImage = require("ui/renderimage")
-local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local T = require("ffi/util").template
 local util = require("util")
 local _ = require("gettext")
 
 local Annotations = require("pbui/annotations")
+local SnapFiles = require("pbui/snapfiles")
 
 local SnapNote = {}
-
-SnapNote.CACHE_DIR = DataStorage:getDataDir() .. "/cache/pbui-snapshots"
 
 --- A screenshot note's own field, or nil
 function SnapNote.of(item)
@@ -143,56 +131,21 @@ function SnapNote.wordBox(ui, word)
     return boxes and boxes[1]
 end
 
--- A file name's part from the book's, safe on any file system
-local function bookName(ui)
-    local _, name = util.splitFilePathName(ui.document.file or "book")
-    local base = util.splitFileNameSuffix(name)
-    return (util.getSafeFilename(base):gsub("%s+", "_"))
-end
-
-local function screenshotDir(ui)
-    if ui.screenshot then return ui.screenshot:getScreenshotDir() end
-    return require("ui/widget/screenshoter").default_dir
-end
-
--- Written as KOReader's screenshots are (fb:shot)
-local function writePNG(bb, path)
-    bb:writePNG(path, Device:hasBGRFrameBuffer())
+-- The files written from page_bb (snapfiles.lua) and where the screenshot's tied: its
+-- fields (but own_anchor) and its bookmark's page, or nil if they couldn't be written.
+-- avoid: a file name not to take
+local function writeShot(ui, page_bb, rect, avoid)
+    rect = SnapFiles.clamp(page_bb, rect)
+    local page, pageno, word = SnapNote.anchor(ui, rect)
+    local shot = SnapFiles.write(ui, page_bb, rect, pageno, avoid)
+    if not shot then return end
+    shot.word = word
+    return shot, page
 end
 
 --- Saves a screenshot note of rect (on the page as KOReader draws it) from page_bb (the
---- page as KOReader draws it by day, at full size, unflagged). Returns the note, or nil if it couldn't be
---- written.
--- The full image and the crop of rect written from page_bb; the screenshot's fields (but
--- own_anchor) and where it's tied, or nil if they couldn't be written. avoid: a file name
--- not to take (an edit's old one, if made in the same second)
-local function writeShot(ui, page_bb, rect, avoid)
-    local iw, ih = page_bb:getWidth(), page_bb:getHeight()
-    local x = math.max(0, math.min(iw - 1, rect.x))
-    local y = math.max(0, math.min(ih - 1, rect.y))
-    local w = math.max(1, math.min(iw - x, rect.w))
-    local h = math.max(1, math.min(ih - y, rect.h))
-    local page, pageno, word = SnapNote.anchor(ui, { x = x, y = y, w = w, h = h })
-    local stem = ("pbui-note_%s_p%d_%s"):format(bookName(ui), pageno or 0, os.date("%Y-%m-%d_%H%M%S"))
-    local name = stem .. ".png"
-    if name == avoid then name = stem .. "_2.png" end
-    local dir = screenshotDir(ui)
-    local file = dir .. "/" .. name
-    if not (util.makePath(dir) and util.makePath(SnapNote.CACHE_DIR)) then
-        logger.warn("pbui: no folder for the screenshot", dir)
-        return
-    end
-    local ok, err = pcall(writePNG, page_bb, file)
-    if not ok then
-        logger.warn("pbui: screenshot not written", file, err)
-        return
-    end
-    local crop = page_bb:viewport(x, y, w, h)
-    ok, err = pcall(writePNG, crop, SnapNote.CACHE_DIR .. "/" .. name)
-    if not ok then logger.warn("pbui: screenshot crop not written", err) end
-    return { file = file, rect = { x = x, y = y, w = w, h = h }, w = iw, h = ih, crop = name, word = word }, page
-end
-
+--- page as KOReader draws it by day, at full size, unflagged). Returns the note, or nil
+--- if it couldn't be written. Not redrawn: note mode refreshes where the area was.
 function SnapNote.save(ui, page_bb, rect)
     local shot, page = writeShot(ui, page_bb, rect)
     if not shot then return end
@@ -225,12 +178,6 @@ local function removeBookmark(ui, item)
     ui:handleEvent(Event:new("AnnotationsModified", { item, index_modified = -index }))
 end
 
--- The full image and the crop, removed
-local function removeFiles(s)
-    if s.file then os.remove(s.file) end
-    if s.crop then os.remove(SnapNote.CACHE_DIR .. "/" .. s.crop) end
-end
-
 --- A screenshot note deleted, with its files.
 function SnapNote.deleteAll(ui, item)
     local s = item.pbui_snapshot
@@ -240,20 +187,22 @@ function SnapNote.deleteAll(ui, item)
     else
         removeBookmark(ui, item)
     end
-    if s then removeFiles(s) end
+    if s then SnapFiles.remove(s) end
+    Annotations.changed(ui.highlight)
 end
 
 --- A screenshot note's screenshot deleted: a commented one stays as a plain comment
 --- highlight; one without a comment goes altogether. Returns what's left, if anything.
 function SnapNote.deleteScreenshot(ui, item)
     local s = item.pbui_snapshot
-    if not (item.drawer and item.note and item.note:match("%S")) then
+    if not (item.drawer and Annotations.hasComment(item)) then
         SnapNote.deleteAll(ui, item)
         return
     end
     item.pbui_snapshot = nil
-    if s then removeFiles(s) end
+    if s then SnapFiles.remove(s) end
     ui.annotation:onAnnotationsModified({ item })
+    Annotations.changed(ui.highlight)
     return item
 end
 
@@ -266,7 +215,7 @@ function SnapNote.replace(ui, item, page_bb, rect)
     local old = item.pbui_snapshot
     local shot, page = writeShot(ui, page_bb, rect, old and old.crop)
     if not shot then return item end
-    if old then removeFiles(old) end
+    if old then SnapFiles.remove(old) end
     shot.own_anchor = old and old.own_anchor
     local hl = ui.highlight
     local new = item
@@ -332,6 +281,7 @@ function SnapNote.addComment(ui, item, text, color)
     -- As Annotations.saveSelection: an older KOReader may save it without its note
     if new.note ~= text then Annotations.setNote(hl, new, text) end
     hl:clear()
+    Annotations.changed(hl)
     return new
 end
 
@@ -349,22 +299,23 @@ function SnapNote.removeComment(ui, item)
     if index then hl:deleteHighlight(index) end
     s.own_anchor = nil
     local page = ui.rolling and item.pos0 or (s.word and s.word.pos0 and s.word.pos0.page) or item.pageno
-    return SnapNote.addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = s })
+    local new = SnapNote.addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = s })
+    Annotations.changed(hl)
+    return new
 end
 
---- The crop's file, made again from the full image if it's gone; nil if neither is there.
+--- A screenshot note's comment, as the comment dialog saves it (notedialogs.lua, through
+--- the note's kind; as annotations.lua's COMMENT): addComment and removeComment, and its
+--- word as the text it's on while it's a bookmark.
+SnapNote.COMMENT = {
+    save = function(hl, item, text, color) return SnapNote.addComment(hl.ui, item, text, color) end,
+    remove = function(hl, item) return SnapNote.removeComment(hl.ui, item) end,
+    quote = function(item) return item.drawer and item.text or (item.pbui_snapshot.word or {}).text end,
+}
+
+--- The crop's file (snapfiles.lua), made again if it's gone; nil if it can't be had.
 function SnapNote.cropPath(item)
-    local s = SnapNote.of(item)
-    if not s then return end
-    local path = SnapNote.CACHE_DIR .. "/" .. s.crop
-    if lfs.attributes(path, "mode") == "file" then return path end
-    if lfs.attributes(s.file, "mode") ~= "file" or not util.makePath(SnapNote.CACHE_DIR) then return end
-    local image = RenderImage:renderImageFile(s.file)
-    if not image then return end
-    local r = s.rect
-    local ok = pcall(writePNG, image:viewport(r.x, r.y, r.w, r.h), path)
-    image:free()
-    return ok and path or nil
+    return SnapFiles.cropPath(SnapNote.of(item))
 end
 
 -- A screenshot's highlight moved (its menu's Edit borders, the popup's handles: the firmware

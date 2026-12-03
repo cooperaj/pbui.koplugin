@@ -2,8 +2,15 @@
 Every change the plugin makes to a note, and where a note shows on the screen: through
 KOReader's own calls (ReaderHighlight's saveHighlight and deleteHighlight, ReaderAnnotation's
 AnnotationsModified), so KOReader keeps its chapter, page number, PDF annotation and counts
-as it does for its own. Nothing here draws or asks anything: the popups and dialogs that
-use it are selection.lua, notedialogs.lua, noteicons.lua, notemode.lua and notes.lua.
+as it does for its own. Nothing here draws or asks anything: the popups, dialogs and lists
+that use it are selection.lua, notedialogs.lua, noteicons.lua, notemode.lua (and its
+camera and eraser), notes.lua and contents.lua; the notes of the plugin's own on top of a
+highlight or bookmark are dictnote.lua's and snapnote.lua's, which change them through it.
+
+What it leaves to others: which kind a note is and what each kind offers (notekinds.lua);
+a screenshot note's forms and files (snapnote.lua, snapfiles.lua); a dictionary note's
+parts (dictnote.lua). Every change ends in Annotations.changed, the page drawn again, so
+no caller redraws after one.
 
 `hl` is the reader's ReaderHighlight, `item` an entry of ui.annotation.annotations (its
 position there changes as notes are added and moved: indexOf finds it again).
@@ -27,6 +34,13 @@ Annotations.PLUGIN_FIELDS = { "pbui_dict", "pbui_snapshot" }
 -- its plugin fields carried over: what keeps its own record of the ends follows them
 -- (snapnote.lua: a screenshot's anchor word)
 Annotations.MOVED_HOOKS = {}
+
+--- Whether a note has a comment: a note with something other than spaces (KOReader's own
+--- note editor may leave one blank; setNote never does). Not the same as
+--- NoteKinds.hasNote, which counts a dictionary note's parts and a screenshot too.
+function Annotations.hasComment(item)
+    return item ~= nil and item.note ~= nil and item.note:match("%S") ~= nil
+end
 
 --- Where a note is now in KOReader's list, or nil if it's gone
 function Annotations.indexOf(hl, item)
@@ -147,6 +161,22 @@ end
 
 -- Changes ---------------------------------------------------------------------------------
 
+--- A page bookmark renamed (the Bookmarks tab's Rename): its text, marked edited as
+--- KOReader marks a bookmark's text a reader has changed (snapnote.lua renames a screenshot)
+function Annotations.renameBookmark(ui, item, text)
+    item.text = text
+    item.text_edited = true
+    ui.annotation:onAnnotationsModified({ item })
+end
+
+--- A note changed: the page drawn again (its marks, its margin icons). Every change here
+--- ends in it, as do snapnote.lua's (but a new or retaken screenshot's, which note mode
+--- refreshes itself, only where the area was) and so dictnote.lua's; KOReader's own
+--- deleteHighlight draws the page again itself. Callers don't redraw the page after them.
+function Annotations.changed(hl)
+    UIManager:setDirty(hl.dialog, "ui")
+end
+
 --- Remembers color as the marker's: KOReader's saved_color, and its setting
 function Annotations.rememberColor(hl, color)
     hl.view.highlight.saved_color = color
@@ -169,7 +199,7 @@ function Annotations.setNote(hl, item, text)
     else
         ui.annotation:onAnnotationsModified({ item })
     end
-    UIManager:setDirty(hl.dialog, "ui")
+    Annotations.changed(hl)
 end
 
 --- A note's colour changed, as ReaderHighlight:editHighlightColor
@@ -181,8 +211,32 @@ function Annotations.recolor(hl, item, color)
         hl:writePdfAnnotation("save", item)
         if item.note then hl:writePdfAnnotation("content", item, item.note) end
     end
-    UIManager:setDirty(hl.dialog, "ui")
+    Annotations.changed(hl)
     hl.ui:handleEvent(Event:new("AnnotationsModified", { item }))
+end
+
+--- A highlight's comment, as the comment dialog saves it (notedialogs.lua, through the
+--- note's kind): its note with its colour, the highlight staying without it. Each returns
+--- the note as it then is (snapnote.lua's COMMENT changes a screenshot note's form).
+Annotations.COMMENT = {
+    save = function(hl, item, text, color)
+        Annotations.recolor(hl, item, color)
+        Annotations.setNote(hl, item, text)
+        return item
+    end,
+    remove = function(hl, item)
+        Annotations.setNote(hl, item, nil)
+        return item
+    end,
+    -- The text it's on, as the dialog shows it
+    quote = function(item) return item.text end,
+}
+
+--- A note's words made KOReader's selection again (not drawn), for a second note over
+--- them (saveSelection); returns it
+function Annotations.selectAgain(hl, item)
+    hl.selected_text = { text = item.text, pos0 = item.pos0, pos1 = item.pos1, pboxes = item.pboxes }
+    return hl.selected_text
 end
 
 --- Saves KOReader's selection sel as a highlight; returns it. args:
@@ -214,6 +268,7 @@ function Annotations.saveSelection(hl, sel, args)
         for k, v in pairs(args.fields or {}) do item[k] = v end
     end
     if not args.keep then hl:clear() end
+    Annotations.changed(hl)
     return item
 end
 
@@ -243,7 +298,7 @@ function Annotations.moveHighlight(hl, item, sel)
     if not new then return item end
     for _, k in ipairs(Annotations.PLUGIN_FIELDS) do new[k] = item[k] end
     for _, hook in ipairs(Annotations.MOVED_HOOKS) do hook(hl, item, new) end
-    UIManager:setDirty(hl.dialog, "ui")
+    Annotations.changed(hl)
     return new
 end
 

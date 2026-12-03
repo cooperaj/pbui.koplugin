@@ -19,7 +19,7 @@ from either side, the comment in a 1 px box with note_comment_pointer dp(16) in 
 top, pointing up at the crop; the text dp(11) in, the box between dp(54) and dp(240)
 (dp(140) in landscape) high for it, plus dp(11) above and below (longer text is cut short
 with an ellipsis); and no add comment button. A tap on it edits it; add comment adds one
-(the comment dialog, notedialogs.lua's snapshotComment): the preview then opens again on
+(the comment dialog, notedialogs.lua's editComment): the preview then opens again on
 the note as it is.
 
 The trash (SnapshotPreview.qml's delete_btn): without a comment, the note goes at once,
@@ -30,7 +30,8 @@ preview; DELETE COMMENT leaves it open on the note without its comment (snapnote
 
 Edit screenshot: unlike the firmware, which offers a new dp(160) square in the middle,
 note mode opens with the note's own area up again (user, 2026-12-02: a true edit), ✓
-taking it again for the note (notemode.lua's editSnapshot).
+taking it again for the note (notemodesnap.lua's editSnapshot, opened through
+ui.pbui_edit_snapshot, which main.lua sets: note mode requires this module).
 ]]
 
 local Geom = require("ui/geometry")
@@ -41,6 +42,7 @@ local _ = require("gettext")
 
 local TextBoxWidget = require("ui/widget/textboxwidget")
 
+local Annotations = require("pbui/annotations")
 local CheckDialog = require("pbui/checkdialog")
 local CommonDialog = require("pbui/commondialog")
 local Draw = require("pbui/draw")
@@ -94,7 +96,7 @@ function SnapPreview:layout(sw, sh)
     local buttons_h = dp(BUTTONS_H)
     -- The comment, if there's one, and its box
     local note = self.item.note
-    self.has_comment = note ~= nil and note:match("%S") ~= nil
+    self.has_comment = Annotations.hasComment(self.item)
     local comment_h = 0
     if self.has_comment then
         local text_w = col_w - 2 * dp(11) - 2 - 2 * dp(11)
@@ -209,10 +211,10 @@ end
 function SnapPreview:editComment()
     local ui = self.ui
     self:letGo()
-    NoteDialogs.snapshotComment(ui.highlight, self.item, function(item)
+    NoteDialogs.editComment(ui.highlight, self.item, SnapNote.COMMENT, { on_done = function(item)
         self:onClose()
         SnapPreview.open(ui, item)
-    end)
+    end })
 end
 
 -- The preview redrawn with its buttons let go, before a dialog opens over it: the dialog
@@ -222,18 +224,13 @@ function SnapPreview:letGo()
     UIManager:forceRePaint()
 end
 
--- Closes the preview, and redraws the page (its margin icon gone or changed)
-function SnapPreview:closeOnPage()
-    self:onClose()
-    UIManager:setDirty(self.ui.highlight.dialog, "ui")
-end
 
 -- The trash: at once without a comment, else the firmware's three-button dialog
 function SnapPreview:delete()
     local ui, item = self.ui, self.item
     if not self.has_comment then
         SnapNote.deleteAll(ui, item)
-        return self:closeOnPage()
+        return self:onClose()
     end
     self:letGo()
     CommonDialog:new{
@@ -243,10 +240,10 @@ function SnapPreview:delete()
         on_choose = function(i)
             if i == 1 then
                 SnapNote.deleteAll(ui, item)
-                self:closeOnPage()
+                self:onClose()
             elseif i == 2 then
                 SnapNote.deleteScreenshot(ui, item)
-                self:closeOnPage()
+                self:onClose()
             else
                 local new = SnapNote.removeComment(ui, item)
                 self:onClose()
@@ -260,10 +257,9 @@ end
 function SnapPreview:editShot()
     local ui, item = self.ui, self.item
     self:onClose()
-    -- Required here: note mode requires the margin icons, whose note kinds require this
-    local NoteMode = require("pbui/notemode")
-    local m = NoteMode.enter(ui, { quiet = true })
-    m:editSnapshot(item)
+    -- Note mode, opened by main.lua (ui.pbui_edit_snapshot): it requires this, through the
+    -- margin icons and the note kinds
+    if ui.pbui_edit_snapshot then ui.pbui_edit_snapshot(item) end
 end
 
 function SnapPreview:onTap(_, ges)
