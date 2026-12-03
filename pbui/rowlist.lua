@@ -24,9 +24,12 @@ RowList.__index = RowList
 
 --- rows(): the rows, each { ... }; paintRow(bb, row, rect, pressed_part); select(row, part);
 --- part(row, pos, rect): which part of a row a tap is on ("row" if not given);
---- empty: { header, text } shown when there are none; first(): the row to start at;
+--- empty: { header } shown when there are none (ScrollList.paintEmpty); first(): the row
+--- to start at;
 --- button(): the text of a button along the bottom, between the page buttons, or nil;
---- press_button(): its action.
+--- press_button(): its action; hold(row, rect, done): a long press on a row (rect: its
+--- part in sight), its pressed frame kept up until done() (the `bookmarks-tab-hold`
+--- capture: framed while its menu shows).
 function RowList:new(o)
     o = setmetatable(o, self)
     return o
@@ -63,7 +66,7 @@ function RowList:paintTo(bb)
     local b = self.body
     Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
     if #self.rows_cache == 0 and self.empty then
-        self:paintEmpty(bb, { { self.empty.header, true }, { self.empty.text, false } })
+        self:paintEmpty(bb, self.empty.header)
         return
     end
     -- Only the rows in sight: a book's contents can run to thousands
@@ -105,6 +108,29 @@ function RowList:controlAt(pos)
     if not pos:intersectWith(r) then return nil end
     local part = self.part and self.part(row, pos, r) or "row"
     return Overlay.tapOnly(Overlay.control(self, "pressed", { i = i, part = part }, r, function() self.select(row, part) end))
+end
+
+--- A long press: the row's pressed frame flashed, then hold(row, rect), if the list has one.
+function RowList:onHold(pos)
+    if not self.hold or self.scroll.dragging or not pos:intersectWith(self.body) then return end
+    local i = math.floor((pos.y - self.body.y + self.scroll.offset) / self.row_h) + 1
+    local row = self.rows_cache[i]
+    if not row then return end
+    local r = self:rowRect(i)
+    if not pos:intersectWith(r) then return end
+    -- Kept on the screen: a row partly out of sight points at its part in sight
+    local top = math.max(r.y, self.body.y)
+    local shown = Geom:new{ x = r.x, y = top, w = r.w, h = math.min(r.y + r.h, self.body.y + self.body.h) - top }
+    local pressed = { i = i, part = "row" }
+    self.screen:pressControl(Overlay.control(self, "pressed", pressed, r, function()
+        -- Framed again for as long as what it opens is up
+        self.pressed = pressed
+        self.screen:redraw(r)
+        self.hold(row, shown, function()
+            if self.pressed == pressed then self.pressed = nil end
+            self.screen:redraw(r)
+        end)
+    end))
 end
 
 return RowList

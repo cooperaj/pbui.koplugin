@@ -543,21 +543,14 @@ function Notes:paintDict(bb, row, ry)
     Draw.blitFrom(bb, cb, x0 + text_x, y, 0, 0, cb:getWidth(), cb:getHeight())
 end
 
+-- No notes: the firmware's message; some, but none the filter shows: its message, under
+-- its icon (NotesTab.qml's EmptyText)
 function Notes:paintEmpty(bb)
-    local parts = { { _("There are no notes yet."), true },
-        { _("Please, long tap on a text in a book to quickly create a note."), false } }
-    local icon
     if (self.total or 0) > 0 then
-        -- Some notes, none the filter shows: its message, under its icon
         local f = Notes.FILTERS[self.filter or "all"]
-        parts = { { f.empty, true } }
-        icon = Icons.widget(f.icon)
+        return ScrollList.paintEmpty(self, bb, f.empty, f.icon)
     end
-    local top = ScrollList.paintEmpty(self, bb, parts)
-    if icon then
-        local b, size = self.body, icon:getSize()
-        icon:paintTo(bb, b.x + math.floor((b.w - size.w) / 2), top - size.h - dp(10))
-    end
+    ScrollList.paintEmpty(self, bb, _("There are no notes yet."))
 end
 
 function Notes:anyClosed()

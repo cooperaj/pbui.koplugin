@@ -15,6 +15,12 @@ and BookmarksTab.qml, and the shared controls' AppHeader.qml and GlobalValues.qm
 - Lists scroll with the finger (dragscroll.lua), with page buttons and a scroll bar when
   they don't fit, and room after the last row for the buttons.
 
+Bookmarks: each "Bookmark" (or its name once renamed) and its page; a tap goes there. A long
+press (`bookmarks-tab-hold`): the firmware's text menu beside the row, Open | Rename |
+Delete. Rename is the firmware's input bar (inputbar.lua; `bookmarks-tab-rename`), the name
+kept as KOReader's bookmark text, marked edited; Delete is KOReader's own (removeItem), with
+nothing asked. Screenshot notes, page bookmarks to KOReader, aren't listed.
+
 The notes tab is notes.lua, book info bookinfo.lua.
 
 The notes' text size (its header's A+): the firmware's NotesFontSizeSettingsPanel, the
@@ -33,10 +39,13 @@ local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 local Screen = Device.screen
 
+local Annotations = require("pbui/annotations")
 local Book = require("pbui/book")
 local BookInfo = require("pbui/bookinfo")
+local Choice = require("pbui/choice")
 local Notes = require("pbui/notes")
 local Draw = require("pbui/draw")
+local InputBar = require("pbui/inputbar")
 local Overlay = require("pbui/overlay")
 local RowList = require("pbui/rowlist")
 local StatusBar = require("pbui/statusbar")
@@ -467,6 +476,28 @@ function Contents:contentsList()
     return list
 end
 
+-- A bookmark's name: "Bookmark" until it's renamed (KOReader keeps the name as its text,
+-- marked edited, as its own Edit highlighted text does)
+local function bookmarkName(item)
+    return item.text_edited and item.text or _("Bookmark")
+end
+
+-- Rename (the `bookmarks-tab-rename` capture): the firmware's input bar with the name, all
+-- selected
+function Contents:renameBookmark(item, list)
+    InputBar:new{
+        text = bookmarkName(item),
+        bold = true,
+        select_all = true,
+        on_enter = function(text)
+            item.text = text
+            item.text_edited = true
+            self.ui.annotation:onAnnotationsModified({ item })
+            list:refresh()
+        end,
+    }:show()
+end
+
 function Contents:bookmarksList()
     local ui = self.ui
     return RowList:new{
@@ -485,10 +516,8 @@ function Contents:bookmarksList()
             table.sort(rows, function(a, b) return (a.pageno or 0) < (b.pageno or 0) end)
             return rows
         end,
-        empty = {
-            header = _("There are no bookmarks yet."),
-            text = _("Please, tap on the top right corner of the page to create a bookmark."),
-        },
+        -- The firmware's message (the `bookmarks-tab-empty` capture)
+        empty = { header = _("There are no bookmarks yet.") },
         paintRow = function(bb, row, r, pressed)
             local side = dp(SIDE)
             local icon = Theme.icon_size
@@ -500,10 +529,34 @@ function Contents:bookmarksList()
             local pw = Draw.textWidth(page, Theme.face("body"))
             rowText(bb, page, Geom:new{ x = page_right - pw, y = r.y, w = pw, h = body_h }, "right")
             local tx = icon_rect.x + icon + dp(8)
-            rowText(bb, _("Bookmark"), Geom:new{ x = tx, y = r.y, w = page_right - pw - dp(8) - tx, h = body_h }, "left")
+            rowText(bb, bookmarkName(row.item), Geom:new{ x = tx, y = r.y, w = page_right - pw - dp(8) - tx, h = body_h }, "left")
             if pressed then
                 bb:paintBorder(side, r.y, r.w - 2 * side, body_h, FRAME, Theme.BLACK)
             end
+        end,
+        -- A long press (the `bookmarks-tab-hold` capture): the firmware's text menu beside
+        -- the row, Open | Rename | Delete; its Delete asks nothing first (user, 2026-12-02)
+        hold = function(row, rect, done)
+            local list = self.tabs[self.current].list
+            Choice:new{
+                row = rect,
+                plain = true,
+                fit = true,
+                choices = { { text = _("Open") }, { text = _("Rename") }, { text = _("Delete") } },
+                on_cancel = done,
+                on_choose = function(i)
+                    done()
+                    if i == 1 then
+                        list.select(row)
+                    elseif i == 2 then
+                        self:renameBookmark(row.item, list)
+                    else
+                        local index = Annotations.indexOf(ui.highlight, row.item)
+                        if index then ui.bookmark:removeItem(row.item, index) end
+                        list:refresh()
+                    end
+                end,
+            }:show()
         end,
         select = function(row)
             if ui.bookmark.gotoBookmark then

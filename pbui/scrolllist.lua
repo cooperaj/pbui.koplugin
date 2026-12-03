@@ -11,13 +11,15 @@ it's in, for pressWith and redraw). Then:
   (Overlay.control) scrolling a screenful;
 - with buttonText() giving the text of the rounded button along the bottom (or nil),
   paintButton(bb) draws it and buttonAt(pos, action) is it under pos, as a control;
-- paintEmpty(bb, parts) shows the message for no rows.
+- paintEmpty(bb, header, icon) shows the message for no rows, as the firmware's EmptyText.
 ]]
 
+local Device = require("device")
 local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 
 local Draw = require("pbui/draw")
+local Icons = require("pbui/icons")
 local Overlay = require("pbui/overlay")
 local PageButtons = require("pbui/pagebuttons")
 local Theme = require("pbui/theme")
@@ -83,23 +85,24 @@ function ScrollList:buttonAt(pos, action)
     return Overlay.control(self, "pressed_button", true, rect, action)
 end
 
---- The message for an empty list, centred a little above the middle: parts, each
---- { text, bold }, a gap after the first. Returns where it starts, for an icon above it.
-function ScrollList:paintEmpty(bb, parts)
+--- The message for an empty list, as the firmware's EmptyText (the notes library's
+--- EmptyText.qml; the `bookmarks-tab-empty` capture): the header in capitals, not bold,
+--- centred across pixelsFromDesign(140) in from either side and down on the screen's
+--- middle; icon (a theme icon's name), if given, dp(6.5) above it. Its second line (the
+--- "Please, …" hint) shows only with the screen reader on, so never here.
+function ScrollList:paintEmpty(bb, header, icon)
     local b = self.body
     local side = fd(140)
-    local w = b.w - 2 * side
-    local top = b.y + math.floor(b.h / 2) - dp(40)
-    local y = top
-    for i, part in ipairs(parts) do
-        if part[1] and part[1] ~= "" then
-            local tb = TextBoxWidget:new{ text = part[1], face = Theme.face("body", part[2]), width = w, alignment = "center" }
-            tb:paintTo(bb, b.x + side, y)
-            y = y + tb:getSize().h + (i == 1 and dp(10) or 0)
-            tb:free()
-        end
+    local tb = TextBoxWidget:new{ text = (header or ""):upper(), face = Theme.face("body"),
+                                  width = b.w - 2 * side, alignment = "center" }
+    local y = math.floor((Device.screen:getHeight() - tb:getSize().h) / 2)
+    tb:paintTo(bb, b.x + side, y)
+    tb:free()
+    if icon then
+        local size = Icons.size(icon)
+        Draw.icon(bb, icon, Geom:new{ x = b.x + math.floor((b.w - size.w) / 2), y = y - dp(6.5) - size.h,
+                                      w = size.w, h = size.h })
     end
-    return top
 end
 
 --- Gives class these, where it hasn't its own.

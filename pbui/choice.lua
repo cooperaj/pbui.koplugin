@@ -54,6 +54,10 @@ local Choice = Overlay:extend{
     beside = nil,
     -- Text alone, no radio buttons or icons
     plain = false,
+    -- With plain: as wide as its text needs, the firmware's text-only row menu (the
+    -- `bookmarks-tab-hold` capture: the text dp(29) in, dp(57) after the longest; from the
+    -- screen's middle)
+    fit = false,
     -- A title above the choices (a sublist's)
     title = nil,
     -- Called with a choice's index
@@ -87,7 +91,7 @@ function Choice:init()
     local pad = dp(6.9)
     self.border, self.pad, self.item_h = border, pad, dp(ITEM_H)
     self.radio_x, self.text_x = dp(44.6), dp(71.3) -- the radio's centre, the text, from the left
-    if self.plain then self.text_x = border + fd(28) end
+    if self.plain then self.text_x = self.fit and dp(29) or border + fd(28) end
     local face = Theme.face("body")
     local text_w = 0
     self.arrow_w = Icons.size("desktop_arrow_right", dp(25)).w
@@ -96,6 +100,7 @@ function Choice:init()
     end
     local right_pad = dp(27)
     local min_w = self.area and dp(280) or dp(235)
+    if self.fit then right_pad, min_w = dp(57) - border, 0 end
     local pw = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
     -- The text_w check below may widen it for a title
     self.title_h = self.title and fd(95) or 0
@@ -125,8 +130,10 @@ function Choice:init()
         self.pointer_y = math.max(py + dp(16), math.min(py + ph - dp(16), center))
         return
     end
-    -- Beside the row at the screen's right, centred on it, kept on screen
+    -- Beside the row at the screen's right, centred on it, kept on screen; a fitted one
+    -- from the screen's middle (the `bookmarks-tab-hold` capture)
     local px = w - dp(5) - pw
+    if self.fit then px = math.min(px, math.floor(w / 2)) end
     local center = self.row.y + math.floor(self.row.h / 2)
     local py = math.max(margin, math.min(h - margin - ph, center - math.floor(ph / 2)))
     self.popup = Geom:new{ x = px, y = py, w = pw, h = ph }
