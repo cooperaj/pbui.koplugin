@@ -3,7 +3,7 @@
 -- highlight on its word with the note and colour (its date and screenshot kept), the
 -- preview opens again with the comment under the crop and no add comment, and the margin
 -- icon has the bubble; a tap on the comment edits it; DELETE takes it back to a bookmark;
--- its word's popup has no bin, and note mode's eraser and Clean leave it.
+-- its word's popup has no bin, note mode's eraser asks first, and Clean leaves it.
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -134,7 +134,8 @@ return function(d)
     popup:close()
     d.wait(0.5)
 
-    -- Note mode: the eraser leaves it, and its menu has no Clean
+    -- Note mode: the eraser asks before it goes (it has a comment), NO leaves it; its menu
+    -- has no Clean
     m = NoteMode.enter(ui, {})
     d.wait(1)
     d.tap(center(m:button("eraser").rect))
@@ -142,7 +143,12 @@ return function(d)
     local sbox = m:toScreen(box)
     d.tap(center(sbox))
     d.wait(1)
-    d.check(Annotations.indexOf(ui.highlight, item) ~= nil, "the eraser leaves it")
+    local q = top()
+    d.check(q.name == "pbui_question", "the eraser asks")
+    local no = q:abs(q.cells[1].rel)
+    d.tap(no.x + no.w / 2, no.y + no.h / 2)
+    d.wait(1)
+    d.check(Annotations.indexOf(ui.highlight, item) ~= nil, "NO leaves it")
     d.tap(center(m:button("marker").rect))
     d.wait(0.5)
     d.tap(center(sbox))

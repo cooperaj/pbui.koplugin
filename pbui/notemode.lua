@@ -23,14 +23,16 @@ taps (and long presses, the same):
 - with either, a tap on a mark opens the firmware's popup menu (NotesModeMenu.qml): Edit
   (books KOReader lays out itself), Comment or View comment, Clean (removes the mark);
   Edit shows the mark's handles to drag, with × ✓ and comment (noteedit.lua);
-- eraser: a tap on a mark removes it, without asking;
+- eraser: a tap, or a drag across the page, removes the marks it touched when the finger
+  lifts; marks with a note (a comment, a dictionary note, a commented screenshot) after the
+  firmware's question (NoteMode:erase). Swipes then don't turn pages;
 - camera: a press and drag, or a tap, makes the screenshot area (snapshot.lua), its corners
   and inside dragged to change it, with × ✓; ✓ saves it as a screenshot note
   (snapnote.lua). A screenshot's Edit screenshot (snappreview.lua) brings its own area up
   again (editSnapshot): ✓ then takes it again for that note, × leaves it as it was. While it's up the page is still (the last
   picture of it again, as under Edit's handles) and it takes every touch on the page; a
   change of tool, a page turn or leaving the mode drops it. A2 while it's dragged.
-Swipes and the page keys turn pages, and the way back (jumpback.lua) answers its taps as on
+Swipes (but not with the eraser) and the page keys turn pages, and the way back (jumpback.lua) answers its taps as on
 the page. The notes list opens the Contents screen's notes tab; closing it comes back to the
 mode.
 
@@ -54,6 +56,8 @@ local Screen = Device.screen
 local ffi = require("ffi")
 require("ffi/posix_h") -- memcmp
 local _ = require("gettext")
+local T = require("ffi/util").template
+local util = require("util")
 
 local logger = require("logger")
 
@@ -69,6 +73,7 @@ local NoteDialogs = require("pbui/notedialogs")
 local NoteIcons = require("pbui/noteicons")
 local NoteKinds = require("pbui/notekinds")
 local Overlay = require("pbui/overlay")
+local PbMessage = require("pbui/pbmessage")
 local SnapNote = require("pbui/snapnote")
 local Snapshot = require("pbui/snapshot")
 local Theme = require("pbui/theme")
@@ -351,7 +356,10 @@ function NoteMode:pressButton(b, action)
 end
 
 function NoteMode:choose(tool)
-    if tool ~= self.tool then self:dropSnapshot() end
+    if tool ~= self.tool then
+        self:dropSnapshot()
+        self.erasing = nil
+    end
     self.tool = tool
     self:refreshBar()
 end
@@ -502,14 +510,8 @@ function NoteMode:onPageTap(ges)
     -- Only the page: not its counter's strip below
     if not hl or ges.pos.y >= self.page.area_h then return end
     ges = self:pageGesture(ges)
+    if self.tool == "eraser" then return self:erase({ ges.pos }) end
     local index = Annotations.highlightAtScreen(hl, ges.pos)
-    if self.tool == "eraser" then
-        -- Not a screenshot note: its image would be left behind (its preview deletes it)
-        if index and NoteKinds.deletable(self.ui.annotation.annotations[index]) then
-            hl:deleteHighlight(index)
-        end
-        return
-    end
     if index then return self:markMenu(index) end
     if self.tool == "marker" then
         self:markWord(ges)
@@ -553,6 +555,7 @@ function NoteMode:onHoldRelease(_, ges)
 end
 
 function NoteMode:onPan(_, ges)
+    if self.tool == "eraser" and not self.snapshot then return self:erasePan(ges) end
     local snap = self.snapshot
     if not (snap and snap.drag) then
         if not (snap or self.tool == "camera") then return true end
@@ -567,6 +570,7 @@ function NoteMode:onPan(_, ges)
 end
 
 function NoteMode:onPanRelease(_, ges)
+    if self.erasing then return self:eraseLift(ges) end
     if self.snapshot and self.snapshot.drag then self:snapDrop(ges and ges.pos) end
     return true
 end
@@ -584,7 +588,89 @@ function NoteMode:onSwipe(_, ges)
         end
         return true
     end
+    -- The eraser drawn quickly across: what pans there were, else its start, then its end
+    -- (the line between followed); a drag may end in a swipe rather than a release
+    if self.tool == "eraser" then
+        local points = self.erasing
+        self.erasing = nil
+        if not points and ges.pos.y < self.page.area_h then points = { self:toPage(ges.pos) } end
+        if points then
+            if ges.end_pos then table.insert(points, self:toPage(ges.end_pos)) end
+            self:erase(points)
+        end
+        return true
+    end
     self.ui:handleEvent(Event:new("Gesture", ges))
+    return true
+end
+
+-- The eraser ----------------------------------------------------------------------------
+-- As the firmware's (PenBridge; the Eraser plan's answers): a tap, or a drag across the
+-- page (no trail drawn), acts when the finger lifts, on every highlight it touched (where
+-- several overlap, each). Plain marks go at once; notes (a comment, a dictionary note, a
+-- screenshot with a comment: NoteKinds.hasNote) are asked about in one question, never
+-- skipped (it keeps a note from going by accident): one quoted, "This note contains the
+-- comment "…" Delete comment?" (cut to 50 characters and "..."), more "Delete comments:
+-- n?"; YES deletes each entirely (a screenshot with its files), NO leaves them. Margin
+-- icons and a screenshot with no comment (nothing marked) aren't touched.
+
+local QUOTE_CHARS = 50
+
+-- A note's text quoted as the firmware's question quotes it: line breaks kept, cut at 50
+-- characters
+local function quote(text)
+    local chars = util.splitToChars(text or "")
+    if #chars <= QUOTE_CHARS then return text or "" end
+    return table.concat(chars, "", 1, QUOTE_CHARS) .. "..."
+end
+
+function NoteMode:erasePan(ges)
+    if not self.erasing then
+        local start = ges.start_pos or ges.pos
+        if start:intersectWith(self.bar) or start.y >= self.page.area_h then return true end
+        self.erasing = { self:toPage(start) }
+    end
+    table.insert(self.erasing, self:toPage(ges.pos))
+    return true
+end
+
+function NoteMode:eraseLift(ges)
+    local points = self.erasing
+    self.erasing = nil
+    if ges and ges.pos then table.insert(points, self:toPage(ges.pos)) end
+    self:erase(points)
+    return true
+end
+
+--- Erases what the path (points on the page as KOReader draws it) touched: plain marks at
+--- once, notes after the firmware's question
+function NoteMode:erase(points)
+    local hl = self.ui.highlight
+    local notes = {}
+    for _, item in ipairs(Annotations.highlightsAt(hl, points)) do
+        if NoteKinds.hasNote(item) then
+            table.insert(notes, item)
+        else
+            NoteKinds.delete(hl, item)
+        end
+    end
+    UIManager:setDirty(self.ui, "ui")
+    if #notes == 0 then return true end
+    local text
+    if #notes == 1 then
+        text = T(_('This note contains the comment "%1"'), quote(notes[1].note)) .. " " .. _("Delete comment?")
+    else
+        text = T(_("Delete comments: %1?"), #notes)
+    end
+    PbMessage.question{
+        text = text,
+        on_yes = function()
+            for _, item in ipairs(notes) do
+                if Annotations.indexOf(hl, item) then NoteKinds.delete(hl, item) end
+            end
+            UIManager:setDirty(self.ui, "ui")
+        end,
+    }
     return true
 end
 

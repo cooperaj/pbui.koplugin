@@ -18,8 +18,9 @@ A kind has:
 - menu = false: no long-press menu at all;
 - delete(hl, item): its own delete, if not Annotations.delete (NoteKinds.delete, used by
   every Delete note);
-- deletable = false: not deleted with a highlight's bin, note mode's eraser or Clean (a
-  screenshot note's image would be left behind: deleting one is its preview's).
+- deletable = false: no bin in its word's popup and no Clean in note mode's mark menu
+  (a screenshot note's: user, 2026-11-30; it's deleted from its preview or menus). Note
+  mode's eraser takes it, through NoteKinds.delete, after its question.
 
 The screenshot notes (snapnote.lua) are two more kinds, tried first: one with a comment (a
 highlight on its word) and one without (a page bookmark). Their margin icon is placed
@@ -193,7 +194,7 @@ function NoteKinds.view(hl, item)
     return (kind.view or kind.edit)(hl, item)
 end
 
---- Whether a note may go with a highlight's own deleting (the popup's bin, the eraser)
+--- Whether a note's word offers a highlight's own deleting (the popup's bin, Clean)
 function NoteKinds.deletable(item)
     local kind = NoteKinds.of(item)
     return not (kind and kind.deletable == false)
