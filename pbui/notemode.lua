@@ -580,7 +580,12 @@ function NoteMode:onSwipe(_, ges)
     if ges.pos:intersectWith(self.bar) then return true end
     local snap = self.snapshot
     if snap then
-        if snap.drag then return true end
+        -- A drag that ends while the finger still moves ends in a swipe, not a release:
+        -- the area let go at its end (else it stays dragged, its × ✓ hidden)
+        if snap.drag then
+            self:snapDrop(ges.end_pos)
+            return true
+        end
         self:snapPress(ges.pos)
         if snap.drag and ges.end_pos then
             self:snapMove(ges.end_pos)

@@ -89,6 +89,17 @@ return function(d)
     d.check(snap() == nil and m.tool == "camera", "✓ dropped it, the camera still chosen")
     m.applySnapshot = own_apply
 
+    -- A drag that ends while the finger still moves (pans, then a swipe, not a release):
+    -- let go all the same, its × ✓ shown (on the device a quick lift left it dragged)
+    m:dropSnapshot()
+    d.wait(0.5)
+    d.swipe(b.x + 200, b.y + 300, b.x + 700, b.y + 600, 3)
+    d.wait(1)
+    d.check(snap() ~= nil and not snap().drag and snap():buttonRect("apply") ~= nil, "a drag ending in a swipe: let go, × ✓ shown")
+    d.tap(center(snap():buttonRect("cancel")))
+    d.wait(0.5)
+    d.check(snap() == nil, "and its × answers")
+
     -- A drag smaller than the minimum: grown to it, centred on it
     d.pan(b.x + 400, b.y + 400, b.x + 420, b.y + 410)
     r = snap():rect()
