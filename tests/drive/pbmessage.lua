@@ -87,6 +87,21 @@ return function(d)
     d.wait(0.5)
     d.check(top() ~= c and said == "cancel", "Back: closed, on_cancel")
 
+    -- The native notice: placed as the capture `snapmsg` (box 91-1172 across, 1160-1548
+    -- down, the icon at 154,1261), no buttons
+    local nt = PbMessage.notice{ text = "Snapshot of the selected area is saved.", timeout = 30 }
+    d.wait(1)
+    b = nt.dialog
+    local ni = nt:abs(nt.icon_rel)
+    d.check(near(b.x, 91) and near(b.x + b.w - 1, 1172) and near(b.y, 1160) and near(b.y + b.h - 1, 1548),
+        string.format("the notice placed as the capture: %d-%d, %d-%d", b.x, b.x + b.w, b.y, b.y + b.h))
+    d.check(near(ni.x, 154) and near(ni.y, 1261) and nt.icon == "icon_information" and nt.cells == nil,
+        string.format("its icon at %d,%d, no buttons", ni.x, ni.y))
+    d.shot("pbmessage-notice")
+    d.tap(600, 400)
+    d.wait(0.5)
+    d.check(top() ~= nt, "the notice closed at a tap")
+
     -- The info message
     local m = PbMessage.info{ text = "Translation for word has been saved to your Notes", icon = "done", timeout = 2 }
     d.wait(0.5)

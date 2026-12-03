@@ -17,6 +17,10 @@ nothing.
   against Body's 29, lines dp(19.3) apart) dp(50.5) right of it to dp(30) from the right,
   centred on the icon's middle (a longer text spreads above and below it); the buttons
   dp(54.7) high inside the border.
+- PbMessage.notice{ text, icon, timeout }: the native notice (InkView's, as note mode's
+  "Snapshot of the selected area is saved."): the question's box, width, border, bottom,
+  icon and text, without buttons, as high as the icon and dp(46.5) above and below it;
+  closes after timeout seconds (3 by default) or at a tap anywhere.
 - PbMessage.confirm{ text, cancel_text, ok_text, on_ok, on_cancel }: CANCEL | OK by
   default. The shared controls' dialogs/ConfirmationDialog.qml (the dictionary's Delete
   note): a DialogContainer confirmationDialogWidth (dp(500)) wide, dialogBorderWidth
@@ -246,6 +250,49 @@ function Question:layout(sw, sh)
     self:place(sw, sh, w, h, dp(60))
 end
 
+-- The native notice: the question's box without buttons, gone after a while -------------
+-- Capture `snapmsg` (note mode's ✓, "Snapshot of the selected area is saved.", caught in
+-- a run of screen grabs): the question's width, border, bottom, icon and text places and
+-- face; as high as the icon and dp(46.5) above and below it (389 px), on screen about 3
+-- seconds.
+
+local Notice = Message:extend{
+    name = "pbui_notice",
+    icon = "icon_information",
+    line_pitch = Question.line_pitch,
+    timeout = 3,
+}
+Notice.face = Question.face
+
+function Notice:init()
+    CheckDialog.init(self)
+    self.autohide = function() self:onClose() end
+    UIManager:scheduleIn(self.timeout, self.autohide)
+end
+
+function Notice:layout(sw, sh)
+    local w = dp(497)
+    self.border = dp(4.32)
+    local top = dp(46.5)
+    local row_h = self:layoutGrowingRow(dp(29), top, dp(50.5), w + dp(29) - dp(30))
+    self:place(sw, sh, w, row_h + 2 * top, dp(60))
+end
+
+function Notice:paintTo(bb)
+    self:paintFade(bb)
+    Draw.dialogFrame(bb, self.dialog, self.border)
+    self:paintRow(bb)
+end
+
+function Notice:onTap()
+    return self:onClose()
+end
+
+function Notice:onClose()
+    UIManager:unschedule(self.autohide)
+    return CheckDialog.onClose(self)
+end
+
 -- The shared controls' ConfirmationDialog: CANCEL | OK ----------------------------------
 
 local Confirm = Ask:extend{
@@ -316,6 +363,7 @@ end
 local PbMessage = {
     ICONS = ICONS,
     Question = Question,
+    Notice = Notice,
     Confirm = Confirm,
     Info = Info,
 }
@@ -338,6 +386,15 @@ function PbMessage.question(args)
         text = args.text, on_ok = args.on_yes, on_cancel = args.on_no,
         no_text = args.no_text, yes_text = args.yes_text,
     }, args.skippable)
+end
+
+--- The native notice, shown: { text, icon (a name in ICONS, "information" by default),
+--- timeout (seconds, 3 by default), skippable }
+function PbMessage.notice(args)
+    local copy = {}
+    for k, v in pairs(args) do copy[k] = v end
+    copy.icon = ICONS[args.icon or "information"] or args.icon
+    return show(Notice, copy, args.skippable)
 end
 
 --- The shared controls' confirmation, CANCEL | OK, shown: { text, cancel_text, ok_text,

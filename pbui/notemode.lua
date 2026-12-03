@@ -828,6 +828,10 @@ function NoteMode:snapTap(pos)
                 saved = self:applySnapshot(area)
             end
             self:dropSnapshot(saved and self:iconColumn())
+            -- The firmware's notice (capture `snapmsg`), after something chosen: skippable
+            if saved and not snap.editing then
+                PbMessage.notice{ text = _("Snapshot of the selected area is saved."), skippable = true }
+            end
         end)
     end
     return true
