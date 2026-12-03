@@ -203,6 +203,23 @@ return function(d)
     contents:onClose()
     d.wait(0.5)
     ctx.before = own_before
+    -- While reading: a long press on the saved word, its popup's dictionary: the panel on the
+    -- highlight it came from offers to remove its note, as the firmware's
+    local Annotations = require("pbui/annotations")
+    local box = Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, added))[1]
+    d.hold(box.x + box.w / 2, box.y + box.h / 2)
+    d.wait(0.5)
+    local pop = top()
+    d.check(pop.name == "pbui_selection_popup" and pop.existing, "the saved word's popup")
+    pop.on_action("dictionary")
+    d.wait(2)
+    local from_popup = top()
+    d.check(from_popup.name == "pbui_dict_panel" and from_popup.has_note and from_popup.note == added,
+        "from its popup: the panel offers to remove its note: " .. tostring(from_popup.name))
+    d.check(ui.highlight.pbui_lookup_item == nil, "taken once")
+    from_popup:onClose()
+    d.wait(0.5)
+
     -- The panel again, on the saved word selected again
     ui.highlight.selected_text = { text = added.text, pos0 = added.pos0, pos1 = added.pos1 }
     ui.dictionary:showDict("house", results, boxes)
@@ -233,6 +250,80 @@ return function(d)
     d.check(top() == p, "a tap on the word leaves the panel as it is")
     p:onClose()
     d.wait(0.5)
+
+    -- A plain highlight, its popup's dictionary, the marker: that highlight becomes the
+    -- dictionary note, in place, its colour kept (nothing is selected to save)
+    ui.highlight.selected_text = { text = added.text, pos0 = added.pos0, pos1 = added.pos1 }
+    local plain = Annotations.saveSelection(ui.highlight, ui.highlight.selected_text, { color = "green", extend = false })
+    UIManager:setDirty("all", "ui")
+    d.wait(1)
+    local count = #ui.annotation.annotations
+    -- (the earlier selection's popup, which closing its panel brings back, out of the way)
+    while top().name == "pbui_selection_popup" do top():onClose() d.wait(0.3) end
+    -- Its popup, as a long press on it opens it
+    ui.highlight:showHighlightNoteOrDialog(Annotations.indexOf(ui.highlight, plain))
+    d.wait(1)
+    pop = top()
+    d.check(pop.name == "pbui_selection_popup" and pop.existing, "the plain highlight's popup")
+    pop.on_action("dictionary")
+    d.wait(2)
+    p = top()
+    d.check(p.name == "pbui_dict_panel" and not p.has_note and p.source == plain, "a plain highlight's panel: the marker to save")
+    G_reader_settings:saveSetting("pbui_dict_note", "word")
+    tapButton("marker")
+    d.wait(0.5)
+    if top().name == "pbui_info" then top():onClose() d.wait(0.3) end
+    d.check(plain.pbui_dict ~= nil and #ui.annotation.annotations == count and plain.color == "green",
+        "the highlight made the note, in place, still green")
+    d.check(p.has_note and p.note == plain, "the marker now removes it")
+    p:onClose()
+    d.wait(0.5)
+    Annotations.delete(ui.highlight, plain)
+
+    -- A highlight with a comment: it keeps its comment, and the dictionary note is a second
+    -- note over the same words (the firmware's: two notes, two margin icons)
+    ui.highlight.selected_text = { text = added.text, pos0 = added.pos0, pos1 = added.pos1 }
+    local commented = Annotations.saveSelection(ui.highlight, ui.highlight.selected_text,
+        { color = "yellow", note = "my comment", extend = false })
+    UIManager:setDirty("all", "ui")
+    d.wait(1)
+    count = #ui.annotation.annotations
+    while top().name == "pbui_selection_popup" do top():onClose() d.wait(0.3) end
+    ui.highlight:showHighlightNoteOrDialog(Annotations.indexOf(ui.highlight, commented))
+    d.wait(1)
+    top().on_action("dictionary")
+    d.wait(2)
+    p = top()
+    d.check(p.name == "pbui_dict_panel" and not p.has_note and p.source == commented, "a comment's panel: the marker to save")
+    tapButton("marker")
+    d.wait(0.5)
+    if top().name == "pbui_info" then top():onClose() d.wait(0.3) end
+    local dict_note = p.note
+    d.check(#ui.annotation.annotations == count + 1 and commented.note == "my comment" and commented.pbui_dict == nil,
+        "the comment kept, a second note")
+    d.check(dict_note and dict_note ~= commented and dict_note.pbui_dict
+        and dict_note.pos0 == commented.pos0 and dict_note.pos1 == commented.pos1, "the dictionary note over the same words")
+    -- A long press on that word: the comment's popup, not the dictionary note's
+    UIManager:setDirty("all", "ui")
+    d.wait(1)
+    local cbox = Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, commented))[1]
+    local at = Annotations.highlightAtScreen(ui.highlight, { x = cbox.x + cbox.w / 2, y = cbox.y + cbox.h / 2 })
+    d.check(at == Annotations.indexOf(ui.highlight, commented), "where they overlap, the comment comes first")
+    p:onClose()
+    d.wait(0.5)
+    -- Opened again from the comment (as its popup's dictionary does): the marker removes the
+    -- dictionary note beside it
+    ui.highlight.pbui_lookup_item = commented
+    ui.dictionary:showDict("house", results, boxes)
+    d.wait(1)
+    p = top()
+    d.check(p.name == "pbui_dict_panel" and p.has_note and p.note == dict_note, "again: the marker removes the dictionary note")
+    p:onClose()
+    d.wait(0.5)
+    G_reader_settings:delSetting("pbui_dict_note")
+    Annotations.delete(ui.highlight, dict_note)
+    Annotations.delete(ui.highlight, commented)
+
 
     -- A selection over several lines: the header's word on one line
     local long = "YOU HAVEN'T HEARD OF THE BAY OF MANTE,\nHAVE YOU? he said.\nNo, sir, said Mort.\nFAMOUS SHIPWRECK THERE."

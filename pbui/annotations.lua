@@ -71,11 +71,22 @@ local function inside(pos, box)
     return pos.x >= box.x and pos.x < box.x + box.w and pos.y >= box.y and pos.y < box.y + box.h
 end
 
---- The index of the highlight under a point on the page as KOReader draws it, if any
+--- The index of the highlight under a point on the page as KOReader draws it, if any.
+--- Where notes overlap (a comment and a dictionary note on one word), a plain mark or a
+--- comment comes before one of the plugin's own notes (a dictionary note, a screenshot's
+--- word), so the popup and the mark's menu act on the mark seen (user, 2026-12-03; the
+--- firmware takes any one).
 function Annotations.highlightAt(hl, page_pos)
+    local list = hl.ui.annotation.annotations
+    local first
     for _, box in ipairs(hl.view.highlight.visible_boxes or {}) do
-        if inside(page_pos, box.rect) then return box.index end
+        if inside(page_pos, box.rect) then
+            local item = list[box.index]
+            if item and not item.pbui_dict and not item.pbui_snapshot then return box.index end
+            first = first or box.index
+        end
     end
+    return first
 end
 
 --- The index of the highlight under a point on the screen, if any

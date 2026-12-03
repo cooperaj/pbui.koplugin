@@ -125,9 +125,9 @@ return function(d)
         "moved: its anchor the highlight's new ends")
     item = moved
 
-    -- Its word's popup: no bin
+    -- Its word's popup (a long press; a tap on a highlight does nothing of its own): no bin
     local box = Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, item))[1]
-    d.tap(center(box))
+    d.hold(center(box))
     d.wait(1)
     local popup = top()
     d.check(popup.name == "pbui_selection_popup" and popup.existing and popup.trash == nil, "its word's popup, no bin")

@@ -157,8 +157,8 @@ return function(d)
     end
     d.check(item and item.color == "blue", "with its note, in blue")
 
-    -- Its comment edited
-    d.tap(x, y)
+    -- Its comment edited, from its popup (a long press)
+    d.hold(x, y)
     d.wait(0.8)
     d.check(top().name == "pbui_selection_popup", "its popup")
     c = tapComment()
@@ -171,7 +171,7 @@ return function(d)
     d.check(item.note == "A fine line. Truly." and count() == before + 1, "edited")
 
     -- And deleted: the highlight stays
-    d.tap(x, y)
+    d.hold(x, y)
     d.wait(0.8)
     c = tapComment()
     tapRel(c, c.left_rel)

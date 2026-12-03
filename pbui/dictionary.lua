@@ -60,8 +60,17 @@ end
 local function save(ui, panel, senses)
     local hl = ui.highlight
     local mode = Dictionary.noteMode()
+    -- Opened from a highlight's popup: a plain highlight becomes the note; one with a
+    -- comment keeps it, and the note is a second one over the same words (the firmware's:
+    -- two notes, two margin icons)
+    local source = panel.source
+    local own = hl.selected_text
+    if source then
+        hl.selected_text = { text = source.text, pos0 = source.pos0, pos1 = source.pos1, pboxes = source.pboxes }
+    end
     local context
     if mode == "context" or mode == "all" then
+        -- The text around the word, as KOReader gives it around a selection
         local before, after = hl:getSelectedWordContext(CONTEXT_WORDS)
         if before or after then
             context = DictNote.context(before, hl.selected_text.text, after)
@@ -69,7 +78,12 @@ local function save(ui, panel, senses)
     end
     if mode == "word" or mode == "context" then senses = nil end
     local r = panel:result()
-    DictNote.save(hl, r and r.dict, senses, context)
+    if source and not (source.note and source.note:match("%S")) then
+        panel.note = DictNote.convert(hl, source, r and r.dict, senses, context)
+    else
+        panel.note = DictNote.save(hl, r and r.dict, senses, context)
+    end
+    if source then hl.selected_text = own end
     UIManager:setDirty(hl.dialog, "ui")
     panel:setHasNote(true)
     -- The firmware's message (Dictionary.qml's saveNote): the word in bold, for 4 seconds
@@ -80,6 +94,19 @@ local function save(ui, panel, senses)
     }
 end
 
+-- What a panel opens on: the highlight it was opened from (selection.lua), taken once, and
+-- the dictionary note: that highlight if it is one, else one on KOReader's current selection
+local function opensOn(ui)
+    local hl = ui.highlight
+    local item = hl and hl.pbui_lookup_item
+    if hl then hl.pbui_lookup_item = nil end
+    if not (item and Annotations.indexOf(hl, item)) then item = nil end
+    if item and DictNote.is(item) then return item, item end
+    -- A comment's words may carry a dictionary note of their own beside it
+    if item then return item, DictNote.at(ui, item.pos0, item.pos1) end
+    return nil, DictNote.onSelection(ui)
+end
+
 local function marker(ui, panel)
     local hl = ui.highlight
     if panel.has_note then
@@ -88,14 +115,16 @@ local function marker(ui, panel)
             text = _("Are you sure you want to delete the note?"),
             skippable = true,
             on_ok = function()
-                local note = DictNote.onSelection(ui)
+                local note = panel.note or DictNote.onSelection(ui)
                 if note then Annotations.delete(hl, note) end
+                if note == panel.source then panel.source = nil end
+                panel.note = nil
                 panel:setHasNote(false)
             end,
         }
         return
     end
-    if not (hl and hl.selected_text and hl.selected_text.pos0) then
+    if not (hl and (hl.selected_text and hl.selected_text.pos0 or panel.source)) then
         UIManager:show(InfoMessage:new{ text = _("Select a word in the book to save it to your notes."), timeout = 3 })
         return
     end
@@ -199,12 +228,15 @@ function Dictionary.show(ui, word, results, boxes, opts)
     -- A selection over several lines comes with its line breaks: the header has one line
     word = DictText.oneLine(word)
     local hl = ui.highlight
+    local source, note = opensOn(ui)
     local panel
     panel = DictPanel:new{
         word = word,
         results = results,
         boxes = boxes,
-        has_note = DictNote.onSelection(ui) ~= nil,
+        source = source,
+        note = note,
+        has_note = note ~= nil,
         mode = opts.mode,
         pinned = opts.pinned,
         on_page_tap = opts.on_page_tap,

@@ -64,14 +64,18 @@ local function samePos(a, b)
     return a.page == b.page and a.x == b.x and a.y == b.y
 end
 
+--- The dictionary note over exactly these words (pos0 to pos1), if there is one
+function DictNote.at(ui, pos0, pos1)
+    if not (pos0 and ui.annotation) then return nil end
+    for _, a in ipairs(ui.annotation.annotations) do
+        if a.pbui_dict and samePos(a.pos0, pos0) and samePos(a.pos1, pos1) then return a end
+    end
+end
+
 --- The dictionary note on KOReader's current selection, if there is one
 function DictNote.onSelection(ui)
-    local hl = ui.highlight
-    local sel = hl and hl.selected_text
-    if not (sel and sel.pos0 and ui.annotation) then return nil end
-    for _, a in ipairs(ui.annotation.annotations) do
-        if a.pbui_dict and samePos(a.pos0, sel.pos0) and samePos(a.pos1, sel.pos1) then return a end
-    end
+    local sel = ui.highlight and ui.highlight.selected_text
+    return sel and DictNote.at(ui, sel.pos0, sel.pos1)
 end
 
 --- Saves KOReader's current selection as a dictionary note of these parts (dict: the
@@ -85,6 +89,15 @@ function DictNote.save(hl, dict, senses, context)
         keep = true,
         fields = { pbui_dict = { dict = dict, senses = senses, context = context, note = note } },
     })
+end
+
+--- An existing highlight made a dictionary note of these parts, in place (its colour and
+--- place kept), as the panel's marker does when opened from the highlight's popup. Returns it.
+function DictNote.convert(hl, item, dict, senses, context)
+    local note = DictNote.text(senses, context)
+    item.pbui_dict = { dict = dict, senses = senses, context = context, note = note }
+    Annotations.setNote(hl, item, note)
+    return item
 end
 
 -- KOReader's note made again from the parts; with neither left, the note is deleted

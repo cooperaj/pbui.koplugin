@@ -176,7 +176,9 @@ return function(d)
     d.wait(1)
     d.check(count() == before, "deleted again")
 
-    -- A tap on a highlight with a note: its popup too, the comment button its edit_comment
+    -- A long press on a highlight with a note: its popup too, the comment button its
+    -- edit_comment. A tap on it does nothing of its own (the firmware's): no popup, no
+    -- KOReader chooser
     d.hold(x, y)
     d.wait(0.5)
     r = top():cellRect(top().cells[2])
@@ -187,10 +189,13 @@ return function(d)
         if a.drawer and a.color == "purple" then noted = i end
     end
     ui.annotation.annotations[noted].note = "A note."
-    d.tap(x, y)
+    UIManager:setDirty("all", "ui")
+    d.wait(1)
+    d.check(ui.highlight:showChooseHighlightDialog({ noted }) == false, "a tap on a highlight: nothing of its own")
+    d.hold(x, y)
     d.wait(0.8)
     p = top()
-    d.check(p.name == "pbui_selection_popup" and p.existing, "a tap on a highlight with a note: the popup")
+    d.check(p.name == "pbui_selection_popup" and p.existing, "a long press on a highlight with a note: the popup")
     d.check(p.buttons[1].icon == "edit_comment", "its comment button edits the note: " .. tostring(p.buttons[1].icon))
     local tr2 = p.trash
     d.tap(p.panel.x + tr2.dx + tr2.size / 2, p.panel.y + tr2.dy + tr2.size / 2)

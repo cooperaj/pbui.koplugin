@@ -1,8 +1,9 @@
 --[[--
 Selecting text as the firmware's reader does: a long press on a word, or a selection
 dragged out, opens the selection popup (selectionpopup.lua), never KOReader's dialog or
-straight to the dictionary; a long press or tap on a highlight opens it for that highlight,
-with a bin, whether or not it has a note.
+straight to the dictionary; a long press on a highlight opens it for that highlight, with a
+bin, whether or not it has a note (where notes overlap, the plain mark or comment:
+Annotations.highlightAt). A tap on a highlight does nothing of its own, as the firmware's.
 
 A selection is marked only by the firmware's bar and handles, from the moment the long
 press selects a word: KOReader's grey fill is never drawn (crengine is asked not to draw its
@@ -202,6 +203,8 @@ function Selection.showForHighlight(hl, index, original_dialog)
             elseif action == "web" then
                 webSearch(item.text)
             elseif action == "dictionary" then
+                -- The panel's marker removes the highlight's dictionary note, if it is one
+                hl.pbui_lookup_item = item
                 hl.ui.dictionary:onLookupWord(util.cleanupSelectedText(item.text), false, boxes)
             elseif action == "delete" then
                 Annotations.delete(hl, item)
@@ -279,12 +282,17 @@ function Selection.install(ui)
         return true
     end
 
-    -- A tap on a highlight: its popup, note or not, as the firmware's. Its note is reached
-    -- from the popup's comment button (edit_comment when it has one), as the firmware's
-    -- comment is (main.qml's onCreateComment), not from the text
+    -- A highlight's dialog, wherever KOReader opens it: its popup, note or not. Its note is
+    -- reached from the popup's comment button (edit_comment when it has one), as the
+    -- firmware's comment is (main.qml's onCreateComment), not from the text
     hl.showHighlightNoteOrDialog = function(h, index)
         return Selection.showForHighlight(h, index, original_dialog)
     end
+
+    -- A tap on a highlight does nothing of its own, as the firmware's (user, 2026-12-03): it
+    -- goes on to the page (a page turn, the menu). KOReader's chooser between overlapping
+    -- highlights never shows. Its Select mode's taps are answered before this.
+    hl.showChooseHighlightDialog = function() return false end
 
     hl.onHoldRelease = function(h, arg, ges)
         if not h.select_mode and h.is_word_selection and h.hold_pos and not h.clear_id then
