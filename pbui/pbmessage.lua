@@ -34,6 +34,11 @@ nothing.
   in ICONS. parts, in place of text, is a list of { text, bold = true } pieces (the
   firmware's message's <b>word</b>).
 
+Any of them called with skippable = true is left out while Streamline interactions is on
+(options.lua): a question or confirmation then goes straight to its YES / OK (on_yes,
+on_ok), an info message isn't shown, and the call returns nil. Questions that guard
+against losing something by accident (the eraser's) aren't skippable.
+
 Further stock questions and messages use these (the Eraser plan lists those found).
 ]]
 
@@ -46,6 +51,7 @@ local _ = require("gettext")
 local CheckDialog = require("pbui/checkdialog")
 local Draw = require("pbui/draw")
 local Icons = require("pbui/icons")
+local Options = require("pbui/options")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
@@ -314,30 +320,34 @@ local PbMessage = {
     Info = Info,
 }
 
-local function show(class, args)
+local function show(class, args, skippable)
+    if skippable and Options.streamline() then
+        if args.on_ok then args.on_ok() end
+        return nil
+    end
     local m = class:new(args)
     m:show()
     return m
 end
 
---- The native question, NO | YES, shown: { text, on_yes, on_no }
+--- The native question, NO | YES, shown: { text, on_yes, on_no, skippable }
 function PbMessage.question(args)
-    return show(Question, { text = args.text, on_ok = args.on_yes, on_cancel = args.on_no })
+    return show(Question, { text = args.text, on_ok = args.on_yes, on_cancel = args.on_no }, args.skippable)
 end
 
 --- The shared controls' confirmation, CANCEL | OK, shown: { text, cancel_text, ok_text,
---- on_ok, on_cancel }
+--- on_ok, on_cancel, skippable }
 function PbMessage.confirm(args)
-    return show(Confirm, args)
+    return show(Confirm, args, args.skippable)
 end
 
 --- The info message, shown: { text or parts, icon (a name in ICONS, "information" by
---- default), timeout (seconds, 2 by default) }
+--- default), timeout (seconds, 2 by default), skippable }
 function PbMessage.info(args)
     local copy = {}
     for k, v in pairs(args) do copy[k] = v end
     copy.icon = ICONS[args.icon or "information"] or args.icon
-    return show(Info, copy)
+    return show(Info, copy, args.skippable)
 end
 
 return PbMessage

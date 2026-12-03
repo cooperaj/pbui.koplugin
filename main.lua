@@ -14,6 +14,7 @@ local _ = require("gettext")
 -- its own is required here, up front
 local A2 = require("pbui/a2")
 local BookmarkFlag = require("pbui/bookmarkflag")
+local CommonDialog = require("pbui/commondialog")
 local Contents = require("pbui/contents")
 local Dictionary = require("pbui/dictionary")
 local DictMode = require("pbui/dictmode")
@@ -95,6 +96,37 @@ function PBUI:init()
     Options.applyKoreaderFooter(self.ui, false)
     self:guardKoreaderFooter()
     self:followFont()
+    if self.ui.menu then self.ui.menu:registerToMainMenu(self) end
+end
+
+-- The plugin's own settings, in KOReader's Tools tab (and so on the Settings screen,
+-- settings.lua). A tap on one opens the firmware's dialog with what it does, DISABLE |
+-- ENABLE; the row's switch shows which.
+local STREAMLINE_HELP = _("Reduces the prompts and information messages that follow your actions. Keeps the ones that protect your data.")
+
+function PBUI:addToMainMenu(menu_items)
+    menu_items.pbui = {
+        text = _("PocketBook UI"),
+        sorting_hint = "tools",
+        sub_item_table = {
+            {
+                text = _("Streamline interactions"),
+                checked_func = Options.streamline,
+                keep_menu_open = true,
+                callback = function(touchmenu)
+                    CommonDialog:new{
+                        title = _("Streamline interactions"),
+                        text = STREAMLINE_HELP,
+                        buttons = { _("Disable"), _("Enable") },
+                        on_choose = function(i)
+                            Options.setStreamline(i == 2)
+                            if touchmenu and touchmenu.updateItems then touchmenu:updateItems() end
+                        end,
+                    }:show()
+                end,
+            },
+        },
+    }
 end
 
 -- The line spacing presets are in the font's own units (options.lua): a new font, from

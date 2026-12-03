@@ -23,6 +23,8 @@ return function(d)
     text = require("pbui/dicttext").html("<b>word</b> <i>n.</i><br>one<p>two</p><ul><li>a</li><li>b</li></ul><link rel=x>end")
     d.check(text == "word n.\none\ntwo\n• a\n• b\nend", "bullets, paragraphs, other tags dropped: " .. text)
     local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
+    -- The firmware's full experience, so its message and question show
+    G_reader_settings:saveSetting("pbui_streamline", false)
 
     d.reader():handleEvent(Event:new("GotoPage", 12))
     d.wait(1)
@@ -217,6 +219,7 @@ return function(d)
     d.wait(1)
     d.check(#ui.annotation.annotations == before and not p.has_note, "note removed")
 
+    G_reader_settings:delSetting("pbui_streamline")
     ui.dictionary.updateSdcvDictNamesOptions = updated
     ui.dictionary.preferred_dictionaries = {}
     ui.doc_settings:delSetting("preferred_dictionaries")

@@ -272,6 +272,11 @@ function Options.statusBar()
     return G_reader_settings:isTrue("pbui_status_bar")
 end
 
+--- Streamline interactions (on unless turned off): the firmware's questions and notices
+--- that follow something chosen on purpose are left out (pbmessage.lua's skippable)
+function Options.streamline() return G_reader_settings:nilOrTrue("pbui_streamline") end
+function Options.setStreamline(on) G_reader_settings:saveSetting("pbui_streamline", on) end
+
 function Options.setPages(on) G_reader_settings:saveSetting("pbui_pages", on) end
 function Options.setPagesLeft(on) G_reader_settings:saveSetting("pbui_pages_left", on) end
 function Options.setStatusBar(on) G_reader_settings:saveSetting("pbui_status_bar", on) end

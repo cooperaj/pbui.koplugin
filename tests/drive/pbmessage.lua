@@ -8,6 +8,8 @@ return function(d)
 
     local ui = d.reader()
     d.wait(0.5)
+    -- The firmware's full experience: nothing skipped
+    G_reader_settings:saveSetting("pbui_streamline", false)
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
     local function near(a, b) return math.abs(a - b) <= 4 end
@@ -113,5 +115,52 @@ return function(d)
     d.tap(600, 400)
     d.wait(0.5)
     d.check(top() ~= m, "closed at a tap")
+    -- Streamline interactions: a skippable question goes straight to its YES, a skippable
+    -- message isn't shown; one not skippable still asks
+    G_reader_settings:delSetting("pbui_streamline")
+    local n = #UIManager._window_stack
+    said = nil
+    local skipped = PbMessage.question{ text = "x", skippable = true, on_yes = function() said = "yes" end }
+    d.check(skipped == nil and said == "yes" and #UIManager._window_stack == n, "streamlined (the default): a skippable question says YES itself")
+    skipped = PbMessage.confirm{ text = "x", skippable = true, on_ok = function() said = "ok" end }
+    d.check(skipped == nil and said == "ok", "and a skippable confirmation OK")
+    d.check(PbMessage.info{ text = "x", skippable = true } == nil and #UIManager._window_stack == n, "a skippable message not shown")
+    q = ask("Not skippable")
+    d.wait(0.5)
+    d.check(top() == q, "a question that isn't skippable still asks")
+    q:onCancel()
+    d.wait(0.5)
+
+    -- Its switch: pbui's item in KOReader's Settings tab, with its help
+    local items = {}
+    ui.pbui:addToMainMenu(items)
+    local item = items.pbui and items.pbui.sub_item_table[1]
+    d.check(items.pbui.sorting_hint == "tools" and item and item.checked_func() == true,
+        "PocketBook UI > Streamline interactions, on")
+    -- A tap: the firmware's dialog, what it does, DISABLE | ENABLE; the row redrawn
+    local redrawn = 0
+    local touchmenu = { updateItems = function() redrawn = redrawn + 1 end }
+    local function choose(i)
+        item.callback(touchmenu)
+        d.wait(1)
+        local dlg = top()
+        d.check(dlg.name == "pbui_common_dialog" and dlg.title == item.text
+            and dlg.buttons[1] == "Disable" and dlg.buttons[2] == "Enable", "a tap: its dialog, DISABLE | ENABLE")
+        if i then
+            local r = dlg:abs(dlg.cells[i].rel)
+            d.tap(r.x + r.w / 2, r.y + r.h / 2)
+        else
+            dlg:onClose()
+        end
+        d.wait(1)
+        d.check(top() ~= dlg, "closed")
+    end
+    choose(1)
+    d.check(item.checked_func() == false and G_reader_settings:isFalse("pbui_streamline") and redrawn == 1, "DISABLE: off, the row redrawn")
+    choose(nil)
+    d.check(item.checked_func() == false, "× leaves it")
+    choose(2)
+    d.check(item.checked_func() == true and redrawn == 2, "ENABLE: on")
+    G_reader_settings:delSetting("pbui_streamline")
     UIManager:setDirty(ui, "ui")
 end

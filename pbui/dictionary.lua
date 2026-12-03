@@ -76,7 +76,7 @@ local function save(ui, panel, senses)
     local before, after = _("Translation for %1 has been saved to your Notes"):match("^(.-)%%1(.*)$")
     PbMessage.info{
         parts = { { text = before }, { text = panel.word, bold = true }, { text = after } },
-        icon = "done", timeout = 4,
+        icon = "done", timeout = 4, skippable = true,
     }
 end
 
@@ -86,6 +86,7 @@ local function marker(ui, panel)
         -- The firmware's (Dictionary.qml's deleteNoteConfirmationDialog): CANCEL | OK
         PbMessage.confirm{
             text = _("Are you sure you want to delete the note?"),
+            skippable = true,
             on_ok = function()
                 local note = DictNote.onSelection(ui)
                 if note then Annotations.delete(hl, note) end
