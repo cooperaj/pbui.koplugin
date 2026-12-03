@@ -83,7 +83,6 @@ return function(d)
     d.shot("snapicons-reading")
 
     -- A tap: its preview (snappreview.lua); a long press: its menu
-    local before = top()
     d.tap(center(icon.frame))
     d.wait(0.5)
     d.check(top().name == "pbui_snap_preview", "a tap opens its preview")

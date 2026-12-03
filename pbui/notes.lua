@@ -31,7 +31,7 @@ without a comment has no colour bar (it's a page bookmark to KOReader).
 A long press on a row flashes its pressed frame, then opens the firmware's popup beside it
 (`stock-notes-row-menu`), with the firmware's items for its kind (Notes:rowChoices): Add
 comment, Edit and Delete comment, Rename screenshot, Delete note (a screenshot's files with
-it). Rename quote and Select Multiple are left out (see rowChoices).
+it). Rename quote, Edit translated word and Select Multiple are left out (see rowChoices).
 
 The header's filter (NotesFilterPopup.qml, filterpopup.lua): All Notes, Highlights (and,
 on colour screens, by colour: All, then KOReader's four), Comments, and Dictionary notes
