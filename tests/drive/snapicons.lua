@@ -35,16 +35,16 @@ return function(d)
     local b = m:snapBounds()
     d.pan(b.x + 200, b.y + 600, b.x + 800, b.y + 900)
     -- With the firmware's notices (Streamline interactions off): ✓ says it's saved
-    G_reader_settings:saveSetting("pbui_streamline", false)
-    d.tap(center(m.snapshot:buttonRect("apply")))
-    d.wait(1)
-    local notice = UIManager._window_stack[#UIManager._window_stack].widget
-    d.check(notice.name == "pbui_notice" and notice.text == "Snapshot of the selected area is saved."
-        and notice.icon == "icon_information", "✓: the firmware's notice: " .. tostring(notice.name))
-    d.shot("snapicons-notice")
-    d.wait(3.2)
-    d.check(UIManager._window_stack[#UIManager._window_stack].widget ~= notice, "gone after 3 seconds")
-    G_reader_settings:delSetting("pbui_streamline")
+    d.withPrompts(function()
+        d.tap(center(m.snapshot:buttonRect("apply")))
+        d.wait(1)
+        local notice = UIManager._window_stack[#UIManager._window_stack].widget
+        d.check(notice.name == "pbui_notice" and notice.text == "Snapshot of the selected area is saved."
+            and notice.icon == "icon_information", "✓: the firmware's notice: " .. tostring(notice.name))
+        d.shot("snapicons-notice")
+        d.wait(3.2)
+        d.check(UIManager._window_stack[#UIManager._window_stack].widget ~= notice, "gone after 3 seconds")
+    end)
     local item
     for _, a in ipairs(ui.annotation.annotations) do
         if a.pbui_snapshot then item = a end

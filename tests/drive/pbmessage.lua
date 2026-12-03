@@ -11,7 +11,6 @@ return function(d)
     -- The firmware's full experience: nothing skipped
     G_reader_settings:saveSetting("pbui_streamline", false)
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
-    local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
     local function near(a, b) return math.abs(a - b) <= 4 end
 
     local said
@@ -43,14 +42,12 @@ return function(d)
     d.tap(600, 400)
     d.wait(0.5)
     d.check(top() == q and said == nil, "a tap beside it does nothing")
-    d.tap(center(q:abs(q.cells[1].rel)))
-    d.wait(1)
+    d.button(q, 1)
     d.check(top() ~= q and said == "no", "NO: closed, on_no")
 
     q = ask("Delete comments: 2?")
     d.wait(1)
-    d.tap(center(q:abs(q.cells[2].rel)))
-    d.wait(1)
+    d.button(q, 2)
     d.check(top() ~= q and said == "yes", "YES: closed, on_yes")
 
     -- A long text with no spaces still wraps, inside the box
@@ -77,8 +74,7 @@ return function(d)
     d.check(c.cells[1].label == "Cancel" and c.cells[2].label == "OK", "CANCEL | OK")
     d.shot("pbmessage-confirm")
     said = nil
-    d.tap(center(c:abs(c.cells[2].rel)))
-    d.wait(1)
+    d.button(c, 2)
     d.check(top() ~= c and said == "ok", "OK: closed, on_ok")
     c = PbMessage.confirm{ text = "x", ok_text = "Delete", on_cancel = function() said = "cancel" end }
     d.wait(0.5)
@@ -162,12 +158,11 @@ return function(d)
         d.check(dlg.name == "pbui_common_dialog" and dlg.title == item.text
             and dlg.buttons[1] == "Disable" and dlg.buttons[2] == "Enable", "a tap: its dialog, DISABLE | ENABLE")
         if i then
-            local r = dlg:abs(dlg.cells[i].rel)
-            d.tap(r.x + r.w / 2, r.y + r.h / 2)
+            d.button(dlg, i)
         else
             dlg:onClose()
+            d.wait(1)
         end
-        d.wait(1)
         d.check(top() ~= dlg, "closed")
     end
     choose(1)

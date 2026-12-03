@@ -95,29 +95,24 @@ return function(d)
 
     -- The comment's Delete note: with the firmware's prompts (Streamline interactions off)
     -- asked first, "Delete note, are you sure?" CANCEL | OK
-    G_reader_settings:saveSetting("pbui_streamline", false)
-    local function deleteNote()
-        ry = notes.body.y - notes.scroll.offset + notes.rows[2].y
-        d.hold(600, ry + 40)
-        d.wait(0.8)
-        menu = top()
-        local item = menu:itemRect(#menu.choices)
-        d.tap(item.x + 100, item.y + item.h / 2)
-        d.wait(1)
-        local q = top()
-        d.check(q.name == "pbui_question" and q.text == _("Delete note, are you sure?"), "Delete note: asked")
-        return q
-    end
-    local function press(q, i)
-        local r = q:abs(q.cells[i].rel)
-        d.tap(r.x + r.w / 2, r.y + r.h / 2)
-        d.wait(1.2)
-    end
-    press(deleteNote(), 1)
-    d.check(top() == c and #notes.rows == 2 and #ui.annotation.annotations == 2, "CANCEL: kept")
-    press(deleteNote(), 2)
-    d.check(top() == c and #notes.rows == 1 and #ui.annotation.annotations == 1, "OK: deleted, the list redrawn")
-    G_reader_settings:delSetting("pbui_streamline")
+    d.withPrompts(function()
+        local function deleteNote()
+            ry = notes.body.y - notes.scroll.offset + notes.rows[2].y
+            d.hold(600, ry + 40)
+            d.wait(0.8)
+            menu = top()
+            local item = menu:itemRect(#menu.choices)
+            d.tap(item.x + 100, item.y + item.h / 2)
+            d.wait(1)
+            local q = top()
+            d.check(q.name == "pbui_question" and q.text == _("Delete note, are you sure?"), "Delete note: asked")
+            return q
+        end
+        d.button(deleteNote(), 1, 1.2)
+        d.check(top() == c and #notes.rows == 2 and #ui.annotation.annotations == 2, "CANCEL: kept")
+        d.button(deleteNote(), 2, 1.2)
+        d.check(top() == c and #notes.rows == 1 and #ui.annotation.annotations == 1, "OK: deleted, the list redrawn")
+    end)
     d.shot("notes-deleted")
 
     -- The page goes to the note, without KOReader's marker (a black box at the line; the

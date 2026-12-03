@@ -19,6 +19,10 @@ The script returns a function given these, run once KOReader's main loop has sta
     d.check(condition, message)  -- fails the run unless condition holds
     d.shot(name)                 -- saves <screenshot-dir>/<name>.png
     d.copy(path, name)           -- copies a file to <screenshot-dir>/<name>.png
+    d.button(dialog, i, seconds) -- taps a dialog's i-th button (its cells[i].rel), then waits
+                                 -- (1 s unless said): pbmessage's questions, commondialog
+    d.withPrompts(fn)            -- runs fn with Streamline interactions off (the skippable
+                                 -- prompts shown), then puts the setting back as it was
     d.log(...)
 
 KOReader quits when it ends, or after an error.
@@ -164,6 +168,22 @@ local function start(UIManager)
         local to = shot_dir .. "/" .. name .. ".png"
         require("ffi/util").copyFile(path, to)
         print("drive: " .. to)
+    end
+    function d.button(dialog, i, seconds)
+        local r = dialog:abs(dialog.cells[i].rel)
+        d.tap(r.x + r.w / 2, r.y + r.h / 2)
+        d.wait(seconds or 1)
+    end
+    function d.withPrompts(fn)
+        local was = G_reader_settings:readSetting("pbui_streamline")
+        G_reader_settings:saveSetting("pbui_streamline", false)
+        local ok, err = pcall(fn)
+        if was == nil then
+            G_reader_settings:delSetting("pbui_streamline")
+        else
+            G_reader_settings:saveSetting("pbui_streamline", was)
+        end
+        if not ok then error(err, 0) end
     end
     function d.log(...)
         logger.info("drive:", ...)

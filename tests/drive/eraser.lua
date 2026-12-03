@@ -120,18 +120,13 @@ return function(d)
         "a comment: asked, quoting it: " .. tostring(q.text))
     d.check(q.cells[1].label == _("No") and q.cells[2].label == _("Yes"), "NO | YES")
     d.shot("eraser-question")
-    local function press(i)
-        local b = q:abs(q.cells[i].rel)
-        d.tap(b.x + b.w / 2, b.y + b.h / 2)
-        d.wait(1)
-    end
-    press(1)
+    d.button(q, 1)
     d.check(exists(comment), "NO: kept")
     -- YES deletes it
     d.tap(centre(r))
     d.wait(1)
     q = top()
-    press(2)
+    d.button(q, 2)
     d.check(not exists(comment), "YES: deleted")
 
     -- A long comment quoted to 50 characters
@@ -139,7 +134,7 @@ return function(d)
     d.wait(1)
     q = top()
     d.check(q.text == 'This note contains the comment "' .. string.rep("b", 50) .. '..." Delete comment?', "cut at 50: " .. tostring(q.text))
-    press(1)
+    d.button(q, 1)
 
     -- A drag down over a plain mark and two comments: the plain one at once, then one
     -- question for both
@@ -153,7 +148,7 @@ return function(d)
     q = top()
     d.check(not exists(plain2), "the drag: the plain mark gone at once")
     d.check(q.name == "pbui_question" and q.text == T(_("Delete comments: %1?"), 2), "one question for both: " .. tostring(q.text))
-    press(2)
+    d.button(q, 2)
     d.check(not exists(long) and not exists(second), "YES: both deleted")
 
     -- A quick drag (pans ending in a swipe) erases too, and doesn't turn the page
