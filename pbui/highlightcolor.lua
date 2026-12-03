@@ -124,9 +124,11 @@ local plain_rect
 
 --- The next refresh over rect (a popup opening over the screen, its dimmed page beneath)
 --- isn't upgraded to HQ for colour shown before: that flashes, and the popup's closing
---- refresh, colour and all, comes soon after. One carrying colour itself still is.
-function HighlightColor.plainRefresh(rect)
-    plain_rect = rect and { x = rect.x, y = rect.y, w = rect.w, h = rect.h } or nil
+--- refresh, colour and all, comes soon after. One carrying colour itself still is, unless
+--- force: a faded dialog opening as a menu closes (the menu's page beneath is drawn again
+--- with its colour, but faded at once under the dialog, its colour back when it closes).
+function HighlightColor.plainRefresh(rect, force)
+    plain_rect = rect and { x = rect.x, y = rect.y, w = rect.w, h = rect.h, force = force } or nil
 end
 
 --- The screen's non-flashing partial refreshes of colour (or over colour last shown) go
@@ -147,7 +149,7 @@ function HighlightColor.installRefresh(screen)
             if plain and x and w and x <= plain.x and y <= plain.y
                     and x + w >= plain.x + plain.w and y + h >= plain.y + plain.h then
                 plain_rect = nil
-                if not color then use_hq = false end
+                if not color or plain.force then use_hq = false end
             end
             local bb = fb.full_bb or fb.bb
             if bb and w and h and w * h >= bb.w * bb.h * 0.5 then

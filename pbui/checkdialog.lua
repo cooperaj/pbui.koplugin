@@ -13,6 +13,7 @@ local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
 local Draw = require("pbui/draw")
+local HighlightColor = require("pbui/highlightcolor")
 local Overlay = require("pbui/overlay")
 
 local CheckDialog = Overlay:extend{
@@ -41,6 +42,10 @@ end
 
 function CheckDialog:show()
     UIManager:show(self)
+    -- Plain, not the HQ flash: the page beneath is only faded, even where it's drawn again
+    -- with its colour in the same refresh (a menu closing as this opens: a margin icon's
+    -- Delete note); its colour comes back when this closes
+    HighlightColor.plainRefresh(self.dimen, true)
     UIManager:setDirty(self, "ui")
 end
 
