@@ -16,7 +16,8 @@ A kind has:
 
 - in_list: false to leave it out of the notes tab;
 - menu = false: no long-press menu at all;
-- delete(hl, item): its menu's Delete note, if not KOReader's own highlight delete;
+- delete(hl, item): its own delete, if not Annotations.delete (NoteKinds.delete, used by
+  every Delete note);
 - deletable = false: not deleted with a highlight's bin, note mode's eraser or Clean (a
   screenshot note's image would be left behind: deleting one is its preview's).
 
@@ -188,6 +189,14 @@ end
 function NoteKinds.deletable(item)
     local kind = NoteKinds.of(item)
     return not (kind and kind.deletable == false)
+end
+
+--- A note deleted entirely: its kind's own delete (a screenshot's takes its files), else
+--- Annotations.delete
+function NoteKinds.delete(hl, item)
+    local kind = NoteKinds.of(item)
+    if kind and kind.delete then return kind.delete(hl, item) end
+    Annotations.delete(hl, item)
 end
 
 --- A note edited, as the selection popup's comment edits it

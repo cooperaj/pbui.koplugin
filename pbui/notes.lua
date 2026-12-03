@@ -863,12 +863,7 @@ function Notes:rename(row)
 end
 
 function Notes:delete(row)
-    -- A kind's own delete first (a screenshot's takes its files with it)
-    if row.kind and row.kind.delete then
-        row.kind.delete(self.ui.highlight, row.item)
-    else
-        Annotations.delete(self.ui.highlight, row.item)
-    end
+    NoteKinds.delete(self.ui.highlight, row.item)
     self.open[row.item] = nil
     self:layout(self.body)
     self.screen:redraw(self.body)
