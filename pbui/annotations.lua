@@ -84,6 +84,36 @@ function Annotations.highlightAtScreen(hl, pos)
     return page_pos and Annotations.highlightAt(hl, page_pos)
 end
 
+--- Every highlight under a path on the screen (a tap is one point, a drag its points in
+--- order), each once, in the order the path reaches them. Between two points the path is
+--- followed in steps no longer than STEP, so a quick drag doesn't jump a short mark.
+local STEP = 4
+function Annotations.highlightsAt(hl, points)
+    local items, seen = {}, {}
+    local list = hl.ui.annotation.annotations
+    local function at(x, y)
+        local page_pos = hl.view:screenToPageTransform({ x = x, y = y })
+        if not page_pos then return end
+        for _, box in ipairs(hl.view.highlight.visible_boxes or {}) do
+            local item = list[box.index]
+            if item and not seen[item] and inside(page_pos, box.rect) then
+                seen[item] = true
+                table.insert(items, item)
+            end
+        end
+    end
+    for i, p in ipairs(points) do
+        local prev = points[i - 1]
+        if prev then
+            local dx, dy = p.x - prev.x, p.y - prev.y
+            local n = math.ceil(math.max(math.abs(dx), math.abs(dy)) / STEP)
+            for k = 1, n - 1 do at(prev.x + dx * k / n, prev.y + dy * k / n) end
+        end
+        at(p.x, p.y)
+    end
+    return items
+end
+
 --- The text between two points on the screen, as KOReader's own selection gives it, and its
 --- boxes on the screen; nil if there's none there (or, in a PDF, they're on different pages)
 function Annotations.textBetween(hl, p0, p1)

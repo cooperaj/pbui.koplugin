@@ -191,6 +191,12 @@ function NoteKinds.deletable(item)
     return not (kind and kind.deletable == false)
 end
 
+--- Whether a note carries something not seen on the page (a comment, a dictionary note's
+--- parts, a screenshot): the firmware's eraser asks before it goes, a plain mark doesn't
+function NoteKinds.hasNote(item)
+    return hasComment(item) or DictNote.is(item) or item.pbui_snapshot ~= nil
+end
+
 --- A note deleted entirely: its kind's own delete (a screenshot's takes its files), else
 --- Annotations.delete
 function NoteKinds.delete(hl, item)
