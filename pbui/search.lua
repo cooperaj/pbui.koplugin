@@ -27,6 +27,7 @@ previous and next, the matches shaded as KOReader shades them.
 local Device = require("device")
 local Geom = require("ui/geometry")
 local InfoMessage = require("ui/widget/infomessage")
+local PbMessage = require("pbui/pbmessage")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 local _ = require("gettext")
@@ -238,7 +239,9 @@ local function findAll(ui, text)
     local results = doc:findAllText(text, true, 0, rs.findall_max_hits or 5000, false, rs.current_search_type.flags)
     UIManager:close(info)
     if not (results and results[1]) then
-        UIManager:show(InfoMessage:new{ text = _("No results in the document"), timeout = 2 })
+        -- The firmware's native notice (capture `search-no-results-stock`), in KOReader's
+        -- words: the firmware's "Unable to find anything on your request" is poor English
+        PbMessage.notice{ text = _("No results in the document") }
         return
     end
     local page = ui:getCurrentPage()

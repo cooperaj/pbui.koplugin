@@ -26,11 +26,9 @@ keeps the panel and its buttons.
 local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
-local InfoMessage = require("ui/widget/infomessage")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 local C_ = _.pgettext
-local T = require("ffi/util").template
 local Screen = Device.screen
 
 local Annotations = require("pbui/annotations")
@@ -100,10 +98,8 @@ local function marker(ui, panel)
         }
         return
     end
-    if not (hl and (hl.selected_text and hl.selected_text.pos0 or panel.source)) then
-        UIManager:show(InfoMessage:new{ text = _("Select a word in the book to save it to your notes."), timeout = 3 })
-        return
-    end
+    -- Nothing to save to: nothing happens, as the firmware's (no message)
+    if not (hl and (hl.selected_text and hl.selected_text.pos0 or panel.source)) then return end
     local result = panel:result()
     local mode = Dictionary.noteMode()
     local wants_definition = result and (mode == "definition" or mode == "all")
@@ -152,8 +148,8 @@ local function chooseDictionary(ui, panel)
             for j, r in ipairs(panel.results or {}) do
                 if r.dict == name and not r.no_result then index = j end
             end
+            -- Shown at once, without a message, as the firmware's
             panel:showResult(index or 0)
-            UIManager:show(InfoMessage:new{ text = T(_("%1 was chosen"), name), timeout = 2 })
         end,
     }:show()
 end
@@ -183,7 +179,7 @@ local function more(ui, panel)
     if Device:hasClipboard() then
         table.insert(extras, { text = C_("Text", "Copy"), callback = function()
             Device.input.setClipboardText(word)
-            UIManager:show(InfoMessage:new{ text = _("Selection copied to clipboard."), timeout = 2 })
+            PbMessage.info{ text = _("Selection copied to clipboard."), icon = "done", skippable = true }
         end })
     end
     Choice:new{

@@ -95,4 +95,15 @@ return function(d)
     d.wait(0.8)
     d.check(find("pbui_search_box") == nil and top() == ui, "a tap on the page leaves the search")
     d.check(ui.pbui_search == nil, "the match no longer marked")
+
+    -- Nothing found: the firmware's notice (capture `search-no-results-stock`), in KOReader's
+    -- words, gone by itself
+    require("pbui/search").find(ui, "zzqxzzqx")
+    d.wait(1)
+    local notice = find("pbui_notice")
+    d.check(notice ~= nil and notice.text == require("gettext")("No results in the document")
+        and find("pbui_search_box") == nil, "nothing found: the notice")
+    d.shot("search-no-results")
+    d.wait(3.2)
+    d.check(find("pbui_notice") == nil, "the notice gone by itself")
 end

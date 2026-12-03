@@ -42,7 +42,6 @@ Its states, as the firmware's (`state`, the QML's names; notedialogs.lua opens e
 
 local Device = require("device")
 local Geom = require("ui/geometry")
-local InfoMessage = require("ui/widget/infomessage")
 local InputText = require("ui/widget/inputtext")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
@@ -54,6 +53,7 @@ local Icons = require("pbui/icons")
 local Keyboard = require("pbui/keyboard")
 local Options = require("pbui/options")
 local Overlay = require("pbui/overlay")
+local PbMessage = require("pbui/pbmessage")
 local Theme = require("pbui/theme")
 
 local dp = Theme.dp
@@ -426,7 +426,7 @@ function CommentDialog:showMore()
         end)
         add(_("Copy all"), function()
             Device.input.setClipboardText(input:getText() or "")
-            UIManager:show(InfoMessage:new{ text = _("All text copied to clipboard."), timeout = 2 })
+            PbMessage.info{ text = _("All text copied to clipboard."), icon = "done", skippable = true }
         end)
     end
     add(_("Delete all"), function() input:delAll() end)

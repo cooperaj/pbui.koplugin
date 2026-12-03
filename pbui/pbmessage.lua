@@ -43,6 +43,21 @@ Any of them called with skippable = true is left out while Streamline interactio
 on_ok), an info message isn't shown, and the call returns nil. Questions that guard
 against losing something by accident (the eraser's) aren't skippable.
 
+Where they're used (the stock reader's, caught by screen grabs while acting on it):
+- question: the eraser's (never skipped), Delete note and Delete context (CANCEL | OK);
+- notice: a new screenshot saved; a search with nothing found (`search-no-results-stock`,
+  in KOReader's words: the firmware's "Unable to find anything on your request" is poor
+  English);
+- confirm: the dictionary panel's remove marker;
+- info: a translation saved to the notes; Copy all (the comment dialog's ···) and Copy (the
+  dictionary's ··· More), which the firmware hasn't, in its look.
+
+The firmware shows nothing where KOReader would after choosing a dictionary, or after the
+dictionary's marker with no word selected; pbui shows nothing too. KOReader's own messages
+kept on purpose: "Searching…" (the firmware's hourglass, not done yet), "Not available
+yet." (pbui's), the JIT guard's warning and the system fonts offer (KOReader matters), and
+a setting's help on the Settings screen (KOReader's help text).
+
 Further stock questions and messages use these (the Eraser plan lists those found).
 ]]
 

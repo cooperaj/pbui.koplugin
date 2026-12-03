@@ -96,9 +96,8 @@ return function(d)
     d.check(c.name == "pbui_choice" and #c.choices == 2 and c.choices[1].checked, "the dictionaries, the one shown ticked")
     d.shot("dictionary-choose")
     tapChoice(c, 2)
-    d.check(top().name ~= "pbui_choice", "chosen")
-    UIManager:close(top()) -- the message
-    d.wait(0.3)
+    -- No message, as the firmware's: the panel again at once
+    d.check(top() == p, "chosen: the panel again, no message")
     d.check(p.index == 2 and p:result().dict == "Test Dictionary", "its definition shown")
     d.check(ui.dictionary.preferred_dictionaries[1] == "Test Dictionary"
         and ui.doc_settings:readSetting("preferred_dictionaries")[1] == "Test Dictionary", "the book's preferred dictionary")
