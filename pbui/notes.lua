@@ -862,11 +862,13 @@ function Notes:rename(row)
     }:show()
 end
 
+-- Delete note: asked first, as everywhere (NoteKinds.askDelete), then the list without it
 function Notes:delete(row)
-    NoteKinds.delete(self.ui.highlight, row.item)
-    self.open[row.item] = nil
-    self:layout(self.body)
-    self.screen:redraw(self.body)
+    NoteKinds.askDelete(self.ui.highlight, row.item, function()
+        self.open[row.item] = nil
+        self:layout(self.body)
+        self.screen:redraw(self.body)
+    end)
 end
 
 function Notes:goTo(row)

@@ -232,15 +232,40 @@ return function(d)
     local cx2 = item.pbui_dict.context
     d.check(cx2 and cx2.before == "now the " and cx2.word == "word" and cx2.after == " sits here"
         and DictNote.is(item), "saved, the word still marked in it")
-    -- Delete context: neither part left, so the note goes (user, 2026-11-30)
-    n = icons()[1]
-    d.hold(centre(n.frame))
-    d.wait(1)
-    local item2 = top():itemRect(2)
-    d.tap(item2.x + 100, item2.y + item2.h / 2)
-    d.wait(1.5)
+    -- With the firmware's prompts (Streamline interactions off): its Delete note asks
+    -- (`dict-icon-delete-note`; every Delete note does), CANCEL keeps it
+    G_reader_settings:saveSetting("pbui_streamline", false)
+    local function choose(i)
+        n = icons()[1]
+        d.hold(centre(n.frame))
+        d.wait(1)
+        local it = top():itemRect(i)
+        d.tap(it.x + 100, it.y + it.h / 2)
+        d.wait(1.2)
+        return top()
+    end
+    local function press(q, i)
+        local r2 = q:abs(q.cells[i].rel)
+        d.tap(r2.x + r2.w / 2, r2.y + r2.h / 2)
+        d.wait(1.5)
+    end
+    local q = choose(3)
+    d.check(q.name == "pbui_question" and q.text == _("Delete note, are you sure?")
+        and q.cells[1].label == _("Cancel") and q.cells[2].label == _("OK"), "Delete note: asked, CANCEL | OK")
+    d.shot("noteicons-delete-note-question")
+    press(q, 1)
+    d.check(Annotations.indexOf(hl, item) ~= nil, "CANCEL: the note kept")
+    -- Delete context asks too (`dict-icon-delete-context`); CANCEL keeps it, OK deletes it:
+    -- neither part left, so the note goes (user, 2026-11-30)
+    q = choose(2)
+    d.check(q.name == "pbui_question" and q.text == _("Are you sure you want to delete context?"), "Delete context: asked")
+    press(q, 1)
+    d.check(item.pbui_dict.context ~= nil, "CANCEL: the context kept")
+    q = choose(2)
+    press(q, 2)
     d.check(Annotations.indexOf(hl, item) == nil and #icons() == 0,
-        "Delete context with no translation left: the note deleted, its icon gone")
+        "OK, no translation left: the note deleted, its icon gone")
+    G_reader_settings:delSetting("pbui_streamline")
 
     -- Note mode: the icon still at the screen's edge, its tap the same
     mark(500, 1200, "in note mode")

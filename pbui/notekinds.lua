@@ -33,6 +33,7 @@ local _ = require("gettext")
 local Annotations = require("pbui/annotations")
 local DictNote = require("pbui/dictnote")
 local NoteDialogs = require("pbui/notedialogs")
+local PbMessage = require("pbui/pbmessage")
 local SnapNote = require("pbui/snapnote")
 local SnapPreview = require("pbui/snappreview")
 
@@ -130,7 +131,14 @@ local KINDS = {
                 table.insert(items, { text = _("Edit context"), icon = "edit_context",
                     action = NoteDialogs.editContext })
                 table.insert(items, { text = _("Delete context"), icon = "delete_context",
-                    action = function(hl, it) DictNote.setContext(hl, it, nil) end })
+                    action = function(hl, it)
+                        -- The firmware asks (capture `dict-icon-delete-context`)
+                        PbMessage.question{
+                            text = _("Are you sure you want to delete context?"),
+                            no_text = _("Cancel"), yes_text = _("OK"), skippable = true,
+                            on_yes = function() DictNote.setContext(hl, it, nil) end,
+                        }
+                    end })
             end
             return items
         end,
@@ -203,6 +211,20 @@ function NoteKinds.delete(hl, item)
     local kind = NoteKinds.of(item)
     if kind and kind.delete then return kind.delete(hl, item) end
     Annotations.delete(hl, item)
+end
+
+--- Delete note, as the firmware's menus give it (a margin icon's, a notes tab row's): asked
+--- first, "Delete note, are you sure?" CANCEL | OK (capture `dict-icon-delete-note`; user:
+--- wherever Delete note is), skippable; then NoteKinds.delete and on_deleted
+function NoteKinds.askDelete(hl, item, on_deleted)
+    PbMessage.question{
+        text = _("Delete note, are you sure?"),
+        no_text = _("Cancel"), yes_text = _("OK"), skippable = true,
+        on_yes = function()
+            NoteKinds.delete(hl, item)
+            if on_deleted then on_deleted() end
+        end,
+    }
 end
 
 --- A note edited, as the selection popup's comment edits it

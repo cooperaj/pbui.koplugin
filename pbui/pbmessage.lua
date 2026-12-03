@@ -8,7 +8,7 @@ capitals, a 1 px line above them and between them; the left one or Back closes t
 and calls its cancel, the right one closes it and calls its action; a tap elsewhere does
 nothing.
 
-- PbMessage.question{ text, on_yes, on_no }: NO | YES. Native (InkView's own dialog,
+- PbMessage.question{ text, on_yes, on_no }: NO | YES (or its own labels). Native (InkView's own dialog,
   which the reader's eraser calls from PenBridge), so not in any QML: its sizes are from
   the captures `eraser-dialog-comment`, `-two`, `-dict` and `-long` (1264x1680, dp 2.176),
   the same box in all four whatever the text. A box dp(497) by dp(238), its bottom dp(60)
@@ -242,7 +242,7 @@ function Question:layout(sw, sh)
     self.border = dp(4.32)
     self:layoutRow(dp(29), dp(46.5), dp(50.5), w - dp(30))
     local bh = dp(54.7)
-    self:layoutButtons(w, h - self.border - bh, bh, self.border, { _("No"), _("Yes") })
+    self:layoutButtons(w, h - self.border - bh, bh, self.border, { self.no_text or _("No"), self.yes_text or _("Yes") })
     self:place(sw, sh, w, h, dp(60))
 end
 
@@ -330,9 +330,14 @@ local function show(class, args, skippable)
     return m
 end
 
---- The native question, NO | YES, shown: { text, on_yes, on_no, skippable }
+--- The native question, shown: { text, on_yes, on_no, skippable, no_text, yes_text }. Its
+--- buttons NO | YES unless no_text / yes_text say otherwise (CANCEL | OK for a note's
+--- deletes: captures `dict-icon-delete-note`, `dict-icon-delete-context`).
 function PbMessage.question(args)
-    return show(Question, { text = args.text, on_ok = args.on_yes, on_cancel = args.on_no }, args.skippable)
+    return show(Question, {
+        text = args.text, on_ok = args.on_yes, on_cancel = args.on_no,
+        no_text = args.no_text, yes_text = args.yes_text,
+    }, args.skippable)
 end
 
 --- The shared controls' confirmation, CANCEL | OK, shown: { text, cancel_text, ok_text,
