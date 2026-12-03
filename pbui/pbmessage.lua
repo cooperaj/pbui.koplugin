@@ -169,6 +169,34 @@ function Message:freeContent()
     if self.textbox then self.textbox:free() end
 end
 
+-- Gone after a while: the notice and the info message ----------------------------------
+
+-- Closes itself `timeout` seconds after it's shown, or at a tap anywhere; no buttons
+local Timed = Message:extend{
+    timeout = 2,
+}
+
+function Timed:init()
+    CheckDialog.init(self)
+    self.autohide = function() self:onClose() end
+    UIManager:scheduleIn(self.timeout, self.autohide)
+end
+
+function Timed:paintTo(bb)
+    self:paintFade(bb)
+    Draw.dialogFrame(bb, self.dialog, self.border, self.radius)
+    self:paintRow(bb)
+end
+
+function Timed:onTap()
+    return self:onClose()
+end
+
+function Timed:onClose()
+    UIManager:unschedule(self.autohide)
+    return CheckDialog.onClose(self)
+end
+
 -- Two buttons along the bottom: cancel on the left, the action on the right --------------
 
 local Ask = Message:extend{
@@ -256,7 +284,7 @@ end
 -- face; as high as the icon and dp(46.5) above and below it (389 px), on screen about 3
 -- seconds.
 
-local Notice = Message:extend{
+local Notice = Timed:extend{
     name = "pbui_notice",
     icon = "icon_information",
     line_pitch = Question.line_pitch,
@@ -264,33 +292,12 @@ local Notice = Message:extend{
 }
 Notice.face = Question.face
 
-function Notice:init()
-    CheckDialog.init(self)
-    self.autohide = function() self:onClose() end
-    UIManager:scheduleIn(self.timeout, self.autohide)
-end
-
 function Notice:layout(sw, sh)
     local w = dp(497)
     self.border = dp(4.32)
     local top = dp(46.5)
     local row_h = self:layoutGrowingRow(dp(29), top, dp(50.5), w + dp(29) - dp(30))
     self:place(sw, sh, w, row_h + 2 * top, dp(60))
-end
-
-function Notice:paintTo(bb)
-    self:paintFade(bb)
-    Draw.dialogFrame(bb, self.dialog, self.border)
-    self:paintRow(bb)
-end
-
-function Notice:onTap()
-    return self:onClose()
-end
-
-function Notice:onClose()
-    UIManager:unschedule(self.autohide)
-    return CheckDialog.onClose(self)
 end
 
 -- The shared controls' ConfirmationDialog: CANCEL | OK ----------------------------------
@@ -320,18 +327,12 @@ end
 
 -- The info message ----------------------------------------------------------------------
 
-local Info = Message:extend{
+local Info = Timed:extend{
     name = "pbui_info",
     icon = "icon_information",
     -- Seconds until it closes by itself (InfoMessage's autohideInterval)
     timeout = 2,
 }
-
-function Info:init()
-    CheckDialog.init(self)
-    self.autohide = function() self:onClose() end
-    UIManager:scheduleIn(self.timeout, self.autohide)
-end
 
 function Info:layout(sw, sh)
     local w = dp(465)
@@ -341,21 +342,6 @@ function Info:layout(sw, sh)
     -- No taller than the firmware lets it be before it scrolls; beyond, the text is cut
     local h = math.min(row_h + 2 * top, sh - 2 * Theme.fromDesign(112))
     self:place(sw, sh, w, h, dp(80))
-end
-
-function Info:paintTo(bb)
-    self:paintFade(bb)
-    Draw.dialogFrame(bb, self.dialog, self.border, self.radius)
-    self:paintRow(bb)
-end
-
-function Info:onTap()
-    return self:onClose()
-end
-
-function Info:onClose()
-    UIManager:unschedule(self.autohide)
-    return CheckDialog.onClose(self)
 end
 
 -- The calls -----------------------------------------------------------------------------
@@ -388,13 +374,18 @@ function PbMessage.question(args)
     }, args.skippable)
 end
 
---- The native notice, shown: { text, icon (a name in ICONS, "information" by default),
---- timeout (seconds, 3 by default), skippable }
-function PbMessage.notice(args)
+-- A timed message's args, its icon named in ICONS made the theme's
+local function withIcon(args)
     local copy = {}
     for k, v in pairs(args) do copy[k] = v end
     copy.icon = ICONS[args.icon or "information"] or args.icon
-    return show(Notice, copy, args.skippable)
+    return copy
+end
+
+--- The native notice, shown: { text, icon (a name in ICONS, "information" by default),
+--- timeout (seconds, 3 by default), skippable }
+function PbMessage.notice(args)
+    return show(Notice, withIcon(args), args.skippable)
 end
 
 --- The shared controls' confirmation, CANCEL | OK, shown: { text, cancel_text, ok_text,
@@ -406,10 +397,7 @@ end
 --- The info message, shown: { text or parts, icon (a name in ICONS, "information" by
 --- default), timeout (seconds, 2 by default), skippable }
 function PbMessage.info(args)
-    local copy = {}
-    for k, v in pairs(args) do copy[k] = v end
-    copy.icon = ICONS[args.icon or "information"] or args.icon
-    return show(Info, copy, args.skippable)
+    return show(Info, withIcon(args), args.skippable)
 end
 
 return PbMessage
