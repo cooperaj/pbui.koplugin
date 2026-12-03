@@ -1,7 +1,7 @@
 -- The note kinds' table (docs/note-kinds.json, rendered by scripts/render-note-kinds.py)
 -- against notekinds.lua: for a note of each kind, the margin icon's and the notes tab row's
 -- menus (NoteKinds.menu, then Delete note), note mode's mark menu (View comment or
--- Comment, Clean), the selection popup's bin and what the eraser does, as the table says.
+-- Comment, Clean), the selection popup's bin (on every mark) and what the eraser does, as the table says.
 -- The other places (taps, the Bookmarks tab, the preview) are checked by their own tests.
 return function(d)
     local JSON = require("json")
@@ -71,8 +71,8 @@ return function(d)
             local mark = items(cells.mark)
             local label = NoteKinds.markViews(item) and "View comment" or "Comment"
             d.check(mark[2] == label, id .. " mark: " .. label)
-            d.check(has(mark, "Clean") == NoteKinds.markDeletable(item), id .. " mark: Clean as the kind says")
-            d.check(has(items(cells.popup), "Bin") == NoteKinds.markDeletable(item), id .. " popup: bin as the kind says")
+            d.check(has(mark, "Clean"), id .. " mark: Clean")
+            d.check(has(items(cells.popup), "Bin"), id .. " popup: the bin")
             local erase = items(cells.eraser)[1]
             d.check((erase:find("^Asked first") ~= nil) == NoteKinds.hasNote(item), id .. " eraser: " .. erase)
         else

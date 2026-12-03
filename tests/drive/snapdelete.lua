@@ -3,6 +3,7 @@
 -- one, the firmware's dialog (DELETE ALL | DELETE SCREENSHOT | DELETE COMMENT): × leaves it
 -- all, DELETE COMMENT takes it back to a bookmark with the preview still open, DELETE
 -- SCREENSHOT leaves a plain comment highlight without the files, DELETE ALL takes the lot.
+-- And the bin on its word's popup takes the lot at once.
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -129,6 +130,23 @@ return function(d)
     d.check(find("pbui_snap_preview") == nil and Annotations.indexOf(ui.highlight, taken[4]) == nil, "DELETE ALL: the note gone")
     d.check(not exists(f4) and not exists(c4), "its files gone")
     d.shot("snapdelete-after")
+
+    -- Its word's popup's bin: the whole note at once, with its files (the second, a
+    -- bookmark again since DELETE COMMENT, commented again: a highlight on its word)
+    taken[2] = SnapNote.addComment(ui, taken[2], "Comment again", "yellow")
+    d.wait(1)
+    local fb, cb = files(snaps[2])
+    local i2 = Annotations.indexOf(ui.highlight, taken[2])
+    local box2 = Annotations.highlightBoxes(ui.highlight, i2)[1]
+    d.hold(center(box2))
+    d.wait(1)
+    local pp = UIManager._window_stack[#UIManager._window_stack].widget
+    d.check(pp.name == "pbui_selection_popup" and pp.trash ~= nil, "its word's popup has the bin")
+    local t = pp.trash
+    d.tap(pp.panel.x + t.dx + t.size / 2, pp.panel.y + t.dy + t.size / 2)
+    d.wait(1)
+    d.check(Annotations.indexOf(ui.highlight, taken[2]) == nil and not exists(fb) and not exists(cb),
+        "the bin: the note and its files gone")
 
     -- Tidied away
     local f, c = files(snaps[2])

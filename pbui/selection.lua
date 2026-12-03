@@ -179,8 +179,6 @@ function Selection.showForHighlight(hl, index, original_dialog)
     popup(hl, {
         boxes = boxes,
         existing = true,
-        -- A screenshot note's word has no bin (user, 2026-11-30): it's deleted from its preview
-        deletable = NoteKinds.markDeletable(item),
         on_drag = on_drag,
         on_drop = on_drop,
         has_note = Annotations.hasComment(item),
@@ -205,7 +203,8 @@ function Selection.showForHighlight(hl, index, original_dialog)
                 hl.pbui_lookup_item = item
                 hl.ui.dictionary:onLookupWord(util.cleanupSelectedText(item.text), false, boxes)
             elseif action == "delete" then
-                Annotations.delete(hl, item)
+                -- The whole note, at once, as the firmware's bin: a screenshot's files too
+                NoteKinds.delete(hl, item)
             end
         end,
     })

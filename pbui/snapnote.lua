@@ -285,6 +285,17 @@ function SnapNote.addComment(ui, item, text, color)
     return new
 end
 
+--- A commented screenshot's mark cleaned (note mode's Clean on its word): the comment and
+--- the highlight on its word go, whether the screenshot's own or there before, and the
+--- screenshot stays, a page bookmark at its word as one without a comment is (user,
+--- 2026-12-03; the firmware's Clean does nothing there, taken for a bug). Returns it.
+function SnapNote.clean(ui, item)
+    local s = item.pbui_snapshot
+    if not (item.drawer and s) then return item end
+    s.own_anchor = true
+    return SnapNote.removeComment(ui, item)
+end
+
 --- A screenshot note's comment taken away: its own highlight goes back to a page bookmark
 --- at its word; a highlight that was there before stays, without the note. Returns the
 --- note as it now is.

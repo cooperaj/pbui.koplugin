@@ -3,7 +3,7 @@
 -- highlight on its word with the note and colour (its date and screenshot kept), the
 -- preview opens again with the comment under the crop and no add comment, and the margin
 -- icon has the bubble; a tap on the comment edits it; DELETE takes it back to a bookmark;
--- its word's popup has no bin, note mode's eraser asks first, and its mark menu has no
+-- its word's popup has the bin, note mode's eraser asks first, and its mark menu has no
 -- Clean, and Comment (no View comment) starts a second note over the word.
 return function(d)
     local Event = require("ui/event")
@@ -126,17 +126,18 @@ return function(d)
         "moved: its anchor the highlight's new ends")
     item = moved
 
-    -- Its word's popup (a long press; a tap on a highlight does nothing of its own): no bin
+    -- Its word's popup (a long press; a tap on a highlight does nothing of its own), with
+    -- the bin (snapdelete.lua presses it)
     local box = Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, item))[1]
     d.hold(center(box))
     d.wait(1)
     local popup = top()
-    d.check(popup.name == "pbui_selection_popup" and popup.existing and popup.trash == nil, "its word's popup, no bin")
+    d.check(popup.name == "pbui_selection_popup" and popup.existing and popup.trash ~= nil, "its word's popup, with the bin")
     popup:close()
     d.wait(0.5)
 
     -- Note mode: the eraser asks before it goes (it has a comment), NO leaves it; its menu
-    -- has no Clean
+    -- is Edit, Comment (a second note), Clean (the comment and mark go, the screenshot stays)
     m = NoteMode.enter(ui, {})
     d.wait(1)
     d.tap(center(m:button("eraser").rect))
@@ -159,8 +160,9 @@ return function(d)
     for _, ch in ipairs(menu.choices or {}) do table.insert(mtexts, ch.text) end
     local _ = require("gettext")
     -- As the firmware's: Comment, not View comment, and it starts a new comment
-    d.check(menu.name == "pbui_choice" and table.concat(mtexts, "|") == _("Edit") .. "|" .. _("Comment"),
-        "its menu: Edit, Comment (no View comment, no Clean): " .. table.concat(mtexts, "|"))
+    d.check(menu.name == "pbui_choice"
+        and table.concat(mtexts, "|") == _("Edit") .. "|" .. _("Comment") .. "|" .. _("Clean"),
+        "its menu: Edit, Comment (no View comment), Clean: " .. table.concat(mtexts, "|"))
     local before_n, note_was = #ui.annotation.annotations, item.note
     menu:choose(2)
     d.wait(1)
@@ -179,6 +181,22 @@ return function(d)
         and Annotations.indexOf(ui.highlight, item) ~= nil and item.note == note_was,
         "a second note over the word; the screenshot's comment kept")
     if second then ui.highlight:deleteHighlight(Annotations.indexOf(ui.highlight, second)) end
+    d.wait(0.5)
+
+    -- Clean: the comment and the highlight on its word go, the screenshot stays (a page
+    -- bookmark at its word, its files kept)
+    d.tap(center(sbox))
+    d.wait(1)
+    top():choose(3)
+    d.wait(1)
+    local cleaned = snapNotes()
+    d.check(#cleaned == 1 and cleaned[1].drawer == nil and cleaned[1].note == nil and cleaned[1].pbui_snapshot == snap
+        and cleaned[1].page == snap.word.pos0 and Annotations.indexOf(ui.highlight, item) == nil,
+        "Clean: a plain screenshot at its word again")
+    local lfs = require("libs/libkoreader-lfs")
+    d.check(lfs.attributes(snap.file, "mode") == "file", "Clean: its image kept")
+    -- Commented again, for what follows
+    require("pbui/snapnote").addComment(ui, cleaned[1], note_was, "yellow")
     d.wait(0.5)
     NoteMode.exit(ui)
     d.wait(1)

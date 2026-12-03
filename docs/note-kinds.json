@@ -76,10 +76,8 @@
       "row": { "items": ["Rename screenshot", "Edit comment", "Delete comment", "Delete note"],
                "left_out": ["Select Multiple ≠"] },
       "bookmarks": { "none": "not listed" },
-      "popup": { "items": ["Colours", "Comment: edit", "···", "Web search", "Dictionary"],
-                 "left_out": ["Bin ≠"] },
-      "mark": { "items": ["Edit *", "Comment: a new note"],
-                "left_out": ["Clean ≠ (does nothing on stock)"] },
+      "popup": { "items": ["Colours", "Comment: edit", "···", "Web search", "Dictionary", "Bin: the whole note, with its files"] },
+      "mark": { "items": ["Edit *", "Comment: a new note", "Clean: comment and mark go, screenshot kept ≠"] },
       "eraser": { "items": ["Asked first, then deleted with its files"] },
       "preview": { "items": ["Edit screenshot: its own area ≠", "Comment: tap to edit", "Trash: DELETE ALL | DELETE SCREENSHOT | DELETE COMMENT"] }
     },

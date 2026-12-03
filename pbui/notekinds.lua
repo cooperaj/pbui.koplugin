@@ -29,10 +29,11 @@ A kind has:
 - mark_comment = "new": note mode's mark menu offers Comment even with a comment, not
   View comment, and it starts a new comment over the same words, a second note (a
   commented screenshot's word, as the firmware's: user, 2026-12-03);
-- mark_delete = false: its word isn't deleted as a mark: no bin in its popup, no Clean in
-  note mode's mark menu (a screenshot note's: user, 2026-11-30; the firmware's Clean does
-  nothing there either). It's deleted from its preview or its menus' Delete note; note
-  mode's eraser takes it too, through NoteKinds.delete, after its question.
+- clean(hl, item): its own note mode Clean, if not NoteKinds.delete (a commented
+  screenshot's: the comment and its word's highlight go, the screenshot stays, user
+  2026-12-03; the firmware's does nothing there). Its word's popup's bin deletes the whole
+  note at once, as the firmware's (user, 2026-12-03), through NoteKinds.delete; so do its
+  menus' Delete note and note mode's eraser, after their questions.
 
 The screenshot notes (snapnote.lua) are two more kinds, tried first: one with a comment (a
 highlight on its word) and one without (a page bookmark). Their margin icon is placed
@@ -133,7 +134,7 @@ local KINDS = {
             }
         end,
         delete = deleteSnapshot,
-        mark_delete = false,
+        clean = function(hl, item) SnapNote.clean(hl.ui, item) end,
         mark_comment = "new",
     },
     -- A screenshot note alone: a page bookmark at its word
@@ -158,7 +159,6 @@ local KINDS = {
             return items
         end,
         delete = deleteSnapshot,
-        mark_delete = false,
     },
     -- A dictionary note (dictnote.lua): its translation and context, each edited apart
     {
@@ -282,10 +282,12 @@ function NoteKinds.markComment(hl, item, args)
     })
 end
 
---- Whether a note's word offers deleting it as a mark (the popup's bin, note mode's Clean)
-function NoteKinds.markDeletable(item)
+--- Note mode's Clean on a note's mark: its kind's own clean (a commented screenshot keeps
+--- its screenshot), else the note deleted (NoteKinds.delete)
+function NoteKinds.clean(hl, item)
     local kind = NoteKinds.of(item)
-    return not (kind and kind.mark_delete == false)
+    if kind and kind.clean then return kind.clean(hl, item) end
+    NoteKinds.delete(hl, item)
 end
 
 --- Whether a note carries something not seen on the page (a comment, a dictionary note's

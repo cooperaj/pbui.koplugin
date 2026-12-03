@@ -21,7 +21,7 @@ taps (and long presses, the same):
 - comment: a tap on a word opens the comment dialog for it, saved as a mark with its
   comment;
 - with either, a tap on a mark opens the firmware's popup menu (NotesModeMenu.qml): Edit
-  (books KOReader lays out itself), Comment or View comment, Clean (removes the mark);
+  (books KOReader lays out itself), Comment or View comment, Clean (removes the mark: NoteKinds.clean);
   Edit shows the mark's handles to drag, with × ✓ and comment (noteedit.lua);
 - eraser: a tap, or a drag across the page, removes the marks it touched when the finger
   lifts; marks with a note after the firmware's question (notemodeerase.lua). Swipes then
@@ -494,9 +494,7 @@ function NoteMode:markMenu(index)
     }
     add(NoteKinds.markViews(item) and _("View comment") or _("Comment"), "comment",
         function() NoteKinds.markComment(hl, item, args) end)
-    if NoteKinds.markDeletable(item) then
-        add(_("Clean"), "eraser", function() NoteKinds.delete(hl, item) end)
-    end
+    add(_("Clean"), "eraser", function() NoteKinds.clean(hl, item) end)
     Choice:new{ choices = choices, area = self:pageArea() }:show()
 end
 
