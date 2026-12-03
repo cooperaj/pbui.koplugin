@@ -38,4 +38,24 @@ return function(d)
     d.check(item.checked_func() == true and redrawn == 2, "ENABLE: on")
     G_reader_settings:delSetting("pbui_streamline")
     UIManager:setDirty(ui, "ui")
+
+    -- Other settings join the list (MenuItems.add): shown where available says, replaced by id
+    local MenuItems = require("pbui/menuitems")
+    local listed = #MenuItems.SETTINGS
+    local before = {}
+    MenuItems.addTo(before)
+    local n = #before.pbui.sub_item_table
+    local value = false
+    MenuItems.add{ id = "test", text = "Test", explanation = "x", get = function() return value end,
+                   set = function(on) value = on end, available = function() return false end }
+    local more = {}
+    MenuItems.addTo(more)
+    d.check(#MenuItems.SETTINGS == listed + 1 and #more.pbui.sub_item_table == n, "a setting not available: not shown")
+    MenuItems.add{ id = "test", text = "Test", explanation = "x", get = function() return value end,
+                   set = function(on) value = on end }
+    more = {}
+    MenuItems.addTo(more)
+    d.check(#MenuItems.SETTINGS == listed + 1 and #more.pbui.sub_item_table == n + 1
+        and more.pbui.sub_item_table[n + 1].text == "Test", "added again by id: replaced, shown")
+    table.remove(MenuItems.SETTINGS)
 end
