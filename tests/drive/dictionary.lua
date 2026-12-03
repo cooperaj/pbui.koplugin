@@ -157,7 +157,16 @@ return function(d)
     d.check(added and #added.pbui_dict.senses == 2 and added.note:find("To take shelter", 1, true)
         and added.note:find("sense 1", 1, true), "the chosen senses in the note")
     d.check(added and added.pbui_dict.context and added.note:find("“…", 1, true), "and the text around the word")
-    UIManager:close(top()) -- the message
+    -- The firmware's message: done icon, the word in bold, 4 seconds
+    local saved = top()
+    local bold_word
+    for _, w in ipairs(saved.textbox and saved.textbox.words or {}) do
+        if w.face ~= saved.textbox.words[1].face then bold_word = (bold_word or "") .. w.text end
+    end
+    d.check(saved.name == "pbui_info" and saved.icon == "icon_done" and saved.timeout == 4 and bold_word == p.word,
+        "the message: done, the word in bold: " .. tostring(saved.name) .. " " .. tostring(bold_word))
+    d.shot("dictionary-saved")
+    saved:onClose()
     d.wait(0.3)
     d.check(top() == p and p.has_note and button("marker").icon == "remove_marker", "the marker now removes it")
     d.shot("dictionary-has-note")
@@ -202,10 +211,10 @@ return function(d)
     -- Removing it
     tapButton("marker")
     local confirm = top()
-    d.check(confirm.name ~= "pbui_dict_panel", "asked first")
-    confirm.ok_callback()
-    UIManager:close(confirm)
-    d.wait(0.5)
+    d.check(confirm.name == "pbui_confirm" and confirm.cells[2].label == _("OK"), "asked first, CANCEL | OK")
+    local ok = confirm:abs(confirm.cells[2].rel)
+    d.tap(ok.x + ok.w / 2, ok.y + ok.h / 2)
+    d.wait(1)
     d.check(#ui.annotation.annotations == before and not p.has_note, "note removed")
 
     ui.dictionary.updateSdcvDictNamesOptions = updated

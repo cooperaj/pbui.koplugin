@@ -38,6 +38,7 @@ local DictNote = require("pbui/dictnote")
 local DictPanel = require("pbui/dictpanel")
 local DictText = require("pbui/dicttext")
 local Gcide = require("pbui/gcide")
+local PbMessage = require("pbui/pbmessage")
 
 local Dictionary = {}
 
@@ -71,24 +72,26 @@ local function save(ui, panel, senses)
     DictNote.save(hl, r and r.dict, senses, context)
     UIManager:setDirty(hl.dialog, "ui")
     panel:setHasNote(true)
-    UIManager:show(InfoMessage:new{
-        text = T(_("“%1” has been saved to your notes."), panel.word), timeout = 3,
-    })
+    -- The firmware's message (Dictionary.qml's saveNote): the word in bold, for 4 seconds
+    local before, after = _("Translation for %1 has been saved to your Notes"):match("^(.-)%%1(.*)$")
+    PbMessage.info{
+        parts = { { text = before }, { text = panel.word, bold = true }, { text = after } },
+        icon = "done", timeout = 4,
+    }
 end
 
 local function marker(ui, panel)
     local hl = ui.highlight
     if panel.has_note then
-        local ConfirmBox = require("ui/widget/confirmbox")
-        UIManager:show(ConfirmBox:new{
-            text = _("Delete this note?"),
-            ok_text = _("Delete"),
-            ok_callback = function()
+        -- The firmware's (Dictionary.qml's deleteNoteConfirmationDialog): CANCEL | OK
+        PbMessage.confirm{
+            text = _("Are you sure you want to delete the note?"),
+            on_ok = function()
                 local note = DictNote.onSelection(ui)
                 if note then Annotations.delete(hl, note) end
                 panel:setHasNote(false)
             end,
-        })
+        }
         return
     end
     if not (hl and hl.selected_text and hl.selected_text.pos0) then
