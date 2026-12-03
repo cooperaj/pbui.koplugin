@@ -43,8 +43,8 @@ return function(d)
     if Screen.bb:getInverse() == 1 then r, g, bl = 255 - r, 255 - g, 255 - bl end
     d.check(r > bl and g > bl, string.format("the mark shows yellowish: %d,%d,%d", r, g, bl))
     d.shot("notemode-night-marked")
-    -- Its menu in night mode: the page faded behind it (its text dimmer), and as it was
-    -- once it's gone
+    -- Its menu in night mode: the page as it was behind it (the firmware's compact menu
+    -- fades nothing), and as it was once it's gone
     local function sum()
         local t = 0
         for yy = 1150, 1220, 2 do
@@ -58,8 +58,8 @@ return function(d)
     local menu = UIManager._window_stack[#UIManager._window_stack].widget
     d.check(menu.name == "pbui_choice", "the mark's menu")
     d.shot("notemode-night-menu")
-    local faded = sum()
-    d.check(faded < before_menu * 0.8, string.format("the page faded behind it: %d from %d", faded, before_menu))
+    local behind = sum()
+    d.check(behind == before_menu, string.format("the page unfaded behind it: %d from %d", behind, before_menu))
     menu:onCancel()
     d.wait(1)
     d.check(sum() == before_menu, string.format("as it was once it's gone: %d, %d", sum(), before_menu))

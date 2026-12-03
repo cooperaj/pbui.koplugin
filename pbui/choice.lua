@@ -19,6 +19,13 @@ in BodySBold, pixelsFromDesign(95) high with its text 20 from the bottom. A choi
 (desktop_arrow_right) at its row's end, dp(12) after the text (ListPopup.qml's arrowImage,
 with DictionaryMorePopup's internalSpacing), pixelsFromDesign(28) in from the edge.
 
+With `compact`, it's note mode's menu for a mark instead (NotesModeMenu.qml, its
+BitmapTextButtons; the `notemode-mark-menu-stock` capture): centred on the screen, nothing
+faded, as narrow as its items: each row dp(57) high, the icon at its own size with the
+text straight after it, dp(13) either side of the widest, dp(7) inside the frame; no space
+above or below; a dp(1) line between rows, reaching dp(7) past the rows' text on either
+side.
+
 Measured from the firmware's Settings (Complete Page Refresh): a border of the firmware's
 dialogs (defaultDialogBorderThickness, dp(4.32), with defaultDialogBorderRadius), dp(6.9)
 inside it above and below, rows dp(51) high split by thin lines, the radio's centre
@@ -59,6 +66,8 @@ local Choice = Overlay:extend{
     -- `bookmarks-tab-hold` capture: the text dp(29) in, dp(57) after the longest; from the
     -- screen's middle)
     fit = false,
+    -- Note mode's mark menu (NotesModeMenu.qml): fitted, centred on the screen, unfaded
+    compact = false,
     -- A title above the choices (a sublist's)
     title = nil,
     -- Called with a choice's index
@@ -93,6 +102,7 @@ function Choice:init()
     self.border, self.pad, self.item_h = border, pad, dp(ITEM_H)
     self.radio_x, self.text_x = dp(44.6), dp(71.3) -- the radio's centre, the text, from the left
     if self.plain then self.text_x = self.fit and dp(29) or border + fd(28) end
+    if self.compact then return self:layoutCompact(w, h) end
     local face = Theme.face("body")
     local text_w = 0
     self.arrow_w = Icons.size("desktop_arrow_right", dp(25)).w
@@ -141,8 +151,32 @@ function Choice:init()
     self.pointer_y = math.max(py + dp(16), math.min(py + ph - dp(16), center))
 end
 
+-- Note mode's mark menu's size and place (see the header)
+function Choice:layoutCompact(w, h)
+    local face = Theme.face("body")
+    local border, offset, side = self.border, dp(7), dp(13)
+    self.item_h, self.pad, self.title_h, self.gap = dp(57), 0, 0, dp(1)
+    local content = 0
+    for _i, c in ipairs(self.choices) do
+        content = math.max(content, Icons.size(c.icon).w + Draw.textWidth(c.text, face))
+    end
+    local col_w = content + 2 * side
+    local pw = col_w + 2 * border + 2 * offset
+    local n = #self.choices
+    local ph = 2 * border + n * self.item_h + (n - 1) * self.gap
+    self.popup = Geom:new{ x = math.floor((w - pw) / 2), y = math.floor((h - ph) / 2), w = pw, h = ph }
+    -- The rows' column, and the lines between them
+    self.column = { x = self.popup.x + border + offset, w = col_w }
+    self.line = { x = self.column.x + side - offset, w = col_w - 2 * side + 2 * offset }
+    self.area = nil
+end
+
 function Choice:itemRect(i)
     local p = self.popup
+    if self.compact then
+        return Geom:new{ x = self.column.x, y = p.y + self.border + (i - 1) * (self.item_h + self.gap),
+                         w = self.column.w, h = self.item_h }
+    end
     return Geom:new{
         x = p.x + self.border, y = p.y + self.border + self.pad + self.title_h + (i - 1) * self.item_h,
         w = p.w - 2 * self.border, h = self.item_h,
@@ -152,6 +186,7 @@ end
 -- Fades everything but the row, once, and keeps it (see Panel:paintFade)
 -- The given area faded, or everything but the row it's for
 function Choice:paintFade(bb)
+    if self.compact then return end
     if self.beside then
         self.fader:paint(bb, self.dimen, self.beside)
     elseif self.area then
@@ -163,6 +198,7 @@ function Choice:paintFade(bb)
 end
 
 function Choice:paintTo(bb, x, y)
+    if self.compact then return self:paintCompact(bb) end
     self:paintFade(bb)
     local p = self.popup
     local border = self.border
@@ -203,6 +239,23 @@ function Choice:paintTo(bb, x, y)
         end
         -- Only while pressed, redrawn a moment later (draw.lua, "Two device pitfalls", 2)
         if self.pressed == i then bb:invertRect(r.x, r.y, r.w, r.h - 1) end
+    end
+end
+
+-- Note mode's mark menu: each icon at its size, its text after it, lines between rows; a
+-- pressed row inverted
+function Choice:paintCompact(bb)
+    Draw.dialogFrame(bb, self.popup, self.border)
+    local face = Theme.face("body")
+    for i, c in ipairs(self.choices) do
+        local r = self:itemRect(i)
+        local size = Icons.size(c.icon)
+        Draw.icon(bb, c.icon, Geom:new{ x = r.x, y = r.y, w = size.w, h = r.h })
+        Draw.text(bb, c.text, face, Geom:new{ x = r.x + size.w, y = r.y, w = r.w - size.w, h = r.h }, "left")
+        if i < #self.choices then
+            Draw.fill(bb, self.line.x, r.y + r.h, self.line.w, self.gap, Theme.BLACK)
+        end
+        if self.pressed == i then bb:invertRect(r.x, r.y, r.w, r.h) end
     end
 end
 

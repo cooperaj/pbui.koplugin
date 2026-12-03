@@ -415,11 +415,6 @@ end
 
 -- The page -------------------------------------------------------------------------------
 
--- The page's area under the toolbar, for the mark's menu
-function NoteMode:pageArea()
-    return Geom:new{ x = 0, y = self.bar.h, w = self.dimen.w, h = self.dimen.h - self.bar.h }
-end
-
 -- A word selected at a point (on the page as KOReader draws it), as KOReader's long press
 -- selects one; false if there's none. KOReader's refresh is for where it would be at full
 -- size, so the whole page is refreshed.
@@ -495,7 +490,8 @@ function NoteMode:markMenu(index)
     add(NoteKinds.markViews(item) and _("View comment") or _("Comment"), "comment",
         function() NoteKinds.markComment(hl, item, args) end)
     add(_("Clean"), "eraser", function() NoteKinds.clean(hl, item) end)
-    Choice:new{ choices = choices, area = self:pageArea() }:show()
+    -- The firmware's own compact menu, centred on the screen (NotesModeMenu.qml)
+    Choice:new{ choices = choices, compact = true }:show()
 end
 
 function NoteMode:onPageTap(ges)
