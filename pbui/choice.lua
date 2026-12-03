@@ -39,7 +39,6 @@ local Screen = Device.screen
 
 local Draw = require("pbui/draw")
 local Fade = require("pbui/fade")
-local HighlightColor = require("pbui/highlightcolor")
 local Icons = require("pbui/icons")
 local Overlay = require("pbui/overlay")
 local Theme = require("pbui/theme")
@@ -260,10 +259,8 @@ function Choice:paintCompact(bb)
 end
 
 function Choice:show()
-    UIManager:show(self)
-    -- Plain, not the HQ flash for colour beneath (the notes'): the page is only dimmed
-    HighlightColor.plainRefresh(self.dimen)
-    UIManager:setDirty(nil, "ui", self.dimen)
+    -- The page beneath only dimmed (or, compact, untouched): opened plain, its swatches HQ
+    self:showOver()
 end
 
 function Choice:onClose()

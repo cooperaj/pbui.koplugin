@@ -25,6 +25,15 @@ has that (its framebuffer gains panel_has_color), the same is done here: a non-f
 partial refresh of colour, or over a panel colour was last shown on, goes the way of its
 flashing counterpart (PartialUpdateHQ on that base), the flag kept from the dithered hint
 in place of #2605's pixel scan. And a fast refresh drops the dithered hint, as #2613 does.
+
+The rules, then, for a non-flashing partial refresh on such a PocketBook (installRefresh):
+- HQ when it carries colour, or the panel showed colour there last;
+- plain for an overlay opening over the page (Overlay:showOver, setting plainRefresh): its
+  page beneath only dimmed or faded, its colour refreshed when it closes. Colour of the
+  overlay's own (a menu's swatches) still gets HQ, unless the page is faded under it at
+  once (a dialog: `faded`), where anything coloured in that refresh is the faded page;
+- plain for the whole screen again just after a full refresh with no input since (a book
+  opening repaints twice after its full refresh, which flashed already).
 ]]
 
 local bit = require("bit")

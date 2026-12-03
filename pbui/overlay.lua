@@ -10,10 +10,25 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local time = require("ui/time")
 
+local HighlightColor = require("pbui/highlightcolor")
+
 local Overlay = InputContainer:extend{
     covers_fullscreen = false,
     press_delay = 0.1, -- seconds the pressed look shows before the action
 }
+
+--- Shows an overlay that covers the screen over the page (a popup menu, a dialog), its
+--- opening refresh plain rather than the colour PocketBooks' HQ flash for the colour
+--- beneath (highlightcolor.lua's rules): what's beneath is only dimmed or faded, and its
+--- colour is refreshed properly when the overlay closes, soon after. args.faded: the page
+--- is faded under it at once, so even colour drawn in the same refresh (a menu closing as
+--- this opens: a margin icon's Delete note) goes plain; without it, colour of the
+--- overlay's own (a menu's colour swatches) still gets HQ.
+function Overlay:showOver(args)
+    UIManager:show(self)
+    HighlightColor.plainRefresh(self.dimen, args and args.faded)
+    UIManager:setDirty(self, "ui", self.dimen)
+end
 
 -- "hold_pan" -> "HoldPan"
 local function eventName(gesture)
