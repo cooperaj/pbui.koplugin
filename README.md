@@ -5,32 +5,39 @@ Do you like the Pocketbook UI? Do you use the stock library app (or maybe anothe
 Then this plugin is for you!
 
 ### __pbui__ is a full reader component and menu skin of KOReader. 
-It implements many of the features the the PocketBook reader offers on top of KOReader.
+It implements many of the features the PocketBook reader offers on top of KOReader.
 
 * Most everything you'd expect to do in the stock PocketBook app, but in KOReader
-* Tap in the centre to bring up the controls with text and view settings, rotation controls and, Note and Dictionary modes as well as the book menu and global search.
-* Note mode lets you highlight/mark text with Pocketbook drag handles, add comments to those highlights and then view the results in the Notes tab.
-* Dictionary mode lets you quickly tap on a word whilst reading to bring up the dictionary panel. You can highlight the word and attach notes as well as the dictionary definition to the annotation. They even appear differently in the Notes tab, just like on PocketBook's reader. The GNU Collaborative International Dictionary of English even gives you the option to pick the particular meaning to attach.
-* Fully working table of contents, bookmarks, notes and information tabs under the book menu.
+* Tap in the centre to bring up the controls with text and view settings, rotation controls, Note and Dictionary modes as well as the book menu and global search.
+* Note mode works like the stock one: a marker for highlighting a word with a tap, a comment tool, and an eraser you can tap on a highlight or drag across a few. Tap a highlight to change its ends with the PocketBook drag handles, add a comment or clean it away.
+* Screenshot notes: pick the camera in Note mode, drag out an area of the page (or tap for a quick one) and save it as a note. Add a comment, edit it later, and find it again by its little camera icon at the edge of the page or in the Notes tab.
+* Comments, dictionary notes and screenshots get their icons in the page margin too, stacked when they'd overlap, each with a tap for its menu.
+* Dictionary mode lets you quickly tap on a word whilst reading to bring up the dictionary panel. You can highlight the word and attach notes as well as the dictionary definition to the annotation. They even appear differently in the Notes tab, just like on PocketBook's reader. The GNU Collaborative International Dictionary of English even gives you the option to pick the particular meaning to attach. Already highlighted something? Look it up straight from the highlight's popup.
+* Fully working table of contents, bookmarks, notes and information tabs under the book menu, and every row's long-press menu does what it says: open, rename and delete bookmarks; edit, comment on or delete notes.
+* Colour highlights that look the way the stock reader draws them, in day and night mode.
 
 ### With all the bells and whistles of the PocketBook UI. 
 
-* The system menu at the top, just like it should be (PocketBook only, but don't feel left out if you don't have one - theres a version that offers KOReader control, and looks just the same, for you!)
+* The system menu at the top, just like it should be (PocketBook only, but don't feel left out if you don't have one - there's a version that offers KOReader control, and looks just the same, for you!). Its status bar keeps up by itself, down to the idle Wi-Fi icon and the frontlight's little A when it's on Auto.
 * See a scrollbar? That means you can scroll it. Just jab your finger on there and drag*
 * A fully skinned and animated PocketBook keyboard
+* The stock reader's questions, confirmations and little notices, looking and timed the same, rather than KOReader's own.
 
-\* There're some limitations on text entry boxes which don't scroll so smooth but everything else butter, well, at least as buttery as stock apps are.
+\* There're some limitations on text entry boxes which don't scroll so smooth but everything else is butter, well, at least as buttery as stock apps are.
 
 ### And even some added extras
 
-* Improved KOReader performance on a number of PocketBook devices* (basically all the colour ones) - especially when using DARKmode/Night time mode.
+All of these live under **Settings → Tools → PocketBook UI**, each with a line of help under its name, and they're on unless you say otherwise.
+
+* Streamline interactions: skips the stock reader's "are you sure?" and "done!" moments where nothing's lost by skipping them. Anything that would throw away your notes still asks.
+* Improved KOReader performance on a number of PocketBook devices* (basically all the colour ones) - especially when using DARKmode/Night time mode, and without the extra flashes when a book opens.
 * Fully realised PocketBook A2 drawing mode\** for anything you might drag or scroll.
-* Read from the moment you switch on: with KOReader's Cover image set to save the page you're on as the power-off screen, that page stays up while KOReader starts and opens the book, instead of being cleared. (Settings → Tools → PocketBook UI, on by default.)
-* Sync on wake: when the device wakes or a book opens with Wi-Fi idle, pbui connects to a known network in the background so plugins with automatic sync on (progress sync, BookOrbit) can send and fetch, then lets Wi-Fi go idle again. It never changes the system panel's Wi-Fi switch, and does nothing while that's off. (Settings → Tools → PocketBook UI, on by default.)
-* Wi-Fi without the wait: KOReader's Wi-Fi toggle joins a known network in the background, without the system's network dialog and without freezing while it connects or disconnects. Turning it off leaves the system panel's Wi-Fi switch on, as the firmware's own apps do. (Settings → Tools → PocketBook UI, on by default.)
+* Read from the moment you switch on: with KOReader's Cover image set to save the page you're on as the power-off screen, that page stays up while KOReader starts and opens the book, instead of being cleared.
+* Sync on wake: when the device wakes or a book opens with Wi-Fi idle, pbui connects to a known network in the background so plugins with automatic sync on (progress sync, BookOrbit) can send and fetch, then lets Wi-Fi go idle again as the book closes. It never changes the system panel's Wi-Fi switch, and does nothing while that's off.
+* Wi-Fi without the wait: KOReader's Wi-Fi toggle joins a known network in the background, without the system's network dialog and without freezing while it connects or disconnects. Turning it off leaves the system panel's Wi-Fi switch on, as the firmware's own apps do.
 
 \* Most cases are fixed in current KOReader nightlies - but not all. Besides, that's not out yet.  
-\*\* Its the fastest mode and the one stock apps use.
+\*\* It's the fastest mode and the one stock apps use.
 
 ### So what doesn't it have?
 
@@ -40,19 +47,18 @@ It implements many of the features the the PocketBook reader offers on top of KO
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/reader-menu.png" title="Reader menu" alt="Tap the centre of the screen to open the reader menu, with the page slider and quick actions" width="32%">
-  <img src="docs/screenshots/contents.png" title="Contents" alt="Table of contents, alongside bookmarks, notes and book info" width="32%">
-  <img src="docs/screenshots/notes.png" title="Notes" alt="Notes and highlights for the book" width="32%">
+  <img src="docs/screenshots/reader-menu.png" title="Reader menu" alt="Tap the centre of the screen to open the reader menu, with the page slider and quick actions" width="19%">
+  <img src="docs/screenshots/contents.png" title="Contents" alt="Table of contents, alongside bookmarks, notes and book info" width="19%">
+  <img src="docs/screenshots/notes.png" title="Notes" alt="Notes for the book: a highlight with its comment, and a word saved from the dictionary with its definition and the text around it" width="19%">
+  <img src="docs/screenshots/book-info.png" title="Book info" alt="Book info with cover, details and actions" width="19%">
+  <img src="docs/screenshots/selection.png" title="Text selection" alt="Selecting text: note, dictionary, search, highlight colours and the large stock drag handles!" width="19%">
 </p>
 <p align="center">
-  <img src="docs/screenshots/book-info.png" title="Book info" alt="Book info with cover, details and actions" width="32%">
-  <img src="docs/screenshots/selection.png" title="Text selection" alt="Selecting text: note, dictionary, search, highlight colours and the large stock drag handles!" width="32%">
-  <img src="docs/screenshots/dictionary.png" title="Dictionary" alt="Dictionary lookup panel. Save a translation as a note and it appears differently in the notes view" width="32%">
-</p>
-<p align="center">
-  <img src="docs/screenshots/note-entry.png" title="Note entry" alt="Writing a note: the comment panel, its colours and the stock reader’s keyboard" width="32%">
-  <img src="docs/screenshots/page-layout.png" title="Page settings" alt="Page settings: line spacing, margins, hyphenation and font size" width="32%">
-  <img src="docs/screenshots/settings.png" title="Settings" alt="and just because you probably don’t believe it’s KOReader, here’s the full settings menu, accessed just the same way" width="32%">
+  <img src="docs/screenshots/dictionary.png" title="Dictionary" alt="Dictionary lookup panel. Save a translation as a note and it appears differently in the notes view" width="19%">
+  <img src="docs/screenshots/note-mode.png" title="Note mode" alt="Note mode: a marker, comments, an eraser and a camera. Drag out any area and save it as a screenshot note" width="19%">
+  <img src="docs/screenshots/note-entry.png" title="Note entry" alt="Writing a comment in Note mode. Choose highlighter colours and use the stock keyboard" width="19%">
+  <img src="docs/screenshots/page-layout.png" title="Page settings" alt="Page settings give line spacing, margins, hyphenation and font size with further options for font choice and onscreen elements" width="19%">
+  <img src="docs/screenshots/settings.png" title="Settings" alt="and just because you probably don’t believe it’s KOReader, here’s the full settings menu, accessed just the same way" width="19%">
 </p>
 
 ## Installing it

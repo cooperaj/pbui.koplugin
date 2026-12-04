@@ -14,14 +14,17 @@ CAPTIONS = {
     "reader-menu": "Tap the centre of the screen to open the reader menu, with the page "
                    "slider and quick actions",
     "contents": "Table of contents, alongside bookmarks, notes and book info",
-    "notes": "Notes and highlights for the book",
+    "notes": "Notes for the book: a highlight with its comment, and a word saved from the "
+             "dictionary with its definition and the text around it",
     "book-info": "Book info with cover, details and actions",
     "selection": "Selecting text: note, dictionary, search, highlight colours and the "
                  "large stock drag handles!",
     "dictionary": "Dictionary lookup panel. Save a translation as a note and it appears "
                   "differently in the notes view",
-    "note-entry": "Writing a comment in Note mode. Choose highlighter colour’s and use the "
+    "note-entry": "Writing a comment in Note mode. Choose highlighter colours and use the "
                   "stock keyboard",
+    "note-mode": "Note mode: a marker, comments, an eraser and a camera. Drag out any area "
+                 "and save it as a screenshot note",
     "page-layout": "Page settings give line spacing, margins, hyphenation and font size with "
                    "further options for font choice and onscreen elements",
     "settings": "and just because you probably don’t believe it’s KOReader, here’s the "
