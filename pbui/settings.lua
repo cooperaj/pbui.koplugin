@@ -9,11 +9,17 @@ home button and no way back to the book; this one has a back chevron that return
 status bar's handle opens the system panel, as everywhere (main.lua's showPanel).
 
 The Settings app isn't Qt, so its layout was measured from the firmware's captures.
+
+pbui's own settings (menuitems.lua) carry their help as `pbui_help`: their rows are taller,
+the help in smaller, dark grey type under the name and the switch beside the name, so a
+tap only flips the switch.
 ]]
 
+local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Geom = require("ui/geometry")
 local InfoMessage = require("ui/widget/infomessage")
+local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local _ = require("gettext")
@@ -158,6 +164,14 @@ function SettingsScreen:updateVisible()
     for _i, item in ipairs(page.visible) do
         if item.pbui_icon then page.has_icons = true end
     end
+    -- Each row's top in the list, and the list's height after the last
+    page.tops = {}
+    local y = 0
+    for i, item in ipairs(page.visible) do
+        page.tops[i] = y
+        y = y + self:rowHeight(item, page.has_icons)
+    end
+    page.rows_h = y
     return page.visible
 end
 
@@ -165,10 +179,52 @@ function SettingsScreen:visibleCount()
     return #(self:page().visible or self:updateVisible())
 end
 
+-- A row's text starts here, after the icons' column when the page has one
+function SettingsScreen:textX(has_icons)
+    return has_icons and fd(152) or fd(76)
+end
+
+-- The space a row keeps on the right, past its switch, "..." or value
+local RIGHT_MARGIN = fd(70)
+-- The switch's width, and the space between it and the text beside it
+local function switchWidth()
+    local sw = Icons.widget("switch_on")
+    return sw and sw:getSize().w or dp(70)
+end
+local SWITCH_GAP = dp(20)
+
+-- Padding above a help row's name and below its help, and between the two
+local HELP_PAD_TOP, HELP_GAP, HELP_PAD_BOTTOM = dp(16), dp(6), dp(11)
+-- The help's ink: dark grey, set apart from the name, still easy to read on e-ink
+local HELP_COLOR = Blitbuffer.COLOR_GRAY_5
+
+-- The help under a row's name, kept clear of the column the switch is in, so the text
+-- doesn't run on under it; kept while the screen is open
+function SettingsScreen:helpBox(item, has_icons)
+    self.help_boxes = self.help_boxes or {}
+    local box = self.help_boxes[item]
+    if not box then
+        local x = self:textX(has_icons)
+        local width = self.dimen.w - RIGHT_MARGIN - switchWidth() - SWITCH_GAP - x
+        box = TextBoxWidget:new{ text = item.pbui_help, face = Theme.face("body_small"), width = width,
+                                 fgcolor = HELP_COLOR }
+        self.help_boxes[item] = box
+    end
+    return box
+end
+
+function SettingsScreen:rowHeight(item, has_icons)
+    if not item.pbui_help then return self.row_h end
+    local h = HELP_PAD_TOP + Theme.faceLineHeight(Theme.face("body")) + HELP_GAP
+        + self:helpBox(item, has_icons):getSize().h + HELP_PAD_BOTTOM + 1
+    return math.max(self.row_h, h)
+end
+
 -- The rows, and when they don't fit, room after them for the page buttons, so the last row
 -- can scroll clear of them
 function SettingsScreen:contentHeight()
-    local rows = self:visibleCount() * self.row_h
+    self:visibleCount()
+    local rows = self:page().rows_h
     if rows > self:listArea().h then rows = rows + PageButtons.height() end
     return rows
 end
@@ -233,12 +289,13 @@ function SettingsScreen:rowRects()
     local area = self:listArea()
     local page = self:page()
     local rows = {}
-    local off, h = self.scroll.offset, self.row_h
-    for i = math.max(1, math.floor(off / h) + 1), math.min(#page.visible, math.ceil((area.h + off) / h)) do
-        local item = page.visible[i]
-        local y = area.y + (i - 1) * h - off
-        if y + self.row_h > area.y and y < area.y + area.h then
-            table.insert(rows, { item = item, index = i, rect = Geom:new{ x = 0, y = y, w = area.w, h = self.row_h } })
+    local off = self.scroll.offset
+    for i, item in ipairs(page.visible) do
+        local y = area.y + page.tops[i] - off
+        if y >= area.y + area.h then break end
+        local h = (page.tops[i + 1] or page.rows_h) - page.tops[i]
+        if y + h > area.y then
+            table.insert(rows, { item = item, index = i, rect = Geom:new{ x = 0, y = y, w = area.w, h = h } })
         end
     end
     return rows
@@ -254,8 +311,8 @@ function SettingsScreen:paintRow(bb, row, has_icons)
     if item.pbui_icon then
         Draw.icon(bb, item.pbui_icon, Geom:new{ x = fd(51), y = r.y, w = icon, h = body_h })
     end
-    local text_x = has_icons and fd(152) or fd(76)
-    local right = w - fd(70)
+    local text_x = self:textX(has_icons)
+    local right = w - RIGHT_MARGIN
 
     -- On the right: the page's "...", a switch or the value
     local right_w = 0
@@ -266,7 +323,11 @@ function SettingsScreen:paintRow(bb, row, has_icons)
         local sw = Icons.widget(name)
         if sw then
             local s = sw:getSize()
-            sw:paintTo(bb, right - s.w, r.y + math.floor((body_h - s.h) / 2))
+            -- Beside the name, on a row with help under it
+            local sw_y = item.pbui_help
+                and r.y + HELP_PAD_TOP + math.floor((Theme.faceLineHeight(Theme.face("body")) - s.h) / 2)
+                or r.y + math.floor((body_h - s.h) / 2)
+            sw:paintTo(bb, right - s.w, sw_y)
             right_w = s.w
         end
     elseif item.radio then
@@ -280,7 +341,17 @@ function SettingsScreen:paintRow(bb, row, has_icons)
     end
 
     local gap = right_w > 0 and dp(10) or 0
-    Draw.text(bb, itemText(item), Theme.face("body"), Geom:new{ x = text_x, y = r.y, w = right - right_w - gap - text_x, h = body_h }, "left", color)
+    local text_w = right - right_w - gap - text_x
+    if item.pbui_help then
+        -- The name on top, its help under it
+        local line_h = Theme.faceLineHeight(Theme.face("body"))
+        local name_y = r.y + HELP_PAD_TOP
+        Draw.text(bb, itemText(item), Theme.face("body"), Geom:new{ x = text_x, y = name_y, w = text_w, h = line_h }, "left", color)
+        local box = self:helpBox(item, has_icons)
+        box:paintTo(bb, text_x, name_y + line_h + HELP_GAP)
+    else
+        Draw.text(bb, itemText(item), Theme.face("body"), Geom:new{ x = text_x, y = r.y, w = text_w, h = body_h }, "left", color)
+    end
 
     local side = dp(25.3)
     Draw.dottedLine(bb, side, r.y + body_h, w - 2 * side, Theme.BLACK)
@@ -324,6 +395,8 @@ end
 --- Back to the book.
 function SettingsScreen:close()
     self.scroll:cancel()
+    for _item, box in pairs(self.help_boxes or {}) do box:free() end
+    self.help_boxes = nil
     UIManager:close(self, "ui")
 end
 

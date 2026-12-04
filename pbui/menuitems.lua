@@ -2,16 +2,15 @@
 pbui's own settings in KOReader's menu: Tools > PocketBook UI (and so the Settings screen,
 settings.lua). Each setting is data, `{ id, text, explanation, get, set, available }`
 (available: shown only where it says so, e.g. on a PocketBook), made a row whose
-switch shows it (checked_func) and whose tap opens the firmware's dialog
-(commondialog.lua): its name as the title, what it does, DISABLE | ENABLE; the row redrawn
-after a choice, × leaving it as it was. main.lua only registers it (MenuItems.addTo).
-Settings of features outside this list join it with MenuItems.add, so every setting of
-the plugin's lives here.
+switch shows it (checked_func) and flips at a tap. Its explanation is a sentence or two
+a reader takes in at a glance: the Settings screen shows it under the name (pbui_help);
+KOReader's own menu, on a hold (help_text). main.lua only registers it
+(MenuItems.addTo). Settings of features outside this list join it with MenuItems.add,
+so every setting of the plugin's lives here.
 ]]
 
 local _ = require("gettext")
 
-local CommonDialog = require("pbui/commondialog")
 local Options = require("pbui/options")
 
 local MenuItems = {}
@@ -42,19 +41,11 @@ end
 function MenuItems.row(setting)
     return {
         text = setting.text,
+        pbui_help = setting.explanation,
+        help_text = setting.explanation,
         checked_func = setting.get,
         keep_menu_open = true,
-        callback = function(touchmenu)
-            CommonDialog:new{
-                title = setting.text,
-                text = setting.explanation,
-                buttons = { _("Disable"), _("Enable") },
-                on_choose = function(i)
-                    setting.set(i == 2)
-                    if touchmenu and touchmenu.updateItems then touchmenu:updateItems() end
-                end,
-            }:show()
-        end,
+        callback = function() setting.set(not setting.get()) end,
     }
 end
 

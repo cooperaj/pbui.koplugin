@@ -1,10 +1,9 @@
 -- pbui's settings in KOReader's menu (menuitems.lua): Tools > PocketBook UI, registered by
--- main.lua; Streamline interactions on by default, a tap opening the firmware's dialog
--- (DISABLE | ENABLE, × leaving it), the row redrawn after a choice.
+-- main.lua; Streamline interactions on by default, its help with it, a tap flipping it.
+-- On the Settings screen the help shows under the name, the row taller for it.
 return function(d)
     local UIManager = require("ui/uimanager")
     local ui = d.reader()
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     G_reader_settings:delSetting("pbui_streamline")
 
     -- Its switch: pbui's item in KOReader's Tools tab, with its help
@@ -13,29 +12,29 @@ return function(d)
     local item = items.pbui and items.pbui.sub_item_table[1]
     d.check(items.pbui.sorting_hint == "tools" and item and item.checked_func() == true,
         "PocketBook UI > Streamline interactions, on")
-    -- A tap: the firmware's dialog, what it does, DISABLE | ENABLE; the row redrawn
-    local redrawn = 0
-    local touchmenu = { updateItems = function() redrawn = redrawn + 1 end }
-    local function choose(i)
-        item.callback(touchmenu)
-        d.wait(1)
-        local dlg = top()
-        d.check(dlg.name == "pbui_common_dialog" and dlg.title == item.text
-            and dlg.buttons[1] == "Disable" and dlg.buttons[2] == "Enable", "a tap: its dialog, DISABLE | ENABLE")
-        if i then
-            d.button(dlg, i)
-        else
-            dlg:onClose()
-            d.wait(1)
-        end
-        d.check(top() ~= dlg, "closed")
-    end
-    choose(1)
-    d.check(item.checked_func() == false and G_reader_settings:isFalse("pbui_streamline") and redrawn == 1, "DISABLE: off, the row redrawn")
-    choose(nil)
-    d.check(item.checked_func() == false, "× leaves it")
-    choose(2)
-    d.check(item.checked_func() == true and redrawn == 2, "ENABLE: on")
+    d.check(type(item.pbui_help) == "string" and item.help_text == item.pbui_help, "its help, shown and on a hold")
+    -- A tap flips it, no dialog
+    local depth = #UIManager._window_stack
+    item.callback()
+    d.check(item.checked_func() == false and G_reader_settings:isFalse("pbui_streamline")
+        and #UIManager._window_stack == depth, "a tap: off, no dialog")
+    item.callback()
+    d.check(item.checked_func() == true, "again: on")
+    G_reader_settings:delSetting("pbui_streamline")
+
+    -- On the Settings screen: taller than a plain row, the help under the name
+    local Settings = require("pbui/settings")
+    local s = Settings:new{ ui = ui }
+    table.insert(s.pages, { title = "PocketBook UI", items = items.pbui.sub_item_table, offset = 0 })
+    s:show()
+    d.wait(0.5)
+    local row = s:rowRects()[1]
+    d.check(row.item == item and row.rect.h > s.row_h, "the row's taller, for its help")
+    d.tap(600, row.rect.y + row.rect.h - 20)
+    d.wait(1)
+    d.check(item.checked_func() == false and UIManager._window_stack[#UIManager._window_stack].widget == s,
+        "a tap on its help: flipped, still on the screen")
+    s:close()
     G_reader_settings:delSetting("pbui_streamline")
     UIManager:setDirty(ui, "ui")
 
