@@ -44,13 +44,16 @@ run_one() {
     home="$PWD/build/home/$name"
     rm -rf "$home" && mkdir -p "$home"
     cp "$emulator/settings.reader.lua" "$home/" 2>/dev/null
+    # Auto warmth off: its schedule sets night mode on waking, which the tests broadcast
+    [ -f "$home/settings.reader.lua" ] \
+        && sed -i 's/\["autowarmth_activate"\] = [0-9]*/["autowarmth_activate"] = 0/' "$home/settings.reader.lua"
     # And its other settings (gestures, hotkeys...): without them KOReader sets up its
     # defaults, which take taps the tests expect the plugin to have
     [ -d "$emulator/settings" ] && cp -r "$emulator/settings" "$home/"
     cp "$book" "$home/"
-    # The book as the tests have left it (its sidecar: page, settings), as when they ran
-    # one after another on the one book
-    [ -d "${book%.*}.sdr" ] && cp -r "${book%.*}.sdr" "$home/"
+    # The book's sidecar from tests/fixtures: opened before, on KOReader's own margins and
+    # line spacing (no pbui presets), so each run starts from the same page layout
+    cp -r tests/fixtures/juliet.sdr "$home/"
     log="build/$name.log"
     if env $env KO_HOME="$home" scripts/drive.sh "$t" "$home/$(basename "$book")" > "$log" 2>&1 \
             && ! grep -q "check failed" "$log"; then
