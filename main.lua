@@ -106,6 +106,10 @@ function PBUI:init()
     self:checkWifiSwitch()
     -- The userpatch that keeps the page on screen as KOReader next starts, as set
     FirstPaint.sync(self.path)
+    -- This branch's settings, beside pbui's own (Tools > PocketBook UI), on a PocketBook
+    MenuItems.add(Wifi.setting())
+    MenuItems.add(WakeSync.setting())
+    MenuItems.add(FirstPaint.setting(self.path))
     -- KOReader's night mode as the system's dark mode, both ways
     SystemNight.install(self.ui)
     Options.applyKoreaderFooter(self.ui, false)
@@ -114,20 +118,9 @@ function PBUI:init()
     if self.ui.menu then self.ui.menu:registerToMainMenu(self) end
 end
 
--- The plugin's own settings, in KOReader's Tools tab (menuitems.lua); and, on a
--- PocketBook, Sync on wake and connecting without the network dialog under Network, and
--- keeping the page on screen as KOReader starts under Screen
+-- The plugin's own settings, in KOReader's Tools tab (menuitems.lua)
 function PBUI:addToMainMenu(menu_items)
     MenuItems.addTo(menu_items)
-    if Wifi.available() then
-        menu_items.pbui_silent_wifi = Wifi.menuItem()
-    end
-    if WakeSync.available() then
-        menu_items.pbui_wake_sync = WakeSync.menuItem()
-    end
-    if FirstPaint.available() then
-        menu_items.pbui_keep_boot_page = FirstPaint.menuItem(self.path)
-    end
 end
 
 -- The line spacing presets are in the font's own units (options.lua): a new font, from

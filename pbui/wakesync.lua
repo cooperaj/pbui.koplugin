@@ -41,7 +41,7 @@ On a wake or a book opening with Wi-Fi off:
 Not on the system panel's wake (its Suspend and Resume aren't a sleep, systempanel.lua),
 nor when Wi-Fi is already on or connecting, which is someone else's, nor without a plugin
 whose automatic sync is on. Off in the settings
-(KOReader's Network menu), nothing of this runs.
+(Tools > PocketBook UI), nothing of this runs.
 ]]
 
 local Event = require("ui/event")
@@ -236,15 +236,16 @@ function WakeSync.onCloseDocument()
     finish("the book's closing")
 end
 
---- KOReader's Network menu entry (main.lua's addToMainMenu), on a device that can
-function WakeSync.menuItem()
+--- The setting, for pbui's settings list (menuitems.lua: Tools > PocketBook UI)
+function WakeSync.setting()
     local _ = require("gettext")
     return {
+        id = "wake_sync",
         text = _("Sync when the device wakes or a book opens"),
-        sorting_hint = "network",
-        checked_func = WakeSync.enabled,
-        callback = function() WakeSync.setEnabled(not WakeSync.enabled()) end,
-        help_text = _([[When the device wakes or a book opens with Wi-Fi off, connect to a known network in the background so that sync plugins with automatic sync on (progress sync, BookOrbit) can sync, then turn Wi-Fi off again.]]),
+        explanation = _("Briefly connects to Wi-Fi when the device wakes or a book opens, so your sync plugins can sync."),
+        get = WakeSync.enabled,
+        set = WakeSync.setEnabled,
+        available = WakeSync.available,
     }
 end
 

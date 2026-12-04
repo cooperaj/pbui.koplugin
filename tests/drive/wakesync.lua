@@ -148,4 +148,24 @@ return function(d)
     WakeSync.stand_in = nil
     Sync.autoSyncs = auto_syncs
     G_reader_settings:saveSetting("pbui_wake_sync", saved_setting)
+
+    -- The branch's settings live with pbui's own (Tools > PocketBook UI, menuitems.lua), on
+    -- a PocketBook only: none of them under Network or Screen any more
+    local MenuItems = require("pbui/menuitems")
+    local saved = {}
+    for _, setting in ipairs(MenuItems.SETTINGS) do
+        saved[setting] = setting.available
+        if setting.available then setting.available = function() return true end end
+    end
+    local items = {}
+    d.reader().pbui:addToMainMenu(items)
+    for setting, f in pairs(saved) do setting.available = f end
+    local texts = {}
+    for _, row in ipairs(items.pbui.sub_item_table) do table.insert(texts, row.text) end
+    d.check(#texts == 4 and texts[1] == require("gettext")("Streamline interactions") and items.pbui_wake_sync == nil
+        and items.pbui_silent_wifi == nil and items.pbui_keep_boot_page == nil,
+        "the settings under PocketBook UI: " .. table.concat(texts, " | "))
+    local hidden = {}
+    d.reader().pbui:addToMainMenu(hidden)
+    d.check(#hidden.pbui.sub_item_table == 1, "off a PocketBook: Streamline interactions alone")
 end

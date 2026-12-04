@@ -26,7 +26,7 @@ isWifiOn reads the link, so until it's down (or disconnect_timeout) isWifiOn say
 the menu's tick, the panel's tile and the status bar show off from the tap, not on again
 a moment later, inviting a second tap that would turn it back on.
 
-Off in the settings (KOReader's Network menu), the backend's own calls run.
+Off in the settings (Tools > PocketBook UI), the backend's own calls run.
 ]]
 
 local InfoMessage = require("ui/widget/infomessage")
@@ -169,16 +169,15 @@ function Wifi.install()
     end
 end
 
---- KOReader's Network menu entry (main.lua's addToMainMenu), on a device that can
-function Wifi.menuItem()
+--- The setting, for pbui's settings list (menuitems.lua: Tools > PocketBook UI)
+function Wifi.setting()
     return {
+        id = "silent_wifi",
         text = _("Connect without the network dialog"),
-        sorting_hint = "network",
-        checked_func = Wifi.enabled,
-        callback = function() Wifi.setEnabled(not Wifi.enabled()) end,
-        help_text = _([[Turn Wi-Fi on and off in the background, through the system's network agent: a known network is joined without the system's network dialog, and KOReader doesn't freeze while it connects or disconnects. Turning Wi-Fi off leaves the system panel's Wi-Fi switch on.
-
-When Wi-Fi is off in the system panel, KOReader's Wi-Fi toggle turns it on; automatic syncs don't. With no known network in range, the toggle opens the system's network dialog.]]),
+        explanation = _("Turns Wi-Fi on and off in the background. Known networks connect without the network dialog or a wait."),
+        get = Wifi.enabled,
+        set = Wifi.setEnabled,
+        available = Wifi.available,
     }
 end
 
