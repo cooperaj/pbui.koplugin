@@ -82,7 +82,7 @@ function NetAgent.checkSwitch(callback)
             return
         end
         if on ~= nil then known = on end
-        require("logger").info("pbui: netagent: the panel's Wi-Fi is",
+        require("logger").dbg("pbui: netagent: the panel's Wi-Fi is",
             on == nil and "unknown (no answer)" or on and "on" or "off")
         local callbacks = waiting
         waiting = nil

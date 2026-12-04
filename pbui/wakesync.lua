@@ -140,7 +140,7 @@ local function start(ui, why)
     local n = net()
     if not n.available() or not Sync.autoSyncs(ui) or n.inUse() then return end
 
-    logger.info("pbui: wake sync: on", why)
+    logger.dbg("pbui: wake sync: on", why)
     local s = { ui = ui, started = time.now() }
     session = s
     local function elapsed(since)
@@ -154,7 +154,7 @@ local function start(ui, why)
             UIManager:scheduleIn(WakeSync.settle, s.tick)
             return
         end
-        logger.info("pbui: wake sync: done, turning Wi-Fi off")
+        logger.dbg("pbui: wake sync: done, turning Wi-Fi off")
         stop()
         n.turnOff()
     end
@@ -162,12 +162,12 @@ local function start(ui, why)
     local function switchKnown(on)
         if session ~= s then return end
         if not on then
-            logger.info("pbui: wake sync: the panel's Wi-Fi is",
+            logger.dbg("pbui: wake sync: the panel's Wi-Fi is",
                 on == false and "off" or "unknown", "- leaving it")
             stop()
             return
         end
-        logger.info("pbui: wake sync: connecting")
+        logger.dbg("pbui: wake sync: connecting")
         s.connecting = true
         s.tick = s.connectTick
         n.connect()
@@ -177,7 +177,7 @@ local function start(ui, why)
     local function connectTick()
         if session ~= s then return end
         if n.linked() then
-            logger.info("pbui: wake sync: connected after", elapsed(s.started), "s")
+            logger.dbg("pbui: wake sync: connected after", elapsed(s.started), "s")
             s.tick = function() end -- nothing to unschedule while KOReader checks
             n.announce(function()
                 if session ~= s then return end
@@ -188,7 +188,7 @@ local function start(ui, why)
             return
         end
         if elapsed(s.started) >= WakeSync.connect_timeout then
-            logger.info("pbui: wake sync: no known network, giving up")
+            logger.dbg("pbui: wake sync: no known network, giving up")
             stop()
             n.giveUp()
             return
@@ -219,7 +219,7 @@ local function finish(why)
     local connected, connecting = session.connected_at ~= nil, session.connecting
     stop()
     if connected or connecting then
-        logger.info("pbui: wake sync:", why, "- turning Wi-Fi off")
+        logger.dbg("pbui: wake sync:", why, "- turning Wi-Fi off")
     end
     if connected then n.turnOff() elseif connecting then n.giveUp() end
 end

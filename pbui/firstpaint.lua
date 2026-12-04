@@ -107,7 +107,7 @@ function FirstPaint.apply()
         return false
     end
     if lfs.attributes(FirstPaint.started_flag, "mode") == "file" then
-        logger.info("pbui: keep boot page: not the first start since the boot")
+        logger.dbg("pbui: keep boot page: not the first start since the boot")
         return false
     end
     local f = io.open(FirstPaint.started_flag, "w")
@@ -121,7 +121,7 @@ function FirstPaint.apply()
         skipped = true
         -- Out of the way again, unless something has wrapped it since
         if UIManager.forceRePaint == skipFirst then UIManager.forceRePaint = orig end
-        logger.info("pbui: keep boot page: skipped the first repaint")
+        logger.dbg("pbui: keep boot page: skipped the first repaint")
     end
     UIManager.forceRePaint = skipFirst
     return true
