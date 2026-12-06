@@ -40,6 +40,16 @@ local function start(UIManager)
     local logger = require("logger")
 
     local co
+    -- Quits as KOReader does: the reader closed first, so its document saves its cache (and
+    -- shows the progress) while the screen is still up. Left open, the document's garbage
+    -- collection at exit does it, after Device:exit has closed the screen: crengine's
+    -- progress callback then draws on a screen buffer that's already been freed, which
+    -- crashed one run in a few.
+    local function quit(code)
+        local reader = require("apps/reader/readerui").instance
+        if reader then reader:onClose() end
+        UIManager:quit(code)
+    end
     local function step(...)
         -- No AutoWarmth warning that it might change night mode again: once it's on (the
         -- panel test turns it on), every toggle shows that dialog, which takes the next tap.
@@ -50,9 +60,9 @@ local function start(UIManager)
         local ok, err = coroutine.resume(co, ...)
         if not ok then
             io.stderr:write("drive: ", tostring(err), "\n", debug.traceback(co), "\n")
-            UIManager:quit(1)
+            quit(1)
         elseif coroutine.status(co) == "dead" then
-            UIManager:quit()
+            quit()
         end
     end
 
