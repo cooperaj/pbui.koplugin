@@ -33,7 +33,7 @@ local DictMode = {}
 
 --- The mode's state, while it's on: { pinned = bool, panel = the panel open }
 function DictMode.state(ui)
-    return ReadingMode.active(ui, "dict")
+    return ReadingMode.valueOf(ui, "dict")
 end
 
 function DictMode.enter(ui)

@@ -136,7 +136,7 @@ function Wifi.install()
             end
         end
 
-        local function switchKnown(wifi_on)
+        local function onSwitch(wifi_on)
             if attempt ~= this_attempt then return end
             if not wifi_on and not interactive then
                 logger.dbg(
@@ -156,7 +156,7 @@ function Wifi.install()
             UIManager:scheduleIn(1, linkTick)
         end
 
-        NetAgent.checkSwitch(switchKnown)
+        NetAgent.checkSwitch(onSwitch)
     end)
 
     Patch.wrap(NetworkMgr, "turnOffWifi", function(original, self, complete_callback)

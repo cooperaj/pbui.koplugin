@@ -22,7 +22,7 @@ local DictNote = require("pbui/dict/dictnote")
 local NoteDialogs = {}
 
 -- After a change: args.on_done (a list showing the note), with the note as it now is. The
--- page is redrawn by the change itself (Annotations.changed). Every function here takes
+-- page is redrawn by the change itself (Annotations.redrawPage). Every function here takes
 -- args last, as notekinds.lua's actions do.
 local function done(args, item)
     if args and args.on_done then args.on_done(item) end

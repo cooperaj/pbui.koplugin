@@ -60,7 +60,7 @@ local ROW = { row = true }
 local BOTH = { icon = true, row = true }
 NoteKinds.ICON, NoteKinds.ROW, NoteKinds.BOTH = ICON, ROW, BOTH
 
--- A change made (the page redrawn by the change itself: Annotations.changed): whoever asked
+-- A change made (the page redrawn by the change itself: Annotations.redrawPage): whoever asked
 -- told, with the note as it now is
 local function done(args, item)
     if args and args.on_done then args.on_done(item) end
@@ -348,7 +348,7 @@ end
 
 --- Whether a note carries something not seen on the page (a comment, a dictionary note's
 --- parts, a screenshot): the firmware's eraser asks before it goes, a plain mark doesn't
-function NoteKinds.hasNote(item)
+function NoteKinds.hasContent(item)
     return hasComment(item) or DictNote.is(item) or item.pbui_snapshot ~= nil
 end
 

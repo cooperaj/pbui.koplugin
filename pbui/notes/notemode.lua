@@ -87,7 +87,7 @@ NoteModeErase.into(NoteMode)
 
 --- The mode's widget, while it's on
 function NoteMode.state(ui)
-    return ReadingMode.active(ui, "note")
+    return ReadingMode.valueOf(ui, "note")
 end
 
 local hookView
@@ -323,7 +323,7 @@ function NoteMode:layoutTargets()
     local actions = {
         marker = function()
             if self.tool == "marker" and Device:hasColorScreen() then return self:chooseColor() end
-            self:choose("marker")
+            self:selectTool("marker")
         end,
         list = function()
             self:dropSnapshot()
@@ -340,9 +340,10 @@ function NoteMode:layoutTargets()
     self.targets = {}
     for _i, button in ipairs(self.buttons) do
         local button_rect = button.rect
-        local run = actions[button.id] or function()
-            self:choose(button.id)
-        end
+        local run = actions[button.id]
+            or function()
+                self:selectTool(button.id)
+            end
         table.insert(self.targets, {
             id = button,
             rect = button_rect,
@@ -456,7 +457,7 @@ function NoteMode:onSetDimensions(dimen)
     UIManager:setDirty(self, "ui")
 end
 
-function NoteMode:choose(tool)
+function NoteMode:selectTool(tool)
     if tool ~= self.tool then
         self:dropSnapshot()
         self.erasing = nil

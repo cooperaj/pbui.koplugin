@@ -70,7 +70,7 @@ local function wifiIcon()
         -- KOReader doesn't know the signal strength, so connected shows full bars
         return NetworkMgr:isConnected() and "wifi_4" or "wifi_0"
     end
-    if NetAgent.available() and NetAgent.switchKnown() then return "wifi_sleep" end
+    if NetAgent.available() and NetAgent.switchState() then return "wifi_sleep" end
 end
 
 local function frontlightIcon()

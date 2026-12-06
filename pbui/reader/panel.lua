@@ -117,7 +117,7 @@ local SHORTCUTS = {
         end,
         run = function(ui, panel)
             panel:closeAll()
-            Sync.run(ui)
+            Sync.syncAll(ui)
         end,
     },
 }

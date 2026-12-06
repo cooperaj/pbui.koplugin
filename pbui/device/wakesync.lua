@@ -157,7 +157,7 @@ local function start(ui, why)
         network.turnOff()
     end
 
-    local function switchKnown(wifi_on)
+    local function onSwitch(wifi_on)
         if session ~= this_session then return end
         if not wifi_on then
             logger.dbg(
@@ -199,7 +199,7 @@ local function start(ui, why)
 
     this_session.connectTick = connectTick
     this_session.tick = function() end -- nothing to unschedule while the agent answers
-    network.checkSwitch(switchKnown)
+    network.checkSwitch(onSwitch)
 end
 
 --- The device woke. from_panel: it was the system panel closing, not a wake.

@@ -292,7 +292,7 @@ function PBUI:onReaderReady()
     self:registerZones()
     -- Once every plugin is in, the Gestures plugin among them
     LightGestures.install(self.ui)
-    self.page:updateStatusBar()
+    self.page:applyStatusBarSetting()
     -- A book opening, as a wake: its progress pulled, what was queued sent (wakesync.lua)
     WakeSync.onBookOpen(self.ui)
     -- The firmware's fonts need KOReader's system fonts setting: offered once a start
@@ -349,7 +349,7 @@ function PBUI:onSetDimensions()
         self.menu = nil
     end
     self:registerZones()
-    self.page:updateStatusBar()
+    self.page:applyStatusBarSetting()
     -- The margin presets are in parts of the screen's width
     Options.refreshPresets(self.ui)
     -- The Rotate sheet stays open as the screen turns

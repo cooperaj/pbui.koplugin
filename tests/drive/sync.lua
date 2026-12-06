@@ -8,7 +8,7 @@ return function(d)
     end
 
     local names = {}
-    for _index, p in ipairs(Sync.available(ui)) do
+    for _index, p in ipairs(Sync.providersFor(ui)) do
         table.insert(names, p.id)
     end
     d.log("sync providers:", table.concat(names, ", "))
@@ -45,7 +45,7 @@ return function(d)
             d.wait(0.3)
         end
     end
-    for _index, p in ipairs(Sync.available(ui)) do
+    for _index, p in ipairs(Sync.providersFor(ui)) do
         local handler = p.event().handler
         d.check(seen[handler], p.id .. " was asked to sync (" .. handler .. ")")
     end

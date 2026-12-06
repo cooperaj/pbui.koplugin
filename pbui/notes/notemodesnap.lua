@@ -11,7 +11,7 @@ again) and it takes every touch on the page; A2 while it's dragged, as the firmw
 AdjustableRegion. A change of tool, a page turn or leaving the mode drops it
 (dropSnapshot).
 
-Uses note mode's page, toPage, toScreen, press, choose, closed and ui.
+Uses note mode's page, toPage, toScreen, press, selectTool, closed and ui.
 ]]
 
 local Device = require("device")
@@ -225,7 +225,7 @@ end
 function NoteModeSnap:editSnapshot(item)
     local snapshot = item and item.pbui_snapshot
     if not snapshot then return end
-    self:choose("camera")
+    self:selectTool("camera")
     local snapshot_rect = snapshot.rect
     local rect = Geom:new {
         x = snapshot_rect.x,

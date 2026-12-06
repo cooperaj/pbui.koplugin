@@ -155,9 +155,9 @@ return function(d)
     d.shot("notes-filter-empty")
 
     -- Shown again: All Notes
-    c:choose(1)
+    c:selectTab(1)
     d.wait(0.5)
-    c:choose(3)
+    c:selectTab(3)
     d.wait(0.5)
     d.check(
         notes.filter == "all" and #notes.rows == 4,

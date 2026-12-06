@@ -9,7 +9,7 @@ highlight or bookmark are dictnote.lua's and snapnote.lua's, which change them t
 
 What it leaves to others: which kind a note is and what each kind offers (notekinds.lua);
 a screenshot note's forms and files (snapnote.lua, snapfiles.lua); a dictionary note's
-parts (dictnote.lua). Every change ends in Annotations.changed, the page drawn again, so
+parts (dictnote.lua). Every change ends in Annotations.redrawPage, the page drawn again, so
 no caller redraws after one.
 
 `hl` is the reader's ReaderHighlight, `item` an entry of ui.annotation.annotations (its
@@ -36,8 +36,8 @@ Annotations.PLUGIN_FIELDS = { "pbui_dict", "pbui_snapshot" }
 Annotations.MOVED_HOOKS = {}
 
 --- Whether a note has a comment: a note with something other than spaces (KOReader's own
---- note editor may leave one blank; setNote never does). Not the same as
---- NoteKinds.hasNote, which counts a dictionary note's parts and a screenshot too.
+--- note editor may leave one blank; setComment never does). Not the same as
+--- NoteKinds.hasContent, which counts a dictionary note's parts and a screenshot too.
 function Annotations.hasComment(item)
     return item ~= nil and item.note ~= nil and item.note:match("%S") ~= nil
 end
@@ -177,7 +177,7 @@ end
 --- ends in it, as do snapnote.lua's (but a new or retaken screenshot's, which note mode
 --- refreshes itself, only where the area was) and so dictnote.lua's; KOReader's own
 --- deleteHighlight draws the page again itself. Callers don't redraw the page after them.
-function Annotations.changed(highlight)
+function Annotations.redrawPage(highlight)
     UIManager:setDirty(highlight.dialog, "ui")
 end
 
@@ -189,7 +189,7 @@ end
 
 --- A note's comment set (nil or blank: removed), as ReaderBookmark:setBookmarkNote's Save:
 --- a highlight that gains or loses its comment is counted as KOReader counts it
-function Annotations.setNote(highlight, item, text)
+function Annotations.setComment(highlight, item, text)
     local ui = highlight.ui
     if text and not text:match("%S") then text = nil end
     local before = ui.bookmark.getBookmarkType(item)
@@ -206,7 +206,7 @@ function Annotations.setNote(highlight, item, text)
     else
         ui.annotation:onAnnotationsModified { item }
     end
-    Annotations.changed(highlight)
+    Annotations.redrawPage(highlight)
 end
 
 --- A note's colour changed, as ReaderHighlight:editHighlightColor
@@ -218,7 +218,7 @@ function Annotations.recolor(highlight, item, color)
         highlight:writePdfAnnotation("save", item)
         if item.note then highlight:writePdfAnnotation("content", item, item.note) end
     end
-    Annotations.changed(highlight)
+    Annotations.redrawPage(highlight)
     highlight.ui:handleEvent(Event:new("AnnotationsModified", { item }))
 end
 
@@ -228,11 +228,11 @@ end
 Annotations.COMMENT = {
     save = function(highlight, item, text, color)
         Annotations.recolor(highlight, item, color)
-        Annotations.setNote(highlight, item, text)
+        Annotations.setComment(highlight, item, text)
         return item
     end,
     remove = function(highlight, item)
-        Annotations.setNote(highlight, item, nil)
+        Annotations.setComment(highlight, item, nil)
         return item
     end,
     -- The text it's on, as the dialog shows it
@@ -272,7 +272,7 @@ function Annotations.saveSelection(highlight, sel, args)
     -- on the saved highlight as an edit sets it. Not needed once the device runs a
     -- KOReader whose saveHighlight keeps selected_text's fields.
     if item and note and note:match("%S") and item.note ~= note then
-        Annotations.setNote(highlight, item, note)
+        Annotations.setComment(highlight, item, note)
     end
     if item then
         for k, v in pairs(args.fields or {}) do
@@ -280,7 +280,7 @@ function Annotations.saveSelection(highlight, sel, args)
         end
     end
     if not args.keep then highlight:clear() end
-    Annotations.changed(highlight)
+    Annotations.redrawPage(highlight)
     return item
 end
 
@@ -314,7 +314,7 @@ function Annotations.moveHighlight(highlight, item, sel)
     for _index, hook in ipairs(Annotations.MOVED_HOOKS) do
         hook(highlight, item, new)
     end
-    Annotations.changed(highlight)
+    Annotations.redrawPage(highlight)
     return new
 end
 

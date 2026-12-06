@@ -205,7 +205,7 @@ function SnapNote.deleteAll(ui, item)
         removeBookmark(ui, item)
     end
     if snapshot then SnapFiles.remove(snapshot) end
-    Annotations.changed(ui.highlight)
+    Annotations.redrawPage(ui.highlight)
 end
 
 --- A screenshot note's screenshot deleted: a commented one stays as a plain comment
@@ -219,7 +219,7 @@ function SnapNote.deleteScreenshot(ui, item)
     item.pbui_snapshot = nil
     if snapshot then SnapFiles.remove(snapshot) end
     ui.annotation:onAnnotationsModified { item }
-    Annotations.changed(ui.highlight)
+    Annotations.redrawPage(ui.highlight)
     return item
 end
 
@@ -274,7 +274,7 @@ function SnapNote.addComment(ui, item, text, color)
     local highlight = ui.highlight
     if item.drawer then
         if color then Annotations.recolor(highlight, item, color) end
-        Annotations.setNote(highlight, item, text)
+        Annotations.setComment(highlight, item, text)
         return item
     end
     local snapshot = item.pbui_snapshot
@@ -299,9 +299,9 @@ function SnapNote.addComment(ui, item, text, color)
     new.pbui_snapshot = snapshot
     snapshot.own_anchor = true
     -- As Annotations.saveSelection: an older KOReader may save it without its note
-    if new.note ~= text then Annotations.setNote(highlight, new, text) end
+    if new.note ~= text then Annotations.setComment(highlight, new, text) end
     highlight:clear()
-    Annotations.changed(highlight)
+    Annotations.redrawPage(highlight)
     return new
 end
 
@@ -323,7 +323,7 @@ function SnapNote.removeComment(ui, item)
     local highlight = ui.highlight
     local snapshot = item.pbui_snapshot
     if not (item.drawer and snapshot and snapshot.own_anchor) then
-        Annotations.setNote(highlight, item, nil)
+        Annotations.setComment(highlight, item, nil)
         return item
     end
     local index = Annotations.indexOf(highlight, item)
@@ -333,7 +333,7 @@ function SnapNote.removeComment(ui, item)
         or (snapshot.word and snapshot.word.pos0 and snapshot.word.pos0.page)
         or item.pageno
     local new = addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = snapshot })
-    Annotations.changed(highlight)
+    Annotations.redrawPage(highlight)
     return new
 end
 

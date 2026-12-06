@@ -67,7 +67,7 @@ local known -- the switch, as last answered
 local waiting -- the callbacks of the check under way
 
 --- The panel's Wi-Fi switch as last answered: true, false, or nil before any answer
-function NetAgent.switchKnown()
+function NetAgent.switchState()
     return known
 end
 

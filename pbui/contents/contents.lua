@@ -141,7 +141,7 @@ function Contents:layout()
 end
 
 -- What a tap takes, in the order they're tried: the status bar's handle, the back chevron,
--- the tab's header buttons, then the tabs. Laid out again with each tab (choose), as the
+-- the tab's header buttons, then the tabs. Laid out again with each tab (selectTab), as the
 -- buttons are the tab's. While the size panel is open over the header and the tabs it takes
 -- every tap there, so the back, the buttons and the tabs give way to it; its own buttons and
 -- the list's controls come after (controlAt). The tabs show no press, as the firmware's
@@ -189,7 +189,7 @@ function Contents:layoutTargets()
             plain = true,
             enabled = no_panel,
             action = function()
-                self:choose(i)
+                self:selectTab(i)
             end,
         })
     end
@@ -340,7 +340,7 @@ function Contents:goTo(page, xpointer)
     end
 end
 
-function Contents:choose(i)
+function Contents:selectTab(i)
     if i == self.current then return end
     local list = self.tabs[self.current].list
     if list then list:cancel() end

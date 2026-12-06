@@ -71,7 +71,7 @@ Sync.providers = {
 }
 
 --- The providers this reader has.
-function Sync.available(ui)
+function Sync.providersFor(ui)
     local list = {}
     for _i, p in ipairs(Sync.providers) do
         if p.available(ui) then table.insert(list, p) end
@@ -81,7 +81,7 @@ end
 
 --- Whether there's anything for a Sync button to do.
 function Sync.canSync(ui)
-    for _i, p in ipairs(Sync.available(ui)) do
+    for _i, p in ipairs(Sync.providersFor(ui)) do
         if not p.quiet then return true end
     end
     return false
@@ -89,15 +89,15 @@ end
 
 --- Whether any of them syncs by itself when Wi-Fi connects.
 function Sync.autoSyncs(ui)
-    for _i, p in ipairs(Sync.available(ui)) do
+    for _i, p in ipairs(Sync.providersFor(ui)) do
         if p.auto and p.auto(ui) then return true end
     end
     return false
 end
 
 --- Connects to Wi-Fi if need be, then runs each sync.
-function Sync.run(ui)
-    local providers = Sync.available(ui)
+function Sync.syncAll(ui)
+    local providers = Sync.providersFor(ui)
     if #providers == 0 then return end
     NetworkMgr:runWhenConnected(function()
         for _i, p in ipairs(providers) do

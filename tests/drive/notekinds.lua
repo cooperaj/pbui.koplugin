@@ -101,7 +101,7 @@ return function(d)
             d.check(has(items(cells.popup), "Bin"), id .. " popup: the bin")
             local erase = items(cells.eraser)[1]
             d.check(
-                (erase:find("^Asked first") ~= nil) == NoteKinds.hasNote(item),
+                (erase:find("^Asked first") ~= nil) == NoteKinds.hasContent(item),
                 id .. " eraser: " .. erase
             )
         else

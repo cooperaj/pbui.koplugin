@@ -198,7 +198,7 @@ function NoteIcons.install(ui)
     if not view then return end
     Patch.wrap(view, "paintTo", function(original, v, bb, x, y)
         local ret = original(v, bb, x, y)
-        if not ReadingMode.active(ui, "note") then NoteIcons.paint(ui, bb, x, y) end
+        if not ReadingMode.valueOf(ui, "note") then NoteIcons.paint(ui, bb, x, y) end
         return ret
     end, "note_icons")
 end

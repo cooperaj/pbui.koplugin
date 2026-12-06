@@ -98,7 +98,7 @@ function Sheet:layoutTargets()
             rect = tab.button,
             plain = true,
             action = function()
-                self:choose(i)
+                self:selectTab(i)
             end,
         })
     end
@@ -168,7 +168,7 @@ function Sheet:relayout()
     self:redraw(self.dimen)
 end
 
-function Sheet:choose(i)
+function Sheet:selectTab(i)
     if i == self.current then return end
     self:cancel()
     self.current = i

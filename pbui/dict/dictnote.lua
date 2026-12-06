@@ -138,7 +138,7 @@ end
 function convert(hl, item, dict, senses, context)
     local note = DictNote.text(senses, context)
     item.pbui_dict = { dict = dict, senses = senses, context = context, note = note }
-    Annotations.setNote(hl, item, note)
+    Annotations.setComment(hl, item, note)
     return item
 end
 
@@ -147,7 +147,7 @@ local function rebuild(hl, item)
     local d = item.pbui_dict
     if not d.senses and not d.context then return Annotations.delete(hl, item) end
     d.note = DictNote.text(d.senses, d.context)
-    Annotations.setNote(hl, item, d.note)
+    Annotations.setComment(hl, item, d.note)
 end
 
 --- The translation as text ("" without one)

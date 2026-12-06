@@ -1,4 +1,4 @@
--- The notes an eraser touches (Annotations.highlightsAt, NoteKinds.hasNote): a tap catches
+-- The notes an eraser touches (Annotations.highlightsAt, NoteKinds.hasContent): a tap catches
 -- every highlight under it, overlapping ones too, each once; a tap on plain text none; a
 -- drag catches every mark along its path, its points joined so a quick drag over lines
 -- between two points still catches them; which of them carry a note to ask about.
@@ -81,13 +81,19 @@ return function(d)
     d.check(#got == 0, "a drag along plain text: none")
 
     -- Which carry a note
-    d.check(not NoteKinds.hasNote(phrase) and not NoteKinds.hasNote(below), "plain marks: no note")
-    d.check(NoteKinds.hasNote(inner) and NoteKinds.hasNote(last), "comments: a note")
     d.check(
-        NoteKinds.hasNote { drawer = "lighten", pbui_snapshot = { file = "x" } },
+        not NoteKinds.hasContent(phrase) and not NoteKinds.hasContent(below),
+        "plain marks: no note"
+    )
+    d.check(NoteKinds.hasContent(inner) and NoteKinds.hasContent(last), "comments: a note")
+    d.check(
+        NoteKinds.hasContent { drawer = "lighten", pbui_snapshot = { file = "x" } },
         "a screenshot: a note"
     )
-    d.check(NoteKinds.hasNote { drawer = "lighten", note = "  " } == false, "a blank comment: none")
+    d.check(
+        NoteKinds.hasContent { drawer = "lighten", note = "  " } == false,
+        "a blank comment: none"
+    )
 
     for _index, it in ipairs { last, below, inner, phrase } do
         Annotations.delete(hl, it)

@@ -10,7 +10,7 @@ the ui). The modes pass their own exit when they start, so this needs neither of
 local ReadingMode = {}
 
 --- The mode's value if the active mode is kind, else nil
-function ReadingMode.active(ui, kind)
+function ReadingMode.valueOf(ui, kind)
     local mode = ui.pbui.state.mode
     if mode and mode.kind == kind then return mode.value end
 end

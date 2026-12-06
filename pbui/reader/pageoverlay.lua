@@ -82,7 +82,7 @@ end
 
 --- After a Display switch: the book laid out again for the lines, and redrawn.
 function PageOverlay:relayout()
-    self:updateStatusBar()
+    self:applyStatusBarSetting()
     -- The margin presets depend on these lines: one in effect is set again, which lays
     -- the book out itself
     if Options.refreshPresets(self.ui) then return end
@@ -179,7 +179,7 @@ function PageOverlay:statusBarRect()
 end
 
 --- Registers or removes the bar's tap zone and clock to match the setting.
-function PageOverlay:updateStatusBar()
+function PageOverlay:applyStatusBarSetting()
     local ui = self.ui
     if Options.statusBar() then
         local h = self:topHeight()

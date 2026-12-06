@@ -3,7 +3,7 @@ Note mode's eraser (notemode.lua mixes it in: NoteModeErase.into), as the firmwa
 (PenBridge; the Eraser plan's answers): a tap, or a drag across the page (no trail drawn),
 acts when the finger lifts, on every highlight it touched (where several overlap, each).
 Plain marks go at once; notes (a comment, a dictionary note, a screenshot with a comment:
-NoteKinds.hasNote) are asked about in one question, never skipped (it keeps a note from
+NoteKinds.hasContent) are asked about in one question, never skipped (it keeps a note from
 going by accident): one quoted, "This note contains the comment "…" Delete comment?" (cut
 to 50 characters and "..."), more "Delete comments: n?"; YES deletes each entirely (a
 screenshot with its files), NO leaves them. Margin icons and a screenshot with no comment
@@ -49,7 +49,7 @@ function NoteModeErase:erase(points)
     local highlight = self.ui.highlight
     local notes = {}
     for _index, item in ipairs(Annotations.highlightsAt(highlight, points)) do
-        if NoteKinds.hasNote(item) then
+        if NoteKinds.hasContent(item) then
             table.insert(notes, item)
         else
             NoteKinds.delete(highlight, item)
