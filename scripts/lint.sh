@@ -14,8 +14,7 @@ for tool in stylua luacheck selene; do
 done
 [ "$failed" = 0 ] || exit 1
 
-# Switched on in 2.1, when StyLua formats everything: the code isn't formatted yet
-# stylua --check "${files[@]}" || failed=1
+stylua --check "${files[@]}" || failed=1
 luacheck -q "${files[@]}" || failed=1
 selene "${files[@]}" || failed=1
 exit $failed

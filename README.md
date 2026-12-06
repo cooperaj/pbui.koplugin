@@ -117,6 +117,10 @@ before committing a feature.
 
 `scripts/lint.sh` runs StyLua 2.6, luacheck 1.2 and selene 0.32 over the plugin and fails
 if one of them is missing. On Arch, `pacman -S stylua selene luacheck` installs them.
+`stylua main.lua pbui tests scripts/drive.lua` formats the code (a second run settles the
+few calls the first leaves). The commit that first formatted everything is listed in
+`.git-blame-ignore-revs`; `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes
+`git blame` skip it.
 
 `scripts/release.sh 1.0.0 notes.md` tags `main`, builds `pbui.koplugin.zip` from the tag and
 publishes it as a GitHub release with those notes. Use `--build` in place of the notes file
