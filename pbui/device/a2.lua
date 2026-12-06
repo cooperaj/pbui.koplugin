@@ -37,8 +37,7 @@ local function getInkView()
         void DynamicUpdateA2(int x, int y, int w, int h);
         void ExitUpdateA2();
         int IsInA2Update();
-    ]],
-        { "DynamicUpdateA2", "ExitUpdateA2", "IsInA2Update" }
+    ]]
     )
     return inkview
 end

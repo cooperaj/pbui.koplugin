@@ -41,8 +41,7 @@ local function getSystem()
         [[
         int hw_is_screen_mode_inverted(void);
         void hw_set_screen_mode_inverted(int);
-    ]],
-        { "hw_is_screen_mode_inverted", "hw_set_screen_mode_inverted" }
+    ]]
     )
 end
 

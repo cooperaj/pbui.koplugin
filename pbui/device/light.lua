@@ -49,15 +49,7 @@ local function getSystem()
         int hw_is_frontlight_color_auto(void);
         void hw_set_frontlight_auto_enabled(int);
         void hw_set_frontlight_color_auto_enabled(int);
-    ]],
-        {
-            "hw_is_frontlight_auto_supported",
-            "hw_is_frontlight_color_supported",
-            "hw_is_frontlight_auto",
-            "hw_is_frontlight_color_auto",
-            "hw_set_frontlight_auto_enabled",
-            "hw_set_frontlight_color_auto_enabled",
-        }
+    ]]
     )
 end
 

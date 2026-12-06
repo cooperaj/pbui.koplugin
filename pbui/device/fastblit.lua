@@ -240,6 +240,7 @@ local function div255(v)
     v = v + 128
     return rshift(rshift(v, 8) + v, 8)
 end
+FastBlit.div255 = div255 -- for highlightcolor.lua
 
 -- An unrotated RGB24 or RGB32 buffer KOReader would fill a pixel at a time (its C
 -- blitter off), its rect bounded as KOReader's: the first byte of the rect, bytes a pixel,

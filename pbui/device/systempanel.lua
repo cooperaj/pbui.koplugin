@@ -26,7 +26,7 @@ local SystemPanel = {}
 local function inkview()
     -- Tests give a stand-in for the firmware's function
     if SystemPanel.stand_in then return SystemPanel.stand_in end
-    return InkView.load("system panel", "void OpenControlPanel(void);", { "OpenControlPanel" })
+    return InkView.load("system panel", "void OpenControlPanel(void);")
 end
 
 --- Whether the system's panel can be opened

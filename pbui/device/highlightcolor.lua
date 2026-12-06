@@ -38,10 +38,10 @@ The rules, then, for a non-flashing partial refresh on such a PocketBook (instal
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
+local FastBlit = require("pbui/device/fastblit")
 local Patch = require("pbui/base/patch")
 local ReaderView = require("apps/reader/modules/readerview")
 local UIManager = require("ui/uimanager")
-local bit = require("bit")
 local ffi = require("ffi")
 
 local HighlightColor = {}
@@ -49,12 +49,7 @@ local HighlightColor = {}
 local RGB24, RGB32 = Blitbuffer.TYPE_BBRGB24, Blitbuffer.TYPE_BBRGB32
 local u8p = ffi.typeof("uint8_t *")
 
-local rshift = bit.rshift
--- div255 as KOReader's (ffi/blitbuffer.lua)
-local function div255(v)
-    v = v + 128
-    return rshift(rshift(v, 8) + v, 8)
-end
+local div255 = FastBlit.div255 -- as KOReader's (ffi/blitbuffer.lua)
 
 --- The stored bytes of bb's rect (x, y, w, h, as drawn: rotation applied) inverted, then
 --- multiplied by r, g, b: a day-mode coloured highlight inside a night-mode (flagged)

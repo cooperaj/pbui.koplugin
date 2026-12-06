@@ -143,13 +143,19 @@ local function samePixels(a, b)
         and ffi.C.memcmp(a.data, b.data, a.stride * a:getHeight()) == 0
 end
 
-local function sized(buf, like)
-    local w, h = like:getWidth(), like:getHeight()
-    if buf and buf:getWidth() == w and buf:getHeight() == h and buf:getType() == like:getType() then
-        return buf
-    end
+-- Whether buf is a buffer of like's size and type
+local function sameShape(buf, like)
+    return buf ~= nil
+        and buf:getWidth() == like:getWidth()
+        and buf:getHeight() == like:getHeight()
+        and buf:getType() == like:getType()
+end
+
+-- buf if it's of like's size and type; else it's freed and a new one is made
+local function reuseOrNew(buf, like)
+    if sameShape(buf, like) then return buf end
     if buf then buf:free() end
-    return Draw.buffer(w, h, like)
+    return Draw.buffer(like:getWidth(), like:getHeight(), like)
 end
 
 function NoteMode:paintPage(own, v, bb, x, y)
@@ -159,15 +165,12 @@ function NoteMode:paintPage(own, v, bb, x, y)
     -- Frozen (Edit's handles up: the page doesn't change under them), the last picture
     -- again, rather than drawing and scaling the page at every move of a handle
     local frozen = self.frozen
-        and buf
         and scaled
-        and buf:getWidth() == sw
-        and buf:getHeight() == sh
-        and buf:getType() == bb:getType()
+        and sameShape(buf, bb)
         and buf:getInverse() == bb:getInverse()
     if not frozen then
         -- Two buffers in turn: the page as drawn now, and as last drawn, to compare
-        buf = sized(self.page_buf, bb)
+        buf = reuseOrNew(self.page_buf, bb)
         local last = self.last_buf
         self.page_buf, self.last_buf = last, buf
         -- Flagged as the screen is, so KOReader draws into it exactly as onto the screen
@@ -179,16 +182,7 @@ function NoteMode:paintPage(own, v, bb, x, y)
         self.draws = (self.draws or 0) + 1
         -- Most repaints don't change the page (a menu or dialog closing over it): the last
         -- scaled picture, if it's the same, saves scaling it again
-        if
-            not (
-                scaled
-                and last
-                and last:getWidth() == sw
-                and last:getHeight() == sh
-                and last:getType() == buf:getType()
-                and samePixels(buf, last)
-            )
-        then
+        if not (scaled and sameShape(last, buf) and samePixels(buf, last)) then
             if scaled then scaled:free() end
             scaled = RenderImage:scaleBlitBuffer(buf:viewport(0, 0, sw, p.area_h), p.w, p.h, false)
             self.scaled = scaled

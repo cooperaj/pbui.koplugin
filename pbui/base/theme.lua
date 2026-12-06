@@ -29,8 +29,7 @@ local function inkviewScale()
         [[
         int get_screen_dpi();
         double get_screen_scale_factor();
-    ]],
-        { "get_screen_dpi", "get_screen_scale_factor" }
+    ]]
     )
     if iv then return iv.get_screen_dpi() * iv.get_screen_scale_factor() / 160 end
 end
