@@ -92,6 +92,8 @@ function DictNote.forPanel(ui)
     return nil, DictNote.onSelection(ui)
 end
 
+local convert
+
 --- The dictionary panel's marker's save: a note of these parts on what the panel is on
 --- (source: the highlight it was opened from, else KOReader's current selection). A plain
 --- highlight becomes the note; one with a comment keeps it, and the note is a second one
@@ -108,7 +110,7 @@ function DictNote.saveFor(hl, source, parts)
     end
     local note
     if source and not Annotations.hasComment(source) then
-        note = DictNote.convert(hl, source, parts.dict, parts.senses, context)
+        note = convert(hl, source, parts.dict, parts.senses, context)
     else
         note = DictNote.save(hl, parts.dict, parts.senses, context)
     end
@@ -131,7 +133,7 @@ end
 
 --- An existing highlight made a dictionary note of these parts, in place (its colour and
 --- place kept), as the panel's marker does when opened from the highlight's popup. Returns it.
-function DictNote.convert(hl, item, dict, senses, context)
+function convert(hl, item, dict, senses, context)
     local note = DictNote.text(senses, context)
     item.pbui_dict = { dict = dict, senses = senses, context = context, note = note }
     Annotations.setNote(hl, item, note)

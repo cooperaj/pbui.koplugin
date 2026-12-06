@@ -58,7 +58,7 @@ end
 
 --- Looks up the word at a tap, as a long press would select it. Returns true if there was
 --- a word.
-function DictMode.lookupAt(ui, ges)
+local function lookupAt(ui, ges)
     local m = DictMode.state(ui)
     if m and m.panel then
         -- The pinned panel gives way to the new word's
@@ -83,7 +83,7 @@ end
 function DictMode.onTap(ui, ges)
     local m = DictMode.state(ui)
     if not m then return false end
-    DictMode.lookupAt(ui, ges)
+    lookupAt(ui, ges)
     return true
 end
 
@@ -92,7 +92,7 @@ end
 function DictMode.onPageTap(ui, ges)
     local m = DictMode.state(ui)
     if m and m.pinned then
-        DictMode.lookupAt(ui, ges)
+        lookupAt(ui, ges)
     elseif m and m.panel then
         m.panel:onClose()
     end

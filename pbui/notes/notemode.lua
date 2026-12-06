@@ -90,6 +90,8 @@ function NoteMode.state(ui)
     return ReadingMode.active(ui, "note")
 end
 
+local hookView
+
 --- Enters the mode (or gives it, if it's on). args: open_contents (by default the
 --- reader's, ui.pbui.state.open_contents), quiet (no help on entering).
 function NoteMode.enter(ui, args)
@@ -100,7 +102,7 @@ function NoteMode.enter(ui, args)
         NoteMode:new { ui = ui, open_contents = args.open_contents or ui.pbui.state.open_contents }
     -- Leaves dictionary mode, if it's on
     ReadingMode.start(ui, "note", m, NoteMode.exit)
-    NoteMode.hookView(ui)
+    hookView(ui)
     m:show()
     if not args.quiet and Options.noteHelp() then m:showHelp() end
     return m
@@ -125,7 +127,7 @@ end
 -- The page, smaller -----------------------------------------------------------------------
 
 --- ReaderView's paintTo, once: the page scaled while the mode is on
-function NoteMode.hookView(ui)
+function hookView(ui)
     local view = ui.view
     if not view then return end
     Patch.wrap(view, "paintTo", function(original, v, bb, x, y)

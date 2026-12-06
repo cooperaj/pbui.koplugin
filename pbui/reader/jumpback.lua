@@ -50,7 +50,7 @@ end
 
 --- The page to go back to, or nil when there's none to show. The first place shown is kept
 --- (state.anchor) until it's used or dismissed
-function JumpBack.target(ui)
+local function target(ui)
     local state = ui.pbui.state.jumpback or {}
     ui.pbui.state.jumpback = state
     local link = ui.link
@@ -114,7 +114,7 @@ local function layout(text)
 end
 
 function JumpBack.paint(ui, bb)
-    local page = JumpBack.target(ui)
+    local page = target(ui)
     local state = ui.pbui.state.jumpback or {}
     ui.pbui.state.jumpback = state
     if not page then

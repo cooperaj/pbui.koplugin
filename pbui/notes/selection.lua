@@ -61,7 +61,7 @@ local IN_POPUP = { ["02_highlight"] = true, ["04_add_note"] = true, ["06_diction
 --- ···: KOReader's highlight menu, its items from ReaderHighlight's own list (so other
 --- plugins' are there too), shown as the firmware's popup menu over where the popup was.
 --- For a highlight (index), as KOReader's highlight dialog does for its "…".
-function Selection.moreMenu(hl, index, near)
+local function moreMenu(hl, index, near)
     local choices = {}
     local function add(text, callback)
         table.insert(choices, { text = text, callback = callback })
@@ -132,7 +132,7 @@ local function popup(hl, args)
 end
 
 --- The popup for the current selection
-function Selection.showForSelection(hl, show_menu)
+local function showForSelection(hl, show_menu)
     local sel = hl.selected_text
     if not sel then return end
     local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, selectionPage(sel))
@@ -166,7 +166,7 @@ function Selection.showForSelection(hl, show_menu)
                     end,
                 })
             elseif action == "more" then
-                Selection.moreMenu(hl, nil, hl.ui.pbui.state.last_panel)
+                moreMenu(hl, nil, hl.ui.pbui.state.last_panel)
             elseif action == "web" then
                 webSearch(sel.text)
                 hl:clear()
@@ -181,7 +181,7 @@ function Selection.showForSelection(hl, show_menu)
 end
 
 --- The popup for a highlight
-function Selection.showForHighlight(hl, index, show_dialog)
+local function showForHighlight(hl, index, show_dialog)
     local item = hl.ui.annotation.annotations[index]
     if not item then return end
     local boxes = Annotations.highlightBoxes(hl, index)
@@ -211,7 +211,7 @@ function Selection.showForHighlight(hl, index, show_dialog)
             elseif action == "comment" then
                 NoteKinds.edit(hl, item)
             elseif action == "more" then
-                Selection.moreMenu(hl, index, hl.ui.pbui.state.last_panel)
+                moreMenu(hl, index, hl.ui.pbui.state.last_panel)
             elseif action == "web" then
                 webSearch(item.text)
             elseif action == "dictionary" then
@@ -294,7 +294,7 @@ function Selection.install(ui)
     -- A selection's menu (KOReader's "ask" action), unless it's for extending a highlight
     Patch.wrap(hl, "onShowHighlightMenu", function(original, h, index)
         if index or not h.selected_text then return original(h, index) end
-        Selection.showForSelection(h, original)
+        showForSelection(h, original)
         return true
     end)
 
@@ -302,7 +302,7 @@ function Selection.install(ui)
     -- reached from the popup's comment button (edit_comment when it has one), as the
     -- firmware's comment is (main.qml's onCreateComment), not from the text
     Patch.replace(hl, "showHighlightNoteOrDialog", function(h, index)
-        return Selection.showForHighlight(h, index, show_dialog)
+        return showForHighlight(h, index, show_dialog)
     end)
 
     -- A tap on a highlight does nothing of its own, as the firmware's (user, 2026-12-03): it
@@ -319,7 +319,7 @@ function Selection.install(ui)
             if index then
                 h:_resetHoldTimer(true)
                 h:clear()
-                Selection.showForHighlight(h, index, show_dialog)
+                showForHighlight(h, index, show_dialog)
                 return true
             end
             -- A long press on a word: the popup, not the dictionary

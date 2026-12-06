@@ -59,7 +59,7 @@ end
 --- The stored bytes of bb's rect (x, y, w, h, as drawn: rotation applied) inverted, then
 --- multiplied by r, g, b: a day-mode coloured highlight inside a night-mode (flagged)
 --- buffer. RGB32's alpha kept.
-function HighlightColor.dayRect(bb, x, y, w, h, r, g, b)
+local function dayRect(bb, x, y, w, h, r, g, b)
     x, y, w, h = bb:getBoundedRect(x, y, w, h)
     if w <= 0 or h <= 0 then return end
     local t = bb:getType()
@@ -96,7 +96,7 @@ local function standIn(target)
             if color and target:getInverse() == 1 then
                 -- KOReader blends the inverse of the highlight's colour
                 local c = color:getColorRGB32()
-                return HighlightColor.dayRect(target, x, y, w, h, 255 - c.r, 255 - c.g, 255 - c.b)
+                return dayRect(target, x, y, w, h, 255 - c.r, 255 - c.g, 255 - c.b)
             end
             return target:blendRectRGB32(x, y, w, h, color)
         end,

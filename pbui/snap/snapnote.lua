@@ -151,20 +151,22 @@ local function writeShot(ui, page_bb, rect, avoid)
     return shot, page
 end
 
+local addBookmark
+
 --- Saves a screenshot note of rect (on the page as KOReader draws it) from page_bb (the
 --- page as KOReader draws it by day, at full size, unflagged). Returns the note, or nil
 --- if it couldn't be written. Not redrawn: note mode refreshes where the area was.
 function SnapNote.save(ui, page_bb, rect)
     local shot, page = writeShot(ui, page_bb, rect)
     if not shot then return end
-    local item = SnapNote.addBookmark(ui, page, { pbui_snapshot = shot })
+    local item = addBookmark(ui, page, { pbui_snapshot = shot })
     logger.info("pbui: screenshot note saved", shot.file)
     return item
 end
 
 --- A page bookmark at page (an xpointer or page number) added as
 --- ReaderBookmark:toggleBookmark adds one, with fields (datetime among them, if given).
-function SnapNote.addBookmark(ui, page, fields)
+function addBookmark(ui, page, fields)
     local chapter = ui.toc:getTocTitleByPage(page)
     if chapter == "" then chapter = nil end
     local item = {
@@ -231,7 +233,7 @@ function SnapNote.replace(ui, item, page_bb, rect)
     local new = item
     if not item.drawer then
         removeBookmark(ui, item)
-        new = SnapNote.addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = shot })
+        new = addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = shot })
     elseif shot.own_anchor and shot.word and shot.word.pos0 then
         local w = shot.word
         local wpage = type(w.pos0) == "table" and w.pos0.page or nil
@@ -324,7 +326,7 @@ function SnapNote.removeComment(ui, item)
     local page = ui.rolling and item.pos0
         or (s.word and s.word.pos0 and s.word.pos0.page)
         or item.pageno
-    local new = SnapNote.addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = s })
+    local new = addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = s })
     Annotations.changed(hl)
     return new
 end

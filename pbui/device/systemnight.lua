@@ -47,7 +47,7 @@ local function getSystem()
 end
 
 --- The system's dark mode, or nil where there's none to read
-function SystemNight.system()
+local function system()
     local iv = getSystem()
     if not iv then return nil end
     return iv.hw_is_screen_mode_inverted() ~= 0
@@ -66,7 +66,7 @@ end
 
 --- KOReader's night mode set as the system's is, if they differ
 function SystemNight.follow(ui)
-    local dark = SystemNight.system()
+    local dark = system()
     if dark == nil or dark == G_reader_settings:isTrue("night_mode") then return end
     logger.info("pbui: night mode follows the system's dark mode", dark)
     local listener = ui and ui.devicelistener

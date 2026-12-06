@@ -134,7 +134,7 @@ end
 
 --- KOReader's unscaled margins { left, top, right, bottom } for a firmware margin preset,
 --- as the page shows now. The plugin's own lines' room is added on top (pageoverlay.lua).
-function Options.presetMargins(name)
+local function presetMargins(name)
     local variant = (Options.pages() or Options.pagesLeft()) and "pager" or ""
     if Options.statusBar() then variant = variant == "" and "panel" or "pager-panel" end
     local pct = Options.MARGINS[name][variant]
@@ -171,7 +171,7 @@ end
 
 -- As KOReader's bottom menu does: the settings it saves, then the margins themselves
 function Options.setMargins(ui, name)
-    local m = Options.presetMargins(name)
+    local m = presetMargins(name)
     store(ui, "pbui_margins", { name = name, values = m })
     local c = configurable(ui)
     c.h_page_margins = { m[1], m[3] }
@@ -189,7 +189,7 @@ function Options.refreshPresets(ui)
         Options.setLineSpacing(ui, spacing)
     end
     local margins = Options.margins(ui)
-    if margins and not same(Options.presetMargins(margins), currentMargins(ui)) then
+    if margins and not same(presetMargins(margins), currentMargins(ui)) then
         Options.setMargins(ui, margins)
         return true
     end
@@ -217,11 +217,11 @@ local function pixelsPerSize()
     return Screen:scaleBySize(10000) / 10000
 end
 
-function Options.sizeToPoints(size)
+local function sizeToPoints(size)
     return size * pixelsPerSize() * 72 / Screen:getDPI()
 end
 
-function Options.pointsToSize(pt)
+local function pointsToSize(pt)
     local size = pt * Screen:getDPI() / 72 / pixelsPerSize()
     -- KOReader steps sizes by halves
     return math.floor(size * 2 + 0.5) / 2
@@ -230,13 +230,13 @@ end
 function Options.fontPoints(ui)
     local size = configurable(ui).font_size
         or G_defaults:readSetting("DCREREADER_CONFIG_DEFAULT_FONT_SIZE")
-    local pt = math.floor(Options.sizeToPoints(size) + 0.5)
+    local pt = math.floor(sizeToPoints(size) + 0.5)
     return math.max(Options.MIN_POINTS, math.min(Options.MAX_POINTS, pt))
 end
 
 function Options.setFontPoints(ui, pt)
     pt = math.max(Options.MIN_POINTS, math.min(Options.MAX_POINTS, pt))
-    send(ui, "SetFontSize", Options.pointsToSize(pt))
+    send(ui, "SetFontSize", pointsToSize(pt))
 end
 
 -- Fonts ---------------------------------------------------------------------------------

@@ -5,7 +5,7 @@ The open book, as the firmware's screens name it.
 local Book = {}
 
 --- The file's name, with its extension.
-function Book.fileName(ui)
+local function fileName(ui)
     local file = ui.document and ui.document.file or ""
     return file:match("([^/]+)$") or file
 end
@@ -16,7 +16,7 @@ end
 function Book.title(ui)
     local title = ui.doc_props and ui.doc_props.title
     if title and title:match("%S") then return title end
-    return Book.fileName(ui)
+    return fileName(ui)
 end
 
 return Book

@@ -544,15 +544,6 @@ function SelectionPopup:onSetDimensions()
     return self:dismiss()
 end
 
--- The pressed look, drawn fast, then the action
-function SelectionPopup:pressAction(what, rect, ...)
-    local args = { ... }
-    return self:press(what, rect, function()
-        self:close()
-        self.on_action(unpack(args))
-    end)
-end
-
 -- A handle is left be, shows no press
 function SelectionPopup:controlAt(pos)
     if self:handleUnder(pos) then return nil end

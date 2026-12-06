@@ -50,7 +50,7 @@ local SLIDES = {
     two_finger_pan = true,
 }
 
-function LightGestures.isSlide(ges)
+local function isSlide(ges)
     return type(ges) == "table" and SLIDES[ges.ges] or false
 end
 
@@ -59,7 +59,7 @@ end
 --- nothing else remains.
 function LightGestures.filter(list, ges)
     if type(list) ~= "table" then return nil end
-    local LIGHT_ACTIONS = LightGestures.isSlide(ges) and SLIDE_ACTIONS or OTHER_ACTIONS
+    local LIGHT_ACTIONS = isSlide(ges) and SLIDE_ACTIONS or OTHER_ACTIONS
     local found = false
     for k in pairs(list) do
         if LIGHT_ACTIONS[k] then
