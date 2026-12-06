@@ -46,6 +46,7 @@ whose automatic sync is on. Off in the settings
 
 local Event = require("ui/event")
 local NetAgent = require("pbui/device/netagent")
+local Options = require("pbui/base/options")
 local Sync = require("pbui/device/sync")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
@@ -110,15 +111,6 @@ local function net()
     return r
 end
 
---- On by default, where it can run at all
-function WakeSync.enabled()
-    return G_reader_settings:nilOrTrue("pbui_wake_sync")
-end
-
-function WakeSync.setEnabled(on)
-    G_reader_settings:saveSetting("pbui_wake_sync", on)
-end
-
 --- Whether this device can (a PocketBook, with its network agent)
 function WakeSync.available()
     return net().available()
@@ -138,7 +130,7 @@ end
 
 --- A session for ui: why is "wake" or "book open", for the log
 local function start(ui, why)
-    if session or not WakeSync.enabled() then return end
+    if session or not Options.wakeSync() then return end
     local n = net()
     if not n.available() or not Sync.autoSyncs(ui) or n.inUse() then return end
 
@@ -252,8 +244,8 @@ function WakeSync.setting()
         explanation = _(
             "Briefly connects to Wi-Fi when the device wakes or a book opens, so your sync plugins can sync." -- luacheck: ignore 631
         ),
-        get = WakeSync.enabled,
-        set = WakeSync.setEnabled,
+        get = Options.wakeSync,
+        set = Options.setWakeSync,
         available = WakeSync.available,
     }
 end

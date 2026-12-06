@@ -66,6 +66,7 @@ local NoteIcons = require("pbui/notes/noteicons")
 local NoteKinds = require("pbui/notes/notekinds")
 local NoteModeErase = require("pbui/notes/notemodeerase")
 local NoteModeSnap = require("pbui/notes/notemodesnap")
+local Options = require("pbui/base/options")
 local Overlay = require("pbui/base/overlay")
 local Patch = require("pbui/base/patch")
 local ReadingMode = require("pbui/base/readingmode")
@@ -84,8 +85,6 @@ local NoteMode = Overlay:extend {
 NoteModeSnap.into(NoteMode)
 NoteModeErase.into(NoteMode)
 
-local HELP_SETTING = "pbui_note_help"
-
 --- The mode's widget, while it's on
 function NoteMode.state(ui)
     return ReadingMode.active(ui, "note")
@@ -103,7 +102,7 @@ function NoteMode.enter(ui, args)
     ReadingMode.start(ui, "note", m, NoteMode.exit)
     NoteMode.hookView(ui)
     m:show()
-    if not args.quiet and G_reader_settings:nilOrTrue(HELP_SETTING) then m:showHelp() end
+    if not args.quiet and Options.noteHelp() then m:showHelp() end
     return m
 end
 
@@ -465,9 +464,9 @@ end
 function NoteMode:showHelp()
     NoteHelp:new({
         fade_top = self.bar.h,
-        show_checkbox = G_reader_settings:nilOrTrue(HELP_SETTING),
+        show_checkbox = Options.noteHelp(),
         on_check = function(checked)
-            G_reader_settings:saveSetting(HELP_SETTING, not checked)
+            Options.setNoteHelp(not checked)
         end,
     }):show()
 end

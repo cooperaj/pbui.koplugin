@@ -35,6 +35,7 @@ local _ = require("gettext")
 
 local DragScroll = require("pbui/widgets/dragscroll")
 local Draw = require("pbui/base/draw")
+local Options = require("pbui/base/options")
 local Overlay = require("pbui/base/overlay")
 local Slider = require("pbui/widgets/slider")
 local Theme = require("pbui/base/theme")
@@ -69,21 +70,15 @@ local BAR = 3.68 -- the word's underline
 
 -- The definition's size, points, and its line spacing: on the firmware's capture, Roboto
 -- about dp(23.7) with lines dp(28) apart, left-aligned. ···'s font size changes the size.
-DictPanel.FONT_PT = 10.65
 DictPanel.FONT_MIN, DictPanel.FONT_MAX = 6, 20
 local DEF_LINE = 0.18
-local FONT_SETTING = "pbui_dict_font_pt"
-
-function DictPanel.fontSize()
-    return G_reader_settings:readSetting(FONT_SETTING) or DictPanel.FONT_PT
-end
 
 function DictPanel:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
     self:keys { Close = "Back" }
     self.index = self.index or 1
-    self.font_pt = DictPanel.fontSize()
+    self.font_pt = Options.dictFontPt()
     self.scroll = DragScroll:new {
         area = function()
             return self.body
@@ -273,7 +268,7 @@ function DictPanel:setFont(pt)
     pt = math.max(DictPanel.FONT_MIN, math.min(DictPanel.FONT_MAX, math.floor(pt + 0.5)))
     if pt == self.font_pt then return end
     self.font_pt = pt
-    G_reader_settings:saveSetting(FONT_SETTING, pt)
+    Options.setDictFontPt(pt)
     self:renderContent()
     self:redraw(self.panel)
 end

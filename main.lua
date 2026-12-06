@@ -280,8 +280,8 @@ end
 
 function PBUI:startPresets(config, opened_before)
     if opened_before or not (self.ui.rolling and self.ui.typeset and self.ui.font) then return end
-    if not config:has("pbui_margins") then Options.setMargins(self.ui, "middle") end
-    if not config:has("pbui_line_spacing") then Options.setLineSpacing(self.ui, "middle") end
+    if not Options.hasMargins(config) then Options.setMargins(self.ui, "middle") end
+    if not Options.hasLineSpacing(config) then Options.setLineSpacing(self.ui, "middle") end
 end
 
 -- KOReader's own way to its menu, a tap at the top of the page (or a swipe down from it, if

@@ -110,6 +110,12 @@ function Options.lineSpacingPercent(ui, name)
     return math.floor(Options.LINE_SPACINGS[name] / ratio + 0.5)
 end
 
+--- Whether a book's settings (the document settings, as onReadSettings has them) hold the
+--- preset yet
+function Options.hasLineSpacing(doc_settings)
+    return doc_settings:has("pbui_line_spacing")
+end
+
 function Options.lineSpacing(ui)
     local s = stored(ui, "pbui_line_spacing")
     if s and s.percent == configurable(ui).line_spacing then return s.name end
@@ -149,6 +155,10 @@ local function same(a, b)
         if a[i] ~= b[i] then return false end
     end
     return true
+end
+
+function Options.hasMargins(doc_settings)
+    return doc_settings:has("pbui_margins")
 end
 
 function Options.margins(ui)
@@ -300,6 +310,84 @@ function Options.setPagesLeft(on)
 end
 function Options.setStatusBar(on)
     G_reader_settings:saveSetting("pbui_status_bar", on)
+end
+
+-- Other settings of the plugin ------------------------------------------------------------
+-- Global, each with its default. (Keep the page on screen as KOReader starts is in
+-- firstpaint.lua: its userpatch runs before the plugin's folder is on package.path.)
+
+--- Wi-Fi switched on and off by the plugin without KOReader's messages. On by default.
+function Options.silentWifi()
+    return G_reader_settings:nilOrTrue("pbui_silent_wifi")
+end
+function Options.setSilentWifi(on)
+    G_reader_settings:saveSetting("pbui_silent_wifi", on)
+end
+
+--- Sync on waking from sleep. On by default.
+function Options.wakeSync()
+    return G_reader_settings:nilOrTrue("pbui_wake_sync")
+end
+function Options.setWakeSync(on)
+    G_reader_settings:saveSetting("pbui_wake_sync", on)
+end
+
+--- KOReader's auto warmth mode (1 is its "sun", 0 off) it was last turned off from, as it
+--- doesn't keep one of its own. Sun by default.
+function Options.autowarmthMode()
+    return G_reader_settings:readSetting("pbui_autowarmth_mode") or 1
+end
+function Options.setAutowarmthMode(mode)
+    G_reader_settings:saveSetting("pbui_autowarmth_mode", mode)
+end
+
+--- What a dictionary note saves: "word", "definition", "context" or "all" (the default)
+function Options.dictNoteMode()
+    return G_reader_settings:readSetting("pbui_dict_note") or "all"
+end
+function Options.setDictNoteMode(mode)
+    G_reader_settings:saveSetting("pbui_dict_note", mode)
+end
+
+--- The dictionary mode's notice on entering it. On by default.
+function Options.dictModeNotice()
+    return G_reader_settings:nilOrTrue("pbui_dict_mode_notice")
+end
+function Options.setDictModeNotice(on)
+    G_reader_settings:saveSetting("pbui_dict_mode_notice", on)
+end
+
+--- The dictionary panel's definition size, in points
+Options.DICT_FONT_PT = 10.65
+function Options.dictFontPt()
+    return G_reader_settings:readSetting("pbui_dict_font_pt") or Options.DICT_FONT_PT
+end
+function Options.setDictFontPt(pt)
+    G_reader_settings:saveSetting("pbui_dict_font_pt", pt)
+end
+
+--- The note mode's help on entering it. On by default.
+function Options.noteHelp()
+    return G_reader_settings:nilOrTrue("pbui_note_help")
+end
+function Options.setNoteHelp(on)
+    G_reader_settings:saveSetting("pbui_note_help", on)
+end
+
+--- The notes list's sort (Notes.SORTS' ids), by page, first to last by default
+function Options.notesSort()
+    return G_reader_settings:readSetting("pbui_notes_sort") or "page_asc"
+end
+function Options.setNotesSort(sort)
+    G_reader_settings:saveSetting("pbui_notes_sort", sort)
+end
+
+--- The notes list's text size step, 1 (the default) to 5 (not clamped here)
+function Options.notesTextSize()
+    return G_reader_settings:readSetting("pbui_notes_text_size") or 1
+end
+function Options.setNotesTextSize(step)
+    G_reader_settings:saveSetting("pbui_notes_text_size", step)
 end
 
 -- KOReader's own status bar (its footer) ------------------------------------------------

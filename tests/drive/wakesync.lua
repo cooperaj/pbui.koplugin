@@ -3,6 +3,7 @@
 -- the wakes it leaves alone.
 return function(d)
     local WakeSync = require("pbui/device/wakesync")
+    local Options = require("pbui/base/options")
     local Sync = require("pbui/device/sync")
     local UIManager = require("ui/uimanager")
     local ui = d.reader()
@@ -85,10 +86,10 @@ return function(d)
     WakeSync.onResume(ui, false)
     d.check(calls.connect == 0, "not with Wi-Fi already in use")
     in_use = false
-    WakeSync.setEnabled(false)
+    Options.setWakeSync(false)
     WakeSync.onResume(ui, false)
     d.check(calls.connect == 0, "not when turned off in the settings")
-    WakeSync.setEnabled(true)
+    Options.setWakeSync(true)
     Sync.autoSyncs = function()
         return false
     end
@@ -165,11 +166,11 @@ return function(d)
         "closing before connecting, nothing to turn off"
     )
     reset()
-    WakeSync.setEnabled(false)
+    Options.setWakeSync(false)
     WakeSync.onBookOpen(ui)
     d.wait(0.3)
     d.check(calls.connect == 0, "a book opening, not when turned off in the settings")
-    WakeSync.setEnabled(true)
+    Options.setWakeSync(true)
 
     -- Through the plugin: a Resume event starts it, a Suspend ends it
     reset()

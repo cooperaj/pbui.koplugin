@@ -24,13 +24,12 @@ for what it gives; the panel's moving to the top keeps the word in sight instead
 
 local Event = require("ui/event")
 
+local Options = require("pbui/base/options")
 local ReadingMode = require("pbui/base/readingmode")
 
 local DictNotice = require("pbui/dict/dictnotice")
 
 local DictMode = {}
-
-local NOTICE_SETTING = "pbui_dict_mode_notice"
 
 --- The mode's state, while it's on: { pinned = bool, panel = the panel open }
 function DictMode.state(ui)
@@ -40,15 +39,13 @@ end
 function DictMode.enter(ui)
     if DictMode.state(ui) then return end
     ReadingMode.start(ui, "dict", { pinned = false }, DictMode.exit)
-    if G_reader_settings:nilOrTrue(NOTICE_SETTING) and not ui.pbui.state.dict_notice_shown then
+    if Options.dictModeNotice() and not ui.pbui.state.dict_notice_shown then
         ui.pbui.state.dict_notice_shown = true
-        DictNotice
-            :new({
-                on_close = function(dont_show)
-                    if dont_show then G_reader_settings:saveSetting(NOTICE_SETTING, false) end
-                end,
-            })
-            :show()
+        DictNotice:new({
+            on_close = function(dont_show)
+                if dont_show then Options.setDictModeNotice(false) end
+            end,
+        }):show()
     end
 end
 

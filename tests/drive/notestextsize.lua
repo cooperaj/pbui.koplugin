@@ -4,7 +4,7 @@
 -- back, ✓ keeps it.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local Notes = require("pbui/contents/notes")
+    require("pbui/contents/notes")
     local Screen = require("device").screen
     local function top()
         return UIManager._window_stack[#UIManager._window_stack].widget
@@ -13,7 +13,7 @@ return function(d)
         return Screen.bb:getPixel(x, y):getColor8().a
     end
     local ui = d.reader()
-    G_reader_settings:delSetting(Notes.TEXT_SIZE_SETTING)
+    G_reader_settings:delSetting("pbui_notes_text_size")
     for i = #ui.annotation.annotations, 1, -1 do
         table.remove(ui.annotation.annotations, i)
     end
@@ -83,7 +83,7 @@ return function(d)
     -- ×: the kept size back, the panel gone
     tapRect(p.close_rect)
     d.check(c.size_panel == nil and notes:textSize() == 1, "×: back to the first")
-    d.check(G_reader_settings:readSetting(Notes.TEXT_SIZE_SETTING) == nil, "nothing kept")
+    d.check(G_reader_settings:readSetting("pbui_notes_text_size") == nil, "nothing kept")
 
     -- Again, + twice and ✓: kept
     tapRect(font.rect)
@@ -92,7 +92,7 @@ return function(d)
     tapRect(p.plus_rect)
     tapRect(p.done_rect)
     d.check(
-        c.size_panel == nil and G_reader_settings:readSetting(Notes.TEXT_SIZE_SETTING) == 3,
+        c.size_panel == nil and G_reader_settings:readSetting("pbui_notes_text_size") == 3,
         "✓: the third kept"
     )
     -- An open row's text at that size
@@ -106,7 +106,7 @@ return function(d)
     d.shot("notes-textsize-kept")
 
     c:onClose()
-    G_reader_settings:delSetting(Notes.TEXT_SIZE_SETTING)
+    G_reader_settings:delSetting("pbui_notes_text_size")
     for i = #ui.annotation.annotations, 1, -1 do
         table.remove(ui.annotation.annotations, i)
     end

@@ -39,6 +39,7 @@ local DictNote = require("pbui/dict/dictnote")
 local DictPanel = require("pbui/dict/dictpanel")
 local DictText = require("pbui/dict/dicttext")
 local Gcide = require("pbui/dict/gcide")
+local Options = require("pbui/base/options")
 local Patch = require("pbui/base/patch")
 local PbMessage = require("pbui/widgets/pbmessage")
 local Selection = require("pbui/notes/selection")
@@ -46,7 +47,6 @@ local Selection = require("pbui/notes/selection")
 local Dictionary = {}
 
 -- What a note saves (DictionaryMorePopup.qml's "Save translation as a note")
-local NOTE_SETTING = "pbui_dict_note"
 Dictionary.NOTE_MODES = {
     { "word", _("Word only") },
     { "definition", _("Word and definition") },
@@ -55,14 +55,10 @@ Dictionary.NOTE_MODES = {
 }
 local CONTEXT_WORDS = 8 -- either side of the word
 
-function Dictionary.noteMode()
-    return G_reader_settings:readSetting(NOTE_SETTING) or "all"
-end
-
 -- Saves the word as a dictionary note, with what ···'s "Save as a note" says
 local function save(ui, panel, senses)
     local hl = ui.highlight
-    local mode = Dictionary.noteMode()
+    local mode = Options.dictNoteMode()
     -- On what the panel's on (DictNote.saveFor: a plain highlight becomes the note, one
     -- with a comment gets a second note beside it)
     if mode == "word" or mode == "context" then senses = nil end
@@ -105,7 +101,7 @@ local function marker(ui, panel)
     -- Nothing to save to: nothing happens, as the firmware's (no message)
     if not (hl and (hl.selected_text and hl.selected_text.pos0 or panel.source)) then return end
     local result = panel:result()
-    local mode = Dictionary.noteMode()
+    local mode = Options.dictNoteMode()
     local wants_definition = result and (mode == "definition" or mode == "all")
     if not wants_definition then return save(ui, panel, nil) end
     local groups = Gcide.parse(result)
@@ -164,14 +160,14 @@ end
 
 local function more(ui, panel)
     local word = panel.word
-    local mode = Dictionary.noteMode()
+    local mode = Options.dictNoteMode()
     local note_choices = {}
     for _, m in ipairs(Dictionary.NOTE_MODES) do
         table.insert(note_choices, {
             text = m[2],
             checked = m[1] == mode,
             callback = function()
-                G_reader_settings:saveSetting(NOTE_SETTING, m[1])
+                Options.setDictNoteMode(m[1])
             end,
         })
     end

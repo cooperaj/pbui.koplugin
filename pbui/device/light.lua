@@ -34,6 +34,7 @@ warmth's is KOReader's auto warmth plugin.
 ]]
 
 local InkView = require("pbui/base/inkview")
+local Options = require("pbui/base/options")
 
 local Light = {}
 
@@ -62,10 +63,10 @@ end
 
 -- hw_is_frontlight_auto_supported()'s value for brightness by the time of day
 local AUTO_BY_TIME = 2
-
--- KOReader's auto warmth: its modes, and the one to turn on with when none was used before
+-- KOReader's auto warmth: its modes (the one to turn on with when none was used before is
+-- Options.autowarmthMode's, the sun's times for the location set in its menu)
 -- (the sun's times, for the location set in its menu)
-local AUTOWARMTH_OFF, AUTOWARMTH_SUN = 0, 1
+local AUTOWARMTH_OFF = 0
 
 local function autowarmth(ui)
     local aw = ui and ui.autowarmth
@@ -118,7 +119,7 @@ local function yieldAutowarmth(ui)
         G_reader_settings:makeFalse("autowarmth_control_warmth")
         aw:scheduleMidnightUpdate()
     else
-        G_reader_settings:saveSetting("pbui_autowarmth_mode", aw.activate)
+        Options.setAutowarmthMode(aw.activate)
         aw:onAutoWarmthMode(AUTOWARMTH_OFF)
     end
 end
@@ -141,9 +142,7 @@ function Light.setAuto(id, on, ui)
         G_reader_settings:makeTrue("autowarmth_control_warmth")
         if aw.activate == AUTOWARMTH_OFF then
             -- The mode it was last turned off from, as it doesn't keep one of its own
-            aw:onAutoWarmthMode(
-                G_reader_settings:readSetting("pbui_autowarmth_mode") or AUTOWARMTH_SUN
-            )
+            aw:onAutoWarmthMode(Options.autowarmthMode())
         else
             aw:scheduleMidnightUpdate()
         end

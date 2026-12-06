@@ -31,6 +31,7 @@ Off in the settings (Tools > PocketBook UI), the backend's own calls run.
 
 local InfoMessage = require("ui/widget/infomessage")
 local NetAgent = require("pbui/device/netagent")
+local Options = require("pbui/base/options")
 local Patch = require("pbui/base/patch")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
@@ -43,14 +44,6 @@ local Wifi = {
     connect_background = 10, -- for anything else's, shorter so the radio's off before a sleep
     disconnect_timeout = 15, -- at most, for the link to drop
 }
-
-function Wifi.enabled()
-    return G_reader_settings:nilOrTrue("pbui_silent_wifi")
-end
-
-function Wifi.setEnabled(on)
-    G_reader_settings:saveSetting("pbui_silent_wifi", on)
-end
 
 function Wifi.available()
     return NetAgent.available()
@@ -102,7 +95,7 @@ function Wifi.install()
             "from",
             caller()
         )
-        if not Wifi.enabled() then return original(self, complete_callback, interactive) end
+        if not Options.silentWifi() then return original(self, complete_callback, interactive) end
         local a = {}
         attempt = a
         dropping = nil
@@ -169,7 +162,7 @@ function Wifi.install()
 
     Patch.wrap(NetworkMgr, "turnOffWifi", function(original, self, complete_callback)
         logger.dbg("pbui: wifi: off asked from", caller())
-        if not Wifi.enabled() then return original(self, complete_callback) end
+        if not Options.silentWifi() then return original(self, complete_callback) end
         attempt = nil
         if keepAlive then UIManager:unschedule(keepAlive) end
         if not leave_switch then
@@ -189,8 +182,8 @@ function Wifi.setting()
         explanation = _(
             "Turns Wi-Fi on and off in the background. Known networks connect without the network dialog or a wait." -- luacheck: ignore 631
         ),
-        get = Wifi.enabled,
-        set = Wifi.setEnabled,
+        get = Options.silentWifi,
+        set = Options.setSilentWifi,
         available = Wifi.available,
     }
 end

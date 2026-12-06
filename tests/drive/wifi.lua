@@ -4,6 +4,7 @@
 return function(d)
     local NetAgent = require("pbui/device/netagent")
     local Wifi = require("pbui/device/wifi")
+    local Options = require("pbui/base/options")
     local NetworkMgr = require("ui/network/manager")
     local saved_agent, saved_on, saved_off = {}, NetworkMgr.turnOnWifi, NetworkMgr.turnOffWifi
     local saved_is_on = NetworkMgr.isWifiOn
@@ -138,7 +139,7 @@ return function(d)
 
     -- Off in the settings: the backend's own
     reset()
-    Wifi.setEnabled(false)
+    Options.setSilentWifi(false)
     NetworkMgr:turnOnWifi(cb, true)
     NetworkMgr:turnOffWifi()
     d.check(

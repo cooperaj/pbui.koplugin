@@ -63,6 +63,7 @@ local Icons = require("pbui/base/icons")
 local InputBar = require("pbui/widgets/inputbar")
 local NoteKinds = require("pbui/notes/notekinds")
 local NoteRows = require("pbui/contents/noterows")
+local Options = require("pbui/base/options")
 local Overlay = require("pbui/base/overlay")
 local ScrollList = require("pbui/widgets/scrolllist")
 local SnapNote = require("pbui/snap/snapnote")
@@ -80,7 +81,6 @@ Notes.__index = Notes
 -- The header's text size (NotesFontSizeSettingsPanel.qml): five sizes, in points from its
 -- design pixels (x 72 / 300), for the text and for the line of an open row. The firmware's
 -- first is its default. Kept between books, as its SynchronizedSettings are.
-Notes.TEXT_SIZE_SETTING = "pbui_notes_text_size"
 Notes.TEXT_SIZES = {
     { main = 7.2, header = 6.24 },
     { main = 7.68, header = 6.72 },
@@ -99,7 +99,6 @@ end
 
 -- What the filter shows: "all", "highlight", "comment" or "dict"; for highlights, a colour
 -- or nil for all of them
-Notes.SORT_SETTING = "pbui_notes_sort"
 Notes.SORTS = {
     { "page_asc", _("By page: 1-99") },
     { "page_desc", _("By page: 99-1") },
@@ -107,10 +106,6 @@ Notes.SORTS = {
     { "oldest", _("Oldest first") },
     { "chapter", _("By chapter") },
 }
-
-function Notes.sortMode()
-    return G_reader_settings:readSetting(Notes.SORT_SETTING) or "page_asc"
-end
 
 local function group(row)
     return row.kind.group
@@ -156,7 +151,7 @@ function Notes:collectRows()
     for _i, row in ipairs(all) do
         if self:matches(row) then table.insert(rows, row) end
     end
-    local mode = Notes.sortMode()
+    local mode = Options.notesSort()
     local function byPage(a, b)
         if (a.pageno or 0) ~= (b.pageno or 0) then return (a.pageno or 0) < (b.pageno or 0) end
         return a.index < b.index
@@ -577,7 +572,7 @@ local COLOR_NAMES =
 --- The text size's step, 1 to 5: one being tried in the header's panel, else the kept one.
 function Notes:textSize()
     if self.trying_size then return self.trying_size end
-    local i = G_reader_settings:readSetting(Notes.TEXT_SIZE_SETTING) or 1
+    local i = Options.notesTextSize()
     return math.max(1, math.min(#Notes.TEXT_SIZES, i))
 end
 
@@ -589,7 +584,7 @@ end
 --- text size from now on (the panel's ✓); nil step: back to the kept one (its ×).
 function Notes:setTextSize(step, keep)
     if keep then
-        G_reader_settings:saveSetting(Notes.TEXT_SIZE_SETTING, step)
+        Options.setNotesTextSize(step)
         self.trying_size = nil
     else
         self.trying_size = step
@@ -704,14 +699,14 @@ function Notes:onHeaderButton(id, rect)
         }):show()
     else
         local choices = {}
-        local mode = Notes.sortMode()
+        local mode = Options.notesSort()
         for _i, sort in ipairs(Notes.SORTS) do
             table.insert(choices, {
                 text = sort[2],
                 checked = sort[1] == mode,
                 callback = function()
                     closed()
-                    G_reader_settings:saveSetting(Notes.SORT_SETTING, sort[1])
+                    Options.setNotesSort(sort[1])
                     self.scroll.offset = 0
                     self:layout(self.body)
                     self.screen:redraw()
