@@ -109,11 +109,6 @@ local function viewSnapshot(hl, item)
     SnapPreview.open(hl.ui, item)
 end
 
--- A screenshot note's Delete note: the note and its files
-local function deleteSnapshot(hl, item)
-    SnapNote.deleteAll(hl.ui, item)
-end
-
 local VIEW_SCREENSHOT =
     { text = _("View screenshot"), icon = "camera", where = ICON, action = viewSnapshot }
 -- The notes tab's (the `notes-snapshot-row-menu` capture): the name the row shows
@@ -164,7 +159,9 @@ local KINDS = {
                 },
             }
         end,
-        delete = deleteSnapshot,
+        delete = function(hl, item)
+            SnapNote.deleteAll(hl.ui, item)
+        end,
         clean = function(hl, item)
             SnapNote.clean(hl.ui, item)
         end,
@@ -193,7 +190,9 @@ local KINDS = {
             table.insert(items, VIEW_SCREENSHOT)
             return items
         end,
-        delete = deleteSnapshot,
+        delete = function(hl, item)
+            SnapNote.deleteAll(hl.ui, item)
+        end,
     },
     -- A dictionary note (dictnote.lua): its translation and context, each edited apart
     {

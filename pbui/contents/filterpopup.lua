@@ -41,10 +41,6 @@ local FilterPopup = Choice:extend {
     header = nil,
 }
 
-local function iconW(name)
-    return Icons.size(name).w
-end
-
 function FilterPopup:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     Choice.init(self) -- gestures and keys; its layout is replaced below
@@ -65,9 +61,9 @@ function FilterPopup:init()
     self.pad = self.plain and dp(6.5) or 0
     local face = Theme.face("body")
     self.face = face
-    local radio_w = iconW("radiobtn")
+    local radio_w = Icons.size("radiobtn").w
     local icon_w = Theme.icon_size
-    self.arrow_w = iconW("desktop_arrow_right")
+    self.arrow_w = Icons.size("desktop_arrow_right").w
     self.radio_x = border + self.inset
     if self.plain then
         self.text_x = border + self.inset

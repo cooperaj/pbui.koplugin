@@ -281,6 +281,14 @@ function Notes:refresh()
     self.screen:redraw(self.body)
 end
 
+-- Fades w columns of bb from x, h high, a column at a time: toward white at the right if
+-- out, else at the left (text cut short, fading out or in)
+local function fadeColumns(bb, x, y, w, h, out)
+    for i = 0, w - 1 do
+        Draw.lighten(bb, x + i, y, 1, h, out and (i + 1) / w or (w - 1 - i) / w)
+    end
+end
+
 -- The firmware colours the notes' bars on colour screens only; elsewhere they're the background
 local function inColour()
     return Device:hasColorScreen() and Screen.isColorEnabled and Screen:isColorEnabled()
@@ -331,7 +339,7 @@ function Notes:paintHeading(bb, row, ry)
         -- Cut short at its start, which fades in
         t:paintTo(bb, b.x + side + w - size.w, ty)
         Draw.fill(bb, b.x, ry, side, row.h - 1, Theme.WHITE)
-        Draw.fadeColumns(bb, b.x + side, ry, math.min(dp(FADE), w), row.h - 1, false)
+        fadeColumns(bb, b.x + side, ry, math.min(dp(FADE), w), row.h - 1, false)
     end
     t:free()
     Draw.fill(bb, b.x + side, ry + row.h - 1, w, 1, Theme.BLACK)
@@ -406,7 +414,7 @@ function Notes:paintRow(bb, row, ry)
     if size.w > tw then
         -- Fades out the end of the line over FADE: lighter column by column, to white
         local fade = math.min(dp(FADE), tw)
-        Draw.fadeColumns(bb, tx + tw - fade, ry, fade, hh, true)
+        fadeColumns(bb, tx + tw - fade, ry, fade, hh, true)
     end
     -- The page after the line, which may have run under it
     Draw.text(bb, page, face, row.page_rect, "right")

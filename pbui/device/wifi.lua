@@ -102,9 +102,6 @@ function Wifi.install()
         attempt = a
         dropping = nil
         local started = time.now()
-        local function elapsed()
-            return time.to_s(time.now() - started)
-        end
         local note
         if interactive then
             note = InfoMessage:new { text = _("Connecting to Wi-Fi…") }
@@ -119,13 +116,13 @@ function Wifi.install()
         local function linkTick()
             if attempt ~= a then return end
             if NetAgent.linked() then
-                logger.dbg("pbui: wifi: connected after", elapsed(), "s")
+                logger.dbg("pbui: wifi: connected after", time.to_s(time.now() - started), "s")
                 done()
                 if keepAlive then keepAlive() end
                 if complete_callback then complete_callback() end
                 return
             end
-            if elapsed() < limit then
+            if time.to_s(time.now() - started) < limit then
                 UIManager:scheduleIn(1, linkTick)
                 return
             end

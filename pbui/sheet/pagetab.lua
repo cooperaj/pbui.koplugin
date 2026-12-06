@@ -137,9 +137,6 @@ end
 -- self.look (the button, or the switch) until the change is made, which takes a while: then
 -- it shows as self.pending, and nothing else is taken.
 function PageTab:layoutTargets()
-    local function free()
-        return not self.pending
-    end
     self.targets = {}
     for _i, b in ipairs(self.buttons) do
         -- The spacing buttons' row runs from the left edge to the Hyphenations switch
@@ -150,7 +147,7 @@ function PageTab:layoutTargets()
             rect = row,
             hit = b.rect,
             enabled = function()
-                return free() and not self:selected(b)
+                return not self.pending and not self:selected(b)
             end,
             action = function()
                 local set = b.kind == "spacing" and Options.setLineSpacing or Options.setMargins
@@ -164,7 +161,9 @@ function PageTab:layoutTargets()
         id = true,
         field = "hyph_look",
         rect = self.hyph_rect,
-        enabled = free,
+        enabled = function()
+            return not self.pending
+        end,
         action = function()
             local on = not Options.hyphenation(self.ui)
             self:apply("hyphenation", on, self.hyph_rect, function()

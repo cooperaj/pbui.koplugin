@@ -167,10 +167,6 @@ function JumpBack.paint(ui, bb)
     bb:paintBorder(c.x, c.y, c.w, c.h, thin, Theme.BLACK)
 end
 
-local function region(l)
-    return l.back:combine(l.close)
-end
-
 --- A tap: on ↶ or × (true), or elsewhere (false, for the rest of the reader)
 function JumpBack.onTap(ui, ges)
     local state = ui.pbui.state.jumpback
@@ -182,7 +178,7 @@ function JumpBack.onTap(ui, ges)
     local dialog = ui.view.dialog
     state.pressed = which
     UIManager:setDirty(dialog, function()
-        return "fast", region(l)
+        return "fast", l.back:combine(l.close)
     end)
     UIManager:forceRePaint()
     UIManager:scheduleIn(0.1, function()
@@ -194,7 +190,7 @@ function JumpBack.onTap(ui, ges)
         else
             JumpBack.forget(ui, true)
         end
-        UIManager:setDirty(dialog, "ui", region(l))
+        UIManager:setDirty(dialog, "ui", l.back:combine(l.close))
     end)
     return true
 end

@@ -79,10 +79,6 @@ local function frontlightIcon()
     end
 end
 
-local function iconNames()
-    return { batteryIcon(), frontlightIcon(), wifiIcon() }
-end
-
 local function iconsKey(names)
     return table.concat({ names[1] or "", names[2] or "", names[3] or "" }, " ")
 end
@@ -93,7 +89,7 @@ local watching = false
 local function watch()
     watching = false
     local top = UIManager:getTopmostVisibleWidget()
-    local now = iconsKey(iconNames())
+    local now = iconsKey { batteryIcon(), frontlightIcon(), wifiIcon() }
     local any = false
     for bar, key in pairs(painted) do
         if bar.owner and UIManager:isWidgetShown(bar.owner) then
@@ -139,7 +135,7 @@ function StatusBar:paintTo(bb, x, y)
     end
 
     local right = x + self.width - Theme.dp(15.2)
-    local names = iconNames()
+    local names = { batteryIcon(), frontlightIcon(), wifiIcon() }
     if self.owner then
         painted[self] = iconsKey(names)
         if not watching then

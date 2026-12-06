@@ -159,16 +159,15 @@ end
 -- is live while a drag scrolls the definition. Every change of the header comes through here.
 function DictPanel:relayoutHeader()
     self:layoutHeader()
-    local function idle()
-        return not self.scroll.dragging
-    end
     self.targets = {}
     for _i, b in ipairs(self.buttons) do
         table.insert(self.targets, {
             id = b,
             rect = b.rect,
             hit = Geom:new { x = b.rect.x, y = self.header.y, w = b.rect.w, h = self.header.h },
-            enabled = idle,
+            enabled = function()
+                return not self.scroll.dragging
+            end,
             action = function()
                 self:redraw(b.rect)
                 self:onButton(b)
@@ -179,7 +178,9 @@ function DictPanel:relayoutHeader()
         table.insert(self.targets, {
             rect = self.slider.rect,
             plain = true,
-            enabled = idle,
+            enabled = function()
+                return not self.scroll.dragging
+            end,
             action = function(pos)
                 self:setFont(
                     DictPanel.FONT_MIN
