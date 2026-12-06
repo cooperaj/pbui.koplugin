@@ -15,12 +15,13 @@ local _ = require("gettext")
 local DragScroll = require("pbui/widgets/dragscroll")
 local Draw = require("pbui/base/draw")
 local Options = require("pbui/base/options")
+local Overlay = require("pbui/base/overlay")
 local ScrollList = require("pbui/widgets/scrolllist")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local FontTab = ScrollList.into {}
+local FontTab = Overlay.withTargets(ScrollList.into {})
 FontTab.__index = FontTab
 
 local WEIGHTS = {
@@ -80,6 +81,29 @@ function FontTab:layout(body)
             rect = Geom:new { x = bx, y = y, w = bw, h = bh },
         }
         y = y + bh + gap
+    end
+    self:layoutTargets()
+end
+
+-- The weights' buttons are what a tap takes beside the rows (controlAt), the one in use
+-- and the greyed out Italic not; a weight shows chosen (self.chosen_weight) while pressed
+function FontTab:layoutTargets()
+    self.targets = {}
+    for _i, b in ipairs(self.weights) do
+        if not b.disabled then
+            table.insert(self.targets, {
+                id = b.id,
+                field = "chosen_weight",
+                rect = b.rect,
+                enabled = function()
+                    return b.id ~= Options.weight(self.ui)
+                end,
+                action = function()
+                    Options.setWeight(self.ui, b.id)
+                    self.sheet:redraw(self.body)
+                end,
+            })
+        end
     end
 end
 
@@ -162,37 +186,23 @@ function FontTab:paintTo(bb)
     self:paintWeights(bb)
 end
 
-function FontTab:onTap(pos)
-    for _, row in ipairs(self:rows()) do
-        if
-            pos:intersectWith(row.rect)
-            and pos:intersectWith(self.list)
-            and not self.scroll.dragging
-        then
+--- The control under pos (Overlay.control): a font's row, which shows chosen as the list's
+--- radio button (self.chosen) and is tap only (a drag to scroll starts on one), or a weight.
+--- Rows are where the list has scrolled to, so not targets.
+function FontTab:controlAt(pos)
+    if self.scroll.dragging then return Overlay.controlAt(self, pos) end
+    for _i, row in ipairs(self:rows()) do
+        if pos:intersectWith(row.rect) and pos:intersectWith(self.list) then
             local name = row.font.name
-            if name == Options.font(self.ui) then return end
+            if name == Options.font(self.ui) then return nil end
             -- The radio button first, then the book in its new font
-            self.chosen = name
-            self.sheet:press(nil, self.list, function()
-                self.chosen = nil
+            return Overlay.tapOnly(Overlay.control(self, "chosen", name, self.list, function()
                 Options.setFont(self.ui, name)
                 self.sheet:redraw(self.list)
-            end)
-            return
+            end))
         end
     end
-    for _, b in ipairs(self.weights) do
-        if pos:intersectWith(b.rect) then
-            if b.disabled or b.id == Options.weight(self.ui) then return end
-            self.chosen_weight = b.id
-            self.sheet:press(nil, b.rect, function()
-                self.chosen_weight = nil
-                Options.setWeight(self.ui, b.id)
-                self.sheet:redraw(self.body)
-            end)
-            return
-        end
-    end
+    return Overlay.controlAt(self, pos)
 end
 
 return FontTab

@@ -118,9 +118,9 @@ function NoteMode:init()
     -- The marker's colour dot gets InkView's colour boost
     self.dithered = true
     self.tool = "marker"
-    self:listen { "tap", "hold", "hold_pan", "hold_release", "swipe", "pan", "pan_release" }
     self:keys { Close = "Back", NextPage = "PgFwd", PrevPage = "PgBack" }
     self:layout()
+    self:listen { "tap", "hold", "hold_pan", "hold_release", "swipe", "pan", "pan_release" }
 end
 
 -- The page, smaller -----------------------------------------------------------------------
@@ -313,6 +313,51 @@ function NoteMode:layout()
     }
     self.select_w = portrait and dp(67.2) or dp(84.26)
     self.select_h = dp(3)
+    self:layoutTargets()
+end
+
+-- What a tap takes on the toolbar, in the order they're tried: each button answers dp(8)
+-- either side of its icon, across the toolbar's height. Everything else on the toolbar
+-- takes the tap and does nothing, and the page's taps (the tools') come after, in onTapElse.
+function NoteMode:layoutTargets()
+    -- The pressed look, drawn fast, then the action
+    local function act(action)
+        return function()
+            self:refreshBar("fast")
+            if not self.closed then action() end
+        end
+    end
+    local actions = {
+        marker = function()
+            if self.tool == "marker" and Device:hasColorScreen() then return self:chooseColor() end
+            self:choose("marker")
+        end,
+        list = function()
+            self:dropSnapshot()
+            if self.open_contents then self.open_contents("notes") end
+        end,
+        help = function()
+            self:showHelp()
+        end,
+        close = function()
+            self:onClose()
+        end,
+    }
+    local bar, pad = self.bar, dp(8)
+    self.targets = {}
+    for _i, b in ipairs(self.buttons) do
+        local r = b.rect
+        table.insert(self.targets, {
+            id = b,
+            rect = r,
+            -- (Geom:intersectWith leaves a point's own pixel at the left edge out, so the
+            -- rect starts a pixel before the first pixel it takes)
+            hit = Geom:new { x = r.x - pad - 1, y = bar.y, w = r.w + 2 * pad + 1, h = bar.h },
+            action = act(actions[b.id] or function()
+                self:choose(b.id)
+            end),
+        })
+    end
 end
 
 function NoteMode:button(id)
@@ -408,14 +453,6 @@ function NoteMode:onSetDimensions(dimen)
     UIManager:setDirty(self, "ui")
 end
 
--- The pressed look, drawn fast, then the action
-function NoteMode:pressButton(b, action)
-    return self:press(b, b.rect, function()
-        self:refreshBar("fast")
-        if not self.closed then action() end
-    end)
-end
-
 function NoteMode:choose(tool)
     if tool ~= self.tool then
         self:dropSnapshot()
@@ -453,43 +490,6 @@ function NoteMode:chooseColor()
     }
     self.color_dialog:show()
     self:refreshBar()
-end
-
-function NoteMode:onBarTap(pos)
-    for _, b in ipairs(self.buttons) do
-        -- Each button answers across the toolbar's height
-        local r = b.rect
-        if pos.x >= r.x - dp(8) and pos.x < r.x + r.w + dp(8) then
-            if b.id == "marker" then
-                if self.tool == "marker" and Device:hasColorScreen() then
-                    return self:pressButton(b, function()
-                        self:chooseColor()
-                    end)
-                end
-                return self:pressButton(b, function()
-                    self:choose("marker")
-                end)
-            elseif b.id == "comment" or b.id == "eraser" or b.id == "camera" then
-                return self:pressButton(b, function()
-                    self:choose(b.id)
-                end)
-            elseif b.id == "list" then
-                return self:pressButton(b, function()
-                    self:dropSnapshot()
-                    if self.open_contents then self.open_contents("notes") end
-                end)
-            elseif b.id == "help" then
-                return self:pressButton(b, function()
-                    self:showHelp()
-                end)
-            elseif b.id == "close" then
-                return self:pressButton(b, function()
-                    self:onClose()
-                end)
-            end
-        end
-    end
-    return true
 end
 
 -- The page -------------------------------------------------------------------------------
@@ -607,15 +607,24 @@ function NoteMode:onPageTap(ges)
     end
 end
 
+-- The tap's gesture is kept for what the page takes of it, whole
 function NoteMode:onTap(_, ges)
-    if ges.pos:intersectWith(self.bar) then return self:onBarTap(ges.pos) end
+    self.tap_ges = ges
+    return Overlay.onTap(self, _, ges)
+end
+
+-- What's left after the toolbar's buttons: the rest of the toolbar, then the page and the
+-- tools on it
+function NoteMode:onTapElse(pos)
+    local ges = self.tap_ges
+    if pos:intersectWith(self.bar) then return true end
     -- The screenshot area takes every touch on the page (AdjustableRegion's MouseArea)
-    if self.snapshot then return self:snapTap(ges.pos) end
+    if self.snapshot then return self:snapTap(pos) end
     -- The way back's buttons (jumpback.lua), at the bottom left in the page counter's strip,
     -- which isn't made smaller: as on the page
     if JumpBack.onTap(self.ui, ges) then return true end
     if NoteIcons.onTap(self.ui, ges) then return true end
-    if self.tool == "camera" then return self:snapTap(ges.pos) end
+    if self.tool == "camera" then return self:snapTap(pos) end
     self:onPageTap(ges)
     return true
 end

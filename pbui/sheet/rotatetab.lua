@@ -19,6 +19,7 @@ local _ = require("gettext")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Options = require("pbui/base/options")
+local Overlay = require("pbui/base/overlay")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
@@ -26,7 +27,7 @@ local dp = Theme.dp
 -- KOReader's rotation mode for each tile, in the order of the firmware's icons
 local TILE_MODES = { [0] = 0, 3, 2, 1 }
 
-local RotateTab = {}
+local RotateTab = Overlay.withTargets {}
 RotateTab.__index = RotateTab
 
 function RotateTab:new(ui)
@@ -95,6 +96,42 @@ function RotateTab:layout(body)
             rect = Geom:new { x = edge + n * (size.w + gap), y = y, w = size.w, h = size.h },
         }
     end
+    self:layoutTargets()
+end
+
+-- What a tap takes, in the order they're tried: the tiles (not the chosen one, unless Auto
+-- has it unchosen), then the Auto switch, which shows no press.
+-- A tile shows chosen (self.chosen) while pressed.
+function RotateTab:layoutTargets()
+    self.targets = {}
+    for _i, t in ipairs(self.tiles) do
+        table.insert(self.targets, {
+            id = t.mode,
+            field = "chosen",
+            rect = self.body,
+            hit = t.rect,
+            enabled = function()
+                return t.mode ~= Options.rotation() or (self.auto and Options.autoRotation())
+            end,
+            action = function()
+                -- The tile first, then the screen turns
+                local auto = self.auto and Options.autoRotation()
+                if auto then Options.setAutoRotation(self.ui, false) end
+                Options.setRotation(self.ui, t.mode)
+                self.sheet:redraw()
+            end,
+        })
+    end
+    if self.auto_rect then
+        table.insert(self.targets, {
+            rect = self.auto_rect,
+            plain = true,
+            action = function()
+                Options.setAutoRotation(self.ui, not Options.autoRotation())
+                self.sheet:redraw(self.body)
+            end,
+        })
+    end
 end
 
 function RotateTab:paintTo(bb)
@@ -107,28 +144,6 @@ function RotateTab:paintTo(bb)
     if self.auto_rect then
         Draw.text(bb, self.auto_text, Theme.face("body"), self.auto_text_rect, "left")
         Draw.icon(bb, auto and "switch_on" or "switch_off", self.switch_rect)
-    end
-end
-
-function RotateTab:onTap(pos)
-    for _, t in ipairs(self.tiles) do
-        if pos:intersectWith(t.rect) then
-            local auto = self.auto and Options.autoRotation()
-            if t.mode == Options.rotation() and not auto then return end
-            -- The tile first, then the screen turns
-            self.chosen = t.mode
-            self.sheet:press(nil, self.body, function()
-                self.chosen = nil
-                if auto then Options.setAutoRotation(self.ui, false) end
-                Options.setRotation(self.ui, t.mode)
-                self.sheet:redraw()
-            end)
-            return
-        end
-    end
-    if self.auto_rect and pos:intersectWith(self.auto_rect) then
-        Options.setAutoRotation(self.ui, not Options.autoRotation())
-        self.sheet:redraw(self.body)
     end
 end
 

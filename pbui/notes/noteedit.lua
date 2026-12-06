@@ -80,6 +80,9 @@ function NoteEdit:placePanel()
     self.pointer = { rect = self.panel }
 end
 
+-- Its own onTap takes the taps (and shows no press on touch), not the popup's targets
+function NoteEdit:layoutTargets() end
+
 function NoteEdit:buttonRect(b)
     return Geom:new { x = self.panel.x + b.dx, y = self.panel.y + b.dy, w = b.w, h = b.h }
 end

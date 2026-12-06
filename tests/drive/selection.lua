@@ -157,6 +157,9 @@ return function(d)
     d.check(#p.boxes > 1, "over several lines: " .. #p.boxes)
     d.shot("selection-lines")
     local more = p.buttons[2]
+    -- Touched, ··· shows pressed; tapped, it runs once
+    d.touch(p.panel.x + more.dx + more.size / 2, p.panel.y + more.dy + more.size / 2)
+    d.check(p.pressed == more, "··· pressed on touch")
     d.tap(p.panel.x + more.dx + more.size / 2, p.panel.y + more.dy + more.size / 2)
     d.wait(1)
     local menu = top()

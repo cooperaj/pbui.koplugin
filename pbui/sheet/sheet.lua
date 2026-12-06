@@ -12,7 +12,9 @@ Tabs are objects (see sheet_page.lua and the others) with:
     id, icon, label
     tab:layout(rect)          -- the area under the tabs
     tab:paintTo(bb)
-    tab:onTap(pos), tab:onSwipe(ges), tab:onPan(ges), tab:onPanRelease(ges)  -- optional
+    tab:controlAt(pos)        -- optional: the control under pos, for the sheet to press
+                              -- (Overlay.withTargets lists a tab's own targets for it)
+    tab:onSwipe(ges), tab:onPan(ges), tab:onPanRelease(ges)  -- optional
     tab.sheet                 -- set to the sheet, for sheet:redraw() and sheet:press()
 ]]
 
@@ -52,7 +54,6 @@ end
 function Sheet:layout()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
-    self:listen { "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
 
     local icon = Theme.icon_size
     local top = h - dp(w > h and self.landscape_height or self.height)
@@ -84,6 +85,23 @@ function Sheet:layout()
         x = x + tw
     end
     self.tabs[self.current]:layout(self.body)
+    self:layoutTargets()
+    self:listen { "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
+end
+
+-- What a tap takes on the sheet itself: the tabs, which show no press, as the firmware's.
+-- The chosen tab's controls come after them (controlAt), then what's left (onTapElse)
+function Sheet:layoutTargets()
+    self.targets = {}
+    for i, tab in ipairs(self.tabs) do
+        table.insert(self.targets, {
+            rect = tab.button,
+            plain = true,
+            action = function()
+                self:choose(i)
+            end,
+        })
+    end
 end
 
 function Sheet:paintTabs(bb)
@@ -158,17 +176,30 @@ function Sheet:choose(i)
     self:redraw()
 end
 
+--- The chosen tab's control under pos (Overlay.control), if any.
+function Sheet:controlAt(pos)
+    local tab = self.tabs[self.current]
+    if not pos:intersectWith(self.body) or not tab.controlAt then return nil end
+    return tab:controlAt(pos)
+end
+
+-- The tabs, then the chosen tab's controls, then what it takes without a press (a tab's own
+-- plain targets), then the rest
 function Sheet:onTap(_, ges)
     local pos = ges.pos
-    if not pos:intersectWith(self.rect) then return self:onClose() end
-    for i, tab in ipairs(self.tabs) do
-        if pos:intersectWith(tab.button) then
-            self:choose(i)
-            return true
-        end
+    if pos:intersectWith(self.rect) and not self:tapTarget(pos) then
+        local c = self:controlAt(pos)
+        if c then return self:pressControl(c) end
+        local tab = self.tabs[self.current]
+        local t = pos:intersectWith(self.body) and tab.targetAt and tab:targetAt(pos)
+        if t and t.plain then t.action(pos) end
     end
-    local tab = self.tabs[self.current]
-    if pos:intersectWith(self.body) and tab.onTap then tab:onTap(pos) end
+    return self:onTapElse(pos)
+end
+
+-- Anything else on the sheet does nothing; a tap above it closes it
+function Sheet:onTapElse(pos)
+    if not pos:intersectWith(self.rect) then return self:onClose() end
     return true
 end
 

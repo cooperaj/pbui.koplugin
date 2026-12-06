@@ -13,6 +13,7 @@ local A2 = require("pbui/device/a2")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Options = require("pbui/base/options")
+local Overlay = require("pbui/base/overlay")
 local Slider = require("pbui/widgets/slider")
 local Theme = require("pbui/base/theme")
 local Throttle = require("pbui/base/throttle")
@@ -21,7 +22,7 @@ local dp = Theme.dp
 
 -- The shortest time between redraws while the slider is dragged (seconds)
 
-local PageTab = {}
+local PageTab = Overlay.withTargets {}
 PageTab.__index = PageTab
 
 local SPACINGS = { "large", "middle", "small" }
@@ -119,12 +120,92 @@ function PageTab:layout(body)
         w = self.plus_rect.x - dp(5) - sx,
         h = ph,
     }
+    -- The slider's row is easier to hit than its pointer (Geom:intersectWith leaves a point's
+    -- own pixel at the left and top edges out, so the rect starts a pixel before the first
+    -- pixel it takes)
+    self.slider_hit = Geom:new {
+        x = self.slider.rect.x - 1,
+        y = row_y - 1,
+        w = self.slider.rect.w + 1,
+        h = step.h + 1,
+    }
+    self:layoutTargets()
+end
+
+-- What a tap takes, in the order they're tried: the spacing and margin buttons (not the one
+-- chosen), Hyphenations, − and +, then the slider, which shows no press. A press shows as
+-- self.look (the button, or the switch) until the change is made, which takes a while: then
+-- it shows as self.pending, and nothing else is taken.
+function PageTab:layoutTargets()
+    local function free()
+        return not self.pending
+    end
+    self.targets = {}
+    for _i, b in ipairs(self.buttons) do
+        -- The spacing buttons' row runs from the left edge to the Hyphenations switch
+        local row = Geom:new { x = 0, y = b.rect.y, w = self.hyph_rect.x, h = b.rect.h }
+        table.insert(self.targets, {
+            id = b,
+            field = "look",
+            rect = row,
+            hit = b.rect,
+            enabled = function()
+                return free() and not self:selected(b)
+            end,
+            action = function()
+                local set = b.kind == "spacing" and Options.setLineSpacing or Options.setMargins
+                self:apply(b.kind, b.value, row, function()
+                    set(self.ui, b.value)
+                end)
+            end,
+        })
+    end
+    table.insert(self.targets, {
+        id = true,
+        field = "hyph_look",
+        rect = self.hyph_rect,
+        enabled = free,
+        action = function()
+            local on = not Options.hyphenation(self.ui)
+            self:apply("hyphenation", on, self.hyph_rect, function()
+                Options.setHyphenation(self.ui, on)
+            end)
+        end,
+    })
+    for _i, b in ipairs { { "minus", self.minus_rect, -1 }, { "plus", self.plus_rect, 1 } } do
+        table.insert(self.targets, {
+            id = b[1],
+            rect = self.size_row,
+            hit = b[2],
+            action = function()
+                local pt = Options.fontPoints(self.ui) + b[3]
+                if pt >= Options.MIN_POINTS and pt <= Options.MAX_POINTS then
+                    Options.setFontPoints(self.ui, pt)
+                end
+                self.sheet:redraw(self.size_row)
+            end,
+        })
+    end
+    table.insert(self.targets, {
+        rect = self.slider_hit,
+        plain = true,
+        action = function(pos)
+            self:setPoints(self:pointsAt(pos.x))
+        end,
+    })
 end
 
 -- Pending choices show before the book is laid out again with them
 function PageTab:chosen(button)
+    local look = self.look
+    if look and look.kind == button.kind then return look == button end
     local pending = self.pending and self.pending[button.kind]
     if pending then return pending == button.value end
+    return self:selected(button)
+end
+
+-- What the book has now
+function PageTab:selected(button)
     if button.kind == "spacing" then return Options.lineSpacing(self.ui) == button.value end
     return Options.margins(self.ui) == button.value
 end
@@ -132,17 +213,18 @@ end
 function PageTab:hyphenation()
     local pending = self.pending and self.pending.hyphenation
     if pending ~= nil then return pending end
-    return Options.hyphenation(self.ui)
+    local on = Options.hyphenation(self.ui)
+    if self.hyph_look then return not on end
+    return on
 end
 
--- The control's new look first, then the change, which takes a while
+-- The pressed look gives way to the pending one, held while the change is made, which takes
+-- a while
 function PageTab:apply(kind, value, rect, action)
     self.pending = { [kind] = value }
-    self.sheet:press(nil, rect, function()
-        action()
-        self.pending = nil
-        self.sheet:redraw(rect)
-    end)
+    action()
+    self.pending = nil
+    self.sheet:redraw(rect)
 end
 
 function PageTab:points()
@@ -175,13 +257,8 @@ function PageTab:paintTo(bb)
     self:paintSize(bb)
 end
 
--- The slider's row is easier to hit than its pointer
 function PageTab:inSlider(pos)
-    local r = self.slider.rect
-    return pos.x >= r.x
-        and pos.x < r.x + r.w
-        and pos.y >= self.size_row.y
-        and pos.y < self.size_row.y + self.size_row.h
+    return pos:intersectWith(self.slider_hit)
 end
 
 function PageTab:pointsAt(x)
@@ -201,43 +278,6 @@ function PageTab:setPoints(pt)
         Options.setFontPoints(self.ui, pt)
         self.sheet:redraw(self.size_row)
     end)
-end
-
-function PageTab:onTap(pos)
-    local sheet = self.sheet
-    for _, b in ipairs(self.buttons) do
-        if pos:intersectWith(b.rect) then
-            if self.pending or self:chosen(b) then return end
-            local set = b.kind == "spacing" and Options.setLineSpacing or Options.setMargins
-            local row = Geom:new { x = 0, y = b.rect.y, w = self.hyph_rect.x, h = b.rect.h }
-            self:apply(b.kind, b.value, row, function()
-                set(self.ui, b.value)
-            end)
-            return
-        end
-    end
-    if pos:intersectWith(self.hyph_rect) then
-        if self.pending then return end
-        local on = not Options.hyphenation(self.ui)
-        self:apply("hyphenation", on, self.hyph_rect, function()
-            Options.setHyphenation(self.ui, on)
-        end)
-        return
-    end
-    if pos:intersectWith(self.minus_rect) or pos:intersectWith(self.plus_rect) then
-        local which = pos:intersectWith(self.minus_rect) and "minus" or "plus"
-        local pt = Options.fontPoints(self.ui) + (which == "minus" and -1 or 1)
-        self.pressed = which
-        sheet:press(nil, self.size_row, function()
-            self.pressed = nil
-            if pt >= Options.MIN_POINTS and pt <= Options.MAX_POINTS then
-                Options.setFontPoints(self.ui, pt)
-            end
-            sheet:redraw(self.size_row)
-        end)
-        return
-    end
-    if self:inSlider(pos) then self:setPoints(self:pointsAt(pos.x)) end
 end
 
 function PageTab:onPan(ges)

@@ -33,7 +33,29 @@ return function(d)
     d.tap(76, 1588) -- −
     d.wait(1.5)
     d.check(Options.fontPoints(ui) == dragged - 1, "font a point smaller")
+    -- Touch and tap read the same targets: + shows pressed on touch, and tapped it steps once
+    local page = ui.pbui.sheet.tabs[1]
+    d.touch(946, 1588)
+    d.check(page.pressed == "plus", "+ pressed on touch: " .. tostring(page.pressed))
+    d.tap(946, 1588)
+    d.wait(1.5)
+    d.check(
+        page.pressed == nil and Options.fontPoints(ui) == dragged,
+        "touched then tapped, one step: " .. Options.fontPoints(ui)
+    )
+    d.tap(76, 1588)
+    d.wait(1.5)
+    -- The slider's row is padded once, at layout: its first pixel in, the one past its end out
+    local Geom = require("ui/geometry")
+    local hit = page.slider_hit
+    d.check(
+        page:inSlider(Geom:new { x = hit.x + 1, y = hit.y + 1, w = 0, h = 0 })
+            and not page:inSlider(Geom:new { x = hit.x + hit.w, y = hit.y + 1, w = 0, h = 0 }),
+        "the slider's hit area"
+    )
     local hyph = Options.hyphenation(ui)
+    d.touch(1150, 1365)
+    d.check(page.hyph_look and page:hyphenation() ~= hyph, "the switch turned on touch")
     d.tap(1150, 1365)
     d.wait(1.5)
     d.check(Options.hyphenation(ui) == not hyph, "hyphenation switched")
@@ -43,6 +65,8 @@ return function(d)
     d.tap(340, 1140)
     d.wait(1)
     d.shot("sheet-font")
+    d.touch(1074, 1570)
+    d.check(ui.pbui.sheet.tabs[2].chosen_weight == "bold", "Bold pressed on touch")
     d.tap(1074, 1570) -- Bold
     d.wait(1.5)
     d.check(Options.weight(ui) == "bold", "bold")

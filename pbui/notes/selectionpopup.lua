@@ -65,11 +65,59 @@ function SelectionPopup:init()
     self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
     -- The colour circles get InkView's colour boost (see Contents:layout)
     self.dithered = true
-    self:listen { "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
     self:keys { Close = "Back" }
     self:layoutMarks()
     self:layoutPanel()
     self:placePanel()
+    self:layoutTargets()
+    self:listen { "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
+end
+
+-- What a tap takes on the panel, in the order they're tried: the buttons, each answering
+-- across its share of the top row, the colours, the bin. A handle comes first, in
+-- controlAt and onTap (where it is changes as it's dragged). Laid out again when the panel
+-- is placed again.
+function SelectionPopup:layoutTargets()
+    local p = self.panel
+    local function target(c, rect, hit, ...)
+        local args = { ... }
+        return {
+            id = c,
+            rect = rect,
+            hit = hit,
+            action = function()
+                self:close()
+                self.on_action(unpack(args))
+            end,
+        }
+    end
+    self.targets = {}
+    local function add(t)
+        table.insert(self.targets, t)
+    end
+    for i, b in ipairs(self.buttons) do
+        local x0 = i == 1 and p.x
+            or p.x + math.floor((self.buttons[i - 1].dx + self.buttons[i - 1].size + b.dx) / 2)
+        local nb = self.buttons[i + 1]
+        local x1 = nb and p.x + math.floor((b.dx + b.size + nb.dx) / 2) or p.x + p.w
+        add(
+            target(
+                b,
+                self:buttonRect(b),
+                Geom:new { x = x0, y = p.y, w = x1 - x0, h = math.floor(p.h / 2) },
+                b.action
+            )
+        )
+    end
+    for _i, c in ipairs(self.cells) do
+        local r = self:cellRect(c)
+        add(target(c, r, nil, "color", c.name))
+    end
+    if self.trash then
+        local t = self.trash
+        local r = Geom:new { x = p.x + t.dx, y = p.y + t.dy, w = t.size, h = t.size }
+        add(target(t, r, nil, "delete"))
+    end
 end
 
 -- The marks ------------------------------------------------------------------------------
@@ -461,6 +509,7 @@ function SelectionPopup:endDrag()
     -- Settled on the selection, the panel back where it now goes
     self:layoutMarks()
     self:placePanel()
+    self:layoutTargets()
     local after = self:region()
     UIManager:setDirty("all", function()
         return "ui", before:combine(after)
@@ -504,33 +553,20 @@ function SelectionPopup:pressAction(what, rect, ...)
     end)
 end
 
+-- A handle is left be, shows no press
+function SelectionPopup:controlAt(pos)
+    if self:handleUnder(pos) then return nil end
+    return Overlay.controlAt(self, pos)
+end
+
 function SelectionPopup:onTap(_, ges)
-    local pos = ges.pos
-    -- A tap on a handle leaves it be
-    if self:handleUnder(pos) then return true end
+    if self:handleUnder(ges.pos) then return true end
+    return Overlay.onTap(self, _, ges)
+end
+
+-- What's left after the panel's buttons: a tap beside the panel dismisses, on it does nothing
+function SelectionPopup:onTapElse(pos)
     if not pos:intersectWith(self.panel) then return self:dismiss() end
-    -- Buttons answer across their share of the row
-    local p = self.panel
-    for i, b in ipairs(self.buttons) do
-        local x0 = i == 1 and p.x
-            or p.x + math.floor((self.buttons[i - 1].dx + self.buttons[i - 1].size + b.dx) / 2)
-        local nb = self.buttons[i + 1]
-        local x1 = nb and p.x + math.floor((b.dx + b.size + nb.dx) / 2) or p.x + p.w
-        if
-            pos:intersectWith(Geom:new { x = x0, y = p.y, w = x1 - x0, h = math.floor(p.h / 2) })
-        then
-            return self:pressAction(b, self:buttonRect(b), b.action)
-        end
-    end
-    for _, c in ipairs(self.cells) do
-        local r = self:cellRect(c)
-        if pos:intersectWith(r) then return self:pressAction(c, r, "color", c.name) end
-    end
-    if self.trash then
-        local t = self.trash
-        local r = Geom:new { x = p.x + t.dx, y = p.y + t.dy, w = t.size, h = t.size }
-        if pos:intersectWith(r) then return self:pressAction(t, r, "delete") end
-    end
     return true
 end
 

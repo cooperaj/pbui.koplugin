@@ -15,6 +15,12 @@ return function(d)
     local function tap(rect)
         d.tap(rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2))
     end
+    local t2 = sheet.tabs[1].tiles[2].rect
+    d.touch(t2.x + math.floor(t2.w / 2), t2.y + math.floor(t2.h / 2))
+    d.check(
+        sheet.tabs[1].chosen == 3,
+        "the tile pressed on touch: " .. tostring(sheet.tabs[1].chosen)
+    )
     tap(sheet.tabs[1].tiles[2].rect)
     d.wait(2)
     d.check(Options.rotation() == 3, "turned: " .. Options.rotation())

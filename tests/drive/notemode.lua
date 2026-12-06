@@ -106,6 +106,9 @@ return function(d)
 
     -- The marker again, while chosen: the colour popup; green
     local mb = m:button("marker")
+    -- Touched, a toolbar button shows pressed; tapped, it runs once (the colour popup)
+    d.touch(center(mb.rect))
+    d.check(m.pressed == mb, "the marker pressed on touch")
     d.tap(center(mb.rect))
     d.wait(1)
     local cd = top()

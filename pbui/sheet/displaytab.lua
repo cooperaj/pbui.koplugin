@@ -18,12 +18,13 @@ local DragScroll = require("pbui/widgets/dragscroll")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Options = require("pbui/base/options")
+local Overlay = require("pbui/base/overlay")
 local ScrollList = require("pbui/widgets/scrolllist")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local DisplayTab = ScrollList.into {}
+local DisplayTab = Overlay.withTargets(ScrollList.into {})
 DisplayTab.__index = DisplayTab
 
 local function rows(ui, page)
@@ -135,7 +136,11 @@ function DisplayTab:paintRow(bb, item, r)
     Draw.icon(bb, item.icon, icon_rect)
 
     local checked = item.get()
-    if self.pending and self.pending.item == item then checked = self.pending.on end
+    if self.pending and self.pending.item == item then
+        checked = self.pending.on
+    elseif self.look == item then
+        checked = not checked
+    end
     local name = checked and (on and "switch_on" or "switch_on_disabled") or "switch_off"
     local switch = Icons.widget(name)
     local sw = switch and switch:getSize() or Geom:new { w = 0, h = 0 }
@@ -165,21 +170,23 @@ function DisplayTab:paintTo(bb)
     self.scroll:paintBar(bb)
 end
 
-function DisplayTab:onTap(pos)
-    if self.scroll.dragging then return end
+--- The control under pos (Overlay.control): a row's switch, which shows turned (self.look)
+--- while pressed and is tap only, as a drag to scroll starts on one. The rows are where the
+--- list has scrolled to, so not targets.
+function DisplayTab:controlAt(pos)
+    if self.scroll.dragging then return nil end
     for i, item in ipairs(self.items) do
         local r = self:rowRect(i)
         if pos:intersectWith(r) and pos:intersectWith(self.body) then
-            if self.pending or not enabled(item) then return end
-            -- The switch first, then the change, which may lay the book out again
-            local on = not item.get()
-            self.pending = { item = item, on = on }
-            self.sheet:press(nil, r, function()
+            if self.pending or not enabled(item) then return nil end
+            return Overlay.tapOnly(Overlay.control(self, "look", item, r, function()
+                -- The switch first, then the change, which may lay the book out again
+                local on = not item.get()
+                self.pending = { item = item, on = on }
                 item.set(on)
                 self.pending = nil
                 self.sheet:redraw(self.body)
-            end)
-            return
+            end))
         end
     end
 end
