@@ -26,7 +26,7 @@ return function(d)
     })
     local hl = ui.highlight
     local function icons()
-        return ui.pbui_note_icons or {}
+        return ui.pbui.state.note_icons or {}
     end
     local function dark(px, py)
         return Screen.bb:getPixel(px, py):getColor8().a < 128

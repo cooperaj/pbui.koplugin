@@ -258,7 +258,7 @@ function Dictionary.show(ui, word, results, boxes, opts)
         end,
         on_close = function()
             if hl then
-                hl.pbui_dict = nil
+                hl.ui.pbui.state.dict = nil
                 if hl.hold_pos or hl.selected_text then hl:clear() end
             end
             if opts.on_close then opts.on_close() end
@@ -268,7 +268,7 @@ function Dictionary.show(ui, word, results, boxes, opts)
     -- under them is painted again (nothing else would: a lookup can take a moment)
     if hl then
         local marks = Selection.marksRegion(hl)
-        hl.pbui_dict = panel
+        hl.ui.pbui.state.dict = panel
         if marks then
             UIManager:setDirty(hl.dialog, function()
                 return "ui", marks

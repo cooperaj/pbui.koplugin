@@ -50,8 +50,8 @@ end
 --- The page to go back to, or nil when there's none to show. The first place shown is kept
 --- (state.anchor) until it's used or dismissed
 function JumpBack.target(ui)
-    local state = ui.pbui_jumpback or {}
-    ui.pbui_jumpback = state
+    local state = ui.pbui.state.jumpback or {}
+    ui.pbui.state.jumpback = state
     local link = ui.link
     if not state.anchor then
         if not (link and link.location_stack and #link.location_stack > 0) then return nil end
@@ -65,13 +65,13 @@ function JumpBack.target(ui)
         JumpBack.forget(ui)
         return nil
     end
-    if ui.pbui_search then return nil end
+    if ui.pbui.state.search then return nil end
     return state.anchor_page
 end
 
 --- Forgets the place kept, and KOReader's stack down to it (all of it with clear)
 function JumpBack.forget(ui, clear)
-    local state = ui.pbui_jumpback or {}
+    local state = ui.pbui.state.jumpback or {}
     local stack = ui.link and ui.link.location_stack
     if clear then
         ui.link:onClearLocationStack()
@@ -114,8 +114,8 @@ end
 
 function JumpBack.paint(ui, bb)
     local page = JumpBack.target(ui)
-    local state = ui.pbui_jumpback or {}
-    ui.pbui_jumpback = state
+    local state = ui.pbui.state.jumpback or {}
+    ui.pbui.state.jumpback = state
     if not page then
         state.layout = nil
         return
@@ -172,7 +172,7 @@ end
 
 --- A tap: on ↶ or × (true), or elsewhere (false, for the rest of the reader)
 function JumpBack.onTap(ui, ges)
-    local state = ui.pbui_jumpback
+    local state = ui.pbui.state.jumpback
     local l = state and state.layout
     if not l then return false end
     local which = ges.pos:intersectWith(l.back) and "back"
@@ -200,8 +200,8 @@ end
 
 --- After each page change: quick turns in a row add the page they started from
 function JumpBack.onPageUpdate(ui, page)
-    local state = ui.pbui_jumpback or {}
-    ui.pbui_jumpback = state
+    local state = ui.pbui.state.jumpback or {}
+    ui.pbui.state.jumpback = state
     local now = time.now()
     local single = state.page and math.abs(page - state.page) <= 2
     local quick = state.last and time.to_s(now - state.last) <= JumpBack.QUICK_GAP

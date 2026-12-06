@@ -7,7 +7,7 @@ return function(d)
     local JumpBack = require("pbui/reader/jumpback")
     local ui = d.reader()
     local function state()
-        return ui.pbui_jumpback or {}
+        return ui.pbui.state.jumpback or {}
     end
 
     ui.link:onClearLocationStack()
@@ -77,7 +77,7 @@ return function(d)
     local from = ui:getCurrentPage()
     require("pbui/reader/search").find(ui, "Mantua")
     d.wait(1.5)
-    d.check(ui.pbui_search ~= nil and ui:getCurrentPage() ~= from, "searched away")
+    d.check(ui.pbui.state.search ~= nil and ui:getCurrentPage() ~= from, "searched away")
     d.check(state().layout == nil, "hidden during the search")
     d.tap(600, 300)
     d.wait(1)

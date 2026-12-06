@@ -179,12 +179,12 @@ function NoteIcons.paint(ui, bb, x, y, to_screen)
         bb:paintBorder(frame.x, frame.y, frame.w, frame.h, border, Theme.BLACK)
         table.insert(shown, note)
     end
-    ui.pbui_note_icons = shown
+    ui.pbui.state.note_icons = shown
 end
 
 --- The note whose icon is at pos on the screen, if any
 function NoteIcons.at(ui, pos)
-    for _, note in ipairs(ui.pbui_note_icons or {}) do
+    for _, note in ipairs(ui.pbui.state.note_icons or {}) do
         if pos:intersectWith(note.frame) then return note end
     end
 end
@@ -196,7 +196,7 @@ function NoteIcons.install(ui)
     if not view then return end
     Patch.wrap(view, "paintTo", function(original, v, bb, x, y)
         local ret = original(v, bb, x, y)
-        if not ui.pbui_note_mode then NoteIcons.paint(ui, bb, x, y) end
+        if not ui.pbui.state.note_mode then NoteIcons.paint(ui, bb, x, y) end
         return ret
     end, "note_icons")
 end

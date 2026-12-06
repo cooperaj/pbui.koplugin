@@ -87,16 +87,17 @@ local HELP_SETTING = "pbui_note_help"
 
 --- The mode's widget, while it's on
 function NoteMode.state(ui)
-    return ui.pbui_note_mode
+    return ui.pbui.state.note_mode
 end
 
 --- Enters the mode (or gives it, if it's on). args: open_contents (by default the
---- reader's, ui.pbui_open_contents), quiet (no help on entering).
+--- reader's, ui.pbui.state.open_contents), quiet (no help on entering).
 function NoteMode.enter(ui, args)
     args = args or {}
-    if ui.pbui_note_mode then return ui.pbui_note_mode end
-    local m = NoteMode:new { ui = ui, open_contents = args.open_contents or ui.pbui_open_contents }
-    ui.pbui_note_mode = m
+    if ui.pbui.state.note_mode then return ui.pbui.state.note_mode end
+    local m =
+        NoteMode:new { ui = ui, open_contents = args.open_contents or ui.pbui.state.open_contents }
+    ui.pbui.state.note_mode = m
     NoteMode.hookView(ui)
     m:show()
     if not args.quiet and G_reader_settings:nilOrTrue(HELP_SETTING) then m:showHelp() end
@@ -104,7 +105,7 @@ function NoteMode.enter(ui, args)
 end
 
 function NoteMode.exit(ui)
-    local m = ui.pbui_note_mode
+    local m = ui.pbui.state.note_mode
     if m then m:onClose() end
 end
 
@@ -126,7 +127,7 @@ function NoteMode.hookView(ui)
     local view = ui.view
     if not view then return end
     Patch.wrap(view, "paintTo", function(original, v, bb, x, y)
-        local m = ui.pbui_note_mode
+        local m = ui.pbui.state.note_mode
         if not m then return original(v, bb, x, y) end
         return m:paintPage(original, v, bb, x, y)
     end, "note_mode")
@@ -380,7 +381,7 @@ function NoteMode:onClose()
     if self.closed then return true end
     self.closed = true
     self:dropSnapshot()
-    if self.ui.pbui_note_mode == self then self.ui.pbui_note_mode = nil end
+    if self.ui.pbui.state.note_mode == self then self.ui.pbui.state.note_mode = nil end
     if self.color_dialog then self.color_dialog:close() end
     if self.ui.highlight then self.ui.highlight:clear() end
     UIManager:close(self, "ui", self.bar)

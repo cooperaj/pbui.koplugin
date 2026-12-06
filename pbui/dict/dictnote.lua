@@ -79,13 +79,13 @@ function DictNote.onSelection(ui)
 end
 
 --- What the dictionary panel opens on: the highlight it was opened from (the selection
---- popup's dictionary sets hl.pbui_lookup_item; taken once), and the dictionary note there:
+--- popup's dictionary sets ui.pbui.state.lookup_item; taken once), and the dictionary note there:
 --- that highlight if it is one, else one over its words (beside its comment) or over
 --- KOReader's current selection. Either may be nil.
 function DictNote.forPanel(ui)
     local hl = ui.highlight
-    local item = hl and hl.pbui_lookup_item
-    if hl then hl.pbui_lookup_item = nil end
+    local item = hl and ui.pbui.state.lookup_item
+    if hl then ui.pbui.state.lookup_item = nil end
     if not (item and Annotations.indexOf(hl, item)) then item = nil end
     if item and DictNote.is(item) then return item, item end
     if item then return item, DictNote.at(ui, item.pos0, item.pos1) end

@@ -247,7 +247,7 @@ return function(d)
         d.wait(0.4)
     end
     d.wait(1)
-    local jb = d.reader().pbui_jumpback
+    local jb = d.reader().pbui.state.jumpback
     d.check(
         jb and jb.layout ~= nil and d.reader():getCurrentPage() ~= page,
         "the way back shows after quick turns"

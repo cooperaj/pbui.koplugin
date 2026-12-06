@@ -65,6 +65,9 @@ end
 
 function PBUI:init()
     logger.info("pbui: loaded, dp scale", Theme.dp_scale)
+    -- This reader's state, reached as ui.pbui.state once KOReader has registered the plugin
+    -- on the ui (just after init returns; until then it is self.state)
+    self.state = {}
     -- What the screens' status bar handles open, given the screen's close
     self.open_panel = function(close)
         self:showPanel(close)
@@ -78,13 +81,13 @@ function PBUI:init()
         BookmarkFlag.install(self.ui.view.dogear, self.page)
     end
     -- The Contents screen, for note mode however it's entered (its notes list)
-    self.ui.pbui_open_contents = function(tab)
+    self.state.open_contents = function(tab)
         self:showContents(tab)
     end
     -- A screenshot note's Edit screenshot (snappreview.lua): note mode, its area up again.
     -- Set here so the preview needn't require note mode, which requires it (through the
     -- margin icons and the note kinds)
-    self.ui.pbui_edit_snapshot = function(item)
+    self.state.edit_snapshot = function(item)
         NoteMode.enter(self.ui, { quiet = true }):editSnapshot(item)
     end
     if self.ui.bookmark then

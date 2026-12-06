@@ -32,14 +32,14 @@ local NOTICE_SETTING = "pbui_dict_mode_notice"
 
 --- The mode's state, while it's on: { pinned = bool, panel = the panel open }
 function DictMode.state(ui)
-    return ui.pbui_dict_mode
+    return ui.pbui.state.dict_mode
 end
 
 function DictMode.enter(ui)
-    if ui.pbui_dict_mode then return end
-    ui.pbui_dict_mode = { pinned = false }
-    if G_reader_settings:nilOrTrue(NOTICE_SETTING) and not ui.pbui_dict_notice_shown then
-        ui.pbui_dict_notice_shown = true
+    if ui.pbui.state.dict_mode then return end
+    ui.pbui.state.dict_mode = { pinned = false }
+    if G_reader_settings:nilOrTrue(NOTICE_SETTING) and not ui.pbui.state.dict_notice_shown then
+        ui.pbui.state.dict_notice_shown = true
         DictNotice
             :new({
                 on_close = function(dont_show)
@@ -51,16 +51,16 @@ function DictMode.enter(ui)
 end
 
 function DictMode.exit(ui)
-    local m = ui.pbui_dict_mode
+    local m = ui.pbui.state.dict_mode
     if not m then return end
-    ui.pbui_dict_mode = nil
+    ui.pbui.state.dict_mode = nil
     if m.panel then m.panel:onClose() end
 end
 
 --- Looks up the word at a tap, as a long press would select it. Returns true if there was
 --- a word.
 function DictMode.lookupAt(ui, ges)
-    local m = ui.pbui_dict_mode
+    local m = ui.pbui.state.dict_mode
     if m and m.panel then
         -- The pinned panel gives way to the new word's
         m.panel:onClose()
@@ -82,7 +82,7 @@ end
 
 --- A tap on the page while the mode is on (the plugin's tap zone)
 function DictMode.onTap(ui, ges)
-    local m = ui.pbui_dict_mode
+    local m = ui.pbui.state.dict_mode
     if not m then return false end
     DictMode.lookupAt(ui, ges)
     return true
@@ -91,7 +91,7 @@ end
 --- A tap on the page beside the open panel: a pinned panel looks up the word tapped,
 --- otherwise the panel closes
 function DictMode.onPageTap(ui, ges)
-    local m = ui.pbui_dict_mode
+    local m = ui.pbui.state.dict_mode
     if m and m.pinned then
         DictMode.lookupAt(ui, ges)
     elseif m and m.panel then
@@ -101,14 +101,14 @@ end
 
 --- A swipe beside the open panel: a page turn, which closes it unless it's pinned
 function DictMode.onPageGesture(ui, ges)
-    local m = ui.pbui_dict_mode
+    local m = ui.pbui.state.dict_mode
     if m and m.panel and not m.pinned then m.panel:onClose() end
     ui:handleEvent(Event:new("Gesture", ges))
 end
 
 --- After a page turn: the panel closes unless it's pinned; pinned, its underline goes
 function DictMode.onPageUpdate(ui)
-    local m = ui.pbui_dict_mode
+    local m = ui.pbui.state.dict_mode
     if not (m and m.panel) then return end
     if m.pinned then
         m.panel:forgetWord()
@@ -119,7 +119,7 @@ end
 
 --- The panel's pin and exit
 function DictMode.onAction(ui, action, panel)
-    local m = ui.pbui_dict_mode
+    local m = ui.pbui.state.dict_mode
     if not m then return end
     if action == "pin" then
         m.pinned = not m.pinned

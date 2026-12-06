@@ -36,7 +36,7 @@ return function(d)
         return s.file, SnapFiles.CACHE_DIR .. "/" .. s.crop
     end
     local function iconOf(snap)
-        for _, note in ipairs(ui.pbui_note_icons or {}) do
+        for _, note in ipairs(ui.pbui.state.note_icons or {}) do
             if note.item.pbui_snapshot == snap then return note end
         end
     end
@@ -146,7 +146,7 @@ return function(d)
     )
     d.check(not exists(f3) and not exists(c3), "its files gone")
     local icon3
-    for _, note in ipairs(ui.pbui_note_icons or {}) do
+    for _, note in ipairs(ui.pbui.state.note_icons or {}) do
         if note.item == item3 then icon3 = note end
     end
     d.check(icon3 and icon3.icon == "reader_marks_notes_icons_comment", "its icon a comment's")

@@ -183,7 +183,7 @@ end
 -- The match shown, white on black. Inverted in a buffer of its own, not on the screen's
 -- (draw.lua, "Two device pitfalls", 2)
 local function paintMatch(ui, bb)
-    local m = ui.pbui_search
+    local m = ui.pbui.state.search
     if not (m and m.current) then return end
     local item = m.results[m.current]
     local boxes = ui.document:getScreenBoxesFromPositions(item.start, item["end"], true)
@@ -213,7 +213,7 @@ local function showBox(ui, text, prev, next, on_close)
 end
 
 local function goToMatch(ui, index, first)
-    local m = ui.pbui_search
+    local m = ui.pbui.state.search
     local item = m.results[index]
     m.current = index
     if first then ui.link:addCurrentLocationToStack() end
@@ -222,7 +222,7 @@ local function goToMatch(ui, index, first)
 end
 
 local function stepMatch(ui, step)
-    local m = ui.pbui_search
+    local m = ui.pbui.state.search
     local index = m.current + step
     if index < 1 or index > #m.results then
         local Notification = require("ui/widget/notification")
@@ -236,8 +236,8 @@ local function stepMatch(ui, step)
 end
 
 local function endSearch(ui)
-    if ui.pbui_search then
-        ui.pbui_search = nil
+    if ui.pbui.state.search then
+        ui.pbui.state.search = nil
         UIManager:setDirty(ui.dialog, "ui")
     end
 end
@@ -272,7 +272,7 @@ local function findAll(ui, text)
             break
         end
     end
-    ui.pbui_search = { text = text, results = results }
+    ui.pbui.state.search = { text = text, results = results }
     goToMatch(ui, first or 1, true)
     showBox(ui, text, function()
         stepMatch(ui, -1)

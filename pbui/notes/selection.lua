@@ -100,7 +100,8 @@ function Selection.moreMenu(hl, index, near)
 end
 
 local function popup(hl, args)
-    if hl.pbui_popup then hl.pbui_popup:close() end
+    local state = hl.ui.pbui.state
+    if state.popup then state.popup:close() end
     local hl_panel
     local p = SelectionPopup:new {
         boxes = args.boxes,
@@ -113,19 +114,19 @@ local function popup(hl, args)
             return hl:getHighlightColor(name, nil, true)
         end,
         on_action = function(...)
-            hl.pbui_popup = nil
-            hl.pbui_last_panel = hl_panel
+            state.popup = nil
+            state.last_panel = hl_panel
             args.on_action(...)
         end,
         on_dismiss = function()
-            hl.pbui_popup = nil
+            state.popup = nil
             if args.on_dismiss then args.on_dismiss() end
         end,
         on_drag = args.on_drag,
         on_drop = args.on_drop,
     }
     hl_panel = p.panel
-    hl.pbui_popup = p
+    state.popup = p
     p:show()
     return p
 end
@@ -165,7 +166,7 @@ function Selection.showForSelection(hl, show_menu)
                     end,
                 })
             elseif action == "more" then
-                Selection.moreMenu(hl, nil, hl.pbui_last_panel)
+                Selection.moreMenu(hl, nil, hl.ui.pbui.state.last_panel)
             elseif action == "web" then
                 webSearch(sel.text)
                 hl:clear()
@@ -210,12 +211,12 @@ function Selection.showForHighlight(hl, index, show_dialog)
             elseif action == "comment" then
                 NoteKinds.edit(hl, item)
             elseif action == "more" then
-                Selection.moreMenu(hl, index, hl.pbui_last_panel)
+                Selection.moreMenu(hl, index, hl.ui.pbui.state.last_panel)
             elseif action == "web" then
                 webSearch(item.text)
             elseif action == "dictionary" then
                 -- The panel's marker removes the highlight's dictionary note, if it is one
-                hl.pbui_lookup_item = item
+                hl.ui.pbui.state.lookup_item = item
                 hl.ui.dictionary:onLookupWord(util.cleanupSelectedText(item.text), false, boxes)
             elseif action == "delete" then
                 -- The whole note, at once, as the firmware's bin: a screenshot's files too
@@ -228,7 +229,14 @@ end
 -- The marks for KOReader's current selection, while there's one and no popup draws them
 local function currentMarks(hl)
     local sel = hl.selected_text
-    if hl.pbui_popup or hl.pbui_dict or hl.select_mode or not (sel and hl.hold_pos) then return end
+    if
+        hl.ui.pbui.state.popup
+        or hl.ui.pbui.state.dict
+        or hl.select_mode
+        or not (sel and hl.hold_pos)
+    then
+        return
+    end
     local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, selectionPage(sel))
     if #boxes == 0 then return end
     return SelectionPopup.marks(boxes)

@@ -48,7 +48,7 @@ return function(d)
         if w.widget == ui.search.search_dialog then shown_dialog = true end
     end
     d.check(not shown_dialog, "KOReader's results dialog kept away")
-    local m = ui.pbui_search
+    local m = ui.pbui.state.search
     d.check(m and m.current and #m.results > 1, "the matches found: " .. tostring(m and #m.results))
     local first = ui:getCurrentPage()
     d.check(first >= start, "at the first match on the page or after: page " .. first)
@@ -102,7 +102,7 @@ return function(d)
     d.tap(300, 300)
     d.wait(0.8)
     d.check(find("pbui_search_box") == nil and top() == ui, "a tap on the page leaves the search")
-    d.check(ui.pbui_search == nil, "the match no longer marked")
+    d.check(ui.pbui.state.search == nil, "the match no longer marked")
 
     -- Nothing found: the firmware's notice (capture `search-no-results-stock`), in KOReader's
     -- words, gone by itself

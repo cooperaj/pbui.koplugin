@@ -30,7 +30,7 @@ preview; DELETE COMMENT leaves it open on the note without its comment (snapnote
 Edit screenshot: unlike the firmware, which offers a new dp(160) square in the middle,
 note mode opens with the note's own area up again (user, 2026-12-02: a true edit), ✓
 taking it again for the note (notemodesnap.lua's editSnapshot, opened through
-ui.pbui_edit_snapshot, which main.lua sets: note mode requires this module).
+ui.pbui.state.edit_snapshot, which main.lua sets: note mode requires this module).
 ]]
 
 local Geom = require("ui/geometry")
@@ -297,9 +297,9 @@ end
 function SnapPreview:editShot()
     local ui, item = self.ui, self.item
     self:onClose()
-    -- Note mode, opened by main.lua (ui.pbui_edit_snapshot): it requires this, through the
+    -- Note mode, opened by main.lua (ui.pbui.state.edit_snapshot): it requires this, through the
     -- margin icons and the note kinds
-    if ui.pbui_edit_snapshot then ui.pbui_edit_snapshot(item) end
+    if ui.pbui.state.edit_snapshot then ui.pbui.state.edit_snapshot(item) end
 end
 
 function SnapPreview:onTap(_, ges)

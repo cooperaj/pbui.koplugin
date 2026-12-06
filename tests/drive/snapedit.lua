@@ -40,7 +40,7 @@ return function(d)
         end
     end
     local function iconOf(item)
-        for _, note in ipairs(ui.pbui_note_icons or {}) do
+        for _, note in ipairs(ui.pbui.state.note_icons or {}) do
             if note.item == item then return note end
         end
     end

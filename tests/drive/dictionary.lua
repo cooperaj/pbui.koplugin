@@ -87,7 +87,7 @@ return function(d)
     local p = top()
     d.check(p.name == "pbui_dict_panel", "the dictionary panel: " .. tostring(p.name))
     d.check(not p.at_top and p.panel.y + p.panel.h == p.dimen.h, "docked at the bottom")
-    d.check(ui.highlight.pbui_dict == p, "the selection's marks stand aside")
+    d.check(ui.pbui.state.dict == p, "the selection's marks stand aside")
     d.shot("dictionary")
 
     -- The definition scrolls
@@ -298,7 +298,7 @@ return function(d)
         from_popup.name == "pbui_dict_panel" and from_popup.has_note and from_popup.note == added,
         "from its popup: the panel offers to remove its note: " .. tostring(from_popup.name)
     )
-    d.check(ui.highlight.pbui_lookup_item == nil, "taken once")
+    d.check(ui.pbui.state.lookup_item == nil, "taken once")
     from_popup:onClose()
     d.wait(0.5)
 
@@ -440,7 +440,7 @@ return function(d)
     d.wait(0.5)
     -- Opened again from the comment (as its popup's dictionary does): the marker removes the
     -- dictionary note beside it
-    ui.highlight.pbui_lookup_item = commented
+    ui.pbui.state.lookup_item = commented
     ui.dictionary:showDict("house", results, boxes)
     d.wait(1)
     p = top()
