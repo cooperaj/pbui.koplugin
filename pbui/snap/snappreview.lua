@@ -4,14 +4,13 @@ capture), from a tap on its margin icon (noteicons.lua, notekinds.lua): over the
 (#80FFFFFF), a dialog dp(59) in from either side (dp(44) in landscape), centred down the
 screen, with the firmware's border (defaultDialogBorderThickness, dp(4.32), rounded).
 
-Down it, its content dp(19) in from either side of the frame's outer edge: dp(18); "Screenshot" (@KA_scrn) in
-BodyBold dp(9) in and dp(6) up from the bottom of its dp(30) row, × at the row's right
-(dp(2) up); a line; dp(19); the crop, dp(11) in (centred across in landscape when there's
-no comment), scaled down to fit (never up) and framed by a 1 px line; dp(19); a line across
-the whole dialog; the buttons' row (defaultButtonsHeight, dp(56)): Edit screenshot
-(reader_preview_edit_snapshot and its text) at the left, add comment and the trash at the
-right; the Edit button's padding (dp(8) before its icon, dp(10) to its text) is the
-capture's.
+Down it, its content dp(19) in from either side of the frame's outer edge: dp(18); "Screenshot"
+(@KA_scrn) in BodyBold dp(9) in and dp(6) up from the bottom of its dp(30) row, × at the row's right
+(dp(2) up); a line; dp(19); the crop, dp(11) in (centred across in landscape when there's no
+comment), scaled down to fit (never up) and framed by a 1 px line; dp(19); a line across the whole
+dialog; the buttons' row (defaultButtonsHeight, dp(56)): Edit screenshot
+(reader_preview_edit_snapshot and its text) at the left, add comment and the trash at the right; the
+Edit button's padding (dp(8) before its icon, dp(10) to its text) is the capture's.
 
 × or Back closes it; a tap elsewhere does nothing (the firmware's MouseArea takes them).
 With a comment (the `snapshot-preview-comment` capture): dp(19) under the crop, dp(11) in

@@ -50,8 +50,9 @@ return function(d)
     local after = margins()
     -- The status bar's room, and the book's own top margin as the middle preset has it with
     -- the status bar (options.lua: the firmware's "pager-panel" 2.4% for "pager"'s 3%)
+    local room = Theme.status_bar_height + Theme.line + bookTop() - book_top_before
     d.check(
-        after.top == before.top + Theme.status_bar_height + Theme.line + bookTop() - book_top_before,
+        after.top == before.top + room,
         "room for the status bar: " .. before.top .. " to " .. after.top
     )
     d.check(after.bottom == before.bottom, "the page line's room unchanged: " .. after.bottom)

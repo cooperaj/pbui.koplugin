@@ -81,7 +81,13 @@ function SnapFiles.write(ui, page_bb, rect, pageno, avoid)
     local crop = page_bb:viewport(rect.x, rect.y, rect.w, rect.h)
     ok, err = pcall(writePNG, crop, SnapFiles.CACHE_DIR .. "/" .. name)
     if not ok then logger.warn("pbui: screenshot crop not written", err) end
-    return { file = file, crop = name, rect = rect, w = page_bb:getWidth(), h = page_bb:getHeight() }
+    return {
+        file = file,
+        crop = name,
+        rect = rect,
+        w = page_bb:getWidth(),
+        h = page_bb:getHeight(),
+    }
 end
 
 --- The full image and the crop, removed

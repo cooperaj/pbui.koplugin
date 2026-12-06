@@ -46,8 +46,8 @@ Options.MARGINS = {
 }
 -- Each side is also this much further in: the firmware's text starts dp(21.1), dp(32.6) and
 -- dp(45.1) in for 2, 4 and 6% of a dp(581) wide capture (`stock-page-margins-none`,
--- `stock-page-middle`, `stock-page-margins-large`), dp(9.66) more than the percentages, and the tops move as the
--- percentages of the width do
+-- `stock-page-middle`, `stock-page-margins-large`), dp(9.66) more than the percentages, and the
+-- tops move as the percentages of the width do
 Options.MARGIN_BASE = 9.66 -- dp
 
 -- The firmware's font size range, in points

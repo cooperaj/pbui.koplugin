@@ -152,12 +152,12 @@ return function(d)
     for _, ch in ipairs(cmenu.choices or {}) do
         table.insert(texts, ch.text)
     end
+    local expected_texts = table.concat(
+        { _("Rename screenshot"), _("Edit comment"), _("Delete comment"), _("Delete note") },
+        "|"
+    )
     d.check(
-        table.concat(texts, "|")
-            == table.concat(
-                { _("Rename screenshot"), _("Edit comment"), _("Delete comment"), _("Delete note") },
-                "|"
-            ),
+        table.concat(texts, "|") == expected_texts,
         "the commented one's menu: " .. table.concat(texts, "|")
     )
     UIManager:close(cmenu)

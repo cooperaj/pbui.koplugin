@@ -7,8 +7,8 @@ does; in dictionary mode it goes to the top for a word in the lower half, so the
 stays in sight (DictionaryView.qml's isOnTop), pinned or not.
 
 - Its frame (DictionaryCustomPanel): a black line at its outer edge (3 px at the top, 4 at
-  the bottom, in pixels as the QML gives them), the header, a line, the body, a line; at the header's right, after a line,
-  the exit cell, pixelsFromDesign(142) wide.
+  the bottom, in pixels as the QML gives them), the header, a line, the body, a line; at the
+  header's right, after a line, the exit cell, pixelsFromDesign(142) wide.
 - The header: the word (bold, larger), then to the right the
   marker (save to the notes; the remove marker when the word has a dictionary note), choose
   dictionary and ···, and × in the exit cell.

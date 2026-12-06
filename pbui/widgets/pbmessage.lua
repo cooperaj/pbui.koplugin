@@ -8,15 +8,14 @@ capitals, a 1 px line above them and between them (buttonrow.lua); the left one 
 closes the dialog and calls its cancel, the right one closes it and calls its action; a
 tap elsewhere does nothing.
 
-- PbMessage.question{ text, on_yes, on_no }: NO | YES (or its own labels). Native (InkView's own dialog,
-  which the reader's eraser calls from PenBridge), so not in any QML: its sizes are from
-  the captures `eraser-dialog-comment`, `-two`, `-dict` and `-long` (1264x1680, dp 2.176),
-  the same box in all four whatever the text. A box dp(497) by dp(238), its bottom dp(60)
-  above the screen's, a dp(4.32) border rounded as the firmware's dialogs;
-  `icon_question` dp(29) in and dp(46.5) down; the text (7.6 pt, capitals 27 px high
-  against Body's 29, lines dp(19.3) apart) dp(50.5) right of it to dp(30) from the right,
-  centred on the icon's middle (a longer text spreads above and below it); the buttons
-  dp(54.7) high inside the border.
+- PbMessage.question{ text, on_yes, on_no }: NO | YES (or its own labels). Native (InkView's own
+  dialog, which the reader's eraser calls from PenBridge), so not in any QML: its sizes are from the
+  captures `eraser-dialog-comment`, `-two`, `-dict` and `-long` (1264x1680, dp 2.176), the same box
+  in all four whatever the text. A box dp(497) by dp(238), its bottom dp(60) above the screen's, a
+  dp(4.32) border rounded as the firmware's dialogs; `icon_question` dp(29) in and dp(46.5) down;
+  the text (7.6 pt, capitals 27 px high against Body's 29, lines dp(19.3) apart) dp(50.5) right of
+  it to dp(30) from the right, centred on the icon's middle (a longer text spreads above and below
+  it); the buttons dp(54.7) high inside the border.
 - PbMessage.notice{ text, icon, timeout }: the native notice (InkView's, as note mode's
   "Snapshot of the selected area is saved."): the question's box, width, border, bottom,
   icon and text, without buttons, as high as the icon and dp(46.5) above and below it;

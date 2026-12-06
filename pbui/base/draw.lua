@@ -154,8 +154,8 @@ function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
     if src ~= scratch then src:setInverse(si) end
 end
 
---- bb:lightenRect on a flagged buffer, by KOReader's unflagged path: lightening what shows is darkening the raw
---- pixels by the same amount (255 - (255 - r)(1 - by) shown is r(1 - by) stored).
+--- bb:lightenRect on a flagged buffer, by KOReader's unflagged path: lightening what shows is
+--- darkening the raw pixels by the same amount (255 - (255 - r)(1 - by) shown is r(1 - by) stored).
 function Draw.lighten(bb, x, y, w, h, by)
     if bb:getInverse() == 0 then return bb:lightenRect(x, y, w, h, by) end
     bb:setInverse(0)
@@ -163,7 +163,8 @@ function Draw.lighten(bb, x, y, w, h, by)
     bb:setInverse(1)
 end
 
---- bb:paintRect with a grey on a flagged buffer, by KOReader's unflagged path: the raw pixels get the colour inverted.
+--- bb:paintRect with a grey on a flagged buffer, by KOReader's unflagged path: the raw pixels get
+--- the colour inverted.
 function Draw.fill(bb, x, y, w, h, color)
     color = color or Blitbuffer.COLOR_BLACK
     if bb:getInverse() == 0 then return bb:paintRect(x, y, w, h, color) end

@@ -146,7 +146,8 @@ local function look(key)
         return { own = true }
     end
     local face = Theme.facePoints(10, true)
-    if #label > 1 and label:find("^[%w%p ]+$") then face = Theme.face("body") end -- words: "Äéß", "ABC"
+    -- words: "Äéß", "ABC"
+    if #label > 1 and label:find("^[%w%p ]+$") then face = Theme.face("body") end
     -- KOReader's second symbol (what a swipe up types), small at the top right
     return { text = label, face = face, alt = key.alt_label }
 end

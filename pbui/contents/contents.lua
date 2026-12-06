@@ -187,19 +187,15 @@ function Contents:paintTo(bb, x, y)
     if header_buttons[1] then right = header_buttons[1].rect.x - fd(12) end
     local tw = Draw.textWidth(title, face)
     local cx = math.floor(w / 2)
+    local header_h = header_rect.h - Theme.line
     if tw <= 2 * math.min(cx - left, right - cx) then
-        Draw.text(
-            bb,
-            title,
-            face,
-            Geom:new { x = 0, y = header_rect.y, w = w, h = header_rect.h - Theme.line }
-        )
+        Draw.text(bb, title, face, Geom:new { x = 0, y = header_rect.y, w = w, h = header_h })
     else
         Draw.text(
             bb,
             title,
             face,
-            Geom:new { x = left, y = header_rect.y, w = right - left, h = header_rect.h - Theme.line },
+            Geom:new { x = left, y = header_rect.y, w = right - left, h = header_h },
             "left"
         )
     end
@@ -385,9 +381,9 @@ local function rowText(bb, text, rect, align, current)
 end
 
 -- Chapters with sections under them open and close with the ＋/− before them (the theme's
--- plus and minus; their "_inv" while pressed; on the current chapter's black, inverted). They start closed, but for
--- those the current chapter is in, as in the firmware; the button along the bottom opens
--- them all, or once they're all open, closes them.
+-- plus and minus; their "_inv" while pressed; on the current chapter's black, inverted). They start
+-- closed, but for those the current chapter is in, as in the firmware; the button along the bottom
+-- opens them all, or once they're all open, closes them.
 function Contents:contentsList()
     local ui = self.ui
     local entries, current, expanded

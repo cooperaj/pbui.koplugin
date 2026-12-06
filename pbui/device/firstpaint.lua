@@ -141,7 +141,7 @@ function FirstPaint.setting(plugin_path)
         id = "keep_boot_page",
         text = _("Keep the page on screen as KOReader starts"),
         explanation = _(
-            "Shows the page you were reading while KOReader starts. Needs Cover image to save the current page as the power-off screen."
+            "Shows the page you were reading while KOReader starts. Needs Cover image to save the current page as the power-off screen." -- luacheck: ignore 631
         ),
         get = FirstPaint.enabled,
         set = function(on)

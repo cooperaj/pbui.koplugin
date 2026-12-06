@@ -14,9 +14,9 @@ A kind has:
 - view(hl, item, args), edit(hl, item, args): its tap on the margin icon, and its edit
   (notedialogs.lua);
 - comment: how its comment is saved and removed (Annotations.COMMENT, SnapNote.COMMENT),
-  `{ save(hl, item, text, color), remove(hl, item) }`, each returning the note as it then is (a screenshot's changes form),
-  and `quote(item)`, the text the comment dialog shows it's on; nil for a kind whose note
-  isn't a comment (a dictionary note's parts are edited apart);
+  `{ save(hl, item, text, color), remove(hl, item) }`, each returning the note as it then is (a
+  screenshot's changes form), and `quote(item)`, the text the comment dialog shows it's on; nil for
+  a kind whose note isn't a comment (a dictionary note's parts are edited apart);
 - menu(item): its own items in the firmware's menus for a note, as
   `{ text, icon, where, action(hl, item, args) }`: where says which menus show it (ICON,
   the margin icon's long press; ROW, a notes tab row's; BOTH), and every menu then ends

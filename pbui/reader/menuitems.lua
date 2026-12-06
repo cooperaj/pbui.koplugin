@@ -21,7 +21,7 @@ MenuItems.SETTINGS = {
         id = "streamline",
         text = _("Streamline interactions"),
         explanation = _(
-            "Reduces the prompts and information messages that follow your actions. Keeps the ones that protect your data."
+            "Reduces the prompts and information messages that follow your actions. Keeps the ones that protect your data." -- luacheck: ignore 631
         ),
         get = Options.streamline,
         set = Options.setStreamline,

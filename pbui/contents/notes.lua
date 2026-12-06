@@ -718,7 +718,12 @@ function Notes:onHeaderButton(id, rect)
                 end,
             })
         end
-        FilterPopup:new({ choices = choices, plain = true, below = rect, on_cancel = closed }):show()
+        FilterPopup:new({
+            choices = choices,
+            plain = true,
+            below = rect,
+            on_cancel = closed,
+        }):show()
     end
 end
 

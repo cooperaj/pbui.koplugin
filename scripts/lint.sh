@@ -6,7 +6,7 @@
 set -u
 cd "$(dirname "$0")/.."
 
-files=(main.lua pbui tests scripts/drive.lua)
+files=(main.lua pbui tests/drive scripts/drive.lua)
 
 failed=0
 for tool in stylua luacheck selene; do

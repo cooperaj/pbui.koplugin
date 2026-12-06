@@ -21,8 +21,8 @@ taps (and long presses, the same):
 - comment: a tap on a word opens the comment dialog for it, saved as a mark with its
   comment;
 - with either, a tap on a mark opens the firmware's popup menu (NotesModeMenu.qml): Edit
-  (books KOReader lays out itself), Comment or View comment, Clean (removes the mark: NoteKinds.clean);
-  Edit shows the mark's handles to drag, with × ✓ and comment (noteedit.lua);
+  (books KOReader lays out itself), Comment or View comment, Clean (removes the mark:
+  NoteKinds.clean); Edit shows the mark's handles to drag, with × ✓ and comment (noteedit.lua);
 - eraser: a tap, or a drag across the page, removes the marks it touched when the finger
   lifts; marks with a note after the firmware's question (notemodeerase.lua). Swipes then
   don't turn pages;
@@ -30,8 +30,8 @@ taps (and long presses, the same):
   screenshot brings its own area up again (notemodesnap.lua). While it's up the page is
   still and the area takes every touch on the page.
 Swipes (but not with the eraser) and the page keys turn pages, and the way back
-(jumpback.lua) answers its taps as on the page. The notes list opens the Contents screen's notes tab; closing it comes back to the
-mode.
+(jumpback.lua) answers its taps as on the page. The notes list opens the Contents screen's notes
+tab; closing it comes back to the mode.
 
 So the toolbar covers none of the page, the page is shown smaller while the mode is on, as
 the firmware's (PageDecorator.qml): the page above the page counter's strip (dp(42) and

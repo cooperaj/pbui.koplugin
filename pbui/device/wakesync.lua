@@ -22,9 +22,9 @@ On a wake or a book opening with Wi-Fi off:
 - the firmware's network agent joins a known network, all in the background
   (`netagent net on; netagent connect_silent`, what the silent connect runs), polled each
   second. Never `netagent wifi on`/`off` nor WiFiPower: those are the system panel's
-  Wi-Fi switch, the user's to set. Nor the firmware's connects on KOReader's side: they can block for half a minute,
-  while the screen keeps the sleep image. Nor its network dialog: a known network or
-  nothing.
+  Wi-Fi switch, the user's to set. Nor the firmware's connects on KOReader's side: they can block
+  for half a minute, while the screen keeps the sleep image. Nor its network dialog: a known network
+  or nothing.
 - once connected, KOReader's connectivity check announces it: NetworkConnected, on which
   those plugins send what they queued and pull, each as its own settings say. Nothing
   is run by hand, so nothing prompts.
@@ -250,7 +250,7 @@ function WakeSync.setting()
         id = "wake_sync",
         text = _("Sync when the device wakes or a book opens"),
         explanation = _(
-            "Briefly connects to Wi-Fi when the device wakes or a book opens, so your sync plugins can sync."
+            "Briefly connects to Wi-Fi when the device wakes or a book opens, so your sync plugins can sync." -- luacheck: ignore 631
         ),
         get = WakeSync.enabled,
         set = WakeSync.setEnabled,

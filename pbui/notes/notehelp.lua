@@ -41,7 +41,7 @@ local function rows()
         {
             icon = "camera",
             text = _(
-                "Save the part of the page as an image simply drawing a line from the first to the last point."
+                "Save the part of the page as an image simply drawing a line from the first to the last point." -- luacheck: ignore 631
             ),
         },
         {

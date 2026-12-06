@@ -4,10 +4,10 @@ reproduces it (its BookInfoPage.qml, InfoField.qml, InfoCells.qml and InfoPage.q
 checked against the reader's capture (`contents-info`).
 
 - The cover on the left, dp(197) x dp(297); beside it, dp(15) on, the favourites heart,
-  then Title, Author, Series (only for a book in one) and File name: a bold label over the value (a size smaller),
-  with a dotted
-  line under each (spaced to match the capture; see BookInfo:layout). The file name is underlined, with the
-  theme's folder after it; tapping it shows the file in KOReader's file browser.
+  then Title, Author, Series (only for a book in one) and File name: a bold label over the value (a
+  size smaller), with a dotted line under each (spaced to match the capture; see BookInfo:layout).
+  The file name is underlined, with the theme's folder after it; tapping it shows the file in
+  KOReader's file browser.
 - dp(18) on, ADDED, SIZE and FORMAT side by side, dp(82) high, between dotted lines, with
   dotted dividers dp(13) short of them; grey capital labels over the values. The file
   name has no line of its own: the boxes' top line follows it.

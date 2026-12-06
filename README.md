@@ -117,7 +117,7 @@ before committing a feature.
 
 `scripts/lint.sh` runs StyLua 2.6, luacheck 1.2 and selene 0.32 over the plugin and fails
 if one of them is missing. On Arch, `pacman -S stylua selene luacheck` installs them.
-`stylua main.lua pbui tests scripts/drive.lua` formats the code (a second run settles the
+`stylua main.lua pbui tests/drive scripts/drive.lua` formats the code (a second run settles the
 few calls the first leaves). The commit that first formatted everything is listed in
 `.git-blame-ignore-revs`; `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes
 `git blame` skip it.

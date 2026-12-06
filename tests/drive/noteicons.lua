@@ -260,10 +260,8 @@ return function(d)
     r = e:abs(e.right_rel)
     d.tap(r.x + r.w / 2, r.y + r.h / 2)
     d.wait(1.5)
-    d.check(
-        item.note == DictNote.text({ { text = "a new definition" } }, context) and DictNote.is(item),
-        "saved: the new translation and the context"
-    )
+    local saved = DictNote.text({ { text = "a new definition" } }, context)
+    d.check(item.note == saved and DictNote.is(item), "saved: the new translation and the context")
     -- DELETE from the view: the context stays, still a dictionary note
     n = icons()[1]
     d.tap(centre(n.frame))

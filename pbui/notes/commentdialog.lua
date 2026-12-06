@@ -24,7 +24,8 @@ the status bar); the box dp(105) high (dp(60) with the status bar), and taller b
 firmware keyboard's suggestions strip, left out of the plugin's, the text dp(13.3) in at
 the sides and dp(14.4) (dp(10.66)) at the top and bottom; the colours a 2 x 2 grid to the
 box's right, dp(25.6) from the frame's edge and centred on the box, which ends where they
-begin. ··· sits between the box and the colours, centred on the box. A tap beside it does nothing; × closes it as CANCEL does.
+begin. ··· sits between the box and the colours, centred on the box. A tap beside it does nothing; ×
+closes it as CANCEL does.
 
 The keyboard is KOReader's, drawn as the firmware's (keyboard.lua).
 

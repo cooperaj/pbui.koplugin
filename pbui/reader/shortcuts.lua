@@ -4,8 +4,9 @@ The system panel's round buttons, as KOReader actions.
 The firmware's panel shows five, chosen under ··· > Customize controls, with Wi-Fi,
 Bluetooth, DARKmode, Flight Mode and Sync to start with. KOReader has no Bluetooth or
 flight mode, so the defaults here swap those for G-Sensor and Search, both choices the
-firmware offers too. Sync runs every sync KOReader's plugins offer (sync.lua). Each uses the theme's icons for the firmware's button of that name:
-the plain one when off, the "_f" one (white on a black circle) when on.
+firmware offers too. Sync runs every sync KOReader's plugins offer (sync.lua). Each uses the theme's
+icons for the firmware's button of that name: the plain one when off, the "_f" one (white on a black
+circle) when on.
 
 A shortcut: id, title, icon, icon_on, and functions of the reader taking the ReaderUI:
 available(ui), state(ui) (on or off; nil for actions without one) and run(ui, panel).

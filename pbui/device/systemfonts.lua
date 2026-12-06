@@ -22,7 +22,7 @@ function SystemFonts.offer()
     asked = true
     UIManager:show(ConfirmBox:new {
         text = _(
-            "PocketBook UI uses your PocketBook's own fonts, to look like its reader. KOReader needs its system fonts setting on to use them.\n\nEnable system fonts and restart KOReader?"
+            "PocketBook UI uses your PocketBook's own fonts, to look like its reader. KOReader needs its system fonts setting on to use them.\n\nEnable system fonts and restart KOReader?" -- luacheck: ignore 631
         ),
         ok_text = _("Enable and restart"),
         ok_callback = function()

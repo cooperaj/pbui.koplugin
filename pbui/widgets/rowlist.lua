@@ -82,7 +82,9 @@ function RowList:paintTo(bb)
     end
     -- Only the rows in sight: a book's contents can run to thousands
     local off, h = self.scroll.offset, self.row_h
-    for i = math.max(1, math.floor(off / h) + 1), math.min(#self.rows_cache, math.ceil((b.h + off) / h)) do
+    local first = math.max(1, math.floor(off / h) + 1)
+    local last = math.min(#self.rows_cache, math.ceil((b.h + off) / h))
+    for i = first, last do
         local row, r = self.rows_cache[i], self:rowRect(i)
         if r.y + r.h > b.y and r.y < b.y + b.h then
             local p = self.pressed

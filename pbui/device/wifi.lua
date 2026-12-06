@@ -190,7 +190,7 @@ function Wifi.setting()
         id = "silent_wifi",
         text = _("Connect without the network dialog"),
         explanation = _(
-            "Turns Wi-Fi on and off in the background. Known networks connect without the network dialog or a wait."
+            "Turns Wi-Fi on and off in the background. Known networks connect without the network dialog or a wait." -- luacheck: ignore 631
         ),
         get = Wifi.enabled,
         set = Wifi.setEnabled,
