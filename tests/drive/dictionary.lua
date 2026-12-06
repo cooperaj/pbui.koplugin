@@ -169,6 +169,19 @@ return function(d)
     tapChoice(top(), 1)
     d.check(top() == p and p.font_mode, "font size over the header")
     local pt = p.font_pt
+    -- A button answers across the header's height, shows its press on touch, and a tap after
+    -- the touch runs it once
+    local plus = button("font_plus")
+    local px, py = plus.rect.x + plus.rect.w / 2, p.header.y + 2
+    d.touch(px, py)
+    d.check(p.pressed == plus, "+ pressed on touch, high in the header")
+    d.tap(px, py)
+    d.wait(0.8)
+    d.check(
+        p.pressed == nil and p.font_pt > pt and p.font_pt <= pt + 1.5,
+        "touched then tapped: one step, " .. p.font_pt
+    )
+    pt = p.font_pt
     tapButton("font_plus")
     d.check(
         p.font_pt == math.floor(pt + 0.5) + 1 or p.font_pt == math.floor(pt + 1.5),

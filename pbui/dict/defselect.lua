@@ -151,7 +151,7 @@ function DefSelect:onBodyTap(pos)
 end
 
 function DefSelect:refreshAll()
-    self:layoutHeader()
+    self:relayoutHeader()
     self:renderContent()
     self:redraw(self.panel)
 end

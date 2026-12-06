@@ -59,7 +59,6 @@ function SettingsScreen:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
     self.covers_fullscreen = true
-    self:listen { "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
     self:keys { Back = "Back", NextPage = "PgFwd", PrevPage = "PgBack" }
     -- The panel's handle, as the firmware's Settings shows it: the system panel (open_panel),
     -- whose own gear is the way to the device's Settings
@@ -82,6 +81,66 @@ function SettingsScreen:init()
             self:redraw(self:listArea(), mode)
         end,
     }
+    self:layoutTargets()
+    self:listen { "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
+end
+
+-- What a tap takes, in the order they're tried: the status bar's handle, the back chevron,
+-- the crumbs, the page buttons. None is live while a drag scrolls the list. The crumbs and
+-- the page buttons are where the last paint put them, so this is laid out again after each
+-- (paintTo). The rows come after them, in onTapElse.
+function SettingsScreen:layoutTargets()
+    local function idle()
+        return not self.scroll.dragging
+    end
+    local targets = {}
+    if self.open_panel then
+        table.insert(targets, {
+            rect = self.status_bar:getHandleArea(),
+            plain = true,
+            enabled = idle,
+            action = function()
+                self.open_panel(function()
+                    self:close()
+                end)
+            end,
+        })
+    end
+    table.insert(targets, {
+        id = "back",
+        rect = self.back_rect,
+        enabled = idle,
+        action = function()
+            self:close()
+        end,
+    })
+    for _i, c in ipairs(self.crumbs or {}) do
+        table.insert(targets, {
+            rect = c.rect,
+            plain = true,
+            enabled = function()
+                return idle() and #self.pages > 1
+            end,
+            action = function()
+                self:goToLevel(c.level)
+            end,
+        })
+    end
+    local pb = self.page_buttons
+    if pb then
+        for _i, which in ipairs { "up", "down" } do
+            table.insert(targets, {
+                id = which,
+                rect = pb[which],
+                field = "pressed_page",
+                enabled = idle,
+                action = function()
+                    self:scrollPage(which == "up" and -1 or 1)
+                end,
+            })
+        end
+    end
+    self.targets = targets
 end
 
 function SettingsScreen:rootPage()
@@ -437,6 +496,7 @@ function SettingsScreen:paintTo(bb, x, y)
     self:paintList(bb)
     self:paintHeader(bb)
     if #self.pages > 1 then self:paintCrumbs(bb) end
+    self:layoutTargets()
 end
 
 function SettingsScreen:show()
@@ -506,52 +566,11 @@ function SettingsScreen:switchPage(change)
     self.scroll.offset = self:page().offset or 0
 end
 
-function SettingsScreen:onTap(_, ges)
+-- What's left after the targets: the rows (pressed on the tap, not on touch). Every tap is taken
+function SettingsScreen:onTapElse(pos)
     if self.scroll.dragging then return true end
-    local pos = ges.pos
-    if self.open_panel and pos:intersectWith(self.status_bar:getHandleArea()) then
-        self.open_panel(function()
-            self:close()
-        end)
-        return true
-    end
-    if pos:intersectWith(self.back_rect) then
-        self:pressWith(
-            function(on)
-                self.pressed = on and "back" or nil
-            end,
-            self.back_rect,
-            function()
-                self:close()
-            end
-        )
-        return true
-    end
-    if #self.pages > 1 and self.crumbs then
-        for _i, c in ipairs(self.crumbs) do
-            if pos:intersectWith(c.rect) then
-                self:goToLevel(c.level)
-                return true
-            end
-        end
-    end
     local area = self:listArea()
     if not pos:intersectWith(area) then return true end
-    if self.page_buttons then
-        local which = self.page_buttons:hit(pos)
-        if which then
-            self:pressWith(
-                function(on)
-                    self.pressed_page = on and which or nil
-                end,
-                which == "up" and self.page_buttons.up or self.page_buttons.down,
-                function()
-                    self:scrollPage(which == "up" and -1 or 1)
-                end
-            )
-            return true
-        end
-    end
     for _i, row in ipairs(self:rowRects()) do
         if pos:intersectWith(row.rect) and pos.y >= area.y then
             if not itemEnabled(row.item) then return true end

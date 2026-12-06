@@ -52,6 +52,14 @@ return function(d)
     d.wait(0.5)
     d.check(#s.pages == 1, "the breadcrumb went back to the top")
 
+    -- The back chevron shows its press on touch
+    d.touch(s.back_rect.x + 50, s.back_rect.y + 50)
+    d.check(s.pressed == "back", "back pressed on touch")
+    d.drag(s.back_rect.x + 50, s.back_rect.y + 50, 600, 1300)
+    d.release(600, 1300)
+    d.wait(0.5)
+    d.check(s.pressed == nil and top().name == "pbui_settings", "let go, still open")
+
     -- And the back chevron to the book
     d.tap(s.back_rect.x + 50, s.back_rect.y + 50)
     d.wait(0.5)

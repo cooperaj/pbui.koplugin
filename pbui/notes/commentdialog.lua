@@ -103,7 +103,6 @@ function CommentDialog:init()
     self.editing = not self.viewing and (self.text or "") ~= ""
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
-    self:listen { "tap", "pan", "pan_release", "hold_pan", "hold_release" }
     self:keys { Close = "Back" }
     local status = Options.statusBar()
     local landscape = sw > sh
@@ -167,6 +166,7 @@ function CommentDialog:init()
         self:delayClipboard()
     end
     self:layout()
+    self:listen { "tap", "pan", "pan_release", "hold_pan", "hold_release" }
 end
 
 -- Laid out from the frame's top, then placed above the keyboard
@@ -261,6 +261,92 @@ function CommentDialog:place()
     local b = self:abs(self.box_rel)
     self.input_pos = { x = b.x + 1, y = b.y + 1 + self.pad_shift }
     self.input.dimen = Geom:new { x = b.x + 1, y = b.y + 1, w = self.box_w - 2, h = self.box_h - 2 }
+    self:layoutTargets()
+end
+
+-- A rect grown by pad on every side: the cell a tap on a small icon answers across
+local function padded(r, pad)
+    return Geom:new { x = r.x - pad, y = r.y - pad, w = r.w + 2 * pad, h = r.h + 2 * pad }
+end
+
+-- What a tap takes, where the frame has been placed, in the order they're tried: ×, the left
+-- button, the right (EDIT, or SAVE while there's something to save), ···, the colours (which
+-- show no press). × and ··· answer dp(10) beyond the icon.
+function CommentDialog:layoutTargets()
+    local close, left, right =
+        self:abs(self.close_rel), self:abs(self.left_rel), self:abs(self.right_rel)
+    local targets = {
+        {
+            id = "close",
+            rect = close,
+            hit = padded(close, dp(10)),
+            action = function()
+                self:onClose()
+            end,
+        },
+        {
+            id = "left",
+            rect = left,
+            action = function()
+                if self.editing or self.viewing then
+                    self:close()
+                    if self.on_delete then self.on_delete() end
+                else
+                    self:onClose()
+                end
+            end,
+        },
+    }
+    if self.viewing then
+        table.insert(targets, {
+            id = "right",
+            rect = right,
+            action = function()
+                self:close()
+                if self.on_edit then self.on_edit() end
+            end,
+        })
+    else
+        table.insert(targets, {
+            id = "right",
+            rect = right,
+            enabled = function()
+                return self:canSave()
+            end,
+            action = function()
+                local text = self.input:getText()
+                self:close()
+                self.on_save(text, self.color)
+            end,
+        })
+    end
+    if self.more_rel then
+        local more = self:abs(self.more_rel)
+        table.insert(targets, {
+            id = "more",
+            rect = more,
+            hit = padded(more, dp(10)),
+            action = function()
+                UIManager:setDirty(self, function()
+                    return "ui", more
+                end)
+                self:showMore()
+            end,
+        })
+    end
+    for _i, c in ipairs(self.cells or {}) do
+        table.insert(targets, {
+            rect = self:abs(c.rel),
+            plain = true,
+            action = function()
+                self.color = c.name
+                UIManager:setDirty(self, function()
+                    return "ui", self.frame
+                end)
+            end,
+        })
+    end
+    self.targets = targets
 end
 
 function CommentDialog:abs(r)
@@ -405,73 +491,8 @@ function CommentDialog:onClose()
     return true
 end
 
-function CommentDialog:onTap(_, ges)
-    local pos = ges.pos
-    local close = self:abs(self.close_rel)
-    if
-        pos:intersectWith(Geom:new {
-            x = close.x - dp(10),
-            y = close.y - dp(10),
-            w = close.w + dp(20),
-            h = close.h + dp(20),
-        })
-    then
-        return self:press("close", close, function()
-            self:onClose()
-        end)
-    end
-    local left, right = self:abs(self.left_rel), self:abs(self.right_rel)
-    if pos:intersectWith(left) then
-        return self:press("left", left, function()
-            if self.editing or self.viewing then
-                self:close()
-                if self.on_delete then self.on_delete() end
-            else
-                self:onClose()
-            end
-        end)
-    end
-    if pos:intersectWith(right) and self.viewing then
-        return self:press("right", right, function()
-            self:close()
-            if self.on_edit then self.on_edit() end
-        end)
-    end
-    if pos:intersectWith(right) then
-        if not self:canSave() then return true end
-        return self:press("right", right, function()
-            local text = self.input:getText()
-            self:close()
-            self.on_save(text, self.color)
-        end)
-    end
-    local more = self.more_rel and self:abs(self.more_rel)
-    if
-        more
-        and pos:intersectWith(Geom:new {
-            x = more.x - dp(10),
-            y = more.y - dp(10),
-            w = more.w + dp(20),
-            h = more.h + dp(20),
-        })
-    then
-        return self:press("more", more, function()
-            UIManager:setDirty(self, function()
-                return "ui", more
-            end)
-            self:showMore()
-        end)
-    end
-    for _, c in ipairs(self.cells or {}) do
-        if pos:intersectWith(self:abs(c.rel)) then
-            self.color = c.name
-            UIManager:setDirty(self, function()
-                return "ui", self.frame
-            end)
-            return true
-        end
-    end
-    -- Anywhere else, beside it too, does nothing (its MouseArea fills the screen)
+-- Anywhere else, beside it too, does nothing (its MouseArea fills the screen)
+function CommentDialog:onTapElse()
     return true
 end
 

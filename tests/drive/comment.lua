@@ -47,6 +47,26 @@ return function(d)
     d.check(c and not c.editing, "the comment dialog, for a new comment")
     d.check(not c:canSave(), "SAVE grey with no text")
     d.shot("comment-new")
+    -- The buttons show their press on touch; SAVE, grey, doesn't; × answers beyond its icon
+    local function touchRel(rel, dx, away)
+        local r = c:abs(rel)
+        local tx, ty = r.x + r.w / 2 + (dx or 0), r.y + r.h / 2
+        d.touch(tx, ty)
+        local pressed = c.pressed
+        -- Dragged off within the frame, not onto the keyboard
+        d.drag(tx, ty, tx, ty + away)
+        d.release(tx, ty + away)
+        d.wait(0.5)
+        return pressed
+    end
+    d.check(touchRel(c.left_rel, 0, -40) == "left", "CANCEL pressed on touch")
+    local rp = touchRel(c.right_rel, 0, -40)
+    d.check(rp == nil, "grey SAVE not pressed on touch: " .. tostring(rp))
+    d.check(
+        touchRel(c.close_rel, c.close_rel.w / 2 + Theme.dp(5), 40) == "close",
+        "× pressed on touch just beside the icon"
+    )
+    d.check(find("pbui_comment_dialog") == c and c.pressed == nil, "touches let go, still open")
     -- ···: KOReader's extras; paste the highlighted text, then delete it all
     tapRel(c, c.more_rel)
     local menu = top()

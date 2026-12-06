@@ -81,7 +81,6 @@ end
 function DictPanel:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
-    self:listen { "tap", "hold", "pan", "pan_release", "swipe" }
     self:keys { Close = "Back" }
     self.index = self.index or 1
     self.font_pt = DictPanel.fontSize()
@@ -97,6 +96,7 @@ function DictPanel:init()
         end,
     }
     self:layout()
+    self:listen { "tap", "hold", "pan", "pan_release", "swipe" }
 end
 
 function DictPanel:result()
@@ -129,7 +129,7 @@ function DictPanel:layout()
     self.fade =
         Geom:new { x = 0, y = self.at_top and py + ph or py - dp(FADE_H), w = sw, h = dp(FADE_H) }
     self.bar_h = math.max(1, dp(BAR))
-    self:layoutHeader()
+    self:relayoutHeader()
     self:renderContent()
 end
 
@@ -156,6 +156,43 @@ function DictPanel:addExit(action, name, pressed)
     local icon = Theme.icon_size
     local ex = self.dimen.w - self.exit_w
     return self:addButton(action, name, pressed, ex + math.floor((self.exit_w - icon) / 2))
+end
+
+-- The header's buttons and what a tap takes there: each button across the header's height,
+-- in the order they're tried, then (in font mode) the slider, which shows no press. Nothing
+-- is live while a drag scrolls the definition. Every change of the header comes through here.
+function DictPanel:relayoutHeader()
+    self:layoutHeader()
+    local function idle()
+        return not self.scroll.dragging
+    end
+    self.targets = {}
+    for _i, b in ipairs(self.buttons) do
+        table.insert(self.targets, {
+            id = b,
+            rect = b.rect,
+            hit = Geom:new { x = b.rect.x, y = self.header.y, w = b.rect.w, h = self.header.h },
+            enabled = idle,
+            action = function()
+                self:redraw(b.rect)
+                self:onButton(b)
+            end,
+        })
+    end
+    if self.font_mode then
+        table.insert(self.targets, {
+            rect = self.slider.rect,
+            plain = true,
+            enabled = idle,
+            action = function(pos)
+                self:setFont(
+                    DictPanel.FONT_MIN
+                        + self.slider:fractionAt(pos.x)
+                            * (DictPanel.FONT_MAX - DictPanel.FONT_MIN)
+                )
+            end,
+        })
+    end
 end
 
 function DictPanel:layoutHeader()
@@ -228,7 +265,7 @@ end
 
 function DictPanel:setFontMode(on)
     self.font_mode = on or nil
-    self:layoutHeader()
+    self:relayoutHeader()
     self:redraw(self.header)
 end
 
@@ -392,15 +429,8 @@ end
 --- The marker's state, after a note is saved or removed
 function DictPanel:setHasNote(has)
     self.has_note = has or false
-    if not self.font_mode then self:layoutHeader() end
+    if not self.font_mode then self:relayoutHeader() end
     self:redraw(self.header)
-end
-
-function DictPanel:pressButton(b)
-    return self:press(b, b.rect, function()
-        self:redraw(b.rect)
-        self:onButton(b)
-    end)
 end
 
 function DictPanel:onButton(b)
@@ -421,27 +451,22 @@ end
 -- A tap in the body: nothing here (the definitions to save toggle one)
 function DictPanel:onBodyTap(pos) end -- luacheck: ignore
 
+-- The tap's gesture is kept for on_page_tap, which takes it whole
 function DictPanel:onTap(_, ges)
+    self.tap_ges = ges
+    return Overlay.onTap(self, _, ges)
+end
+
+-- What's left after the header's targets: a tap while a drag scrolls, a tap beside the panel
+-- (the mode's page tap, or close), a tap in the body. Every tap is taken
+function DictPanel:onTapElse(pos)
     if self.scroll.dragging then return true end
-    local pos = ges.pos
     if not pos:intersectWith(self.panel) then
         if self.on_page_tap then
-            self.on_page_tap(ges)
+            self.on_page_tap(self.tap_ges)
             return true
         end
         return self:onClose()
-    end
-    for _, b in ipairs(self.buttons) do
-        -- Each button answers across the header's height
-        local r = Geom:new { x = b.rect.x, y = self.header.y, w = b.rect.w, h = self.header.h }
-        if pos:intersectWith(r) then return self:pressButton(b) end
-    end
-    if self.font_mode and pos:intersectWith(self.slider.rect) then
-        self:setFont(
-            DictPanel.FONT_MIN
-                + self.slider:fractionAt(pos.x) * (DictPanel.FONT_MAX - DictPanel.FONT_MIN)
-        )
-        return true
     end
     if pos:intersectWith(self.body) then self:onBodyTap(pos) end
     return true
@@ -485,7 +510,7 @@ end
 --- Dictionary mode's pin, on or off
 function DictPanel:setPinned(pinned)
     self.pinned = pinned
-    if not self.font_mode then self:layoutHeader() end
+    if not self.font_mode then self:relayoutHeader() end
     self:redraw(self.header)
 end
 
