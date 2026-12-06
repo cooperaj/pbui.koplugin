@@ -2,8 +2,8 @@
 -- connectivity check: a connection made on a wake and dropped once things are quiet, and
 -- the wakes it leaves alone.
 return function(d)
-    local WakeSync = require("pbui/wakesync")
-    local Sync = require("pbui/sync")
+    local WakeSync = require("pbui/device/wakesync")
+    local Sync = require("pbui/device/sync")
     local UIManager = require("ui/uimanager")
     local ui = d.reader()
 
@@ -151,7 +151,7 @@ return function(d)
 
     -- The branch's settings live with pbui's own (Tools > PocketBook UI, menuitems.lua), on
     -- a PocketBook only: none of them under Network or Screen any more
-    local MenuItems = require("pbui/menuitems")
+    local MenuItems = require("pbui/reader/menuitems")
     local saved = {}
     for _, setting in ipairs(MenuItems.SETTINGS) do
         saved[setting] = setting.available

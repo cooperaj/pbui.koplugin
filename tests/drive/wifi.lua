@@ -2,8 +2,8 @@
 -- agent: the panel's switch asked first, a known network joined, the firmware's dialog
 -- only for the user's toggle, and the switch left alone by anything else.
 return function(d)
-    local NetAgent = require("pbui/netagent")
-    local Wifi = require("pbui/wifi")
+    local NetAgent = require("pbui/device/netagent")
+    local Wifi = require("pbui/device/wifi")
     local NetworkMgr = require("ui/network/manager")
     local saved_agent, saved_on, saved_off = {}, NetworkMgr.turnOnWifi, NetworkMgr.turnOffWifi
     local saved_is_on = NetworkMgr.isWifiOn

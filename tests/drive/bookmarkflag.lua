@@ -2,8 +2,8 @@
 -- below the status bar while that's shown.
 return function(d)
     local Event = require("ui/event")
-    local Icons = require("pbui/icons")
-    local Options = require("pbui/options")
+    local Icons = require("pbui/base/icons")
+    local Options = require("pbui/base/options")
     local Screen = require("device").screen
     local UIManager = require("ui/uimanager")
     local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
@@ -21,7 +21,7 @@ return function(d)
     d.check(ui.view.dogear_visible, "page bookmarked")
     local size = Icons.widget("bmk_flag"):getSize()
     local r = ui.view.dogear:getRefreshRegion()
-    d.check(r.x == Screen:getWidth() - require("pbui/theme").dp(7) - size.w and r.y == 0 and r.w == size.w and r.h == size.h,
+    d.check(r.x == Screen:getWidth() - require("pbui/base/theme").dp(7) - size.w and r.y == 0 and r.w == size.w and r.h == size.h,
         "flag in the corner at its own size", r)
     d.shot("bookmark-flag")
 

@@ -4,7 +4,7 @@
 return function(d)
     local UIManager = require("ui/uimanager")
     local NetworkMgr = require("ui/network/manager")
-    local StatusBar = require("pbui/statusbar")
+    local StatusBar = require("pbui/reader/statusbar")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
 
     StatusBar.watch_seconds = 0.3

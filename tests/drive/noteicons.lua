@@ -7,8 +7,8 @@ return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
     local _ = require("gettext")
-    local Annotations = require("pbui/annotations")
-    local NoteMode = require("pbui/notemode")
+    local Annotations = require("pbui/notes/annotations")
+    local NoteMode = require("pbui/notes/notemode")
     local Screen = require("device").screen
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local function find(name)
@@ -71,12 +71,12 @@ return function(d)
     do
         local Blitbuffer = require("ffi/blitbuffer")
         local Geom = require("ui/geometry")
-        local Icons = require("pbui/icons")
+        local Icons = require("pbui/base/icons")
         local name = "reader_marks_notes_icons_comment"
         local size = Icons.size(name)
         local grey = Blitbuffer.new(size.w, size.h, Blitbuffer.TYPE_BB8)
         grey:fill(Blitbuffer.Color8(128))
-        require("pbui/draw").iconInk(grey, name, Geom:new{ x = 0, y = 0, w = size.w, h = size.h })
+        require("pbui/base/draw").iconInk(grey, name, Geom:new{ x = 0, y = 0, w = size.w, h = size.h })
         local through, inked = 0, 0
         for py = 0, size.h - 1 do
             for px = 0, size.w - 1 do
@@ -109,7 +109,7 @@ return function(d)
     local cx, cy = centre(n.frame)
     local light_before = not dark(cx, cy)
     local Geom = require("ui/geometry")
-    require("pbui/noteicons").onTap(d.reader(), { ges = "tap", pos = Geom:new{ x = cx, y = cy, w = 0, h = 0 } })
+    require("pbui/notes/noteicons").onTap(d.reader(), { ges = "tap", pos = Geom:new{ x = cx, y = cy, w = 0, h = 0 } })
     d.check(light_before and dark(cx, cy), "pressed: the icon inverted at once")
     d.wait(1)
     d.check(not dark(cx, cy), "then drawn back, under the dialog")
@@ -152,7 +152,7 @@ return function(d)
     -- A dictionary note, its translation and context: the translation icon; its tap shows
     -- the translation alone; EDIT edits that alone; DELETE removes it, the rest still a
     -- dictionary note (the `stock-dict-note-deleted` capture), KOReader's note the context
-    local DictNote = require("pbui/dictnote")
+    local DictNote = require("pbui/dict/dictnote")
     local context = DictNote.context("before the", "word", "after it")
     local full = DictNote.text({ { text = "a definition" } }, context)
     mark(500, 1200, full)

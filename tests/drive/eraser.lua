@@ -10,8 +10,8 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
-    local Annotations = require("pbui/annotations")
-    local NoteKinds = require("pbui/notekinds")
+    local Annotations = require("pbui/notes/annotations")
+    local NoteKinds = require("pbui/notes/notekinds")
     local T = require("ffi/util").template
 
     local ui = d.reader()
@@ -83,7 +83,7 @@ return function(d)
     d.wait(1)
 
     -- Note mode's eraser
-    local NoteMode = require("pbui/notemode")
+    local NoteMode = require("pbui/notes/notemode")
     local _ = require("gettext")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local function exists(it) return Annotations.indexOf(hl, it) ~= nil end

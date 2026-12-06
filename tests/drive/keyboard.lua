@@ -4,9 +4,9 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
-    local Theme = require("pbui/theme")
+    local Theme = require("pbui/base/theme")
     local Screen = require("device").screen
-    local Search = require("pbui/search")
+    local Search = require("pbui/reader/search")
     local ui = d.reader()
     local function find(name)
         for _, w in ipairs(UIManager._window_stack) do

@@ -23,8 +23,8 @@ return function(d)
     G_reader_settings:delSetting("pbui_streamline")
 
     -- On the Settings screen: taller than a plain row, the help under the name
-    local Settings = require("pbui/settings")
-    local s = Settings:new{ ui = ui }
+    local SettingsScreen = require("pbui/reader/settingsscreen")
+    local s = SettingsScreen:new{ ui = ui }
     table.insert(s.pages, { title = "PocketBook UI", items = items.pbui.sub_item_table, offset = 0 })
     s:show()
     d.wait(0.5)
@@ -39,7 +39,7 @@ return function(d)
     UIManager:setDirty(ui, "ui")
 
     -- Other settings join the list (MenuItems.add): shown where available says, replaced by id
-    local MenuItems = require("pbui/menuitems")
+    local MenuItems = require("pbui/reader/menuitems")
     local listed = #MenuItems.SETTINGS
     local before = {}
     MenuItems.addTo(before)

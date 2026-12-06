@@ -87,7 +87,7 @@ return function(d)
     d.wait(0.5)
 
     -- From the bar again, then a tap on the page leaves the search
-    require("pbui/search").find(ui, "Juliet")
+    require("pbui/reader/search").find(ui, "Juliet")
     d.wait(1.5)
     box = find("pbui_search_box")
     d.check(box ~= nil, "searching again")
@@ -98,7 +98,7 @@ return function(d)
 
     -- Nothing found: the firmware's notice (capture `search-no-results-stock`), in KOReader's
     -- words, gone by itself
-    require("pbui/search").find(ui, "zzqxzzqx")
+    require("pbui/reader/search").find(ui, "zzqxzzqx")
     d.wait(1)
     local notice = find("pbui_notice")
     d.check(notice ~= nil and notice.text == require("gettext")("No results in the document")

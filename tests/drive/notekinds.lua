@@ -5,8 +5,8 @@
 -- The other places (taps, the Bookmarks tab, the preview) are checked by their own tests.
 return function(d)
     local JSON = require("json")
-    local Annotations = require("pbui/annotations")
-    local NoteKinds = require("pbui/notekinds")
+    local Annotations = require("pbui/notes/annotations")
+    local NoteKinds = require("pbui/notes/notekinds")
 
     local here = debug.getinfo(1, "S").source:match("^@(.*)/tests/drive/[^/]*$")
     local f = assert(io.open(here .. "/docs/note-kinds.json"))

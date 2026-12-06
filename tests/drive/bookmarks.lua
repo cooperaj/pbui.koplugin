@@ -81,7 +81,7 @@ return function(d)
     d.shot("bookmarks-one")
     -- The menu as narrow as its text, as the firmware's (`bookmarks-tab-hold`: 147.6 dp wide)
     menu = holdRow(1)
-    local mw = menu.popup.w / require("pbui/theme").dp_scale
+    local mw = menu.popup.w / require("pbui/base/theme").dp_scale
     d.check(math.abs(mw - 147.6) < 8, ("its width: %.1f dp"):format(mw))
     local sw = require("device").screen:getWidth()
     d.check(math.abs(menu.popup.x - sw / 2) <= 1, "from the screen's middle: " .. menu.popup.x)

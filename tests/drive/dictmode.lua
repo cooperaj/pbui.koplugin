@@ -6,7 +6,7 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
-    local DictMode = require("pbui/dictmode")
+    local DictMode = require("pbui/dict/dictmode")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
     G_reader_settings:delSetting("pbui_dict_mode_notice")
@@ -51,7 +51,7 @@ return function(d)
     G_reader_settings:saveSetting("default_highlight_action", "highlight")
     -- The selection's handles, painted with the hold, are painted over when the panel
     -- takes the word: what's set dirty from the panel's showing on must cover them
-    local Selection = require("pbui/selection")
+    local Selection = require("pbui/notes/selection")
     local own_show, own_dirty = ui.dictionary.onLookupWord, UIManager.setDirty
     local handles, covered
     ui.dictionary.onLookupWord = function(...)

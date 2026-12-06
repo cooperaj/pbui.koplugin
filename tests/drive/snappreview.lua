@@ -5,10 +5,10 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
-    local Annotations = require("pbui/annotations")
-    local NoteMode = require("pbui/notemode")
-    local SnapFiles = require("pbui/snapfiles")
-    local Theme = require("pbui/theme")
+    local Annotations = require("pbui/notes/annotations")
+    local NoteMode = require("pbui/notes/notemode")
+    local SnapFiles = require("pbui/snap/snapfiles")
+    local Theme = require("pbui/base/theme")
     local Screen = require("device").screen
     local function Screen_w() return Screen:getWidth() end
     local function Screen_h() return Screen:getHeight() end

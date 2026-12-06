@@ -6,7 +6,7 @@
 return function(d)
     local Blitbuffer = require("ffi/blitbuffer")
     local ReaderView = require("apps/reader/modules/readerview")
-    local HighlightColor = require("pbui/highlightcolor")
+    local HighlightColor = require("pbui/device/highlightcolor")
     local ffi = require("ffi")
 
     d.check(ReaderView.highlightcolor_drawHighlightRect ~= nil, "installed on ReaderView:drawHighlightRect")

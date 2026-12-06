@@ -3,8 +3,8 @@
 -- panel; KOReader's status bar only when asked for. KOReader may reopen the book after it's
 -- laid out again (its background rendering), so the reader is looked up each time.
 return function(d)
-    local Options = require("pbui/options")
-    local Theme = require("pbui/theme")
+    local Options = require("pbui/base/options")
+    local Theme = require("pbui/base/theme")
     local UIManager = require("ui/uimanager")
     local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
     -- As a new user has them

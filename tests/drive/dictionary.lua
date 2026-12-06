@@ -8,7 +8,7 @@ return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
     local _ = require("gettext")
-    local Dictionary = require("pbui/dictionary")
+    local Dictionary = require("pbui/dict/dictionary")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
 
     -- An HTML definition saved as text, a line a block (WikDict's en-fr "previously", from
@@ -17,10 +17,10 @@ return function(d)
         .. '<div><font class="grammar" color="green">adverb</font></div>at an earlier time<ol><li><div>antérieurement'
         .. '</div></li><li><div>auparavant</div></li><li><div>précédemment</div></li><li><div>autrefois</div></li>'
         .. '</ol></div>'
-    local text = require("pbui/dicttext").html(wikdict)
+    local text = require("pbui/dict/dicttext").html(wikdict)
     d.check(text == "/ˈpɹiːvi.əsli/, /ˈpɹivi.əsli/\nadverb\nat an earlier time\n1. antérieurement\n2. auparavant"
         .. "\n3. précédemment\n4. autrefois", "an HTML definition, a line a block: " .. text)
-    text = require("pbui/dicttext").html("<b>word</b> <i>n.</i><br>one<p>two</p><ul><li>a</li><li>b</li></ul><link rel=x>end")
+    text = require("pbui/dict/dicttext").html("<b>word</b> <i>n.</i><br>one<p>two</p><ul><li>a</li><li>b</li></ul><link rel=x>end")
     d.check(text == "word n.\none\ntwo\n• a\n• b\nend", "bullets, paragraphs, other tags dropped: " .. text)
     local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
     -- The firmware's full experience, so its message and question show
@@ -173,12 +173,12 @@ return function(d)
     d.shot("dictionary-has-note")
 
     -- The notes tab shows it as the firmware's
-    local Notes = require("pbui/notes")
+    local Notes = require("pbui/contents/notes")
     local n = Notes:new{ ui = d.reader() }
     n:collectRows()
     local found
     for _, row in ipairs(n.rows) do if row.item == added then found = row end end
-    d.check(found and found.layout == require("pbui/noterows").dict, "a dictionary note on the notes tab")
+    d.check(found and found.layout == require("pbui/contents/noterows").dict, "a dictionary note on the notes tab")
     -- Open there, with the text around the word long enough that the word is on a later line
     local ctx = added.pbui_dict.context
     local own_before = ctx.before
@@ -204,7 +204,7 @@ return function(d)
     ctx.before = own_before
     -- While reading: a long press on the saved word, its popup's dictionary: the panel on the
     -- highlight it came from offers to remove its note, as the firmware's
-    local Annotations = require("pbui/annotations")
+    local Annotations = require("pbui/notes/annotations")
     local box = Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, added))[1]
     d.hold(box.x + box.w / 2, box.y + box.h / 2)
     d.wait(0.5)
@@ -327,7 +327,7 @@ return function(d)
     ui.dictionary:showDict(long, results, boxes)
     d.wait(1)
     p = top()
-    d.check(p.name == "pbui_dict_panel" and p.word == require("pbui/dicttext").oneLine(long), "the header's word on one line")
+    d.check(p.name == "pbui_dict_panel" and p.word == require("pbui/dict/dicttext").oneLine(long), "the header's word on one line")
     p:onClose()
     d.wait(0.5)
 

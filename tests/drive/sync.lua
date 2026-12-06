@@ -1,7 +1,7 @@
 -- The panel's Sync runs every sync plugin the reader has, once connected.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local Sync = require("pbui/sync")
+    local Sync = require("pbui/device/sync")
     local ui = d.reader()
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
 

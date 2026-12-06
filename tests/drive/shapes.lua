@@ -5,7 +5,7 @@
 -- device. Run with KOReader's C blitter off, as on 24-bit PocketBooks (canUseCBB = no).
 return function(d)
     local Blitbuffer = require("ffi/blitbuffer")
-    local Draw = require("pbui/draw")
+    local Draw = require("pbui/base/draw")
     local ffi = require("ffi")
 
     local had_cbb = Blitbuffer:getUseCBB()

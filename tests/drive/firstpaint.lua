@@ -1,7 +1,7 @@
 -- Keeping the page on screen as KOReader starts (firstpaint.lua): the userpatch stub the
 -- plugin writes and removes with the setting, and the stub's one skipped repaint.
 return function(d)
-    local FirstPaint = require("pbui/firstpaint")
+    local FirstPaint = require("pbui/device/firstpaint")
     local UIManager = require("ui/uimanager")
     local DataStorage = require("datastorage")
     local lfs = require("libs/libkoreader-lfs")
@@ -26,7 +26,7 @@ return function(d)
     FirstPaint.sync(plugin_path)
     d.check(exists(stub), "stub written while on")
     local f = io.open(stub) local src = f:read("*a") f:close()
-    d.check(src:find(plugin_path .. "/pbui/firstpaint.lua", 1, true), "stub loads the plugin's file")
+    d.check(src:find(plugin_path .. "/pbui/device/firstpaint.lua", 1, true), "stub loads the plugin's file")
 
     -- The stub at startup: the first forceRePaint skipped, the next one through
     local calls = 0
@@ -36,7 +36,7 @@ return function(d)
     -- The stub's dofile of the plugin's file gets this copy, with the test's stand-ins
     local real_dofile = dofile
     dofile = function(p) -- luacheck: ignore
-        if p == plugin_path .. "/pbui/firstpaint.lua" then return FirstPaint end
+        if p == plugin_path .. "/pbui/device/firstpaint.lua" then return FirstPaint end
         return real_dofile(p)
     end
     dofile(stub)

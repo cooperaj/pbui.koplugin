@@ -9,13 +9,13 @@ return function(d)
     local UIManager = require("ui/uimanager")
     local lfs = require("libs/libkoreader-lfs")
     local _ = require("gettext")
-    local Annotations = require("pbui/annotations")
-    local NoteMode = require("pbui/notemode")
-    local SnapNote = require("pbui/snapnote")
-    local SnapFiles = require("pbui/snapfiles")
+    local Annotations = require("pbui/notes/annotations")
+    local NoteMode = require("pbui/notes/notemode")
+    local SnapNote = require("pbui/snap/snapnote")
+    local SnapFiles = require("pbui/snap/snapfiles")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
-    local function Notes_empty(n) return require("pbui/notes").FILTERS[n.filter].empty end
+    local function Notes_empty(n) return require("pbui/contents/notes").FILTERS[n.filter].empty end
     local ui = d.reader()
     for i = #ui.annotation.annotations, 1, -1 do table.remove(ui.annotation.annotations, i) end
     ui:handleEvent(Event:new("GotoPage", 12))

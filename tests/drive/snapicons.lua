@@ -6,9 +6,9 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
-    local Annotations = require("pbui/annotations")
-    local NoteMode = require("pbui/notemode")
-    local SnapFiles = require("pbui/snapfiles")
+    local Annotations = require("pbui/notes/annotations")
+    local NoteMode = require("pbui/notes/notemode")
+    local SnapFiles = require("pbui/snap/snapfiles")
 
     local ui = d.reader()
     ui:handleEvent(Event:new("GotoPage", 12))
@@ -69,7 +69,7 @@ return function(d)
         if a.pbui_snapshot and a ~= item then second = a end
     end
     local i1, i2 = iconFor(item), iconFor(second)
-    d.check(i1 and i2 and i2.frame.y == i1.frame.y + i1.frame.h - require("pbui/theme").dp(3),
+    d.check(i1 and i2 and i2.frame.y == i1.frame.y + i1.frame.h - require("pbui/base/theme").dp(3),
         ("stacked under it, sharing a border: %s %s"):format(i1 and i1.frame.y, i2 and i2.frame.y))
     -- The stack centred on the middle of the two lines
     local l1, l2 = m:toScreen(wordLine(item)), m:toScreen(wordLine(second))
@@ -134,7 +134,7 @@ return function(d)
     d.check(iconFor(item) == nil, "none on another page")
 
     -- On the notes tab
-    local Notes = require("pbui/notes")
+    local Notes = require("pbui/contents/notes")
     local tab = Notes:new{ ui = ui }
     tab:collectRows()
     local listed = false

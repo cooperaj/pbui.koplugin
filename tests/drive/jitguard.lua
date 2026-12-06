@@ -3,7 +3,7 @@
 -- blacklisted as on the device: called often from code that isn't compiled.
 return function(d)
     local Blitbuffer = require("ffi/blitbuffer")
-    local JitGuard = require("pbui/jitguard")
+    local JitGuard = require("pbui/device/jitguard")
     local UIManager = require("ui/uimanager")
 
     d.check(UIManager.pbui_jitguard, "checks before repaints")

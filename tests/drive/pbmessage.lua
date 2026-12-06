@@ -4,7 +4,7 @@
 -- wide, its bottom dp(80) up, lower than the question, closes at a tap or after its timeout.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local PbMessage = require("pbui/pbmessage")
+    local PbMessage = require("pbui/widgets/pbmessage")
 
     d.wait(0.5)
     -- The firmware's full experience: nothing skipped

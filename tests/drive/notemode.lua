@@ -6,7 +6,7 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
-    local NoteMode = require("pbui/notemode")
+    local NoteMode = require("pbui/notes/notemode")
     local _ = require("gettext")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local function find(name)

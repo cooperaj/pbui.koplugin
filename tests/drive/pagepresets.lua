@@ -5,8 +5,8 @@
 -- font, still chosen; set through KOReader's own menus, none chosen.
 return function(d)
     local Event = require("ui/event")
-    local Options = require("pbui/options")
-    local Theme = require("pbui/theme")
+    local Options = require("pbui/base/options")
+    local Theme = require("pbui/base/theme")
     local Screen = require("device").screen
     local ui = d.reader()
     local c = ui.document.configurable

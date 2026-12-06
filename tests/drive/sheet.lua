@@ -1,6 +1,6 @@
 -- The Settings sheet: open it from the menu, change something on each tab, close it.
 return function(d)
-    local Options = require("pbui/options")
+    local Options = require("pbui/base/options")
     local ui = d.reader()
 
     d.tap(632, 840)

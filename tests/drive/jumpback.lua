@@ -4,7 +4,7 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
-    local JumpBack = require("pbui/jumpback")
+    local JumpBack = require("pbui/reader/jumpback")
     local ui = d.reader()
     local function state() return ui.pbui_jumpback or {} end
 
@@ -67,7 +67,7 @@ return function(d)
     ui:handleEvent(Event:new("GotoPage", 12))
     d.wait(1)
     local from = ui:getCurrentPage()
-    require("pbui/search").find(ui, "Mantua")
+    require("pbui/reader/search").find(ui, "Mantua")
     d.wait(1.5)
     d.check(ui.pbui_search ~= nil and ui:getCurrentPage() ~= from, "searched away")
     d.check(state().layout == nil, "hidden during the search")
@@ -80,7 +80,7 @@ return function(d)
     -- last label starting on it, or the one before), not by KOReader's page number. A
     -- stand-in page map: labels starting on pages 1, 3, 3 and 6, offset from where the
     -- jump starts
-    local Options = require("pbui/options")
+    local Options = require("pbui/base/options")
     local doc = ui.document
     local base = 20
     local own_labels, own_map = Options.pageLabels, doc.getPageMap

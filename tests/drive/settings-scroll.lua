@@ -2,7 +2,7 @@
 -- and it follows the finger, as the plugin's other lists do; a page keeps its place.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local SettingsScreen = require("pbui/settings")
+    local SettingsScreen = require("pbui/reader/settingsscreen")
     local s = SettingsScreen:new{ ui = d.reader() }
     s:show()
     d.wait(0.5)

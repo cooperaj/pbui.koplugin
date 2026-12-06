@@ -1,7 +1,7 @@
 -- A setting with a few values opens the firmware's choice popup beside its row.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local SettingsScreen = require("pbui/settings")
+    local SettingsScreen = require("pbui/reader/settingsscreen")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local s = SettingsScreen:new{ ui = d.reader() }
     s:show()

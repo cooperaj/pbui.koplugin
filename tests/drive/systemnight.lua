@@ -5,7 +5,7 @@
 return function(d)
     local UIManager = require("ui/uimanager")
     local Event = require("ui/event")
-    local SystemNight = require("pbui/systemnight")
+    local SystemNight = require("pbui/device/systemnight")
     local DeviceListener = require("device/devicelistener")
     local ui = d.reader()
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end

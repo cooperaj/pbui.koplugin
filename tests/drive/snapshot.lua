@@ -5,7 +5,7 @@
 -- change of tool drops it; while it's up a swipe off it doesn't turn the page.
 return function(d)
     local Event = require("ui/event")
-    local NoteMode = require("pbui/notemode")
+    local NoteMode = require("pbui/notes/notemode")
 
     d.reader():handleEvent(Event:new("GotoPage", 12))
     d.wait(1)

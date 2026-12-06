@@ -4,7 +4,7 @@
 -- KOReader settings, which the copy's gear opened.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local SystemPanel = require("pbui/systempanel")
+    local SystemPanel = require("pbui/device/systempanel")
     local _ = require("gettext")
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local opened = 0
@@ -29,7 +29,7 @@ return function(d)
 
     -- KOReader's own way to its menu, a tap at the top of the page: the plugin's KOReader
     -- settings instead, not KOReader's menu or its bottom settings bar
-    d.check(not require("pbui/options").statusBar(), "no status bar over the top of the page")
+    d.check(not require("pbui/base/options").statusBar(), "no status bar over the top of the page")
     d.tap(632, 40) -- KOReader's top zone: the middle half across, the top fifth
     d.wait(1)
     d.check(top().name == "pbui_settings", "a tap at the top: KOReader's settings: " .. tostring(top().name))

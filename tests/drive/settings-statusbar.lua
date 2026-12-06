@@ -6,7 +6,7 @@
 -- the buffer around it.
 return function(d)
     local Blitbuffer = require("ffi/blitbuffer")
-    local Draw = require("pbui/draw")
+    local Draw = require("pbui/base/draw")
     local parent = Blitbuffer.new(40, 40, Blitbuffer.TYPE_BB8)
     parent:fill(Blitbuffer.COLOR_WHITE)
     local view = parent:viewport(10, 10, 20, 20)

@@ -11,7 +11,7 @@ return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
     local ReaderView = require("apps/reader/modules/readerview")
-    local FastBlit = require("pbui/fastblit")
+    local FastBlit = require("pbui/device/fastblit")
     local Screen = require("device").screen
     local ffi = require("ffi")
 

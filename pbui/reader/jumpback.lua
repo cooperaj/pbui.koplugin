@@ -1,0 +1,226 @@
+--[[--
+The firmware's way back to where you were (reader-qml/qml/BackFromLink.qml, placed by
+PageDecorator.qml; the `stock-jump-back` capture): after a jump away (a link, a search, the
+contents), and after turning several pages quickly, two buttons at the bottom left of the
+page: ↶ (up_folder) and the page to go back to, and ×.
+
+- dp(5.87) from the left and bottom; dp(46) high. The page's button: up_folder dp(4) in,
+  the number in BodyL dp(4) after it, dp(15) wider than both; ×, square, dp(5.87) after it.
+  Each a 3 px black border (6 px while pressed; × inverted) over the page whitened (60 %).
+- ↶ goes back there; × forgets it.
+
+Through KOReader: the places to go back to come from KOReader's location stack
+(ReaderLink), which links, search, the contents and go-to-page already add to. Once the
+buttons show, they keep the place they first showed, as the firmware's do, until ↶ goes
+back there (KOReader's RestoreBookLocation, the stack cleared down to it), × forgets it
+(the stack cleared), or the page is that place again; jumps and turns meanwhile don't
+change it. They don't show during a search (the firmware hides them while one's on).
+
+The firmware also offers the way back after quick page turns; how quick it means isn't in
+its QML. Here, QUICK_TURNS turns each within QUICK_GAP seconds of the last add the page they
+started from.
+]]
+
+local Device = require("device")
+local Geom = require("ui/geometry")
+local UIManager = require("ui/uimanager")
+local time = require("ui/time")
+local Screen = Device.screen
+
+local Draw = require("pbui/base/draw")
+local Icons = require("pbui/base/icons")
+local Options = require("pbui/base/options")
+local Theme = require("pbui/base/theme")
+
+local dp = Theme.dp
+
+local JumpBack = {
+    QUICK_TURNS = 3,
+    QUICK_GAP = 1.5, -- seconds
+}
+
+
+-- The page a location in KOReader's stack is on
+local function locationPage(ui, loc)
+    if not loc then return nil end
+    if ui.rolling then
+        return loc.xpointer and ui.document:getPageFromXPointer(loc.xpointer)
+    end
+    return loc[1] and loc[1].page
+end
+
+--- The page to go back to, or nil when there's none to show. The first place shown is kept
+--- (state.anchor) until it's used or dismissed
+function JumpBack.target(ui)
+    local state = ui.pbui_jumpback or {}
+    ui.pbui_jumpback = state
+    local link = ui.link
+    if not state.anchor then
+        if not (link and link.location_stack and #link.location_stack > 0) then return nil end
+        local top = link.location_stack[#link.location_stack]
+        local page = locationPage(ui, top)
+        if not page or page == ui:getCurrentPage() then return nil end
+        state.anchor, state.anchor_page = top, page
+    end
+    -- Back there by any way: done with
+    if state.anchor_page == ui:getCurrentPage() then
+        JumpBack.forget(ui)
+        return nil
+    end
+    if ui.pbui_search then return nil end
+    return state.anchor_page
+end
+
+--- Forgets the place kept, and KOReader's stack down to it (all of it with clear)
+function JumpBack.forget(ui, clear)
+    local state = ui.pbui_jumpback or {}
+    local stack = ui.link and ui.link.location_stack
+    if clear then
+        ui.link:onClearLocationStack()
+    elseif stack and state.anchor then
+        for i = #stack, 1, -1 do
+            local loc = table.remove(stack)
+            if loc == state.anchor or i == 1 then break end
+        end
+    end
+    state.anchor, state.anchor_page = nil, nil
+end
+
+--- The page as the page counter (pageoverlay.lua) would show it there: with the book's own page
+--- numbers on, the last of them on that page, or the one before if none starts on it
+--- (KOReader's getPageMapCurrentPageLabel for the page shown); otherwise its number
+function JumpBack.label(ui, page)
+    if ui.rolling and Options.pageLabels(ui) then
+        local label
+        for _, entry in ipairs(ui.document:getPageMap() or {}) do
+            if entry.page > page then break end
+            label = entry.label
+        end
+        if label then return ui.pagemap:cleanPageLabel(label) end
+    end
+    return tostring(page)
+end
+
+-- Where the buttons go, for the page's label
+local function layout(text)
+    local h = dp(46)
+    local face = Theme.face("body_large")
+    local iw = Icons.size("up_folder", dp(24)).w
+    local tw = Draw.textWidth(text, face)
+    local y = Screen:getHeight() - dp(5.87) - h
+    -- As back_link_container: the icon and the number, dp(15) to spare
+    local back = Geom:new{ x = dp(5.87), y = y, w = math.floor(iw + tw + dp(15) + 0.5), h = h }
+    local close = Geom:new{ x = back.x + back.w + dp(5.87), y = y, w = h, h = h }
+    return { back = back, close = close, text = text, face = face, icon_w = iw }
+end
+
+function JumpBack.paint(ui, bb)
+    local page = JumpBack.target(ui)
+    local state = ui.pbui_jumpback or {}
+    ui.pbui_jumpback = state
+    if not page then
+        state.layout = nil
+        return
+    end
+    -- Labelled once, when it's first shown: the place is kept, so is what it says
+    if state.label_for ~= page then
+        state.label_for, state.label = page, JumpBack.label(ui, page)
+    end
+    -- Laid out again only for a new label, or the screen turned
+    local l = state.layout
+    if not (l and l.text == state.label and l.screen_h == Screen:getHeight()) then
+        l = layout(state.label)
+        l.screen_h = Screen:getHeight()
+        state.layout = l
+    end
+    -- BackFromLink.qml's border_width, in pixels
+    local thin = 3
+    for _, r in ipairs({ l.back, l.close }) do
+        Draw.lighten(bb, r.x, r.y, r.w, r.h, 0.6)
+    end
+    -- ↶ and the page, then the borders over them (the theme's icon may be taller than the
+    -- button, with a background of its own)
+    local b, c = l.back, l.close
+    local wide = state.pressed == "back" and 2 * thin or thin
+    Draw.iconClipped(bb, "up_folder", Geom:new{ x = b.x + dp(4), y = b.y + thin, w = l.icon_w, h = b.h - 2 * thin })
+    Draw.text(bb, l.text, l.face, Geom:new{ x = b.x + dp(4) + l.icon_w + dp(4), y = b.y + thin, w = b.w - (dp(4) + l.icon_w + dp(4)) - thin, h = b.h - 2 * thin }, "left")
+    Draw.iconClipped(bb, state.pressed == "close" and "close_inv" or "close", Geom:new{ x = c.x + thin, y = c.y + thin, w = c.w - 2 * thin, h = c.h - 2 * thin })
+    bb:paintBorder(b.x, b.y, b.w, b.h, wide, Theme.BLACK)
+    bb:paintBorder(c.x, c.y, c.w, c.h, thin, Theme.BLACK)
+end
+
+local function region(l)
+    return l.back:combine(l.close)
+end
+
+--- A tap: on ↶ or × (true), or elsewhere (false, for the rest of the reader)
+function JumpBack.onTap(ui, ges)
+    local state = ui.pbui_jumpback
+    local l = state and state.layout
+    if not l then return false end
+    local which = ges.pos:intersectWith(l.back) and "back" or ges.pos:intersectWith(l.close) and "close"
+    if not which then return false end
+    local dialog = ui.view.dialog
+    state.pressed = which
+    UIManager:setDirty(dialog, function() return "fast", region(l) end)
+    UIManager:forceRePaint()
+    UIManager:scheduleIn(0.1, function()
+        state.pressed = nil
+        if which == "back" then
+            local place = state.anchor
+            JumpBack.forget(ui)
+            if place then ui:handleEvent(require("ui/event"):new("RestoreBookLocation", place)) end
+        else
+            JumpBack.forget(ui, true)
+        end
+        UIManager:setDirty(dialog, "ui", region(l))
+    end)
+    return true
+end
+
+--- After each page change: quick turns in a row add the page they started from
+function JumpBack.onPageUpdate(ui, page)
+    local state = ui.pbui_jumpback or {}
+    ui.pbui_jumpback = state
+    local now = time.now()
+    local single = state.page and math.abs(page - state.page) <= 2
+    local quick = state.last and time.to_s(now - state.last) <= JumpBack.QUICK_GAP
+    if single and quick and state.streak then
+        state.streak.count = state.streak.count + 1
+    else
+        state.streak = { count = 1, from = state.location, from_page = state.page }
+    end
+    local s = state.streak
+    if s.count >= JumpBack.QUICK_TURNS and not s.added and s.from and s.from_page ~= page then
+        local stack = ui.link.location_stack
+        local top = stack and stack[#stack]
+        if not (top and locationPage(ui, top) == s.from_page) then
+            ui.link:addCurrentLocationToStack(s.from)
+        end
+        s.added = true
+    end
+    state.last = now
+    state.page = page
+    -- The page's own place: when KOReader announces the page, its location may still be
+    -- the one before
+    if ui.rolling then
+        state.location = { xpointer = ui.document:getPageXPointer(page) }
+    else
+        state.location = ui.link:getCurrentLocation()
+    end
+end
+
+--- Drawn after the page's own decorations (pageoverlay.lua): KOReader paints its view modules in
+--- no set order (pairs), and the page counter's white strip would otherwise cover them
+--- some of the time
+function JumpBack.install(ui, page)
+    if ui.pbui_jumpback_installed then return end
+    ui.pbui_jumpback_installed = true
+    local own_paint = page.paintTo
+    page.paintTo = function(p, bb, x, y)
+        own_paint(p, bb, x, y)
+        JumpBack.paint(ui, bb)
+    end
+end
+
+return JumpBack

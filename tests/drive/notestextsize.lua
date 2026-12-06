@@ -4,7 +4,7 @@
 -- back, ✓ keeps it.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local Notes = require("pbui/notes")
+    local Notes = require("pbui/contents/notes")
     local Screen = require("device").screen
     local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
     local function grey(x, y) return Screen.bb:getPixel(x, y):getColor8().a end
