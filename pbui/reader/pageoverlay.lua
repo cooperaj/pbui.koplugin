@@ -32,6 +32,7 @@ local Options = require("pbui/base/options")
 local Overlay = require("pbui/base/overlay")
 local Patch = require("pbui/base/patch")
 local StatusBar = require("pbui/reader/statusbar")
+local TapZones = require("pbui/base/tapzones")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
@@ -192,14 +193,12 @@ function PageOverlay:updateStatusBar()
                     ratio_w = 1,
                     ratio_h = h / Screen:getHeight(),
                 },
-                overrides = {
-                    "tap_forward",
-                    "tap_backward",
+                overrides = TapZones.ids(
+                    TapZones.PAGE_TURNS,
+                    TapZones.CONFIG_MENUS,
                     "readermenu_tap",
-                    "readermenu_ext_tap",
-                    "readerconfigmenu_tap",
-                    "readerconfigmenu_ext_tap",
-                },
+                    "readermenu_ext_tap"
+                ),
                 handler = function(ges)
                     return self:onStatusBarTap(ges)
                 end,

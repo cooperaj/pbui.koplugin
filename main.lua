@@ -47,6 +47,7 @@ local SnapNote = require("pbui/snap/snapnote")
 local SystemFonts = require("pbui/device/systemfonts")
 local SystemNight = require("pbui/device/systemnight")
 local SystemPanel = require("pbui/device/systempanel")
+local TapZones = require("pbui/base/tapzones")
 local Theme = require("pbui/base/theme")
 local WakeSync = require("pbui/device/wakesync")
 local Wifi = require("pbui/device/wifi")
@@ -172,7 +173,7 @@ function PBUI:registerZones()
             id = "readermenu_tap",
             ges = "tap",
             screen_zone = MENU_ZONE,
-            overrides = { "tap_forward", "tap_backward" },
+            overrides = TapZones.PAGE_TURNS,
             handler = function()
                 return self:showMenu()
             end,
@@ -182,17 +183,7 @@ function PBUI:registerZones()
             id = "pbui_jumpback_tap",
             ges = "tap",
             screen_zone = { ratio_x = 0, ratio_y = 0.8, ratio_w = 0.6, ratio_h = 0.2 },
-            overrides = {
-                "readerhighlight_tap",
-                "tap_link",
-                "readermenu_tap",
-                "pbui_status_bar_tap",
-                "readerfooter_tap",
-                "tap_left_bottom_corner",
-                "tap_forward",
-                "tap_backward",
-                "pbui_note_icons_tap",
-            },
+            overrides = TapZones.ids(TapZones.READER_TAPS, "pbui_note_icons_tap"),
             handler = function(ges)
                 return JumpBack.onTap(self.ui, ges)
             end,
@@ -203,16 +194,7 @@ function PBUI:registerZones()
             id = "pbui_note_icons_tap",
             ges = "tap",
             screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 0.2, ratio_h = 1 },
-            overrides = {
-                "readerhighlight_tap",
-                "tap_link",
-                "readermenu_tap",
-                "pbui_status_bar_tap",
-                "readerfooter_tap",
-                "tap_left_bottom_corner",
-                "tap_forward",
-                "tap_backward",
-            },
+            overrides = TapZones.READER_TAPS,
             handler = function(ges)
                 return NoteIcons.onTap(self.ui, ges)
             end,
@@ -231,20 +213,14 @@ function PBUI:registerZones()
             id = "pbui_dictmode_tap",
             ges = "tap",
             screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
-            overrides = {
+            overrides = TapZones.ids(
+                TapZones.PAGE_CONTENT,
+                TapZones.PAGE_TURNS,
+                TapZones.CONFIG_MENUS,
                 "readerhighlight_tap_select_mode",
-                "readerhighlight_tap",
-                "tap_link",
                 "pbui_jumpback_tap",
-                "pbui_note_icons_tap",
-                "readermenu_tap",
-                "pbui_status_bar_tap",
-                "readerfooter_tap",
-                "readerconfigmenu_tap",
-                "readerconfigmenu_ext_tap",
-                "tap_forward",
-                "tap_backward",
-            },
+                "pbui_note_icons_tap"
+            ),
             handler = function(ges)
                 return DictMode.onTap(self.ui, ges)
             end,
