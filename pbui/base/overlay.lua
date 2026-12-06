@@ -31,11 +31,6 @@ function Overlay:showOver(args)
     UIManager:setDirty(self, "ui", self.dimen)
 end
 
--- "hold_pan" -> "HoldPan"
-local function eventName(gesture)
-    return (gesture:gsub("^%l", string.upper):gsub("_(%l)", string.upper))
-end
-
 --- Takes the named gestures ("tap", "hold_pan"...) anywhere over self.dimen, each as its
 --- event (onTap, onHoldPan...). An overlay with targets or a controlAt of its own also
 --- takes "touch", to show a press as the finger comes down. So the targets must be built
@@ -43,7 +38,9 @@ end
 function Overlay:listen(gestures)
     local events = {}
     for _i, gesture in ipairs(gestures) do
-        events[eventName(gesture)] = { GestureRange:new { ges = gesture, range = self.dimen } }
+        -- "hold_pan" -> "HoldPan"
+        local name = gesture:gsub("^%l", string.upper):gsub("_(%l)", string.upper)
+        events[name] = { GestureRange:new { ges = gesture, range = self.dimen } }
     end
     if self.targets or self.controlAt ~= Overlay.controlAt then
         events.Touch = { GestureRange:new { ges = "touch", range = self.dimen } }

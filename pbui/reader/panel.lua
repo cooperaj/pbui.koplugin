@@ -401,14 +401,11 @@ function Panel:toggleAuto(c)
     end
 end
 
-local function dateText()
-    -- "WEDNESDAY NOVEMBER 25, 12:20", as the firmware's header shows it
-    return (os.date("%A %B ") .. tonumber(os.date("%d")) .. os.date(", %H:%M")):upper()
-end
-
 function Panel:paintHeader(bb)
     local header = self.header
-    Draw.text(bb, dateText(), Theme.face("body"), header.date, "left")
+    -- "WEDNESDAY NOVEMBER 25, 12:20", as the firmware's header shows it
+    local date = (os.date("%A %B ") .. tonumber(os.date("%d")) .. os.date(", %H:%M")):upper()
+    Draw.text(bb, date, Theme.face("body"), header.date, "left")
     Draw.icon(
         bb,
         self.pressed == "settings" and "desktop_app_settings_f" or "desktop_app_settings",

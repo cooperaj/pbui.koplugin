@@ -231,17 +231,14 @@ function PageTab:points()
     return self.drag_points or Options.fontPoints(self.ui)
 end
 
-local function fraction(pt)
-    return (pt - Options.MIN_POINTS) / (Options.MAX_POINTS - Options.MIN_POINTS)
-end
-
 function PageTab:paintSize(bb)
     local r = self.size_row
     Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.WHITE)
     Draw.icon(bb, self.pressed == "minus" and "minus_inv" or "minus", self.minus_rect)
     Draw.icon(bb, self.pressed == "plus" and "plus_inv" or "plus", self.plus_rect)
     local pt = self:points()
-    self.slider:paintTo(bb, fraction(pt), self.drag_x)
+    local fraction = (pt - Options.MIN_POINTS) / (Options.MAX_POINTS - Options.MIN_POINTS)
+    self.slider:paintTo(bb, fraction, self.drag_x)
     Draw.text(bb, string.format("%d pt", pt), Theme.face("body"), self.points_rect)
 end
 

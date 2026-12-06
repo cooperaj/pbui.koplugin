@@ -55,18 +55,6 @@ end
 
 -- The book's details ---------------------------------------------------------------------
 
--- As the firmware shows a path: the device's memory as "Internal memory"
-local function devicePath(file)
-    return (file:gsub("^/mnt/ext1/", "Internal memory/"):gsub("^/mnt/ext2/", "SD card/"))
-end
-
-local function friendlySize(bytes)
-    if not bytes then return "" end
-    if bytes >= 1000 * 1000 then return string.format("%.1f MB", bytes / 1000 / 1000) end
-    if bytes >= 1000 then return string.format("%.1f kB", bytes / 1000) end
-    return bytes .. " B"
-end
-
 function BookInfo:details()
     local ui = self.ui
     local props = ui.doc_props or {}
@@ -77,14 +65,27 @@ function BookInfo:details()
     local attr = lfs.attributes(file) or {}
     local description = props.description or ""
     if util.htmlToPlainTextIfHtml then description = util.htmlToPlainTextIfHtml(description) end
+    local bytes = attr.size
+    local size = ""
+    if bytes then
+        if bytes >= 1000 * 1000 then
+            size = string.format("%.1f MB", bytes / 1000 / 1000)
+        elseif bytes >= 1000 then
+            size = string.format("%.1f kB", bytes / 1000)
+        else
+            size = bytes .. " B"
+        end
+    end
+    -- As the firmware shows a path: the device's memory as "Internal memory"
+    local path = file:gsub("^/mnt/ext1/", "Internal memory/"):gsub("^/mnt/ext2/", "SD card/")
     return {
         file = file,
         title = Book.title(ui),
         authors = authors,
         series = series,
-        path = devicePath(file),
+        path = path,
         added = attr.modification and os.date("%d/%m/%y %H:%M", attr.modification) or "",
-        size = friendlySize(attr.size),
+        size = size,
         format = (file:match("%.([^./]+)$") or ""):upper() .. " " .. _("file"),
         description = description,
     }

@@ -319,13 +319,6 @@ end
 -- either side of its icon, across the toolbar's height. Everything else on the toolbar
 -- takes the tap and does nothing, and the page's taps (the tools') come after, in onTapElse.
 function NoteMode:layoutTargets()
-    -- The pressed look, drawn fast, then the action
-    local function act(action)
-        return function()
-            self:refreshBar("fast")
-            if not self.closed then action() end
-        end
-    end
     local actions = {
         marker = function()
             if self.tool == "marker" and Device:hasColorScreen() then return self:chooseColor() end
@@ -346,15 +339,20 @@ function NoteMode:layoutTargets()
     self.targets = {}
     for _i, b in ipairs(self.buttons) do
         local r = b.rect
+        local run = actions[b.id] or function()
+            self:choose(b.id)
+        end
         table.insert(self.targets, {
             id = b,
             rect = r,
             -- (Geom:intersectWith leaves a point's own pixel at the left edge out, so the
             -- rect starts a pixel before the first pixel it takes)
             hit = Geom:new { x = r.x - pad - 1, y = bar.y, w = r.w + 2 * pad + 1, h = bar.h },
-            action = act(actions[b.id] or function()
-                self:choose(b.id)
-            end),
+            -- The pressed look, drawn fast, then the action
+            action = function()
+                self:refreshBar("fast")
+                if not self.closed then run() end
+            end,
         })
     end
 end

@@ -239,13 +239,6 @@ local function stepMatch(ui, step)
     goToMatch(ui, index)
 end
 
-local function endSearch(ui)
-    if ui.pbui.state.search then
-        ui.pbui.state.search = nil
-        UIManager:setDirty(ui.dialog, "ui")
-    end
-end
-
 -- All the matches, then the first on the page or after it
 local function findAll(ui, text)
     local rs = ui.search
@@ -283,7 +276,10 @@ local function findAll(ui, text)
     end, function()
         stepMatch(ui, 1)
     end, function()
-        endSearch(ui)
+        if ui.pbui.state.search then
+            ui.pbui.state.search = nil
+            UIManager:setDirty(ui.dialog, "ui")
+        end
     end)
 end
 

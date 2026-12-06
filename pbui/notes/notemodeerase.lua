@@ -25,14 +25,6 @@ local NoteModeErase = {}
 
 local QUOTE_CHARS = 50
 
--- A note's text quoted as the firmware's question quotes it: line breaks kept, cut at 50
--- characters
-local function quote(text)
-    local chars = util.splitToChars(text or "")
-    if #chars <= QUOTE_CHARS then return text or "" end
-    return table.concat(chars, "", 1, QUOTE_CHARS) .. "..."
-end
-
 function NoteModeErase:erasePan(ges)
     if not self.erasing then
         local start = ges.start_pos or ges.pos
@@ -67,9 +59,12 @@ function NoteModeErase:erase(points)
     if #notes == 0 then return true end
     local text
     if #notes == 1 then
-        text = T(_('This note contains the comment "%1"'), quote(notes[1].note))
-            .. " "
-            .. _("Delete comment?")
+        -- The note's text quoted as the firmware's question quotes it: line breaks kept, cut at
+        -- 50 characters
+        local note = notes[1].note or ""
+        local chars = util.splitToChars(note)
+        if #chars > QUOTE_CHARS then note = table.concat(chars, "", 1, QUOTE_CHARS) .. "..." end
+        text = T(_('This note contains the comment "%1"'), note) .. " " .. _("Delete comment?")
     else
         text = T(_("Delete comments: %1?"), #notes)
     end

@@ -203,11 +203,6 @@ local function hasPage(item)
     return item.sub_item_table ~= nil or item.sub_item_table_func ~= nil
 end
 
-local function itemValue(item)
-    local v = item.mandatory_func and item.mandatory_func() or item.mandatory
-    if v ~= nil then return tostring(v) end
-end
-
 -- KOReader's menus hide items it marks as hidden for this device or state
 local function visibleItems(items)
     local list = {}
@@ -250,11 +245,7 @@ end
 
 -- The space a row keeps on the right, past its switch, "..." or value
 local RIGHT_MARGIN = fd(70)
--- The switch's width, and the space between it and the text beside it
-local function switchWidth()
-    local sw = Icons.widget("switch_on")
-    return sw and sw:getSize().w or dp(70)
-end
+-- The space between the switch and the text beside it
 local SWITCH_GAP = dp(20)
 
 -- Padding above a help row's name and below its help, and between the two
@@ -269,7 +260,9 @@ function SettingsScreen:helpBox(item, has_icons)
     local box = self.help_boxes[item]
     if not box then
         local x = self:textX(has_icons)
-        local width = self.dimen.w - RIGHT_MARGIN - switchWidth() - SWITCH_GAP - x
+        local sw = Icons.widget("switch_on")
+        local switch_w = sw and sw:getSize().w or dp(70)
+        local width = self.dimen.w - RIGHT_MARGIN - switch_w - SWITCH_GAP - x
         box = TextBoxWidget:new {
             text = item.pbui_help,
             face = Theme.face("body_small"),
@@ -423,7 +416,8 @@ function SettingsScreen:paintRow(bb, row, has_icons)
         Draw.icon(bb, name, Geom:new { x = right - icon, y = r.y, w = icon, h = body_h })
         right_w = icon
     end
-    local value = itemValue(item)
+    local value = item.mandatory_func and item.mandatory_func() or item.mandatory
+    if value ~= nil then value = tostring(value) end
     if value and right_w == 0 then
         right_w = Draw.text(
             bb,

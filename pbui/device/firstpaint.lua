@@ -46,15 +46,6 @@ function FirstPaint.enabled()
     return G_reader_settings:nilOrTrue(FirstPaint.setting)
 end
 
-local function pluginDisabled()
-    local disabled = G_reader_settings:readSetting("plugins_disabled")
-    return type(disabled) == "table" and disabled.pbui
-end
-
-local function stubPath()
-    return DataStorage:getPatchesDir() .. "/" .. FirstPaint.stub_name
-end
-
 local function stubSource(plugin_path)
     return string.format(
         [[
@@ -69,17 +60,10 @@ end
     )
 end
 
-local function readFile(path)
-    local f = io.open(path, "r")
-    if not f then return end
-    local s = f:read("*a")
-    f:close()
-    return s
-end
-
 --- Writes or removes the stub to match the setting. plugin_path: the plugin's folder.
 function FirstPaint.sync(plugin_path)
-    local path = stubPath()
+    local dir = DataStorage:getPatchesDir()
+    local path = dir .. "/" .. FirstPaint.stub_name
     if not (FirstPaint.available() and FirstPaint.enabled()) then
         if lfs.attributes(path, "mode") == "file" then
             os.remove(path)
@@ -89,8 +73,12 @@ function FirstPaint.sync(plugin_path)
     end
     if lfs.attributes(path .. ".disabled", "mode") then return end -- patch management's
     local source = stubSource(plugin_path)
-    if readFile(path) == source then return end
-    local dir = DataStorage:getPatchesDir()
+    local old = io.open(path, "r")
+    if old then
+        local current = old:read("*a")
+        old:close()
+        if current == source then return end
+    end
     if lfs.attributes(dir, "mode") ~= "directory" then lfs.mkdir(dir) end
     local f = io.open(path, "w")
     if not f then
@@ -110,7 +98,9 @@ end
 --- From the stub, at startup: skips UIManager's first forceRePaint, on the first start
 --- after a boot. Returns whether it did set that up.
 function FirstPaint.apply()
-    if not FirstPaint.enabled() or pluginDisabled() or not FirstPaint.available() then
+    local disabled = G_reader_settings:readSetting("plugins_disabled")
+    local plugin_disabled = type(disabled) == "table" and disabled.pbui
+    if not FirstPaint.enabled() or plugin_disabled or not FirstPaint.available() then
         return false
     end
     if lfs.attributes(FirstPaint.started_flag, "mode") == "file" then

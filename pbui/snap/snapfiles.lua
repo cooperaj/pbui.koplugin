@@ -26,18 +26,6 @@ local SnapFiles = {}
 
 SnapFiles.CACHE_DIR = DataStorage:getDataDir() .. "/cache/pbui-snapshots"
 
--- A file name's part from the book's, safe on any file system
-local function bookName(ui)
-    local _, name = util.splitFilePathName(ui.document.file or "book")
-    local base = util.splitFileNameSuffix(name)
-    return (util.getSafeFilename(base):gsub("%s+", "_"))
-end
-
-local function screenshotDir(ui)
-    if ui.screenshot then return ui.screenshot:getScreenshotDir() end
-    return Screenshoter.default_dir
-end
-
 -- Written as KOReader's screenshots are (fb:shot)
 local function writePNG(bb, path)
     bb:writePNG(path, Device:hasBGRFrameBuffer())
@@ -61,14 +49,14 @@ end
 --- couldn't be written. avoid: a file name not to take (an edit's old one, if made in the
 --- same second).
 function SnapFiles.write(ui, page_bb, rect, pageno, avoid)
-    local stem = ("pbui-note_%s_p%d_%s"):format(
-        bookName(ui),
-        pageno or 0,
-        os.date("%Y-%m-%d_%H%M%S")
-    )
+    local _, book_file = util.splitFilePathName(ui.document.file or "book")
+    local book_base = util.splitFileNameSuffix(book_file)
+    -- A file name's part from the book's, safe on any file system
+    local book = util.getSafeFilename(book_base):gsub("%s+", "_")
+    local stem = ("pbui-note_%s_p%d_%s"):format(book, pageno or 0, os.date("%Y-%m-%d_%H%M%S"))
     local name = stem .. ".png"
     if name == avoid then name = stem .. "_2.png" end
-    local dir = screenshotDir(ui)
+    local dir = ui.screenshot and ui.screenshot:getScreenshotDir() or Screenshoter.default_dir
     local file = dir .. "/" .. name
     if not (util.makePath(dir) and util.makePath(SnapFiles.CACHE_DIR)) then
         logger.warn("pbui: no folder for the screenshot", dir)

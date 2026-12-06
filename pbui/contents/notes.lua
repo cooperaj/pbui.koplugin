@@ -207,12 +207,6 @@ local MONTHS = {
     "November",
     "December",
 }
-local function noteDate(datetime)
-    local y, m, d, hh, mm = (datetime or ""):match("^(%d+)-(%d+)-(%d+) (%d+):(%d+)")
-    if not y then return datetime or "" end
-    return string.format("%s %d, %s, %s:%s", _(MONTHS[tonumber(m)]), tonumber(d), y, hh, mm)
-end
-
 function Notes:free()
     for _, row in ipairs(self.rows or {}) do
         if row.layout then row.layout.free(row) end
@@ -285,12 +279,6 @@ function Notes:refresh()
     self:measure()
     self.scroll.offset = self.scroll:clamp(self.scroll.offset)
     self.screen:redraw(self.body)
-end
-
--- Fades out the end of a line over FADE: lighter column by column, to white
-local function fadeEnd(bb, x, y, w, h)
-    local f = math.min(dp(FADE), w)
-    Draw.fadeColumns(bb, x + w - f, y, f, h, true)
 end
 
 -- The firmware colours the notes' bars on colour screens only; elsewhere they're the background
@@ -389,7 +377,23 @@ function Notes:paintRow(bb, row, ry)
     local tx = x0 + metrics.text_x
     local tw = row.page_rect.x - fd(22.5) - tx
     -- Its date while it's open, for most layouts (noterows.lua)
-    local line = (open and row.layout.dated) and noteDate(row.item.datetime) or row.layout.line(row)
+    local line
+    if open and row.layout.dated then
+        local datetime = row.item.datetime or ""
+        local y, m, d, hour, min = datetime:match("^(%d+)-(%d+)-(%d+) (%d+):(%d+)")
+        line = y
+                and string.format(
+                    "%s %d, %s, %s:%s",
+                    _(MONTHS[tonumber(m)]),
+                    tonumber(d),
+                    y,
+                    hour,
+                    min
+                )
+            or datetime
+    else
+        line = row.layout.line(row)
+    end
     local sizes = Notes.TEXT_SIZES[self:textSize()]
     local lface = Theme.facePoints(open and sizes.header or sizes.main)
     local t = TextWidget:new { text = line, face = lface }
@@ -399,7 +403,11 @@ function Notes:paintRow(bb, row, ry)
     t:free()
     -- Cut off where its space ends (it may have run on to the screen's edge)
     Draw.fill(bb, tx + tw, ry, x0 + self.body.w - tx - tw, hh, Theme.WHITE)
-    if size.w > tw then fadeEnd(bb, tx, ry, tw, hh) end
+    if size.w > tw then
+        -- Fades out the end of the line over FADE: lighter column by column, to white
+        local fade = math.min(dp(FADE), tw)
+        Draw.fadeColumns(bb, tx + tw - fade, ry, fade, hh, true)
+    end
     -- The page after the line, which may have run under it
     Draw.text(bb, page, face, row.page_rect, "right")
 

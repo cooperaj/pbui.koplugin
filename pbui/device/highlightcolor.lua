@@ -111,14 +111,6 @@ local function standIn(target)
     })
 end
 
---- ReaderView:drawHighlightRect given the stand-in. A stand-in itself may be given
---- (FastBlit's): it's wrapped the same, its methods reached through it.
-local function installView()
-    Patch.wrap(ReaderView, "drawHighlightRect", function(original, view, bb, ...)
-        return original(view, standIn(bb), ...)
-    end)
-end
-
 --- Whether the screen's KOReader is a colour PocketBook's without koreader-base #2605
 --- (its framebuffer has no panel_has_color)
 function HighlightColor.needsHQ(screen)
@@ -227,18 +219,18 @@ HighlightColor.FIRMWARE = {
     blue = "#00FFFF", -- its cyan
 }
 
---- KOReader's palette (Blitbuffer.HIGHLIGHT_COLORS, which every KOReader version looks a
---- colour's name up in, after the user's own custom colours where it has them) given the
---- firmware's values for the plugin's colours
-local function installPalette()
+function HighlightColor.install()
+    -- KOReader's palette (Blitbuffer.HIGHLIGHT_COLORS, which every KOReader version looks a
+    -- colour's name up in, after the user's own custom colours where it has them) given the
+    -- firmware's values for the plugin's colours
     for name, code in pairs(HighlightColor.FIRMWARE) do
         Blitbuffer.HIGHLIGHT_COLORS[name] = code
     end
-end
-
-function HighlightColor.install()
-    installPalette()
-    installView()
+    -- ReaderView:drawHighlightRect given the stand-in. A stand-in itself may be given
+    -- (FastBlit's): it's wrapped the same, its methods reached through it.
+    Patch.wrap(ReaderView, "drawHighlightRect", function(original, view, bb, ...)
+        return original(view, standIn(bb), ...)
+    end)
     HighlightColor.installRefresh(Device.screen)
 end
 

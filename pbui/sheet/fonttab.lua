@@ -109,13 +109,6 @@ end
 
 -- Rows cut off at the top of the list run up under the tabs, which the sheet draws after
 
-local function displayName(font)
-    if font.file and font.index then
-        return FontList:getLocalizedFontName(font.file, font.index) or font.name
-    end
-    return font.name
-end
-
 function FontTab:rows()
     local rows = {}
     local l = self.list
@@ -144,9 +137,13 @@ function FontTab:paintList(bb)
         Draw.icon(bb, f.name == current and "radiobtn_checked" or "radiobtn", radio)
         local face = f.file and Theme.faceFile(f.file, pt, f.index) or Theme.face("body")
         local tx = radio.x + icon + dp(5)
+        local name = f.name
+        if f.file and f.index then
+            name = FontList:getLocalizedFontName(f.file, f.index) or f.name
+        end
         Draw.text(
             bb,
-            displayName(f),
+            name,
             face,
             Geom:new { x = tx, y = r.y, w = r.x + r.w - dp(20) - tx, h = r.h },
             "left"

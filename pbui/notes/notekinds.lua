@@ -77,22 +77,16 @@ local function viewComment(hl, item, args)
     NoteDialogs.viewComment(hl, item, NoteKinds.of(item).comment, args)
 end
 
-local function deleteComment(hl, item, args)
-    done(args, NoteKinds.of(item).comment.remove(hl, item))
-end
-
 -- Menu items more than one kind has
-local function editBorders(_, item, args)
-    args.edit_borders(item)
-end
-
 local EDIT_COMMENT =
     { text = _("Edit comment"), icon = "edit_comment", where = BOTH, action = editComment }
 local DELETE_COMMENT = {
     text = _("Delete comment"),
     icon = "reader_delete_comment",
     where = BOTH,
-    action = deleteComment,
+    action = function(hl, item, args)
+        done(args, NoteKinds.of(item).comment.remove(hl, item))
+    end,
 }
 local VIEW_COMMENT =
     { text = _("View comment"), icon = "note_comment", where = ICON, action = viewComment }
@@ -101,7 +95,9 @@ local EDIT_BORDERS = {
     icon = "marker",
     where = ICON,
     rolling = true,
-    action = editBorders,
+    action = function(_, item, args)
+        args.edit_borders(item)
+    end,
 }
 local ADD_COMMENT =
     { text = _("Add comment"), icon = "comment", where = BOTH, action = editComment }
