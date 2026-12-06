@@ -7,10 +7,11 @@ return function(d)
     local Blitbuffer = require("ffi/blitbuffer")
     local ReaderView = require("apps/reader/modules/readerview")
     local HighlightColor = require("pbui/device/highlightcolor")
+    local Patch = require("pbui/base/patch")
     local ffi = require("ffi")
 
     d.check(
-        ReaderView.highlightcolor_drawHighlightRect ~= nil,
+        Patch.original(ReaderView, "drawHighlightRect") ~= nil,
         "installed on ReaderView:drawHighlightRect"
     )
     d.check(
@@ -24,7 +25,7 @@ return function(d)
     local ui = d.reader()
     local view = ui.view
     local had_cbb = Blitbuffer:getUseCBB()
-    local own = ReaderView.highlightcolor_drawHighlightRect
+    local own = Patch.original(ReaderView, "drawHighlightRect")
 
     local seed = 3
     local function rand()
@@ -202,7 +203,7 @@ return function(d)
     -- Input ends it: an event through UIManager's hooked handler (a handler of the test's
     -- own, doing nothing)
     local UIManager = require("ui/uimanager")
-    d.check(UIManager.highlightcolor_input ~= nil, "the input hook in place")
+    d.check(Patch.original(UIManager, "handleInputEvent") ~= nil, "the input hook in place")
     UIManager.event_handlers.pbui_test = function() end
     UIManager:handleInputEvent("pbui_test")
     UIManager.event_handlers.pbui_test = nil
@@ -212,8 +213,7 @@ return function(d)
         "after a full refresh: " .. table.concat(calls, ",")
     )
     -- The test screen's hook taken off, KOReader's own handler back
-    UIManager.handleInputEvent = UIManager.highlightcolor_input
-    UIManager.highlightcolor_input = nil
+    Patch.restore(UIManager, "handleInputEvent")
     Device.isPocketBook = own_pb
     d.check(HighlightColor.needsHQ(fakeScreen(false)) == false, "no HQ shim off a PocketBook")
 end

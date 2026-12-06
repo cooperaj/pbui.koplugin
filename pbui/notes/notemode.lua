@@ -67,6 +67,7 @@ local NoteKinds = require("pbui/notes/notekinds")
 local NoteModeErase = require("pbui/notes/notemodeerase")
 local NoteModeSnap = require("pbui/notes/notemodesnap")
 local Overlay = require("pbui/base/overlay")
+local Patch = require("pbui/base/patch")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
@@ -123,14 +124,12 @@ end
 --- ReaderView's paintTo, once: the page scaled while the mode is on
 function NoteMode.hookView(ui)
     local view = ui.view
-    if not view or view.pbui_note_paint then return end
-    local own = view.paintTo
-    view.pbui_note_paint = own
-    view.paintTo = function(v, bb, x, y)
+    if not view then return end
+    Patch.wrap(view, "paintTo", function(original, v, bb, x, y)
         local m = ui.pbui_note_mode
-        if not m then return own(v, bb, x, y) end
-        return m:paintPage(own, v, bb, x, y)
-    end
+        if not m then return original(v, bb, x, y) end
+        return m:paintPage(original, v, bb, x, y)
+    end, "note_mode")
 end
 
 -- The page's raw pixels the same in two buffers of one size and type

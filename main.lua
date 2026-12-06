@@ -35,6 +35,7 @@ local Options = require("pbui/base/options")
 local PageOverlay = require("pbui/reader/pageoverlay")
 local PageTab = require("pbui/sheet/pagetab")
 local Panel = require("pbui/reader/panel")
+local Patch = require("pbui/base/patch")
 local RotateTab = require("pbui/sheet/rotatetab")
 local Search = require("pbui/reader/search")
 local Selection = require("pbui/notes/selection")
@@ -132,14 +133,12 @@ end
 -- the event, so it doesn't reach the plugin's handlers.
 function PBUI:followFont()
     local font = self.ui.font
-    if not font or font.pbui_follow then return end
-    font.pbui_follow = true
-    local own = font.onSetFont
-    font.onSetFont = function(f, ...)
-        local r = own(f, ...)
+    if not font then return end
+    Patch.wrap(font, "onSetFont", function(original, f, ...)
+        local r = original(f, ...)
         Options.refreshPresets(self.ui)
         return r
-    end
+    end)
 end
 
 -- KOReader's status bar comes back with a tap on the bottom of the page (unless its taps
@@ -147,17 +146,15 @@ end
 -- those go on to whatever else they would do, turning the page.
 function PBUI:guardKoreaderFooter()
     local footer = self.ui.view and self.ui.view.footer
-    if not footer or footer.pbui_guarded then return end
-    footer.pbui_guarded = true
-    local tap, hold = footer.TapFooter, footer.onHoldFooter
-    footer.TapFooter = function(f, ...)
+    if not footer then return end
+    Patch.wrap(footer, "TapFooter", function(original, f, ...)
         if not Options.koreaderFooter() then return end
-        return tap(f, ...)
-    end
-    footer.onHoldFooter = function(f, ...)
+        return original(f, ...)
+    end)
+    Patch.wrap(footer, "onHoldFooter", function(original, f, ...)
         if not Options.koreaderFooter() then return end
-        return hold(f, ...)
-    end
+        return original(f, ...)
+    end)
 end
 
 -- KOReader's menu registers its tap zone when the book is ready and again when the screen
@@ -290,23 +287,22 @@ end
 -- As ReaderMenu's handlers, without the bottom settings bar they also show.
 function PBUI:takeMenuGestures()
     local menu = self.ui.menu
-    if not menu or menu.pbui_settings then return end
-    menu.pbui_settings = true
+    if not menu then return end
     local ui = self.ui
     local function open()
         SettingsScreen:new({ ui = ui, open_panel = self.open_panel }):show()
     end
-    menu.onTapShowMenu = function(m)
+    Patch.replace(menu, "onTapShowMenu", function(m)
         if m.activation_menu == "swipe" then return end
         open()
         return true
-    end
-    menu.onSwipeShowMenu = function(m, ges)
+    end)
+    Patch.replace(menu, "onSwipeShowMenu", function(m, ges)
         if m.activation_menu == "tap" or ges.direction ~= "south" then return end
         open()
         ui:handleEvent(require("ui/event"):new("HandledAsSwipe")) -- cancel any pan scroll made
         return true
-    end
+    end)
 end
 
 function PBUI:onReaderReady()

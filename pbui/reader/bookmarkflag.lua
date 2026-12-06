@@ -15,6 +15,7 @@ local Widget = require("ui/widget/widget")
 local Screen = Device.screen
 
 local Icons = require("pbui/base/icons")
+local Patch = require("pbui/base/patch")
 local Theme = require("pbui/base/theme")
 
 local Flag = Widget:extend {
@@ -52,9 +53,9 @@ function BookmarkFlag.install(dogear, page)
         d[1], d.icon = flag, flag
     end
     -- Sized to the margins, offset by crengine's header: neither applies to the flag
-    dogear.setupDogear = use
-    dogear.updateDogearOffset = function() end
-    dogear.resetLayout = function() end
+    Patch.replace(dogear, "setupDogear", use)
+    Patch.replace(dogear, "updateDogearOffset", function() end)
+    Patch.replace(dogear, "resetLayout", function() end)
     use(dogear)
 end
 

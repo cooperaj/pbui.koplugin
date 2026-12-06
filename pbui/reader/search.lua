@@ -35,6 +35,7 @@ local _ = require("gettext")
 local Draw = require("pbui/base/draw")
 local InputBar = require("pbui/widgets/inputbar")
 local Overlay = require("pbui/base/overlay")
+local Patch = require("pbui/base/patch")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
@@ -301,22 +302,20 @@ end
 
 function Search.install(ui)
     local rs = ui.search
-    if not rs or rs.pbui_search then return end
-    rs.pbui_search = true
+    if not rs then return end
 
     -- The toolbar's search: the bar
-    rs.onShowFulltextSearchInput = function(_, search_string)
+    Patch.replace(rs, "onShowFulltextSearchInput", function(_, search_string)
         Search.showBar(ui, search_string)
         return true
-    end
+    end)
 
     -- The highlight menu's Search: the same
-    local own_search_text = rs.searchText
-    rs.searchText = function(s, text)
-        if not ui.rolling then return own_search_text(s, text) end
+    Patch.wrap(rs, "searchText", function(original, s, text)
+        if not ui.rolling then return original(s, text) end
         ui.highlight:clear()
         Search.find(ui, text)
-    end
+    end)
 
     -- The match shown, drawn with the page
     ui.view:registerViewModule("pbui_search_match", {
@@ -326,8 +325,7 @@ function Search.install(ui)
     })
 
     -- KOReader's results dialog (PDFs): kept from showing, the box in its place
-    local own_dialog = rs.onShowSearchDialog
-    rs.onShowSearchDialog = function(s, text, ...)
+    Patch.wrap(rs, "onShowSearchDialog", function(original, s, text, ...)
         local real_show = UIManager.show
         local held
         UIManager.show = function(um, widget, ...)
@@ -337,7 +335,7 @@ function Search.install(ui)
             end
             return real_show(um, widget, ...)
         end
-        local ok, err = pcall(own_dialog, s, text, ...)
+        local ok, err = pcall(original, s, text, ...)
         UIManager.show = real_show
         if not ok then error(err) end
         if not held then return true end -- shown later (a slow search): KOReader's own
@@ -350,7 +348,7 @@ function Search.install(ui)
             s:restorePageView()
         end)
         return true
-    end
+    end)
 end
 
 return Search

@@ -4,9 +4,10 @@
 return function(d)
     local Blitbuffer = require("ffi/blitbuffer")
     local JitGuard = require("pbui/device/jitguard")
+    local Patch = require("pbui/base/patch")
     local UIManager = require("ui/uimanager")
 
-    d.check(UIManager.pbui_jitguard, "checks before repaints")
+    d.check(Patch.original(UIManager, "_repaint"), "checks before repaints")
     d.check(
         JitGuard.blacklisted() == nil,
         "nothing blacklisted at the start: " .. table.concat(JitGuard.blacklisted() or {}, ", ")

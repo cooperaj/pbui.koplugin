@@ -31,6 +31,7 @@ Off in the settings (Tools > PocketBook UI), the backend's own calls run.
 
 local InfoMessage = require("ui/widget/infomessage")
 local NetAgent = require("pbui/device/netagent")
+local Patch = require("pbui/base/patch")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 local logger = require("logger")
@@ -74,38 +75,34 @@ local function caller()
     return "?"
 end
 
-local installed = false
 local attempt -- the connection under way: a table, replaced or cleared to cancel it
 
 --- Puts these in place of the backend's own, once (each reader's init calls it)
 function Wifi.install()
-    if installed or not Wifi.available() then return end
-    installed = true
+    if not Wifi.available() then return end
     local NetworkMgr = require("ui/network/manager")
-    local own_on, own_off, own_is_on =
-        NetworkMgr.turnOnWifi, NetworkMgr.turnOffWifi, NetworkMgr.isWifiOn
     -- The backend's keep-alive, a local of its initNetworkManager: the same closure its
     -- turnOnWifi schedules, so its own unscheduling still finds it
-    local keepAlive = require("userpatch").getUpValue(own_on, "keepWifiAlive")
+    local keepAlive = require("userpatch").getUpValue(NetworkMgr.turnOnWifi, "keepWifiAlive")
     local leave_switch -- while aborting with the switch off: nothing to disconnect
     local dropping -- while the link drops after turning off: when to stop waiting
 
-    function NetworkMgr:isWifiOn()
+    Patch.wrap(NetworkMgr, "isWifiOn", function(original, self)
         if dropping then
             if time.now() < dropping and NetAgent.linked() then return false end
             dropping = nil
         end
-        return own_is_on(self)
-    end
+        return original(self)
+    end)
 
-    function NetworkMgr:turnOnWifi(complete_callback, interactive)
+    Patch.wrap(NetworkMgr, "turnOnWifi", function(original, self, complete_callback, interactive)
         logger.dbg(
             "pbui: wifi: on asked,",
             interactive and "by the user" or "in the background",
             "from",
             caller()
         )
-        if not Wifi.enabled() then return own_on(self, complete_callback, interactive) end
+        if not Wifi.enabled() then return original(self, complete_callback, interactive) end
         local a = {}
         attempt = a
         dropping = nil
@@ -140,7 +137,7 @@ function Wifi.install()
             done()
             if interactive then
                 logger.dbg("pbui: wifi: no known network, the firmware's dialog")
-                own_on(self, complete_callback, interactive)
+                original(self, complete_callback, interactive)
             else
                 logger.dbg("pbui: wifi: no known network, giving up")
                 self:_abortWifiConnection() -- turns Wi-Fi off, below
@@ -168,11 +165,11 @@ function Wifi.install()
         end
 
         NetAgent.checkSwitch(switchKnown)
-    end
+    end)
 
-    function NetworkMgr:turnOffWifi(complete_callback)
+    Patch.wrap(NetworkMgr, "turnOffWifi", function(original, self, complete_callback)
         logger.dbg("pbui: wifi: off asked from", caller())
-        if not Wifi.enabled() then return own_off(self, complete_callback) end
+        if not Wifi.enabled() then return original(self, complete_callback) end
         attempt = nil
         if keepAlive then UIManager:unschedule(keepAlive) end
         if not leave_switch then
@@ -181,7 +178,7 @@ function Wifi.install()
             NetAgent.disconnect()
         end
         if complete_callback then complete_callback() end
-    end
+    end)
 end
 
 --- The setting, for pbui's settings list (menuitems.lua: Tools > PocketBook UI)

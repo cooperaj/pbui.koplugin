@@ -39,6 +39,7 @@ local DictNote = require("pbui/dict/dictnote")
 local DictPanel = require("pbui/dict/dictpanel")
 local DictText = require("pbui/dict/dicttext")
 local Gcide = require("pbui/dict/gcide")
+local Patch = require("pbui/base/patch")
 local PbMessage = require("pbui/widgets/pbmessage")
 local Selection = require("pbui/notes/selection")
 
@@ -281,38 +282,40 @@ end
 --- Hooks the reader's ReaderDictionary
 function Dictionary.install(ui)
     local dict = ui.dictionary
-    if not dict or dict.pbui_dictionary then return end
-    dict.pbui_dictionary = true
-    local original_show = dict.showDict
-    dict.showDict = function(d, word, results, boxes, link, dict_close_callback)
-        if d.is_wiki or not results or not results[1] then
-            return original_show(d, word, results, boxes, link, dict_close_callback)
+    if not dict then return end
+    Patch.wrap(
+        dict,
+        "showDict",
+        function(original, d, word, results, boxes, link, dict_close_callback)
+            if d.is_wiki or not results or not results[1] then
+                return original(d, word, results, boxes, link, dict_close_callback)
+            end
+            d:dismissLookupInfo()
+            local found = not results[1].no_result
+            local reader = d.ui
+            local m = DictMode.state(reader)
+            local panel
+            panel = Dictionary.show(reader, word, found and results or nil, boxes, {
+                on_close = function()
+                    if m and m.panel == panel then m.panel = nil end
+                    if dict_close_callback then dict_close_callback() end
+                end,
+                -- Dictionary mode's pin and exit, and the page beside the panel
+                mode = m ~= nil,
+                pinned = m and m.pinned,
+                on_action = m and function(action, p)
+                    DictMode.onAction(reader, action, p)
+                end,
+                on_page_tap = m and function(ges)
+                    DictMode.onPageTap(reader, ges)
+                end,
+                on_page_gesture = m and function(ges)
+                    DictMode.onPageGesture(reader, ges)
+                end,
+            })
+            if m then m.panel = panel end
         end
-        d:dismissLookupInfo()
-        local found = not results[1].no_result
-        local reader = d.ui
-        local m = DictMode.state(reader)
-        local panel
-        panel = Dictionary.show(reader, word, found and results or nil, boxes, {
-            on_close = function()
-                if m and m.panel == panel then m.panel = nil end
-                if dict_close_callback then dict_close_callback() end
-            end,
-            -- Dictionary mode's pin and exit, and the page beside the panel
-            mode = m ~= nil,
-            pinned = m and m.pinned,
-            on_action = m and function(action, p)
-                DictMode.onAction(reader, action, p)
-            end,
-            on_page_tap = m and function(ges)
-                DictMode.onPageTap(reader, ges)
-            end,
-            on_page_gesture = m and function(ges)
-                DictMode.onPageGesture(reader, ges)
-            end,
-        })
-        if m then m.panel = panel end
-    end
+    )
 end
 
 return Dictionary

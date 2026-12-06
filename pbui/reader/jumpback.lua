@@ -30,6 +30,7 @@ local Screen = Device.screen
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Options = require("pbui/base/options")
+local Patch = require("pbui/base/patch")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
@@ -233,13 +234,10 @@ end
 --- no set order (pairs), and the page counter's white strip would otherwise cover them
 --- some of the time
 function JumpBack.install(ui, page)
-    if ui.pbui_jumpback_installed then return end
-    ui.pbui_jumpback_installed = true
-    local own_paint = page.paintTo
-    page.paintTo = function(p, bb, x, y)
-        own_paint(p, bb, x, y)
+    Patch.wrap(page, "paintTo", function(original, p, bb, x, y)
+        original(p, bb, x, y)
         JumpBack.paint(ui, bb)
-    end
+    end)
 end
 
 return JumpBack

@@ -42,6 +42,7 @@ local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local NoteEdit = require("pbui/notes/noteedit")
 local NoteKinds = require("pbui/notes/notekinds")
+local Patch = require("pbui/base/patch")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
@@ -192,14 +193,12 @@ end
 --- drawn into the mode's own buffer, so it draws them itself (NoteMode:paintPage).
 function NoteIcons.install(ui)
     local view = ui.view
-    if not view or view.pbui_note_icons then return end
-    view.pbui_note_icons = true
-    local own = view.paintTo
-    view.paintTo = function(v, bb, x, y)
-        local ret = own(v, bb, x, y)
+    if not view then return end
+    Patch.wrap(view, "paintTo", function(original, v, bb, x, y)
+        local ret = original(v, bb, x, y)
         if not ui.pbui_note_mode then NoteIcons.paint(ui, bb, x, y) end
         return ret
-    end
+    end, "note_icons")
 end
 
 -- Taps ------------------------------------------------------------------------------------

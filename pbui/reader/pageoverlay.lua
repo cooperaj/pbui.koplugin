@@ -29,6 +29,7 @@ local T = require("ffi/util").template
 
 local Draw = require("pbui/base/draw")
 local Options = require("pbui/base/options")
+local Patch = require("pbui/base/patch")
 local StatusBar = require("pbui/reader/statusbar")
 local Theme = require("pbui/base/theme")
 
@@ -70,12 +71,11 @@ end
 --- From now on, the book's margins leave room for the lines. Once, before it's laid out.
 function PageOverlay:hookMargins()
     local doc = self.ui.document
-    if not self.ui.rolling or not doc or not doc.setPageMargins or self.hooked then return end
+    if not self.ui.rolling or not doc or not doc.setPageMargins then return end
     self.hooked = true
-    local setPageMargins = doc.setPageMargins
-    doc.setPageMargins = function(d, left, top, right, bottom)
-        return setPageMargins(d, left, top + self:topHeight(), right, bottom + self:bottomHeight())
-    end
+    Patch.wrap(doc, "setPageMargins", function(original, d, left, top, right, bottom)
+        return original(d, left, top + self:topHeight(), right, bottom + self:bottomHeight())
+    end)
 end
 
 --- After a Display switch: the book laid out again for the lines, and redrawn.

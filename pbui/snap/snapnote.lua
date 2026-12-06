@@ -44,6 +44,7 @@ local _ = require("gettext")
 local util = require("util")
 
 local Annotations = require("pbui/notes/annotations")
+local Patch = require("pbui/base/patch")
 local SnapFiles = require("pbui/snap/snapfiles")
 
 local SnapNote = {}
@@ -375,10 +376,8 @@ table.insert(Annotations.MOVED_HOOKS, followMove)
 --- KOReader's page bookmark lookup, looking past screenshot notes (once per reader).
 function SnapNote.install(ui)
     local bookmark = ui.bookmark
-    if not bookmark or bookmark.pbui_snap_dogear then return end
-    bookmark.pbui_snap_dogear = true
-    local own = bookmark.getDogearBookmarkIndex
-    bookmark.getDogearBookmarkIndex = function(self, pn_or_xp)
+    if not bookmark then return end
+    Patch.wrap(bookmark, "getDogearBookmarkIndex", function(original, self, pn_or_xp)
         local annotation = self.ui.annotation
         local all = annotation.annotations
         local others
@@ -394,14 +393,14 @@ function SnapNote.install(ui)
                 table.insert(others, a)
             end
         end
-        if not others then return own(self, pn_or_xp) end
+        if not others then return original(self, pn_or_xp) end
         -- Asked of the list without them, the answer found again in the whole list
         annotation.annotations = others
-        local ok, index = pcall(own, self, pn_or_xp)
+        local ok, index = pcall(original, self, pn_or_xp)
         annotation.annotations = all
         if not ok then error(index) end
         return index and Annotations.indexOf(self.ui.highlight, others[index]) or nil
-    end
+    end)
 end
 
 return SnapNote

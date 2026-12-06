@@ -25,6 +25,7 @@ directly, not the SetNightMode event, which auto warmth answers with a warning d
 ]]
 
 local InkView = require("pbui/base/inkview")
+local Patch = require("pbui/base/patch")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 
@@ -108,15 +109,11 @@ end
 function SystemNight.install(ui)
     if not getSystem() then return end
     local DeviceListener = require("device/devicelistener")
-    if not DeviceListener.pbui_system_night then
-        DeviceListener.pbui_system_night = true
-        local own = DeviceListener.onToggleNightMode
-        DeviceListener.onToggleNightMode = function(...)
-            local r = own(...)
-            tellSystem()
-            return r
-        end
-    end
+    Patch.wrap(DeviceListener, "onToggleNightMode", function(original, ...)
+        local r = original(...)
+        tellSystem()
+        return r
+    end)
     SystemNight.follow(ui)
 end
 

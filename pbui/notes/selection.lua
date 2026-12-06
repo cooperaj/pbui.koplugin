@@ -41,6 +41,7 @@ local Annotations = require("pbui/notes/annotations")
 local Choice = require("pbui/widgets/choice")
 local NoteDialogs = require("pbui/notes/notedialogs")
 local NoteKinds = require("pbui/notes/notekinds")
+local Patch = require("pbui/base/patch")
 local SelectionPopup = require("pbui/notes/selectionpopup")
 
 local Selection = {}
@@ -130,11 +131,11 @@ local function popup(hl, args)
 end
 
 --- The popup for the current selection
-function Selection.showForSelection(hl, original_menu)
+function Selection.showForSelection(hl, show_menu)
     local sel = hl.selected_text
     if not sel then return end
     local boxes = screenBoxes(hl, sel.sboxes or sel.pboxes, selectionPage(sel))
-    if #boxes == 0 then return original_menu(hl) end
+    if #boxes == 0 then return show_menu(hl) end
     -- No fill on the selection: only the popup's marks show it
     if hl.ui.rolling then
         hl.ui.document:clearSelection()
@@ -179,11 +180,11 @@ function Selection.showForSelection(hl, original_menu)
 end
 
 --- The popup for a highlight
-function Selection.showForHighlight(hl, index, original_dialog)
+function Selection.showForHighlight(hl, index, show_dialog)
     local item = hl.ui.annotation.annotations[index]
     if not item then return end
     local boxes = Annotations.highlightBoxes(hl, index)
-    if #boxes == 0 then return original_dialog(hl, index) end
+    if #boxes == 0 then return show_dialog(hl, index) end
     -- Dragging its handles moves its ends, in books KOReader lays out itself (in a PDF it
     -- only moves a highlight's ends word by word, with its highlight dialog's arrows)
     local on_drag, on_drop, drag
@@ -245,19 +246,17 @@ end
 local function replaceFill(ui, hl)
     local doc = ui.document
     if ui.rolling and doc then
-        local get_word, get_text = doc.getWordFromPosition, doc.getTextFromPositions
-        doc.getWordFromPosition = function(d, pos, no_draw)
-            return get_word(d, pos, no_draw or not hl.select_mode)
-        end
-        doc.getTextFromPositions = function(d, p0, p1, no_draw)
-            return get_text(d, p0, p1, no_draw or not hl.select_mode)
-        end
+        Patch.wrap(doc, "getWordFromPosition", function(original, d, pos, no_draw)
+            return original(d, pos, no_draw or not hl.select_mode)
+        end)
+        Patch.wrap(doc, "getTextFromPositions", function(original, d, p0, p1, no_draw)
+            return original(d, p0, p1, no_draw or not hl.select_mode)
+        end)
     end
     local view = ui.view
-    local draw_temp = view.drawTempHighlight
-    view.drawTempHighlight = function(v, ...)
-        if hl.select_mode then return draw_temp(v, ...) end
-    end
+    Patch.wrap(view, "drawTempHighlight", function(original, v, ...)
+        if hl.select_mode then return original(v, ...) end
+    end)
     view:registerViewModule("pbui_selection_marks", {
         paintTo = function(_, bb)
             local marks = currentMarks(hl)
@@ -269,13 +268,11 @@ end
 --- Hooks the reader's ReaderHighlight
 function Selection.install(ui)
     local hl = ui.highlight
-    if not hl or hl.pbui_selection then return end
-    hl.pbui_selection = true
+    if not hl then return end
     replaceFill(ui, hl)
     -- The long press refreshes only the word's box: the handles hang below it
-    local original_hold = hl.onHold
-    hl.onHold = function(h, arg, ges)
-        local res = original_hold(h, arg, ges)
+    Patch.wrap(hl, "onHold", function(original, h, arg, ges)
+        local res = original(h, arg, ges)
         local marks = currentMarks(h)
         if marks then
             UIManager:setDirty(h.dialog, function()
@@ -283,47 +280,45 @@ function Selection.install(ui)
             end)
         end
         return res
-    end
-    local original_menu = hl.onShowHighlightMenu
-    local original_dialog = hl.showHighlightDialog
-    local original_release = hl.onHoldRelease
+    end)
+    local show_dialog = hl.showHighlightDialog
 
     -- A selection's menu (KOReader's "ask" action), unless it's for extending a highlight
-    hl.onShowHighlightMenu = function(h, index)
-        if index or not h.selected_text then return original_menu(h, index) end
-        Selection.showForSelection(h, original_menu)
+    Patch.wrap(hl, "onShowHighlightMenu", function(original, h, index)
+        if index or not h.selected_text then return original(h, index) end
+        Selection.showForSelection(h, original)
         return true
-    end
+    end)
 
     -- A highlight's dialog, wherever KOReader opens it: its popup, note or not. Its note is
     -- reached from the popup's comment button (edit_comment when it has one), as the
     -- firmware's comment is (main.qml's onCreateComment), not from the text
-    hl.showHighlightNoteOrDialog = function(h, index)
-        return Selection.showForHighlight(h, index, original_dialog)
-    end
+    Patch.replace(hl, "showHighlightNoteOrDialog", function(h, index)
+        return Selection.showForHighlight(h, index, show_dialog)
+    end)
 
     -- A tap on a highlight does nothing of its own, as the firmware's (user, 2026-12-03): it
     -- goes on to the page (a page turn, the menu). KOReader's chooser between overlapping
     -- highlights never shows. Its Select mode's taps are answered before this.
-    hl.showChooseHighlightDialog = function()
+    Patch.replace(hl, "showChooseHighlightDialog", function()
         return false
-    end
+    end)
 
-    hl.onHoldRelease = function(h, arg, ges)
+    Patch.wrap(hl, "onHoldRelease", function(original, h, arg, ges)
         if not h.select_mode and h.is_word_selection and h.hold_pos and not h.clear_id then
             -- A long press on a highlight: that highlight's popup
             local index = Annotations.highlightAt(h, h.hold_pos)
             if index then
                 h:_resetHoldTimer(true)
                 h:clear()
-                Selection.showForHighlight(h, index, original_dialog)
+                Selection.showForHighlight(h, index, show_dialog)
                 return true
             end
             -- A long press on a word: the popup, not the dictionary
             h.is_word_selection = false
         end
-        return original_release(h, arg, ges)
-    end
+        return original(h, arg, ges)
+    end)
 end
 
 return Selection

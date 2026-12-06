@@ -20,6 +20,7 @@ local Screen = Device.screen
 
 local Draw = require("pbui/base/draw")
 local Overlay = require("pbui/base/overlay")
+local Patch = require("pbui/base/patch")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
@@ -78,23 +79,22 @@ end
 -- While the text is all selected, the first key replaces it (or deletes it)
 function InputBar:selectable()
     local input = self.input
-    local own_add, own_del = input.addChars, input.delChar
-    input.addChars = function(i, chars)
+    Patch.wrap(input, "addChars", function(original, i, chars)
         if self.selected then
             self.selected = false
             i:setText("")
         end
-        return own_add(i, chars)
-    end
-    input.delChar = function(i)
+        return original(i, chars)
+    end)
+    Patch.wrap(input, "delChar", function(original, i)
         if self.selected then
             self.selected = false
             i:setText("")
             UIManager:setDirty(self, "ui", self.bar)
             return
         end
-        return own_del(i)
-    end
+        return original(i)
+    end)
 end
 
 function InputBar:place()

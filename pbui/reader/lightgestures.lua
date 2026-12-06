@@ -20,6 +20,8 @@ KOReader's DeviceListener takes the light's events before any plugin could, so t
 be stopped later.
 ]]
 
+local Patch = require("pbui/base/patch")
+
 local LightGestures = {}
 
 -- Dispatcher actions taken out of slides: those setting the brightness or warmth, and the
@@ -90,23 +92,19 @@ end
 
 function LightGestures.install(ui)
     local gestures = ui and ui.gestures
-    if not (gestures and gestures.gestureAction and gestures.gestures) or gestures.pbui_light then
-        return
-    end
-    gestures.pbui_light = true
-    local own = gestures.gestureAction
-    gestures.gestureAction = function(g, action, ges)
+    if not (gestures and gestures.gestureAction and gestures.gestures) then return end
+    Patch.wrap(gestures, "gestureAction", function(original, g, action, ges)
         local list = g.gestures[action]
         local filtered, none_left = LightGestures.filter(list, ges)
-        if not filtered then return own(g, action, ges) end
+        if not filtered then return original(g, action, ges) end
         -- Taken, so it does nothing else either (an edge swipe doesn't turn the page)
         if none_left then return true end
         g.gestures[action] = filtered
-        local ok, result = pcall(own, g, action, ges)
+        local ok, result = pcall(original, g, action, ges)
         g.gestures[action] = list
         if not ok then error(result, 0) end
         return result
-    end
+    end)
 end
 
 return LightGestures

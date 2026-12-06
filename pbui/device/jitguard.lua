@@ -24,6 +24,7 @@ back.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local Patch = require("pbui/base/patch")
 local bit = require("bit")
 local jutil = require("jit.util")
 local logger = require("logger")
@@ -274,13 +275,10 @@ end
 --- Checks before each repaint that has something to paint or refresh, once
 function JitGuard.install()
     local UIManager = require("ui/uimanager")
-    if UIManager.pbui_jitguard then return end
-    UIManager.pbui_jitguard = true
-    local own = UIManager._repaint
-    UIManager._repaint = function(um, ...)
+    Patch.wrap(UIManager, "_repaint", function(original, um, ...)
         if next(um._dirty) or um._refresh_stack[1] then JitGuard.check() end
-        return own(um, ...)
-    end
+        return original(um, ...)
+    end)
 end
 
 return JitGuard

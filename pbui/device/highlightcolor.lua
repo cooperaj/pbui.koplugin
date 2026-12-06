@@ -37,6 +37,7 @@ The rules, then, for a non-flashing partial refresh on such a PocketBook (instal
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local Patch = require("pbui/base/patch")
 local bit = require("bit")
 local ffi = require("ffi")
 
@@ -111,12 +112,9 @@ end
 --- (FastBlit's): it's wrapped the same, its methods reached through it.
 local function installView()
     local ReaderView = require("apps/reader/modules/readerview")
-    if ReaderView.highlightcolor_drawHighlightRect then return end
-    local own = ReaderView.drawHighlightRect
-    ReaderView.highlightcolor_drawHighlightRect = own
-    ReaderView.drawHighlightRect = function(view, bb, ...)
-        return own(view, standIn(bb), ...)
-    end
+    Patch.wrap(ReaderView, "drawHighlightRect", function(original, view, bb, ...)
+        return original(view, standIn(bb), ...)
+    end)
 end
 
 --- Whether the screen's KOReader is a colour PocketBook's without koreader-base #2605
@@ -150,8 +148,7 @@ end
 --- The screen's non-flashing partial refreshes of colour (or over colour last shown) go
 --- the way of their flashing counterparts (HQ), where HighlightColor.needsHQ(screen)
 function HighlightColor.installRefresh(screen)
-    if not HighlightColor.needsHQ(screen) or screen.highlightcolor_hq then return end
-    screen.highlightcolor_hq = true
+    if not HighlightColor.needsHQ(screen) then return end
     -- Whether colour was last shown on the panel (#2605's panel_has_color)
     local panel_color = false
     -- Whether the whole screen was just shown in full (KOReader's full refresh: colour and
@@ -161,27 +158,20 @@ function HighlightColor.installRefresh(screen)
     -- flashes more. Kept plain. (A repaint bringing new colour with no input after a full
     -- refresh would go plain too; none is known.)
     local fresh = false
-    local own_full = screen.refreshFullImp
-    if own_full then
-        screen.highlightcolor_refreshFullImp = own_full
-        screen.refreshFullImp = function(fb, ...)
+    if screen.refreshFullImp then
+        Patch.wrap(screen, "refreshFullImp", function(original, fb, ...)
             fresh = true
-            return own_full(fb, ...)
-        end
+            return original(fb, ...)
+        end)
         local UIManager = require("ui/uimanager")
-        if not UIManager.highlightcolor_input then
-            local own_input = UIManager.handleInputEvent
-            UIManager.highlightcolor_input = own_input
-            UIManager.handleInputEvent = function(um, ...)
-                fresh = false
-                return own_input(um, ...)
-            end
-        end
+        Patch.wrap(UIManager, "handleInputEvent", function(original, um, ...)
+            fresh = false
+            return original(um, ...)
+        end)
     end
     for name, hq_name in pairs(HQ_OF) do
-        local own, hq = screen[name], screen[hq_name]
-        screen["highlightcolor_" .. name] = own
-        screen[name] = function(fb, x, y, w, h, dither)
+        local hq = screen[hq_name]
+        Patch.wrap(screen, name, function(original, fb, x, y, w, h, dither)
             local color = dither and true or false
             local use_hq = color or panel_color
             -- A popup opening (HighlightColor.plainRefresh): not upgraded for colour beneath
@@ -213,18 +203,16 @@ function HighlightColor.installRefresh(screen)
                 panel_color = true
             end
             if use_hq then return hq(fb, x, y, w, h, dither) end
-            return own(fb, x, y, w, h, dither)
-        end
+            return original(fb, x, y, w, h, dither)
+        end)
     end
     -- A fast refresh (DynamicUpdate, black and white) without the colour boost, as
     -- koreader-base #2613: on v2026.07.2 a dithered one runs it over the whole screen,
     -- saved and put back (about 200 ms, a pressed button on a tab with colour)
-    local own_fast = screen.refreshFastImp
-    if own_fast then
-        screen.highlightcolor_refreshFastImp = own_fast
-        screen.refreshFastImp = function(fb, x, y, w, h)
-            return own_fast(fb, x, y, w, h, false)
-        end
+    if screen.refreshFastImp then
+        Patch.wrap(screen, "refreshFastImp", function(original, fb, x, y, w, h)
+            return original(fb, x, y, w, h, false)
+        end)
     end
 end
 

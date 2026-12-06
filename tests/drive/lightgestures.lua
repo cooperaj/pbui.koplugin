@@ -7,7 +7,10 @@ return function(d)
     local ui = d.reader()
     local LightGestures = require("pbui/reader/lightgestures")
 
-    d.check(ui.gestures and ui.gestures.pbui_light, "the reader's gestures are hooked")
+    d.check(
+        ui.gestures and require("pbui/base/patch").original(ui.gestures, "gestureAction"),
+        "the reader's gestures are hooked"
+    )
     if not powerd:isFrontlightOn() then powerd:setIntensity(50) end
     powerd:setIntensity(50)
     if Device:hasNaturalLight() then powerd:setWarmth(50) end

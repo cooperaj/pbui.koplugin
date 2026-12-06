@@ -64,6 +64,7 @@ local GLOBE, ENTER, SYM, SPACE = "🌐", "⮠", "⌥", "_"
 local SYMBOLS2 = "=\\<"
 
 local KeyboardEn = require("pbui/widgets/keyboarden")
+local Patch = require("pbui/base/patch")
 -- Where KOReader requires its layouts from: the firmware's English is put there, under a
 -- name of its own, for keyboards to load in place of KOReader's
 local STOCK_EN = "pbui_en_keyboard"
@@ -253,7 +254,9 @@ local DOUBLE_TAP = time.s(0.7)
 local function doubleTapShift(key)
     local kb = key.keyboard
     if key.label ~= SHIFT or kb.symbolmode or not key.callback then return end
-    local own_callback = key.callback
+    -- Not Patch: KOReader's callback is a closure over the key, which Patch's table (weak
+    -- keys, but LuaJIT has no ephemerons) would keep from being freed
+    local tapped = key.callback
     key.callback = function()
         local last = kb.pbui_shift_tapped
         kb.pbui_shift_tapped = nil
@@ -262,7 +265,7 @@ local function doubleTapShift(key)
             kb.shiftmode = false
             return kb:setLayer("Shift")
         end
-        own_callback()
+        tapped()
         if kb.shiftmode then kb.pbui_shift_tapped = time.now() end
     end
 end
@@ -271,7 +274,7 @@ end
 -- "ui" is InkView's PartialUpdate and "fast" its DynamicUpdate, quick enough to keep up
 -- with typing, and a key or a line of typed text is only black and white
 local function asFast(fn, ...)
-    local own = UIManager.setDirty
+    local saved = UIManager.setDirty
     UIManager.setDirty = function(um, widget, mode, ...)
         if mode == "ui" then
             mode = "fast"
@@ -283,26 +286,25 @@ local function asFast(fn, ...)
                 return m, region, dither
             end
         end
-        return own(um, widget, mode, ...)
+        return saved(um, widget, mode, ...)
     end
     local result = { pcall(fn, ...) }
-    UIManager.setDirty = own
+    UIManager.setDirty = saved
     if not result[1] then error(result[2], 0) end
     return unpack(result, 2)
 end
 
 local function patchKeyClass(VirtualKey)
-    local own_init = VirtualKey.init
-    VirtualKey.init = function(key, ...)
-        own_init(key, ...)
+    Patch.wrap(VirtualKey, "init", function(original, key, ...)
+        original(key, ...)
         if not (key.keyboard and key.keyboard.pbui_styled) then return end
         key.pbui_look = look(key)
         doubleTapShift(key)
         local frame = key[1]
-        frame.paintTo = function(f, bb, x, y)
+        Patch.replace(frame, "paintTo", function(f, bb, x, y)
             paintKey(key, f, bb, x, y)
-        end
-    end
+        end)
+    end)
     -- Pressed as the finger comes down, as the firmware's keys are. KOReader only knows a
     -- tap once the finger is lifted, then shows the press, yields 1 ms and lets it go: the
     -- panel, a couple of hundred ms behind, often never shows it. The press is shown on
@@ -313,9 +315,9 @@ local function patchKeyClass(VirtualKey)
         UIManager:unschedule(key.pbui_let_go)
         key:invert(false)
     end
-    local own_key_init = VirtualKey.init
-    VirtualKey.init = function(key, ...)
-        own_key_init(key, ...)
+    -- (a second wrap of init: the touch's, "touch")
+    Patch.wrap(VirtualKey, "init", function(original, key, ...)
+        original(key, ...)
         if not (key.keyboard and key.keyboard.pbui_styled) then return end
         key.ges_events.TouchKey =
             { GestureRange:new { ges = "touch", range = key.ges_events.TapSelect[1].range } }
@@ -323,40 +325,37 @@ local function patchKeyClass(VirtualKey)
         key.pbui_let_go = function()
             letGo(key)
         end
-    end
-    VirtualKey.onTouchKey = function(key)
+    end, "touch")
+    Patch.replace(VirtualKey, "onTouchKey", function(key)
         if not key.pbui_let_go or not key.flash_keyboard or key.skiptap then return false end
         key.pbui_touched = true
         key:invert(true)
         UIManager:scheduleIn(3, key.pbui_let_go)
         return false
-    end
-    local own_tap = VirtualKey.onTapSelect
-    VirtualKey.onTapSelect = function(key, skip_flash, ...)
-        if not key.pbui_touched then return own_tap(key, skip_flash, ...) end
+    end)
+    Patch.wrap(VirtualKey, "onTapSelect", function(original, key, skip_flash, ...)
+        if not key.pbui_touched then return original(key, skip_flash, ...) end
         -- Shown since the touch: let go before the key's action (which may lay out other
         -- keys), and no flash of KOReader's
         letGo(key)
-        return own_tap(key, true, ...)
-    end
+        return original(key, true, ...)
+    end)
     for _, name in ipairs { "onHoldSelect", "onHoldReleaseKey", "onPanReleaseKey", "onSwipeKey" } do
-        local own = VirtualKey[name]
-        if own then
-            VirtualKey[name] = function(key, ...)
+        if VirtualKey[name] then
+            Patch.wrap(VirtualKey, name, function(original, key, ...)
                 letGo(key)
-                return own(key, ...)
-            end
+                return original(key, ...)
+            end)
         end
     end
 
     -- A key let go is refreshed fast (its press is KOReader's "a2" already)
-    local own_update = VirtualKey.update_keyboard
-    VirtualKey.update_keyboard = function(key, want_flash, ...)
+    Patch.wrap(VirtualKey, "update_keyboard", function(original, key, want_flash, ...)
         if want_flash or not (key.keyboard and key.keyboard.pbui_styled) then
-            return own_update(key, want_flash, ...)
+            return original(key, want_flash, ...)
         end
-        return asFast(own_update, key, want_flash, ...)
-    end
+        return asFast(original, key, want_flash, ...)
+    end)
 end
 
 -- Keys with nothing on them, a row's last (the firmware's English has nine letters on
@@ -403,10 +402,10 @@ end
 
 function Keyboard.install()
     local VirtualKeyboard = require("ui/widget/virtualkeyboard")
-    if VirtualKeyboard.pbui_keyboard then return end
-    VirtualKeyboard.pbui_keyboard = true
-    local own_add = VirtualKeyboard.addKeys
-    local VirtualKey = keyClass(own_add)
+    -- Done already (addKeys is the last to be wrapped, below): its class is no longer
+    -- found in the wrapper, as it was in KOReader's own
+    if Patch.original(VirtualKeyboard, "addKeys") then return end
+    local VirtualKey = keyClass(VirtualKeyboard.addKeys)
     if not VirtualKey then
         logger.warn("pbui: KOReader's keyboard has changed, it keeps its own look")
         return
@@ -415,47 +414,43 @@ function Keyboard.install()
 
     -- The text, as it's typed, refreshed fast; its first drawing is the dialog's own
     local InputText = require("ui/widget/inputtext")
-    local own_text_box = InputText.initTextBox
-    InputText.initTextBox = function(it, ...)
+    Patch.wrap(InputText, "initTextBox", function(original, it, ...)
         if it._frame and it.keyboard and it.keyboard.pbui_styled then
-            return asFast(own_text_box, it, ...)
+            return asFast(original, it, ...)
         end
-        return own_text_box(it, ...)
-    end
+        return original(it, ...)
+    end)
 
     -- The firmware's English in place of KOReader's, while a book is open: an instance's
     -- own map of languages to layouts, KOReader's with English changed
-    local own_init = VirtualKeyboard.init
     local stock_map = setmetatable(
         { en = STOCK_EN },
         { __index = VirtualKeyboard.lang_to_keyboard_layout }
     )
-    VirtualKeyboard.init = function(kb, ...)
+    Patch.wrap(VirtualKeyboard, "init", function(original, kb, ...)
         kb.lang_to_keyboard_layout = active() and stock_map or nil
-        return own_init(kb, ...)
-    end
+        return original(kb, ...)
+    end)
 
     -- The firmware's ?123 and ABC always open its first symbols page and come back to
     -- lower case: in its English, they turn shift off (its second page is KOReader's
     -- symbols with shift)
-    local own_set_layer = VirtualKeyboard.setLayer
-    VirtualKeyboard.setLayer = function(kb, key, ...)
+    Patch.wrap(VirtualKeyboard, "setLayer", function(original, kb, key, ...)
         if key == "Sym" and kb.KEYS == KeyboardEn.keys then kb.shiftmode = false end
-        return own_set_layer(kb, key, ...)
-    end
+        return original(kb, key, ...)
+    end)
 
-    local own_close = VirtualKeyboard.onCloseWidget
-    VirtualKeyboard.onCloseWidget = function(kb, ...)
+    Patch.wrap(VirtualKeyboard, "onCloseWidget", function(original, kb, ...)
         freeBoard(kb)
-        return own_close(kb, ...)
-    end
+        return original(kb, ...)
+    end)
 
     -- The keyboard's sizes, before KOReader lays out the keys, then its frame
-    VirtualKeyboard.addKeys = function(kb, ...)
+    Patch.wrap(VirtualKeyboard, "addKeys", function(original, kb, ...)
         if not active() then
             kb.pbui_styled = nil
             kb.key_padding, kb.padding = nil, nil -- the class's own again
-            return own_add(kb, ...)
+            return original(kb, ...)
         end
         kb.pbui_styled = true
         -- The keys are laid out again (another layer, shift): the kept board is out of date
@@ -465,7 +460,7 @@ function Keyboard.install()
         kb.padding = pad
         local rows = #kb.KEYS
         kb.height = rows * key_h + (rows + 1) * gap + 2 * pad
-        local result = own_add(kb, ...)
+        local result = original(kb, ...)
         local frame = kb[1] and kb[1][1]
         if frame then
             removeBlankKeys(kb, frame)
@@ -479,8 +474,7 @@ function Keyboard.install()
             frame.padding_bottom = dp(BOTTOM) - gap
             frame.dimen = frame:getSize()
             kb.dimen = frame.dimen
-            local own_paint = frame.paintTo
-            frame.paintTo = function(f, bb, x, y)
+            Patch.wrap(frame, "paintTo", function(frame_paint, f, bb, x, y)
                 local size = f:getSize()
                 -- KOReader repaints the board whenever anything under it is (the text
                 -- box above it, at every letter typed): the board as last painted, while
@@ -499,7 +493,7 @@ function Keyboard.install()
                     return
                 end
                 Draw.fill(bb, x, y, size.w, size.h, Theme.WHITE)
-                own_paint(f, bb, x, y)
+                frame_paint(f, bb, x, y)
                 Draw.fill(bb, x, y, size.w, 1, Theme.BLACK)
                 -- Kept unless a key shows pressed (its press and release repaint it alone)
                 if pressed then return end
@@ -508,10 +502,10 @@ function Keyboard.install()
                 Draw.copyRaw(buf, bb, 0, 0, x, y, size.w, size.h)
                 kb.pbui_board =
                     { buf = buf, x = x, y = y, inverse = bb:getInverse(), type = bb:getType() }
-            end
+            end)
         end
         return result
-    end
+    end)
 end
 
 return Keyboard

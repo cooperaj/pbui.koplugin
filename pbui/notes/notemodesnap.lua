@@ -24,6 +24,7 @@ local Screen = Device.screen
 local A2 = require("pbui/device/a2")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
+local Patch = require("pbui/base/patch")
 local PbMessage = require("pbui/widgets/pbmessage")
 local SnapNote = require("pbui/snap/snapnote")
 local Snapshot = require("pbui/snap/snapshot")
@@ -191,14 +192,14 @@ end
 --- KOReader's night mode off for the draw (its highlights and images then drawn by day).
 function NoteModeSnap:dayPage()
     local view = self.ui.view
-    local own = type(view.pbui_note_paint) == "function" and view.pbui_note_paint
-    if not own then return end
+    local paint = Patch.original(view, "paintTo", "note_mode")
+    if not paint then return end
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     local buf = Draw.buffer(sw, sh, Screen.bb)
     Draw.fill(buf, 0, 0, sw, sh, Theme.WHITE)
     local night = Screen.night_mode
     Screen.night_mode = false
-    local ok, err = pcall(own, view, buf, 0, 0)
+    local ok, err = pcall(paint, view, buf, 0, 0)
     Screen.night_mode = night
     if not ok then
         buf:free()

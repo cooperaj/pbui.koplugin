@@ -54,6 +54,7 @@ local Icons = require("pbui/base/icons")
 local Keyboard = require("pbui/widgets/keyboard")
 local Options = require("pbui/base/options")
 local Overlay = require("pbui/base/overlay")
+local Patch = require("pbui/base/patch")
 local PbMessage = require("pbui/widgets/pbmessage")
 local Theme = require("pbui/base/theme")
 
@@ -523,20 +524,19 @@ local CLIPBOARD_DELAY = 0.6
 
 function CommentDialog:delayClipboard()
     local input = self.input
-    local own_hold, own_release = input.onHoldTextBox, input.onHoldReleaseTextBox
-    input.onHoldTextBox = function(it, arg, ges)
+    Patch.wrap(input, "onHoldTextBox", function(original, it, arg, ges)
         self:cancelClipboard()
         self.clipboard_later = function()
             self.clipboard_later = nil
-            own_hold(it, arg, ges)
+            original(it, arg, ges)
         end
         UIManager:scheduleIn(CLIPBOARD_DELAY, self.clipboard_later)
         return true
-    end
-    input.onHoldReleaseTextBox = function(it, arg, ges)
+    end)
+    Patch.wrap(input, "onHoldReleaseTextBox", function(original, it, arg, ges)
         if self:cancelClipboard() then return true end
-        return own_release(it, arg, ges)
-    end
+        return original(it, arg, ges)
+    end)
 end
 
 -- Returns true if the menu was still to open
