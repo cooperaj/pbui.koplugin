@@ -199,7 +199,25 @@ return function(d)
     DictMode.enter(d.reader())
     d.wait(0.5)
     d.check(top() == d.reader(), "no message the second time")
+    d.check(DictMode.state(d.reader()) ~= nil, "dictionary mode on again")
+
+    -- One reading mode at a time: note mode leaves dictionary mode
+    local NoteMode = require("pbui/notes/notemode")
+    NoteMode.enter(d.reader(), { quiet = true })
+    d.wait(0.5)
+    d.check(
+        NoteMode.state(d.reader()) ~= nil and DictMode.state(d.reader()) == nil,
+        "entering note mode leaves dictionary mode"
+    )
+    -- ... and dictionary mode leaves note mode
+    DictMode.enter(d.reader())
+    d.wait(0.5)
+    d.check(
+        DictMode.state(d.reader()) ~= nil and NoteMode.state(d.reader()) == nil,
+        "entering dictionary mode leaves note mode"
+    )
     DictMode.exit(d.reader())
+    d.check(d.reader().pbui.state.mode == nil, "no mode left")
 
     ui.dictionary.onLookupWord = own_lookup
     G_reader_settings:delSetting("pbui_dict_mode_notice")

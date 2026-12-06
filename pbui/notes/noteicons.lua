@@ -43,6 +43,7 @@ local Icons = require("pbui/base/icons")
 local NoteEdit = require("pbui/notes/noteedit")
 local NoteKinds = require("pbui/notes/notekinds")
 local Patch = require("pbui/base/patch")
+local ReadingMode = require("pbui/base/readingmode")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
@@ -196,7 +197,7 @@ function NoteIcons.install(ui)
     if not view then return end
     Patch.wrap(view, "paintTo", function(original, v, bb, x, y)
         local ret = original(v, bb, x, y)
-        if not ui.pbui.state.note_mode then NoteIcons.paint(ui, bb, x, y) end
+        if not ReadingMode.active(ui, "note") then NoteIcons.paint(ui, bb, x, y) end
         return ret
     end, "note_icons")
 end

@@ -68,6 +68,7 @@ local NoteModeErase = require("pbui/notes/notemodeerase")
 local NoteModeSnap = require("pbui/notes/notemodesnap")
 local Overlay = require("pbui/base/overlay")
 local Patch = require("pbui/base/patch")
+local ReadingMode = require("pbui/base/readingmode")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
@@ -87,17 +88,19 @@ local HELP_SETTING = "pbui_note_help"
 
 --- The mode's widget, while it's on
 function NoteMode.state(ui)
-    return ui.pbui.state.note_mode
+    return ReadingMode.active(ui, "note")
 end
 
 --- Enters the mode (or gives it, if it's on). args: open_contents (by default the
 --- reader's, ui.pbui.state.open_contents), quiet (no help on entering).
 function NoteMode.enter(ui, args)
     args = args or {}
-    if ui.pbui.state.note_mode then return ui.pbui.state.note_mode end
+    local current = NoteMode.state(ui)
+    if current then return current end
     local m =
         NoteMode:new { ui = ui, open_contents = args.open_contents or ui.pbui.state.open_contents }
-    ui.pbui.state.note_mode = m
+    -- Leaves dictionary mode, if it's on
+    ReadingMode.start(ui, "note", m, NoteMode.exit)
     NoteMode.hookView(ui)
     m:show()
     if not args.quiet and G_reader_settings:nilOrTrue(HELP_SETTING) then m:showHelp() end
@@ -105,7 +108,7 @@ function NoteMode.enter(ui, args)
 end
 
 function NoteMode.exit(ui)
-    local m = ui.pbui.state.note_mode
+    local m = NoteMode.state(ui)
     if m then m:onClose() end
 end
 
@@ -127,7 +130,7 @@ function NoteMode.hookView(ui)
     local view = ui.view
     if not view then return end
     Patch.wrap(view, "paintTo", function(original, v, bb, x, y)
-        local m = ui.pbui.state.note_mode
+        local m = NoteMode.state(ui)
         if not m then return original(v, bb, x, y) end
         return m:paintPage(original, v, bb, x, y)
     end, "note_mode")
@@ -381,7 +384,7 @@ function NoteMode:onClose()
     if self.closed then return true end
     self.closed = true
     self:dropSnapshot()
-    if self.ui.pbui.state.note_mode == self then self.ui.pbui.state.note_mode = nil end
+    if NoteMode.state(self.ui) == self then ReadingMode.clear(self.ui, "note") end
     if self.color_dialog then self.color_dialog:close() end
     if self.ui.highlight then self.ui.highlight:clear() end
     UIManager:close(self, "ui", self.bar)

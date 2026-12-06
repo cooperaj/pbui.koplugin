@@ -393,7 +393,6 @@ function PBUI:showMenu()
         end,
         open_panel = self.open_panel,
         open_note_mode = function()
-            DictMode.exit(self.ui)
             NoteMode.enter(self.ui, {
                 open_contents = function(tab)
                     self:showContents(tab)
