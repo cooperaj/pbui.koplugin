@@ -37,8 +37,8 @@ ui.pbui_edit_snapshot, which main.lua sets: note mode requires this module).
 local Geom = require("ui/geometry")
 local RenderImage = require("ui/renderimage")
 local UIManager = require("ui/uimanager")
-local logger = require("logger")
 local _ = require("gettext")
+local logger = require("logger")
 
 local TextBoxWidget = require("ui/widget/textboxwidget")
 
@@ -53,7 +53,7 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local SnapPreview = CheckDialog:extend{
+local SnapPreview = CheckDialog:extend {
     name = "pbui_snap_preview",
     -- The screenshot note
     item = nil,
@@ -72,13 +72,21 @@ local function loadCrop(item, max_w, max_h)
     local path = SnapNote.cropPath(item)
     local image = path and RenderImage:renderImageFile(path)
     if not image then
-        logger.warn("pbui: no screenshot to preview", item.pbui_snapshot and item.pbui_snapshot.file)
+        logger.warn(
+            "pbui: no screenshot to preview",
+            item.pbui_snapshot and item.pbui_snapshot.file
+        )
         return
     end
     local w, h = image:getWidth(), image:getHeight()
     local scale = math.min(1, max_w / w, max_h / h)
     if scale < 1 then
-        return RenderImage:scaleBlitBuffer(image, math.max(1, math.ceil(w * scale)), math.max(1, math.ceil(h * scale)), true)
+        return RenderImage:scaleBlitBuffer(
+            image,
+            math.max(1, math.ceil(w * scale)),
+            math.max(1, math.ceil(h * scale)),
+            true
+        )
     end
     return image
 end
@@ -101,15 +109,25 @@ function SnapPreview:layout(sw, sh)
     if self.has_comment then
         local text_w = col_w - 2 * dp(11) - 2 - 2 * dp(11)
         local max_text_h = landscape and dp(140) or dp(240)
-        self.comment_text = TextBoxWidget:new{
-            text = note, face = Theme.face("body"), width = text_w,
-            height = max_text_h, height_adjust = true, height_overflow_show_ellipsis = true,
+        self.comment_text = TextBoxWidget:new {
+            text = note,
+            face = Theme.face("body"),
+            width = text_w,
+            height = max_text_h,
+            height_adjust = true,
+            height_overflow_show_ellipsis = true,
         }
         local text_h = math.max(dp(54), math.min(max_text_h, self.comment_text:getSize().h))
         comment_h = text_h + 2 * dp(11) + 2
     end
     -- Everything down the dialog but the crop
-    local fixed = dp(18) + dp(30) + 1 + dp(19) + dp(19) + 1 + buttons_h
+    local fixed = dp(18)
+        + dp(30)
+        + 1
+        + dp(19)
+        + dp(19)
+        + 1
+        + buttons_h
         + (self.has_comment and dp(19) + comment_h or 0)
     local max_h = sh - 2 * margin - fixed - border
     local max_w = col_w - 2 * dp(11) - 1
@@ -118,17 +136,25 @@ function SnapPreview:layout(sw, sh)
     local ih = self.image and self.image:getHeight() or dp(54)
     -- Laid out from the dialog's top
     local y = border + dp(18)
-    self.title_rel = Geom:new{ x = col_x + dp(9), y = y, w = col_w - dp(9) - dp(34), h = dp(30) - dp(6) }
-    self.close_rel = Geom:new{ x = col_x + col_w - dp(34), y = y + dp(30) - dp(2) - close.h, w = dp(34), h = close.h }
+    self.title_rel =
+        Geom:new { x = col_x + dp(9), y = y, w = col_w - dp(9) - dp(34), h = dp(30) - dp(6) }
+    self.close_rel = Geom:new {
+        x = col_x + col_w - dp(34),
+        y = y + dp(30) - dp(2) - close.h,
+        w = dp(34),
+        h = close.h,
+    }
     y = y + dp(30)
     self.line1 = { x = col_x, y = y, w = col_w }
     y = y + 1 + dp(19)
-    local ix = (landscape and not self.has_comment) and math.floor((w - iw - 1) / 2) or col_x + dp(11)
-    self.image_rel = Geom:new{ x = ix, y = y, w = iw, h = ih }
+    local ix = (landscape and not self.has_comment) and math.floor((w - iw - 1) / 2)
+        or col_x + dp(11)
+    self.image_rel = Geom:new { x = ix, y = y, w = iw, h = ih }
     y = y + ih + 1
     if self.has_comment then
         y = y + dp(19)
-        self.comment_rel = Geom:new{ x = col_x + dp(11), y = y, w = col_w - 2 * dp(11), h = comment_h }
+        self.comment_rel =
+            Geom:new { x = col_x + dp(11), y = y, w = col_w - 2 * dp(11), h = comment_h }
         y = y + comment_h
     end
     y = y + dp(19)
@@ -141,19 +167,30 @@ function SnapPreview:layout(sw, sh)
     local text_w = Draw.textWidth(text, face)
     self.edit_text = text
     -- The button's own padding before its icon, dp(8), and dp(10) to its text (the capture)
-    self.edit_rel = Geom:new{ x = col_x, y = y, w = dp(8) + edit_icon.w + dp(10) + text_w + dp(11), h = buttons_h }
-    self.edit_icon_rel = Geom:new{ x = col_x + dp(8), y = y, w = edit_icon.w, h = buttons_h }
-    self.edit_text_rel = Geom:new{ x = col_x + dp(8) + edit_icon.w + dp(10), y = y, w = text_w + dp(11), h = buttons_h }
+    self.edit_rel = Geom:new {
+        x = col_x,
+        y = y,
+        w = dp(8) + edit_icon.w + dp(10) + text_w + dp(11),
+        h = buttons_h,
+    }
+    self.edit_icon_rel = Geom:new { x = col_x + dp(8), y = y, w = edit_icon.w, h = buttons_h }
+    self.edit_text_rel = Geom:new {
+        x = col_x + dp(8) + edit_icon.w + dp(10),
+        y = y,
+        w = text_w + dp(11),
+        h = buttons_h,
+    }
     local trash = Icons.size("trash")
     local comment = Icons.size("comment")
-    self.trash_rel = Geom:new{ x = col_x + col_w - trash.w, y = y, w = trash.w, h = buttons_h }
+    self.trash_rel = Geom:new { x = col_x + col_w - trash.w, y = y, w = trash.w, h = buttons_h }
     -- Add comment: without a comment, and where the note has a word to highlight
     self.add_rel = nil
     if not self.has_comment and SnapNote.canComment(self.item) then
-        self.add_rel = Geom:new{ x = self.trash_rel.x - comment.w, y = y, w = comment.w, h = buttons_h }
+        self.add_rel =
+            Geom:new { x = self.trash_rel.x - comment.w, y = y, w = comment.w, h = buttons_h }
     end
     y = y + buttons_h + border
-    self.dialog = Geom:new{ x = margin, y = math.floor((sh - y) / 2), w = w, h = y }
+    self.dialog = Geom:new { x = margin, y = math.floor((sh - y) / 2), w = w, h = y }
 end
 
 function SnapPreview:paintTo(bb)
@@ -167,16 +204,15 @@ function SnapPreview:paintTo(bb)
     Draw.fill(bb, d.x + l1.x, d.y + l1.y, l1.w, 1, Theme.BLACK)
     -- The crop, framed: the frame a pixel beyond its right and bottom, as the firmware's
     local r = self:abs(self.image_rel)
-    if self.image then
-        Draw.blitFrom(bb, self.image, r.x, r.y, 0, 0, r.w, r.h)
-    end
+    if self.image then Draw.blitFrom(bb, self.image, r.x, r.y, 0, 0, r.w, r.h) end
     bb:paintBorder(r.x, r.y, r.w + 1, r.h + 1, 1, Theme.BLACK)
     -- The comment in its box, the pointer over the box's top line
     if self.comment_rel then
         local c = self:abs(self.comment_rel)
         bb:paintBorder(c.x, c.y, c.w, c.h, 1, Theme.BLACK)
         local pointer = Icons.size("note_comment_pointer")
-        local pr = Geom:new{ x = c.x + dp(16), y = c.y - pointer.h + 1, w = pointer.w, h = pointer.h }
+        local pr =
+            Geom:new { x = c.x + dp(16), y = c.y - pointer.h + 1, w = pointer.w, h = pointer.h }
         Draw.fill(bb, pr.x, c.y, pr.w, 1, Theme.WHITE)
         Draw.iconInk(bb, "note_comment_pointer", pr)
         local t = self.comment_text
@@ -191,7 +227,11 @@ function SnapPreview:paintTo(bb)
         Draw.invertRegion(bb, e.x, e.y, e.w, e.h)
     end
     if self.add_rel then
-        Draw.icon(bb, self.pressed == "comment" and "comment_inv" or "comment", self:abs(self.add_rel))
+        Draw.icon(
+            bb,
+            self.pressed == "comment" and "comment_inv" or "comment",
+            self:abs(self.add_rel)
+        )
     end
     Draw.icon(bb, self.pressed == "trash" and "ps_trash_inv" or "trash", self:abs(self.trash_rel))
 end
@@ -211,10 +251,12 @@ end
 function SnapPreview:editComment()
     local ui = self.ui
     self:letGo()
-    NoteDialogs.editComment(ui.highlight, self.item, SnapNote.COMMENT, { on_done = function(item)
-        self:onClose()
-        SnapPreview.open(ui, item)
-    end })
+    NoteDialogs.editComment(ui.highlight, self.item, SnapNote.COMMENT, {
+        on_done = function(item)
+            self:onClose()
+            SnapPreview.open(ui, item)
+        end,
+    })
 end
 
 -- The preview redrawn with its buttons let go, before a dialog opens over it: the dialog
@@ -224,7 +266,6 @@ function SnapPreview:letGo()
     UIManager:forceRePaint()
 end
 
-
 -- The trash: at once without a comment, else the firmware's three-button dialog
 function SnapPreview:delete()
     local ui, item = self.ui, self.item
@@ -233,7 +274,7 @@ function SnapPreview:delete()
         return self:onClose()
     end
     self:letGo()
-    CommonDialog:new{
+    CommonDialog:new({
         title = _("Screenshot"),
         text = _("Do you want to delete the whole note, comment or screenshot?"),
         buttons = { _("Delete all"), _("Delete screenshot"), _("Delete comment") },
@@ -250,7 +291,7 @@ function SnapPreview:delete()
                 SnapPreview.open(ui, new)
             end
         end,
-    }:show()
+    }):show()
 end
 
 -- Edit screenshot: note mode, with the note's area up again
@@ -265,10 +306,34 @@ end
 function SnapPreview:onTap(_, ges)
     local pos = ges.pos
     local controls = {
-        { "close", self.close_rel, function() self:onClose() end },
-        { "edit", self.edit_rel, function() self:editShot() end },
-        { "comment", self.add_rel, function() self:editComment() end },
-        { "trash", self.trash_rel, function() self:delete() end },
+        {
+            "close",
+            self.close_rel,
+            function()
+                self:onClose()
+            end,
+        },
+        {
+            "edit",
+            self.edit_rel,
+            function()
+                self:editShot()
+            end,
+        },
+        {
+            "comment",
+            self.add_rel,
+            function()
+                self:editComment()
+            end,
+        },
+        {
+            "trash",
+            self.trash_rel,
+            function()
+                self:delete()
+            end,
+        },
     }
     for _, c in ipairs(controls) do
         local rect = c[2] and self:abs(c[2])
@@ -283,7 +348,7 @@ end
 
 --- Opens the preview of a screenshot note.
 function SnapPreview.open(ui, item)
-    local preview = SnapPreview:new{ ui = ui, item = item }
+    local preview = SnapPreview:new { ui = ui, item = item }
     preview:show()
     return preview
 end

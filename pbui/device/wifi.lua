@@ -30,17 +30,17 @@ Off in the settings (Tools > PocketBook UI), the backend's own calls run.
 ]]
 
 local InfoMessage = require("ui/widget/infomessage")
-local UIManager = require("ui/uimanager")
-local logger = require("logger")
 local NetAgent = require("pbui/device/netagent")
-local time = require("ui/time")
+local UIManager = require("ui/uimanager")
 local _ = require("gettext")
+local logger = require("logger")
+local time = require("ui/time")
 
 local Wifi = {
     -- Seconds
     connect_interactive = 15, -- for the connection, from the user's toggle
-    connect_background = 10,  -- for anything else's, shorter so the radio's off before a sleep
-    disconnect_timeout = 15,  -- at most, for the link to drop
+    connect_background = 10, -- for anything else's, shorter so the radio's off before a sleep
+    disconnect_timeout = 15, -- at most, for the link to drop
 }
 
 function Wifi.enabled()
@@ -63,8 +63,11 @@ local function caller()
         local info = debug.getinfo(level, "Sl")
         if not info then break end
         local src = info.short_src or "?"
-        if info.what ~= "C" and not src:find("ui/network/", 1, true)
-                and not src:find("pbui/device/wifi.lua", 1, true) then
+        if
+            info.what ~= "C"
+            and not src:find("ui/network/", 1, true)
+            and not src:find("pbui/device/wifi.lua", 1, true)
+        then
             return (src:match("[^/]*/[^/]*$") or src) .. ":" .. tostring(info.currentline)
         end
     end
@@ -79,12 +82,13 @@ function Wifi.install()
     if installed or not Wifi.available() then return end
     installed = true
     local NetworkMgr = require("ui/network/manager")
-    local own_on, own_off, own_is_on = NetworkMgr.turnOnWifi, NetworkMgr.turnOffWifi, NetworkMgr.isWifiOn
+    local own_on, own_off, own_is_on =
+        NetworkMgr.turnOnWifi, NetworkMgr.turnOffWifi, NetworkMgr.isWifiOn
     -- The backend's keep-alive, a local of its initNetworkManager: the same closure its
     -- turnOnWifi schedules, so its own unscheduling still finds it
     local keepAlive = require("userpatch").getUpValue(own_on, "keepWifiAlive")
     local leave_switch -- while aborting with the switch off: nothing to disconnect
-    local dropping     -- while the link drops after turning off: when to stop waiting
+    local dropping -- while the link drops after turning off: when to stop waiting
 
     function NetworkMgr:isWifiOn()
         if dropping then
@@ -95,17 +99,23 @@ function Wifi.install()
     end
 
     function NetworkMgr:turnOnWifi(complete_callback, interactive)
-        logger.dbg("pbui: wifi: on asked,", interactive and "by the user" or "in the background",
-            "from", caller())
+        logger.dbg(
+            "pbui: wifi: on asked,",
+            interactive and "by the user" or "in the background",
+            "from",
+            caller()
+        )
         if not Wifi.enabled() then return own_on(self, complete_callback, interactive) end
         local a = {}
         attempt = a
         dropping = nil
         local started = time.now()
-        local function elapsed() return time.to_s(time.now() - started) end
+        local function elapsed()
+            return time.to_s(time.now() - started)
+        end
         local note
         if interactive then
-            note = InfoMessage:new{ text = _("Connecting to Wi-Fi…") }
+            note = InfoMessage:new { text = _("Connecting to Wi-Fi…") }
             UIManager:show(note)
         end
         local function done()
@@ -140,8 +150,11 @@ function Wifi.install()
         local function switchKnown(on)
             if attempt ~= a then return end
             if not on and not interactive then
-                logger.dbg("pbui: wifi: the panel's Wi-Fi is",
-                    on == false and "off" or "unknown", "- not connecting")
+                logger.dbg(
+                    "pbui: wifi: the panel's Wi-Fi is",
+                    on == false and "off" or "unknown",
+                    "- not connecting"
+                )
                 done()
                 leave_switch = true
                 self:_abortWifiConnection()
@@ -176,7 +189,9 @@ function Wifi.setting()
     return {
         id = "silent_wifi",
         text = _("Connect without the network dialog"),
-        explanation = _("Turns Wi-Fi on and off in the background. Known networks connect without the network dialog or a wait."),
+        explanation = _(
+            "Turns Wi-Fi on and off in the background. Known networks connect without the network dialog or a wait."
+        ),
         get = Wifi.enabled,
         set = Wifi.setEnabled,
         available = Wifi.available,

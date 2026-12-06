@@ -17,7 +17,11 @@ return function(d)
     local panel = UIManager._window_stack[#UIManager._window_stack].widget
     local r = panel.header.settings
     local bright = 0
-    for _, p in ipairs({ { r.x + 3, r.y + 3 }, { r.x + r.w - 4, r.y + 3 }, { r.x + 3, r.y + r.h - 4 } }) do
+    for _, p in ipairs {
+        { r.x + 3, r.y + 3 },
+        { r.x + r.w - 4, r.y + 3 },
+        { r.x + 3, r.y + r.h - 4 },
+    } do
         -- What's shown is the buffer inverted
         local v = Screen.bb:getPixel(p[1], p[2]):getColor8().a
         if Screen.bb:getInverse() == 1 then v = 255 - v end

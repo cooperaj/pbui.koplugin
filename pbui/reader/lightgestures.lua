@@ -60,14 +60,19 @@ function LightGestures.filter(list, ges)
     local LIGHT_ACTIONS = LightGestures.isSlide(ges) and SLIDE_ACTIONS or OTHER_ACTIONS
     local found = false
     for k in pairs(list) do
-        if LIGHT_ACTIONS[k] then found = true break end
+        if LIGHT_ACTIONS[k] then
+            found = true
+            break
+        end
     end
     if not found then return nil end
     local out, left = {}, 0
     for k, v in pairs(list) do
         if k == "settings" and type(v) == "table" then
             local s = {}
-            for sk, sv in pairs(v) do s[sk] = sv end
+            for sk, sv in pairs(v) do
+                s[sk] = sv
+            end
             if type(v.order) == "table" then
                 s.order = {}
                 for _i, name in ipairs(v.order) do
@@ -85,7 +90,9 @@ end
 
 function LightGestures.install(ui)
     local gestures = ui and ui.gestures
-    if not (gestures and gestures.gestureAction and gestures.gestures) or gestures.pbui_light then return end
+    if not (gestures and gestures.gestureAction and gestures.gestures) or gestures.pbui_light then
+        return
+    end
     gestures.pbui_light = true
     local own = gestures.gestureAction
     gestures.gestureAction = function(g, action, ges)

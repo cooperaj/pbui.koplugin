@@ -18,11 +18,11 @@ The status bar's handle opens the system panel, as it does from the menu; the re
 bar takes taps so they don't turn the page. Its clock is redrawn every minute.
 ]]
 
+local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
-local Device = require("device")
 local Screen = Device.screen
 local _ = require("gettext")
 local T = require("ffi/util").template
@@ -40,7 +40,9 @@ PageOverlay.__index = PageOverlay
 --- ui: the ReaderUI. open_panel: opens the system panel.
 function PageOverlay:new(o)
     o = setmetatable(o, self)
-    o.tickClock = function() o:onClockTick() end
+    o.tickClock = function()
+        o:onClockTick()
+    end
     return o
 end
 
@@ -111,10 +113,14 @@ end
 -- Text whose bottom sits at bottom, centred on cx. Qt's bottom-aligned text sits dp(2.3)
 -- lower than KOReader's text box, as in the menu's page number.
 local function textAt(bb, text, face, cx, bottom, align)
-    local tw = TextWidget:new{ text = text, face = face }
+    local tw = TextWidget:new { text = text, face = face }
     local size = tw:getSize()
     local x = cx - math.floor(size.w / 2)
-    if align == "right" then x = cx - size.w elseif align == "left" then x = cx end
+    if align == "right" then
+        x = cx - size.w
+    elseif align == "left" then
+        x = cx
+    end
     tw:paintTo(bb, x, bottom - size.h + dp(2.3))
     tw:free()
     return size
@@ -133,7 +139,8 @@ function PageOverlay:paintPager(bb, x, y, w, h)
     local left_face = Theme.facePoints(7)
     if pages then
         local line_h = Theme.lineHeight("body_small")
-        local counter_bottom = left and bottom - dp(19) or strip_y + math.floor((strip_h + line_h) / 2)
+        local counter_bottom = left and bottom - dp(19)
+            or strip_y + math.floor((strip_h + line_h) / 2)
         -- " / " in the middle, the page before it and the total after it
         local current, total = self:counter()
         local sep = textAt(bb, " / ", counter_face, cx, counter_bottom)
@@ -156,7 +163,7 @@ function PageOverlay:paintTo(bb, x, y)
     local w, h = Screen:getWidth(), Screen:getHeight()
     if Options.statusBar() then
         if not self.status_bar or self.status_bar.width ~= w then
-            self.status_bar = StatusBar:new{ width = w, owner = self.ui }
+            self.status_bar = StatusBar:new { width = w, owner = self.ui }
         end
         self.status_bar:paintTo(bb, x, y)
     end
@@ -166,7 +173,7 @@ end
 -- The status bar's taps and clock -------------------------------------------------------
 
 function PageOverlay:statusBarRect()
-    return Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = self:topHeight() }
+    return Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = self:topHeight() }
 end
 
 --- Registers or removes the bar's tap zone and clock to match the setting.
@@ -174,27 +181,40 @@ function PageOverlay:updateStatusBar()
     local ui = self.ui
     if Options.statusBar() then
         local h = self:topHeight()
-        ui:registerTouchZones({
+        ui:registerTouchZones {
             {
                 id = "pbui_status_bar_tap",
                 ges = "tap",
-                screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = h / Screen:getHeight() },
-                overrides = { "tap_forward", "tap_backward", "readermenu_tap", "readermenu_ext_tap",
-                              "readerconfigmenu_tap", "readerconfigmenu_ext_tap" },
-                handler = function(ges) return self:onStatusBarTap(ges) end,
+                screen_zone = {
+                    ratio_x = 0,
+                    ratio_y = 0,
+                    ratio_w = 1,
+                    ratio_h = h / Screen:getHeight(),
+                },
+                overrides = {
+                    "tap_forward",
+                    "tap_backward",
+                    "readermenu_tap",
+                    "readermenu_ext_tap",
+                    "readerconfigmenu_tap",
+                    "readerconfigmenu_ext_tap",
+                },
+                handler = function(ges)
+                    return self:onStatusBarTap(ges)
+                end,
             },
-        })
+        }
         self:scheduleClock()
     else
         if ui.unRegisterTouchZones then
-            ui:unRegisterTouchZones({ { id = "pbui_status_bar_tap" } })
+            ui:unRegisterTouchZones { { id = "pbui_status_bar_tap" } }
         end
         UIManager:unschedule(self.tickClock)
     end
 end
 
 function PageOverlay:onStatusBarTap(ges)
-    local bar = self.status_bar or StatusBar:new{ width = Screen:getWidth() }
+    local bar = self.status_bar or StatusBar:new { width = Screen:getWidth() }
     local handle = bar:getHandleArea()
     local pos = ges.pos
     if pos.x >= handle.x and pos.x < handle.x + handle.w and pos.y < handle.y + handle.h then
@@ -220,7 +240,9 @@ function PageOverlay:repaintStatusBar()
     if not Options.statusBar() then return end
     local view = self.ui.view
     if view and view.dialog then
-        UIManager:setDirty(view.dialog, function() return "ui", self:statusBarRect() end)
+        UIManager:setDirty(view.dialog, function()
+            return "ui", self:statusBarRect()
+        end)
     end
 end
 

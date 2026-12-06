@@ -6,7 +6,11 @@ return function(d)
     local Options = require("pbui/base/options")
     local Theme = require("pbui/base/theme")
     local UIManager = require("ui/uimanager")
-    local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
+    local ui = setmetatable({}, {
+        __index = function(_, k)
+            return d.reader()[k]
+        end,
+    })
     -- As a new user has them
     Options.setPages(true)
     Options.setPagesLeft(false)
@@ -26,7 +30,9 @@ return function(d)
     end
     local before = margins()
     local Screen = require("device").screen
-    local function bookTop() return Screen:scaleBySize(ui.document.configurable.t_page_margin) end
+    local function bookTop()
+        return Screen:scaleBySize(ui.document.configurable.t_page_margin)
+    end
     local book_top_before = bookTop()
 
     -- Status bar and pages left, from the Display tab
@@ -44,8 +50,10 @@ return function(d)
     local after = margins()
     -- The status bar's room, and the book's own top margin as the middle preset has it with
     -- the status bar (options.lua: the firmware's "pager-panel" 2.4% for "pager"'s 3%)
-    d.check(after.top == before.top + Theme.status_bar_height + Theme.line + bookTop() - book_top_before,
-        "room for the status bar: " .. before.top .. " to " .. after.top)
+    d.check(
+        after.top == before.top + Theme.status_bar_height + Theme.line + bookTop() - book_top_before,
+        "room for the status bar: " .. before.top .. " to " .. after.top
+    )
     d.check(after.bottom == before.bottom, "the page line's room unchanged: " .. after.bottom)
     d.tap(632, 400) -- close the sheet
     d.wait(1)

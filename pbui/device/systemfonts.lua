@@ -10,8 +10,8 @@ local ConfirmBox = require("ui/widget/confirmbox")
 local Event = require("ui/event")
 local Theme = require("pbui/base/theme")
 local UIManager = require("ui/uimanager")
-local logger = require("logger")
 local _ = require("gettext")
+local logger = require("logger")
 
 local SystemFonts = {}
 
@@ -20,8 +20,10 @@ local asked = false
 function SystemFonts.offer()
     if asked or not Theme.needs_system_fonts then return end
     asked = true
-    UIManager:show(ConfirmBox:new{
-        text = _("PocketBook UI uses your PocketBook's own fonts, to look like its reader. KOReader needs its system fonts setting on to use them.\n\nEnable system fonts and restart KOReader?"),
+    UIManager:show(ConfirmBox:new {
+        text = _(
+            "PocketBook UI uses your PocketBook's own fonts, to look like its reader. KOReader needs its system fonts setting on to use them.\n\nEnable system fonts and restart KOReader?"
+        ),
         ok_text = _("Enable and restart"),
         ok_callback = function()
             logger.info("pbui: system fonts enabled, restarting")

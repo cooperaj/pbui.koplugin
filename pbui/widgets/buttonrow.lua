@@ -40,9 +40,7 @@ function ButtonRow.new(args)
     local h = args.min_h or dp(56)
     -- Where the line after the i-th button is
     local function divider(i)
-        if args.qml then
-            return border - 2 - i + i * math.floor((w - 2 * border) / n + 0.5)
-        end
+        if args.qml then return border - 2 - i + i * math.floor((w - 2 * border) / n + 0.5) end
         return math.floor(w * i / n)
     end
     -- The line above, in the row's height (qml) or over it
@@ -51,13 +49,17 @@ function ButtonRow.new(args)
         -- Its share of the box, inside the border, between the lines
         local x0 = i == 1 and border or divider(i - 1) + 1
         local x1 = i == n and w - border or divider(i)
-        local text = TextBoxWidget:new{ text = label:upper(), face = face, width = x1 - x0 - 2 * dp(10),
-                                        alignment = "center" }
+        local text = TextBoxWidget:new {
+            text = label:upper(),
+            face = face,
+            width = x1 - x0 - 2 * dp(10),
+            alignment = "center",
+        }
         h = math.max(h, text:getSize().h + dp(8) + line)
         self.cells[i] = { label = label, x = x0, w = x1 - x0, text = text }
     end
     for _, c in ipairs(self.cells) do
-        c.rel = Geom:new{ x = c.x, y = y + 1, w = c.w, h = h - line }
+        c.rel = Geom:new { x = c.x, y = y + 1, w = c.w, h = h - line }
     end
     self.h = h + 1 - line
     return self
@@ -79,13 +81,15 @@ end
 --- The button at pos (on the screen) in the dialog at d: its number and rect, if any
 function ButtonRow:at(d, pos)
     for i, c in ipairs(self.cells) do
-        local r = Geom:new{ x = d.x + c.rel.x, y = d.y + c.rel.y, w = c.rel.w, h = c.rel.h }
+        local r = Geom:new { x = d.x + c.rel.x, y = d.y + c.rel.y, w = c.rel.w, h = c.rel.h }
         if pos:intersectWith(r) then return i, r end
     end
 end
 
 function ButtonRow:free()
-    for _, c in ipairs(self.cells) do c.text:free() end
+    for _, c in ipairs(self.cells) do
+        c.text:free()
+    end
 end
 
 return ButtonRow

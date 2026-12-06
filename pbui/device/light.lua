@@ -39,16 +39,25 @@ local Light = {}
 
 -- The firmware's functions, or false
 local function getSystem()
-    return InkView.load("frontlight Auto", [[
+    return InkView.load(
+        "frontlight Auto",
+        [[
         int hw_is_frontlight_auto_supported(void);
         int hw_is_frontlight_color_supported(void);
         int hw_is_frontlight_auto(void);
         int hw_is_frontlight_color_auto(void);
         void hw_set_frontlight_auto_enabled(int);
         void hw_set_frontlight_color_auto_enabled(int);
-    ]], { "hw_is_frontlight_auto_supported", "hw_is_frontlight_color_supported",
-        "hw_is_frontlight_auto", "hw_is_frontlight_color_auto",
-        "hw_set_frontlight_auto_enabled", "hw_set_frontlight_color_auto_enabled" })
+    ]],
+        {
+            "hw_is_frontlight_auto_supported",
+            "hw_is_frontlight_color_supported",
+            "hw_is_frontlight_auto",
+            "hw_is_frontlight_color_auto",
+            "hw_set_frontlight_auto_enabled",
+            "hw_set_frontlight_color_auto_enabled",
+        }
+    )
 end
 
 -- hw_is_frontlight_auto_supported()'s value for brightness by the time of day
@@ -93,8 +102,10 @@ end
 --- by a light sensor, or warmth's, keeps the plain lamp.
 function Light.isStatusAuto()
     local iv = getSystem()
-    return iv and iv.hw_is_frontlight_auto_supported() == AUTO_BY_TIME
-        and iv.hw_is_frontlight_auto() ~= 0 or false
+    return iv
+            and iv.hw_is_frontlight_auto_supported() == AUTO_BY_TIME
+            and iv.hw_is_frontlight_auto() ~= 0
+        or false
 end
 
 -- KOReader's auto warmth set to stop managing the warmth: it keeps managing night mode if
@@ -130,7 +141,9 @@ function Light.setAuto(id, on, ui)
         G_reader_settings:makeTrue("autowarmth_control_warmth")
         if aw.activate == AUTOWARMTH_OFF then
             -- The mode it was last turned off from, as it doesn't keep one of its own
-            aw:onAutoWarmthMode(G_reader_settings:readSetting("pbui_autowarmth_mode") or AUTOWARMTH_SUN)
+            aw:onAutoWarmthMode(
+                G_reader_settings:readSetting("pbui_autowarmth_mode") or AUTOWARMTH_SUN
+            )
         else
             aw:scheduleMidnightUpdate()
         end

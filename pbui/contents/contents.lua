@@ -43,9 +43,9 @@ local Annotations = require("pbui/notes/annotations")
 local Book = require("pbui/base/book")
 local BookInfo = require("pbui/contents/bookinfo")
 local Choice = require("pbui/widgets/choice")
-local Notes = require("pbui/contents/notes")
 local Draw = require("pbui/base/draw")
 local InputBar = require("pbui/widgets/inputbar")
+local Notes = require("pbui/contents/notes")
 local Overlay = require("pbui/base/overlay")
 local RowList = require("pbui/widgets/rowlist")
 local StatusBar = require("pbui/reader/statusbar")
@@ -55,14 +55,14 @@ local Theme = require("pbui/base/theme")
 local dp = Theme.dp
 local fd = Theme.fromDesign
 
-local SIDE = 18     -- separatorSideOffset
-local INDENT = 24   -- a contents level
+local SIDE = 18 -- separatorSideOffset
+local INDENT = 24 -- a contents level
 -- The pressed frame (Frame.qml): the shared controls' defaultBorderThickness, 6 pixels
 local FRAME = 6
 
 -- The screen ----------------------------------------------------------------------------
 
-local Contents = Overlay:extend{
+local Contents = Overlay:extend {
     name = "pbui_contents",
     ui = nil,
     -- The tab to open on: "contents", "bookmarks", "notes" or "info"
@@ -73,13 +73,23 @@ local Contents = Overlay:extend{
 
 function Contents:init()
     self.covers_fullscreen = true
-    self.status_bar = StatusBar:new{ width = Screen:getWidth(), owner = self }
-    self:keys{ Close = "Back" }
+    self.status_bar = StatusBar:new { width = Screen:getWidth(), owner = self }
+    self:keys { Close = "Back" }
     self.tabs = {
         { id = "contents", icon = "list_menu", title = _("Contents"), list = self:contentsList() },
-        { id = "bookmarks", icon = "audio_book_bookmark_white", title = _("Bookmarks"), list = self:bookmarksList() },
-        { id = "notes", icon = "note", title = _("Notes"), list = Notes:new{ ui = self.ui } },
-        { id = "info", icon = "info", title = _("Book info"), list = BookInfo:new{ ui = self.ui } },
+        {
+            id = "bookmarks",
+            icon = "audio_book_bookmark_white",
+            title = _("Bookmarks"),
+            list = self:bookmarksList(),
+        },
+        { id = "notes", icon = "note", title = _("Notes"), list = Notes:new { ui = self.ui } },
+        {
+            id = "info",
+            icon = "info",
+            title = _("Book info"),
+            list = BookInfo:new { ui = self.ui },
+        },
     }
     for i, t in ipairs(self.tabs) do
         if t.id == self.tab then self.current = i end
@@ -93,12 +103,14 @@ end
 
 function Contents:layout()
     local w, h = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
-    self:listen{ "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
-    if self.status_bar.width ~= w then self.status_bar = StatusBar:new{ width = w, owner = self } end
+    self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
+    self:listen { "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
+    if self.status_bar.width ~= w then
+        self.status_bar = StatusBar:new { width = w, owner = self }
+    end
     local icon = Theme.icon_size
     local header_y = Theme.status_bar_height + Theme.line
-    self.header = Geom:new{ x = 0, y = header_y, w = w, h = Theme.status_bar_height_panel }
+    self.header = Geom:new { x = 0, y = header_y, w = w, h = Theme.status_bar_height_panel }
     self.back_rect = Theme.headerIconRect(dp(10), header_y)
     self.header_line_y = header_y + self.header.h - Theme.line
     -- The tabs, as high as the header, sharing the width
@@ -107,11 +119,16 @@ function Contents:layout()
     local x = 0
     for i, t in ipairs(self.tabs) do
         local tw = math.floor(w * i / #self.tabs) - x
-        t.rect = Geom:new{ x = x, y = tabs_y, w = tw, h = tabs_h }
+        t.rect = Geom:new { x = x, y = tabs_y, w = tw, h = tabs_h }
         x = x + tw
     end
     self.tabs_line_y = tabs_y + tabs_h - Theme.line
-    self.body = Geom:new{ x = 0, y = self.tabs_line_y + Theme.line, w = w, h = h - self.tabs_line_y - Theme.line }
+    self.body = Geom:new {
+        x = 0,
+        y = self.tabs_line_y + Theme.line,
+        w = w,
+        h = h - self.tabs_line_y - Theme.line,
+    }
     local list = self.tabs[self.current].list
     if list then list:layout(self.body) end
     -- A tab showing a picture (Book info's cover) asks for dithered refreshes, as KOReader's
@@ -125,7 +142,7 @@ end
 --- Opens the notes' text size panel over the header for a list with textSize() and
 --- setTextSize(step, keep).
 function Contents:openSizePanel(list)
-    self.size_panel = TextSizePanel:new{ screen = self, list = list }
+    self.size_panel = TextSizePanel:new { screen = self, list = list }
     self:redraw(self.size_panel:area())
 end
 
@@ -141,7 +158,12 @@ function Contents:headerButtons()
     local bx = self.dimen.w - fd(20)
     for i = #buttons, 1, -1 do
         bx = bx - icon
-        buttons[i].rect = Geom:new{ x = bx, y = header_rect.y + math.floor((header_rect.h - icon) / 2), w = icon, h = icon }
+        buttons[i].rect = Geom:new {
+            x = bx,
+            y = header_rect.y + math.floor((header_rect.h - icon) / 2),
+            w = icon,
+            h = icon,
+        }
         bx = bx - fd(12)
     end
     return buttons
@@ -166,9 +188,20 @@ function Contents:paintTo(bb, x, y)
     local tw = Draw.textWidth(title, face)
     local cx = math.floor(w / 2)
     if tw <= 2 * math.min(cx - left, right - cx) then
-        Draw.text(bb, title, face, Geom:new{ x = 0, y = header_rect.y, w = w, h = header_rect.h - Theme.line })
+        Draw.text(
+            bb,
+            title,
+            face,
+            Geom:new { x = 0, y = header_rect.y, w = w, h = header_rect.h - Theme.line }
+        )
     else
-        Draw.text(bb, title, face, Geom:new{ x = left, y = header_rect.y, w = right - left, h = header_rect.h - Theme.line }, "left")
+        Draw.text(
+            bb,
+            title,
+            face,
+            Geom:new { x = left, y = header_rect.y, w = right - left, h = header_rect.h - Theme.line },
+            "left"
+        )
     end
     -- The tab's buttons: inverted in a black circle while their popup is open
     for _, b in ipairs(header_buttons) do
@@ -271,11 +304,15 @@ function Contents:controlAt(pos)
         if c or pos:intersectWith(panel:area()) then return c end
     end
     if pos:intersectWith(self.back_rect) then
-        return Overlay.control(self, "pressed_back", true, self.back_rect, function() self:onClose() end)
+        return Overlay.control(self, "pressed_back", true, self.back_rect, function()
+            self:onClose()
+        end)
     end
     for _, b in ipairs(self:headerButtons()) do
         if pos:intersectWith(b.rect) then
-            return Overlay.control(self, "pressed_header", b.id, b.rect, function() self:headerButton(b) end)
+            return Overlay.control(self, "pressed_header", b.id, b.rect, function()
+                self:headerButton(b)
+            end)
         end
     end
     local list = self.tabs[self.current].list
@@ -285,7 +322,11 @@ end
 function Contents:onTap(_, ges)
     local pos = ges.pos
     if pos:intersectWith(self.status_bar:getHandleArea()) then
-        if self.open_panel then self.open_panel(function() self:onClose() end) end
+        if self.open_panel then
+            self.open_panel(function()
+                self:onClose()
+            end)
+        end
         return true
     end
     if self:tapControl(pos) then return true end
@@ -361,7 +402,13 @@ function Contents:contentsList()
         local parents = {}
         for i, item in ipairs(toc.toc or {}) do
             local depth = item.depth or 1
-            local e = { index = i, title = item.title, page = item.page, xpointer = item.xpointer, depth = depth }
+            local e = {
+                index = i,
+                title = item.title,
+                page = item.page,
+                xpointer = item.xpointer,
+                depth = depth,
+            }
             parents[depth] = e
             e.parent = depth > 1 and parents[depth - 1] or nil
             if e.parent then e.parent.has_children = true end
@@ -394,10 +441,15 @@ function Contents:contentsList()
 
     local function iconRect(row, r)
         local icon = Theme.icon_size
-        return Geom:new{ x = dp(SIDE) + dp(10) + (row.depth - 1) * dp(INDENT), y = r.y, w = icon, h = r.h - Theme.line }
+        return Geom:new {
+            x = dp(SIDE) + dp(10) + (row.depth - 1) * dp(INDENT),
+            y = r.y,
+            w = icon,
+            h = r.h - Theme.line,
+        }
     end
 
-    list = RowList:new{
+    list = RowList:new {
         rows = function()
             if not entries then load() end
             local rows = {}
@@ -421,12 +473,11 @@ function Contents:contentsList()
         paintRow = function(bb, row, r, pressed)
             local side = dp(SIDE)
             local is_current = current ~= nil and row.index == current
-            if is_current then
-                Draw.fill(bb, side, r.y, r.w - 2 * side, r.h, Theme.BLACK)
-            end
+            if is_current then Draw.fill(bb, side, r.y, r.w - 2 * side, r.h, Theme.BLACK) end
             local body_h = r.h - Theme.line
             if row.has_children then
-                local name = (expanded[row] and "minus" or "plus") .. (pressed == "icon" and "_inv" or "")
+                local name = (expanded[row] and "minus" or "plus")
+                    .. (pressed == "icon" and "_inv" or "")
                 if is_current then
                     Draw.iconInverted(bb, name, iconRect(row, r))
                 else
@@ -440,12 +491,31 @@ function Contents:contentsList()
                 page = ui.pagemap:getXPointerPageLabel(row.xpointer, true) or page
             end
             local pw = Draw.textWidth(page, Theme.face("body"))
-            rowText(bb, page, Geom:new{ x = page_right - pw, y = r.y, w = pw, h = body_h }, "right", is_current)
+            rowText(
+                bb,
+                page,
+                Geom:new { x = page_right - pw, y = r.y, w = pw, h = body_h },
+                "right",
+                is_current
+            )
             local title_w = page_right - pw - dp(8) - text_x
-            rowText(bb, row.title or "", Geom:new{ x = text_x, y = r.y, w = title_w, h = body_h }, "left", is_current)
+            rowText(
+                bb,
+                row.title or "",
+                Geom:new { x = text_x, y = r.y, w = title_w, h = body_h },
+                "left",
+                is_current
+            )
             if pressed == "row" then
                 local t = FRAME
-                bb:paintBorder(side, r.y, r.w - 2 * side, body_h, t, is_current and Theme.WHITE or Theme.BLACK)
+                bb:paintBorder(
+                    side,
+                    r.y,
+                    r.w - 2 * side,
+                    body_h,
+                    t,
+                    is_current and Theme.WHITE or Theme.BLACK
+                )
             end
         end,
         select = function(row, part)
@@ -460,7 +530,10 @@ function Contents:contentsList()
             if not entries then return nil end
             local nested = false
             for _, e in ipairs(entries) do
-                if e.has_children then nested = true break end
+                if e.has_children then
+                    nested = true
+                    break
+                end
             end
             if not nested then return nil end
             return anyClosed() and _("Expand all") or _("Collapse all")
@@ -485,7 +558,7 @@ end
 -- Rename (the `bookmarks-tab-rename` capture): the firmware's input bar with the name, all
 -- selected
 function Contents:renameBookmark(item, list)
-    InputBar.rename{
+    InputBar.rename {
         text = bookmarkName(item),
         on_enter = function(text)
             Annotations.renameBookmark(self.ui, item, text)
@@ -496,7 +569,7 @@ end
 
 function Contents:bookmarksList()
     local ui = self.ui
-    return RowList:new{
+    return RowList:new {
         rows = function()
             local rows = {}
             local annotation = ui.annotation
@@ -506,10 +579,16 @@ function Contents:bookmarksList()
                 if ui.bookmark.getBookmarkType(item) == "bookmark" and not item.pbui_snapshot then
                     local pageno = item.pageno
                         or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
-                    table.insert(rows, { item = item, pageno = pageno, label = ui.bookmark:getBookmarkPageString(item.page) })
+                    table.insert(rows, {
+                        item = item,
+                        pageno = pageno,
+                        label = ui.bookmark:getBookmarkPageString(item.page),
+                    })
                 end
             end
-            table.sort(rows, function(a, b) return (a.pageno or 0) < (b.pageno or 0) end)
+            table.sort(rows, function(a, b)
+                return (a.pageno or 0) < (b.pageno or 0)
+            end)
             return rows
         end,
         -- The firmware's message (the `bookmarks-tab-empty` capture)
@@ -518,14 +597,24 @@ function Contents:bookmarksList()
             local side = dp(SIDE)
             local icon = Theme.icon_size
             local body_h = r.h - Theme.line
-            local icon_rect = Geom:new{ x = side + dp(10), y = r.y, w = icon, h = body_h }
+            local icon_rect = Geom:new { x = side + dp(10), y = r.y, w = icon, h = body_h }
             Draw.icon(bb, "bookmark_on", icon_rect)
             local page = tostring(row.label or row.pageno or "")
             local page_right = r.w - side - dp(24)
             local pw = Draw.textWidth(page, Theme.face("body"))
-            rowText(bb, page, Geom:new{ x = page_right - pw, y = r.y, w = pw, h = body_h }, "right")
+            rowText(
+                bb,
+                page,
+                Geom:new { x = page_right - pw, y = r.y, w = pw, h = body_h },
+                "right"
+            )
             local tx = icon_rect.x + icon + dp(8)
-            rowText(bb, bookmarkName(row.item), Geom:new{ x = tx, y = r.y, w = page_right - pw - dp(8) - tx, h = body_h }, "left")
+            rowText(
+                bb,
+                bookmarkName(row.item),
+                Geom:new { x = tx, y = r.y, w = page_right - pw - dp(8) - tx, h = body_h },
+                "left"
+            )
             if pressed then
                 bb:paintBorder(side, r.y, r.w - 2 * side, body_h, FRAME, Theme.BLACK)
             end
@@ -534,28 +623,39 @@ function Contents:bookmarksList()
         -- the row, Open | Rename | Delete; its Delete asks nothing first (user, 2026-12-02)
         hold = function(row, rect, done)
             local list = self.tabs[self.current].list
-            Choice:new{
-                row = rect,
-                plain = true,
-                fit = true,
-                choices = {
-                    { text = _("Open"), callback = function()
-                        done()
-                        list.select(row)
-                    end },
-                    { text = _("Rename"), callback = function()
-                        done()
-                        self:renameBookmark(row.item, list)
-                    end },
-                    { text = _("Delete"), callback = function()
-                        done()
-                        local index = Annotations.indexOf(ui.highlight, row.item)
-                        if index then ui.bookmark:removeItem(row.item, index) end
-                        list:refresh()
-                    end },
-                },
-                on_cancel = done,
-            }:show()
+            Choice
+                :new({
+                    row = rect,
+                    plain = true,
+                    fit = true,
+                    choices = {
+                        {
+                            text = _("Open"),
+                            callback = function()
+                                done()
+                                list.select(row)
+                            end,
+                        },
+                        {
+                            text = _("Rename"),
+                            callback = function()
+                                done()
+                                self:renameBookmark(row.item, list)
+                            end,
+                        },
+                        {
+                            text = _("Delete"),
+                            callback = function()
+                                done()
+                                local index = Annotations.indexOf(ui.highlight, row.item)
+                                if index then ui.bookmark:removeItem(row.item, index) end
+                                list:refresh()
+                            end,
+                        },
+                    },
+                    on_cancel = done,
+                })
+                :show()
         end,
         select = function(row)
             if ui.bookmark.gotoBookmark then

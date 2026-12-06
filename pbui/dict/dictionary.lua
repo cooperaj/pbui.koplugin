@@ -74,10 +74,13 @@ local function save(ui, panel, senses)
     })
     panel:setHasNote(true)
     -- The firmware's message (Dictionary.qml's saveNote): the word in bold, for 4 seconds
-    local before, after = _("Translation for %1 has been saved to your Notes"):match("^(.-)%%1(.*)$")
-    PbMessage.info{
+    local before, after =
+        _("Translation for %1 has been saved to your Notes"):match("^(.-)%%1(.*)$")
+    PbMessage.info {
         parts = { { text = before }, { text = panel.word, bold = true }, { text = after } },
-        icon = "done", timeout = 4, skippable = true,
+        icon = "done",
+        timeout = 4,
+        skippable = true,
     }
 end
 
@@ -85,7 +88,7 @@ local function marker(ui, panel)
     local hl = ui.highlight
     if panel.has_note then
         -- The firmware's (Dictionary.qml's deleteNoteConfirmationDialog): CANCEL | OK
-        PbMessage.confirm{
+        PbMessage.confirm {
             text = _("Are you sure you want to delete the note?"),
             skippable = true,
             on_ok = function()
@@ -103,17 +106,17 @@ local function marker(ui, panel)
     local result = panel:result()
     local mode = Dictionary.noteMode()
     local wants_definition = result and (mode == "definition" or mode == "all")
-    if not wants_definition then
-        return save(ui, panel, nil)
-    end
+    if not wants_definition then return save(ui, panel, nil) end
     local groups = Gcide.parse(result)
     if groups and Gcide.count(groups) > 1 then
-        DefSelect:new{
+        DefSelect:new({
             word = panel.word,
             groups = groups,
             boxes = panel.boxes,
-            on_done = function(senses) save(ui, panel, senses) end,
-        }:show()
+            on_done = function(senses)
+                save(ui, panel, senses)
+            end,
+        }):show()
     elseif groups then
         save(ui, panel, { { pos = groups[1].pos, text = groups[1].senses[1] } })
     else
@@ -131,10 +134,14 @@ local function chooseDictionary(ui, panel)
         table.insert(choices, { text = name, checked = name == current })
     end
     if #choices == 0 then return end
-    Choice:new{
+    Choice:new({
         choices = choices,
-        center = panel.at_top and Geom:new{ x = 0, y = panel.panel.y + panel.panel.h, w = Screen:getWidth(), h = Screen:getHeight() - panel.panel.h }
-            or Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = panel.panel.y },
+        center = panel.at_top and Geom:new {
+            x = 0,
+            y = panel.panel.y + panel.panel.h,
+            w = Screen:getWidth(),
+            h = Screen:getHeight() - panel.panel.h,
+        } or Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = panel.panel.y },
         on_choose = function(i)
             local name = choices[i].text
             local preferred = { name }
@@ -151,7 +158,7 @@ local function chooseDictionary(ui, panel)
             -- Shown at once, without a message, as the firmware's
             panel:showResult(index or 0)
         end,
-    }:show()
+    }):show()
 end
 
 local function more(ui, panel)
@@ -159,39 +166,63 @@ local function more(ui, panel)
     local mode = Dictionary.noteMode()
     local note_choices = {}
     for _, m in ipairs(Dictionary.NOTE_MODES) do
-        table.insert(note_choices, { text = m[2], checked = m[1] == mode, callback = function()
-            G_reader_settings:saveSetting(NOTE_SETTING, m[1])
-        end })
+        table.insert(note_choices, {
+            text = m[2],
+            checked = m[1] == mode,
+            callback = function()
+                G_reader_settings:saveSetting(NOTE_SETTING, m[1])
+            end,
+        })
     end
     local extras = {
-        { text = _("Wikipedia"), callback = function()
-            panel:onClose()
-            ui:handleEvent(Event:new("LookupWikipedia", word))
-        end },
-        { text = _("Translate"), callback = function()
-            require("ui/translator"):showTranslation(word, true)
-        end },
-        { text = _("Search"), callback = function()
-            panel:onClose()
-            ui.search:searchText(word)
-        end },
+        {
+            text = _("Wikipedia"),
+            callback = function()
+                panel:onClose()
+                ui:handleEvent(Event:new("LookupWikipedia", word))
+            end,
+        },
+        {
+            text = _("Translate"),
+            callback = function()
+                require("ui/translator"):showTranslation(word, true)
+            end,
+        },
+        {
+            text = _("Search"),
+            callback = function()
+                panel:onClose()
+                ui.search:searchText(word)
+            end,
+        },
     }
     if Device:hasClipboard() then
-        table.insert(extras, { text = C_("Text", "Copy"), callback = function()
-            Device.input.setClipboardText(word)
-            PbMessage.info{ text = _("Selection copied to clipboard."), icon = "done", skippable = true }
-        end })
+        table.insert(extras, {
+            text = C_("Text", "Copy"),
+            callback = function()
+                Device.input.setClipboardText(word)
+                PbMessage.info {
+                    text = _("Selection copied to clipboard."),
+                    icon = "done",
+                    skippable = true,
+                }
+            end,
+        })
     end
-    Choice:new{
+    Choice:new({
         choices = {
-            { text = _("Font size of the definition"), icon = "font_size", callback = function()
-                panel:setFontMode(true)
-            end },
+            {
+                text = _("Font size of the definition"),
+                icon = "font_size",
+                callback = function()
+                    panel:setFontMode(true)
+                end,
+            },
             { text = _("Save as a note"), icon = "marker_settings", sublist = note_choices },
             { text = _("More"), icon = "more", sublist = extras, plain_sublist = true },
         },
         center = panel.panel,
-    }:show()
+    }):show()
 end
 
 --- Shows a lookup in the panel. Returns it.
@@ -202,7 +233,7 @@ function Dictionary.show(ui, word, results, boxes, opts)
     local hl = ui.highlight
     local source, note = DictNote.forPanel(ui)
     local panel
-    panel = DictPanel:new{
+    panel = DictPanel:new {
         word = word,
         results = results,
         boxes = boxes,
@@ -214,10 +245,14 @@ function Dictionary.show(ui, word, results, boxes, opts)
         on_page_tap = opts.on_page_tap,
         on_page_gesture = opts.on_page_gesture,
         on_action = function(action, b)
-            if action == "marker" then marker(ui, panel)
-            elseif action == "choose" then chooseDictionary(ui, panel)
-            elseif action == "more" then more(ui, panel)
-            elseif opts.on_action then opts.on_action(action, panel, b)
+            if action == "marker" then
+                marker(ui, panel)
+            elseif action == "choose" then
+                chooseDictionary(ui, panel)
+            elseif action == "more" then
+                more(ui, panel)
+            elseif opts.on_action then
+                opts.on_action(action, panel, b)
             end
         end,
         on_close = function()
@@ -233,7 +268,11 @@ function Dictionary.show(ui, word, results, boxes, opts)
     if hl then
         local marks = Selection.marksRegion(hl)
         hl.pbui_dict = panel
-        if marks then UIManager:setDirty(hl.dialog, function() return "ui", marks end) end
+        if marks then
+            UIManager:setDirty(hl.dialog, function()
+                return "ui", marks
+            end)
+        end
     end
     panel:show()
     return panel
@@ -262,9 +301,15 @@ function Dictionary.install(ui)
             -- Dictionary mode's pin and exit, and the page beside the panel
             mode = m ~= nil,
             pinned = m and m.pinned,
-            on_action = m and function(action, p) DictMode.onAction(reader, action, p) end,
-            on_page_tap = m and function(ges) DictMode.onPageTap(reader, ges) end,
-            on_page_gesture = m and function(ges) DictMode.onPageGesture(reader, ges) end,
+            on_action = m and function(action, p)
+                DictMode.onAction(reader, action, p)
+            end,
+            on_page_tap = m and function(ges)
+                DictMode.onPageTap(reader, ges)
+            end,
+            on_page_gesture = m and function(ges)
+                DictMode.onPageGesture(reader, ges)
+            end,
         })
         if m then m.panel = panel end
     end

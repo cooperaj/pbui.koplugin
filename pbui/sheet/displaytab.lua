@@ -23,37 +23,61 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local DisplayTab = ScrollList.into({})
+local DisplayTab = ScrollList.into {}
 DisplayTab.__index = DisplayTab
 
 local function rows(ui, page)
-    local function relayout() if page then page:relayout() end end
+    local function relayout()
+        if page then page:relayout() end
+    end
     return {
         {
-            icon = "bp_display_pages", text = _("Pages"),
+            icon = "bp_display_pages",
+            text = _("Pages"),
             get = Options.pages,
-            set = function(on) Options.setPages(on) relayout() end,
+            set = function(on)
+                Options.setPages(on)
+                relayout()
+            end,
         },
         {
-            icon = "bp_dicplay_status_bar", text = _("Status Bar"),
+            icon = "bp_dicplay_status_bar",
+            text = _("Status Bar"),
             get = Options.statusBar,
-            set = function(on) Options.setStatusBar(on) relayout() end,
+            set = function(on)
+                Options.setStatusBar(on)
+                relayout()
+            end,
         },
         {
-            icon = "bp_pages_till_the_end_of_chapter", text = _("Pages left until the end of chapter"),
+            icon = "bp_pages_till_the_end_of_chapter",
+            text = _("Pages left until the end of chapter"),
             get = Options.pagesLeft,
-            set = function(on) Options.setPagesLeft(on) relayout() end,
+            set = function(on)
+                Options.setPagesLeft(on)
+                relayout()
+            end,
         },
         {
-            icon = "bp_paging_method", text = _("Built-in page numbering"),
-            enabled = function() return Options.hasPageMap(ui) end,
-            get = function() return Options.pageLabels(ui) end,
-            set = function(on) Options.setPageLabels(ui, on) end,
+            icon = "bp_paging_method",
+            text = _("Built-in page numbering"),
+            enabled = function()
+                return Options.hasPageMap(ui)
+            end,
+            get = function()
+                return Options.pageLabels(ui)
+            end,
+            set = function(on)
+                Options.setPageLabels(ui, on)
+            end,
         },
         {
-            icon = "pbui_koreader_status_bar", text = _("KOReader status bar"),
+            icon = "pbui_koreader_status_bar",
+            text = _("KOReader status bar"),
             get = Options.koreaderFooter,
-            set = function(on) Options.setKoreaderFooter(ui, on) end,
+            set = function(on)
+                Options.setKoreaderFooter(ui, on)
+            end,
         },
     }
 end
@@ -73,10 +97,16 @@ function DisplayTab:layout(body)
     self.body = body
     self.row_h = Theme.icon_size + dp(2.7) + Theme.line
     if not self.scroll then
-        self.scroll = DragScroll:new{
-            area = function() return self.body end,
-            height = function() return #self.items * self.row_h end,
-            redraw = function(mode) self.sheet:redraw(self.body, mode) end,
+        self.scroll = DragScroll:new {
+            area = function()
+                return self.body
+            end,
+            height = function()
+                return #self.items * self.row_h
+            end,
+            redraw = function(mode)
+                self.sheet:redraw(self.body, mode)
+            end,
         }
     end
     self.scroll.offset = self.scroll:clamp(self.scroll.offset)
@@ -84,7 +114,12 @@ end
 
 -- Rows cut off at the top run up under the tabs, which the sheet draws after
 function DisplayTab:rowRect(i)
-    return Geom:new{ x = 0, y = self.body.y + (i - 1) * self.row_h - self.scroll.offset, w = self.body.w, h = self.row_h }
+    return Geom:new {
+        x = 0,
+        y = self.body.y + (i - 1) * self.row_h - self.scroll.offset,
+        w = self.body.w,
+        h = self.row_h,
+    }
 end
 
 local function enabled(item)
@@ -96,19 +131,26 @@ function DisplayTab:paintRow(bb, item, r)
     Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.WHITE)
     local on = enabled(item)
     local color = on and Theme.BLACK or Theme.GREY
-    local icon_rect = Geom:new{ x = dp(26), y = r.y, w = icon, h = icon }
+    local icon_rect = Geom:new { x = dp(26), y = r.y, w = icon, h = icon }
     Draw.icon(bb, item.icon, icon_rect)
 
     local checked = item.get()
     if self.pending and self.pending.item == item then checked = self.pending.on end
     local name = checked and (on and "switch_on" or "switch_on_disabled") or "switch_off"
     local switch = Icons.widget(name)
-    local sw = switch and switch:getSize() or Geom:new{ w = 0, h = 0 }
+    local sw = switch and switch:getSize() or Geom:new { w = 0, h = 0 }
     local sx = r.w - dp(31) - sw.w
     if switch then switch:paintTo(bb, sx, r.y + math.floor((icon - sw.h) / 2)) end
 
     local tx = icon_rect.x + icon + dp(12)
-    Draw.text(bb, item.text, Theme.face("body"), Geom:new{ x = tx, y = r.y, w = sx - dp(12) - tx, h = icon }, "left", color)
+    Draw.text(
+        bb,
+        item.text,
+        Theme.face("body"),
+        Geom:new { x = tx, y = r.y, w = sx - dp(12) - tx, h = icon },
+        "left",
+        color
+    )
 
     Draw.fill(bb, dp(17), r.y + r.h - Theme.line, r.w - 2 * dp(17), Theme.line, Theme.BLACK)
 end
@@ -141,6 +183,5 @@ function DisplayTab:onTap(pos)
         end
     end
 end
-
 
 return DisplayTab

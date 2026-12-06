@@ -31,7 +31,11 @@ return function(d)
 
     local function save(x0, x1, y, note)
         hl.selected_text = Annotations.textBetween(hl, { x = x0, y = y }, { x = x1, y = y })
-        return Annotations.saveSelection(hl, hl.selected_text, { color = "yellow", note = note, extend = false })
+        return Annotations.saveSelection(
+            hl,
+            hl.selected_text,
+            { color = "yellow", note = note, extend = false }
+        )
     end
     -- A phrase, a commented word inside it, a plain mark two lines down, a comment two more
     local phrase = save(200, 900, lines[2])
@@ -46,8 +50,12 @@ return function(d)
         local want = { ... }
         if #list ~= #want then return false end
         local set = {}
-        for _, it in ipairs(list) do set[it] = true end
-        for _, it in ipairs(want) do if not set[it] then return false end end
+        for _, it in ipairs(list) do
+            set[it] = true
+        end
+        for _, it in ipairs(want) do
+            if not set[it] then return false end
+        end
         return true
     end
 
@@ -75,18 +83,27 @@ return function(d)
     -- Which carry a note
     d.check(not NoteKinds.hasNote(phrase) and not NoteKinds.hasNote(below), "plain marks: no note")
     d.check(NoteKinds.hasNote(inner) and NoteKinds.hasNote(last), "comments: a note")
-    d.check(NoteKinds.hasNote({ drawer = "lighten", pbui_snapshot = { file = "x" } }), "a screenshot: a note")
-    d.check(NoteKinds.hasNote({ drawer = "lighten", note = "  " }) == false, "a blank comment: none")
+    d.check(
+        NoteKinds.hasNote { drawer = "lighten", pbui_snapshot = { file = "x" } },
+        "a screenshot: a note"
+    )
+    d.check(NoteKinds.hasNote { drawer = "lighten", note = "  " } == false, "a blank comment: none")
 
-    for _, it in ipairs({ last, below, inner, phrase }) do Annotations.delete(hl, it) end
+    for _, it in ipairs { last, below, inner, phrase } do
+        Annotations.delete(hl, it)
+    end
     UIManager:setDirty(ui, "ui")
     d.wait(1)
 
     -- Note mode's eraser
     local NoteMode = require("pbui/notes/notemode")
     local _ = require("gettext")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
-    local function exists(it) return Annotations.indexOf(hl, it) ~= nil end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
+    local function exists(it)
+        return Annotations.indexOf(hl, it) ~= nil
+    end
     phrase = save(200, 900, lines[2])
     local comment = save(200, 900, lines[4], "a comment")
     local long = save(200, 900, lines[6], string.rep("b", 60))
@@ -96,7 +113,9 @@ return function(d)
     G_reader_settings:saveSetting("pbui_note_help", false)
     local m = NoteMode.enter(ui, {})
     d.wait(1.5)
-    local function centre(r) return r.x + r.w / 2, r.y + r.h / 2 end
+    local function centre(r)
+        return r.x + r.w / 2, r.y + r.h / 2
+    end
     d.tap(centre(m:button("eraser").rect))
     d.wait(0.5)
     d.check(m.tool == "eraser", "the eraser chosen")
@@ -116,8 +135,11 @@ return function(d)
     d.tap(centre(r))
     d.wait(1)
     local q = top()
-    d.check(q.name == "pbui_question" and q.text == 'This note contains the comment "a comment" Delete comment?',
-        "a comment: asked, quoting it: " .. tostring(q.text))
+    d.check(
+        q.name == "pbui_question"
+            and q.text == 'This note contains the comment "a comment" Delete comment?',
+        "a comment: asked, quoting it: " .. tostring(q.text)
+    )
     d.check(q.cells[1].label == _("No") and q.cells[2].label == _("Yes"), "NO | YES")
     d.shot("eraser-question")
     d.button(q, 1)
@@ -133,7 +155,13 @@ return function(d)
     d.tap(centre(onScreen(long)))
     d.wait(1)
     q = top()
-    d.check(q.text == 'This note contains the comment "' .. string.rep("b", 50) .. '..." Delete comment?', "cut at 50: " .. tostring(q.text))
+    d.check(
+        q.text
+            == 'This note contains the comment "'
+                .. string.rep("b", 50)
+                .. '..." Delete comment?',
+        "cut at 50: " .. tostring(q.text)
+    )
     d.button(q, 1)
 
     -- A drag down over a plain mark and two comments: the plain one at once, then one
@@ -147,7 +175,10 @@ return function(d)
     d.wait(1)
     q = top()
     d.check(not exists(plain2), "the drag: the plain mark gone at once")
-    d.check(q.name == "pbui_question" and q.text == T(_("Delete comments: %1?"), 2), "one question for both: " .. tostring(q.text))
+    d.check(
+        q.name == "pbui_question" and q.text == T(_("Delete comments: %1?"), 2),
+        "one question for both: " .. tostring(q.text)
+    )
     d.button(q, 2)
     d.check(not exists(long) and not exists(second), "YES: both deleted")
 
@@ -159,8 +190,10 @@ return function(d)
     r = onScreen(quick)
     d.swipe(r.x + 5, r.y + r.h / 2, r.x + r.w - 5, r.y + r.h / 2, 2)
     d.wait(1)
-    d.check(not exists(quick) and ui.document:getCurrentPage() == page and m.erasing == nil,
-        "a swipe across a mark: gone, the page not turned")
+    d.check(
+        not exists(quick) and ui.document:getCurrentPage() == page and m.erasing == nil,
+        "a swipe across a mark: gone, the page not turned"
+    )
 
     NoteMode.exit(ui)
     d.wait(1)

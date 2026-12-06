@@ -22,30 +22,48 @@ local Sync = {}
 Sync.providers = {
     {
         id = "kosync",
-        available = function(ui) return ui.kosync ~= nil end,
-        event = function() return Event:new("KOSyncPushProgress") end,
+        available = function(ui)
+            return ui.kosync ~= nil
+        end,
+        event = function()
+            return Event:new("KOSyncPushProgress")
+        end,
         -- Queues progress at each sleep, sends it and pulls on NetworkConnected
-        auto = function(ui) return ui.kosync.settings ~= nil and ui.kosync.settings.auto_sync == true end,
+        auto = function(ui)
+            return ui.kosync.settings ~= nil and ui.kosync.settings.auto_sync == true
+        end,
     },
     {
         id = "bookorbit",
-        available = function(ui) return ui.bookorbit ~= nil end,
-        event = function() return Event:new("BookOrbitSyncBook") end,
+        available = function(ui)
+            return ui.bookorbit ~= nil
+        end,
+        event = function()
+            return Event:new("BookOrbitSyncBook")
+        end,
         -- Queues a snapshot at each sleep, sends it and pulls on NetworkConnected
-        auto = function(ui) return ui.bookorbit.settings ~= nil and ui.bookorbit.settings.auto_sync == true end,
+        auto = function(ui)
+            return ui.bookorbit.settings ~= nil and ui.bookorbit.settings.auto_sync == true
+        end,
     },
     {
         id = "statistics",
         available = function(ui)
             return ui.statistics ~= nil and ui.statistics.canSync ~= nil and ui.statistics:canSync()
         end,
-        event = function() return Event:new("SyncBookStats", true) end,
+        event = function()
+            return Event:new("SyncBookStats", true)
+        end,
     },
     {
         id = "vocabbuilder",
         -- Its settings are its own; its sync checks them and does nothing if unset
-        available = function(ui) return ui.vocabbuilder ~= nil end,
-        event = function() return Event:new("SyncVocabBuilder", false) end,
+        available = function(ui)
+            return ui.vocabbuilder ~= nil
+        end,
+        event = function()
+            return Event:new("SyncVocabBuilder", false)
+        end,
         -- Only worth a button with something else to sync
         quiet = true,
     },

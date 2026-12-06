@@ -67,9 +67,20 @@ function RotateTab:layout(body)
         self.auto_text = _("Auto")
         local tw = Draw.textWidth(self.auto_text, Theme.face("body"))
         local cy = body.y + math.floor(body.h / 2)
-        self.switch_rect = Geom:new{ x = right - sw.w, y = cy - math.floor(sw.h / 2), w = sw.w, h = sw.h }
-        self.auto_text_rect = Geom:new{ x = self.switch_rect.x - math.floor(dp(17) / 2) - tw, y = body.y, w = tw, h = body.h }
-        self.auto_rect = Geom:new{ x = self.auto_text_rect.x, y = body.y, w = right - self.auto_text_rect.x, h = body.h }
+        self.switch_rect =
+            Geom:new { x = right - sw.w, y = cy - math.floor(sw.h / 2), w = sw.w, h = sw.h }
+        self.auto_text_rect = Geom:new {
+            x = self.switch_rect.x - math.floor(dp(17) / 2) - tw,
+            y = body.y,
+            w = tw,
+            h = body.h,
+        }
+        self.auto_rect = Geom:new {
+            x = self.auto_text_rect.x,
+            y = body.y,
+            w = right - self.auto_text_rect.x,
+            h = body.h,
+        }
         right = self.auto_rect.x - edge
     end
 
@@ -78,7 +89,11 @@ function RotateTab:layout(body)
     local y = body.y + math.floor((body.h - size.h) / 2)
     self.tiles = {}
     for n = 0, 3 do
-        self.tiles[n + 1] = { icon = n, mode = TILE_MODES[n], rect = Geom:new{ x = edge + n * (size.w + gap), y = y, w = size.w, h = size.h } }
+        self.tiles[n + 1] = {
+            icon = n,
+            mode = TILE_MODES[n],
+            rect = Geom:new { x = edge + n * (size.w + gap), y = y, w = size.w, h = size.h },
+        }
     end
 end
 

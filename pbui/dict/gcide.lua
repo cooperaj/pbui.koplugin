@@ -11,8 +11,8 @@ paragraphs between them. Other dictionaries are laid out their own way, so only 
 definitions are taken apart; Gcide.parse() returns nil for anything else.
 ]]
 
-local util = require("util")
 local _ = require("gettext")
+local util = require("util")
 
 local Gcide = {}
 
@@ -100,7 +100,9 @@ function Gcide.parse(result)
             end
             local senses = numbered(rest)
             if senses then
-                for _, s in ipairs(senses) do add(s) end
+                for _, s in ipairs(senses) do
+                    add(s)
+                end
             else
                 -- One sense: what follows, without its forms and etymology in brackets
                 local text = plain((rest:gsub("%b[]", "")))
@@ -108,7 +110,9 @@ function Gcide.parse(result)
                 add(text)
             end
         elseif current and p:match("^%s*<b>%d+%.</b>") then
-            for _, s in ipairs(numbered(p) or {}) do add(s) end
+            for _, s in ipairs(numbered(p) or {}) do
+                add(s)
+            end
         end
         -- Anything else (quotations, usage notes, compounds, synonyms) isn't a sense
     end
@@ -124,7 +128,9 @@ end
 --- How many senses there are in all.
 function Gcide.count(groups)
     local n = 0
-    for _, g in ipairs(groups or {}) do n = n + #g.senses end
+    for _, g in ipairs(groups or {}) do
+        n = n + #g.senses
+    end
     return n
 end
 

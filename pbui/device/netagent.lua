@@ -31,7 +31,9 @@ local STATUS = "/tmp/pbui-netagent-status"
 
 local function run(commands, out)
     local parts = {}
-    for i, c in ipairs(commands) do parts[i] = PATH .. " " .. c end
+    for i, c in ipairs(commands) do
+        parts[i] = PATH .. " " .. c
+    end
     os.execute("(" .. table.concat(parts, "; ") .. ") >" .. (out or "/dev/null") .. " 2>&1 &")
 end
 
@@ -39,7 +41,8 @@ local available
 --- A PocketBook with the agent
 function NetAgent.available()
     if available == nil then
-        available = Device:isPocketBook() and Device:hasWifiToggle()
+        available = Device:isPocketBook()
+            and Device:hasWifiToggle()
             and require("libs/libkoreader-lfs").attributes(PATH, "mode") == "file"
     end
     return available
@@ -56,7 +59,7 @@ local function readStatus()
     return pid ~= "0"
 end
 
-local known   -- the switch, as last answered
+local known -- the switch, as last answered
 local waiting -- the callbacks of the check under way
 
 --- The panel's Wi-Fi switch as last answered: true, false, or nil before any answer
@@ -82,11 +85,15 @@ function NetAgent.checkSwitch(callback)
             return
         end
         if on ~= nil then known = on end
-        require("logger").dbg("pbui: netagent: the panel's Wi-Fi is",
-            on == nil and "unknown (no answer)" or on and "on" or "off")
+        require("logger").dbg(
+            "pbui: netagent: the panel's Wi-Fi is",
+            on == nil and "unknown (no answer)" or on and "on" or "off"
+        )
         local callbacks = waiting
         waiting = nil
-        for _, cb in ipairs(callbacks) do cb(on) end
+        for _, cb in ipairs(callbacks) do
+            cb(on)
+        end
     end
     UIManager:scheduleIn(0.2, tick)
 end
@@ -96,9 +103,9 @@ end
 function NetAgent.connect(switch_on)
     known = true -- either way, the agent's started
     if switch_on then
-        run({ "wifi on", "net on", "connect_silent" })
+        run { "wifi on", "net on", "connect_silent" }
     else
-        run({ "net on", "connect_silent" })
+        run { "net on", "connect_silent" }
     end
 end
 
@@ -110,7 +117,7 @@ end
 
 --- Drops the connection; the radio goes back to the firmware's idle, the switch as it was
 function NetAgent.disconnect()
-    run({ "disconnect" })
+    run { "disconnect" }
 end
 
 return NetAgent

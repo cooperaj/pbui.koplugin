@@ -17,8 +17,8 @@ Uses note mode's page, toPage, toScreen, press, choose, closed and ui.
 local Device = require("device")
 local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
-local logger = require("logger")
 local _ = require("gettext")
+local logger = require("logger")
 local Screen = Device.screen
 
 local A2 = require("pbui/device/a2")
@@ -39,7 +39,7 @@ local SNAP_A2_EXIT = 0.75
 -- The smaller page's box on the screen
 function NoteModeSnap:snapBounds()
     local p = self.page
-    return Geom:new{ x = p.x, y = p.y, w = p.w, h = p.h }
+    return Geom:new { x = p.x, y = p.y, w = p.w, h = p.h }
 end
 
 -- Redraws what the area covered before and covers now, the page under it (still) included
@@ -47,7 +47,9 @@ function NoteModeSnap:snapRefresh(before, mode)
     local after = self.snapshot and self.snapshot:extent()
     local r = before and after and before:combine(after) or before or after
     if not r then return end
-    UIManager:setDirty(self.ui, function() return mode or "ui", r end)
+    UIManager:setDirty(self.ui, function()
+        return mode or "ui", r
+    end)
 end
 
 --- The area dropped, if it's up, the page drawn as it is again (and also, a rect, with it).
@@ -152,15 +154,17 @@ function NoteModeSnap:snapTap(pos)
     end
     local what = snap:hit(pos)
     if what == "cancel" then
-        return self:press("snap_cancel", snap:buttonRect("cancel"), function() self:dropSnapshot() end)
+        return self:press("snap_cancel", snap:buttonRect("cancel"), function()
+            self:dropSnapshot()
+        end)
     elseif what == "apply" then
         return self:press("snap_apply", snap:buttonRect("apply"), function()
             local r = snap:rect()
             local p0 = self:toPage(r)
-            local p1 = self:toPage(Geom:new{ x = r.x + r.w, y = r.y + r.h })
+            local p1 = self:toPage(Geom:new { x = r.x + r.w, y = r.y + r.h })
             -- Saved from the page as it is under the area, before it's drawn again; its
             -- margin icon (noteicons.lua) drawn with the page, at the screen's edge
-            local area = Geom:new{ x = p0.x, y = p0.y, w = p1.x - p0.x, h = p1.y - p0.y }
+            local area = Geom:new { x = p0.x, y = p0.y, w = p1.x - p0.x, h = p1.y - p0.y }
             local saved
             if snap.editing then
                 saved = self:applyEdit(snap.editing, area)
@@ -170,7 +174,10 @@ function NoteModeSnap:snapTap(pos)
             self:dropSnapshot(saved and self:iconColumn())
             -- The firmware's notice (capture `snapmsg`), after something chosen: skippable
             if saved and not snap.editing then
-                PbMessage.notice{ text = _("Snapshot of the selected area is saved."), skippable = true }
+                PbMessage.notice {
+                    text = _("Snapshot of the selected area is saved."),
+                    skippable = true,
+                }
             end
         end)
     end
@@ -204,7 +211,7 @@ end
 -- The page's height at the screen's left edge, where the notes' icons go (noteicons.lua)
 function NoteModeSnap:iconColumn()
     local size = Icons.size("reader_marks_notes_icons_snapshot")
-    return Geom:new{ x = 0, y = self.page.y, w = size.w + 2 * dp(3), h = self.page.h }
+    return Geom:new { x = 0, y = self.page.y, w = size.w + 2 * dp(3), h = self.page.h }
 end
 
 --- Edit screenshot: the camera chosen and the note's area up again where it was on the
@@ -214,7 +221,7 @@ function NoteModeSnap:editSnapshot(item)
     if not s then return end
     self:choose("camera")
     local r = s.rect
-    local rect = Geom:new{ x = r.x, y = r.y, w = r.w, h = r.h }
+    local rect = Geom:new { x = r.x, y = r.y, w = r.w, h = r.h }
     local was = s.word and s.word.box
     local now = was and SnapNote.wordBox(self.ui, s.word)
     if now then
@@ -234,7 +241,8 @@ end
 function NoteModeSnap:applyEdit(item, area)
     local buf = self:dayPage()
     if not buf then return end
-    local new = SnapNote.replace(self.ui, item, buf:viewport(0, 0, buf:getWidth(), self.page.area_h), area)
+    local new =
+        SnapNote.replace(self.ui, item, buf:viewport(0, 0, buf:getWidth(), self.page.area_h), area)
     buf:free()
     return new
 end
@@ -248,7 +256,6 @@ function NoteModeSnap:applySnapshot(area)
     buf:free()
     return item
 end
-
 
 --- Gives NoteMode these methods
 function NoteModeSnap.into(class)

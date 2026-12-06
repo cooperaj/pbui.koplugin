@@ -20,7 +20,9 @@ MenuItems.SETTINGS = {
     {
         id = "streamline",
         text = _("Streamline interactions"),
-        explanation = _("Reduces the prompts and information messages that follow your actions. Keeps the ones that protect your data."),
+        explanation = _(
+            "Reduces the prompts and information messages that follow your actions. Keeps the ones that protect your data."
+        ),
         get = Options.streamline,
         set = Options.setStreamline,
     },
@@ -45,7 +47,9 @@ function MenuItems.row(setting)
         help_text = setting.explanation,
         checked_func = setting.get,
         keep_menu_open = true,
-        callback = function() setting.set(not setting.get()) end,
+        callback = function()
+            setting.set(not setting.get())
+        end,
     }
 end
 
@@ -53,7 +57,9 @@ end
 function MenuItems.addTo(menu_items)
     local rows = {}
     for _i, setting in ipairs(MenuItems.SETTINGS) do
-        if not setting.available or setting.available() then table.insert(rows, MenuItems.row(setting)) end
+        if not setting.available or setting.available() then
+            table.insert(rows, MenuItems.row(setting))
+        end
     end
     menu_items.pbui = {
         text = _("PocketBook UI"),

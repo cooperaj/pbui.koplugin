@@ -7,9 +7,12 @@ return function(d)
     local UIManager = require("ui/uimanager")
     local ui = d.reader()
 
-    WakeSync.connect_timeout, WakeSync.min_session, WakeSync.settle, WakeSync.max_session = 3, 1, 0.2, 4
+    WakeSync.connect_timeout, WakeSync.min_session, WakeSync.settle, WakeSync.max_session =
+        3, 1, 0.2, 4
     local auto_syncs = Sync.autoSyncs
-    Sync.autoSyncs = function() return true end
+    Sync.autoSyncs = function()
+        return true
+    end
     local saved_setting = G_reader_settings:readSetting("pbui_wake_sync")
 
     local calls, linked, in_use, busy, switch
@@ -18,17 +21,36 @@ return function(d)
         linked, in_use, busy, switch = false, false, false, true
     end
     WakeSync.stand_in = {
-        available = function() return true end,
-        inUse = function() return in_use end,
-        checkSwitch = function(cb)
-            UIManager:scheduleIn(switch == nil and 1 or 0.2, function() cb(switch) end)
+        available = function()
+            return true
         end,
-        connect = function() calls.connect = calls.connect + 1 end,
-        linked = function() return linked end,
-        announce = function(cb) calls.announce = calls.announce + 1 cb() end,
-        giveUp = function() calls.giveUp = calls.giveUp + 1 end,
-        turnOff = function() calls.turnOff = calls.turnOff + 1 end,
-        busy = function() return busy end,
+        inUse = function()
+            return in_use
+        end,
+        checkSwitch = function(cb)
+            UIManager:scheduleIn(switch == nil and 1 or 0.2, function()
+                cb(switch)
+            end)
+        end,
+        connect = function()
+            calls.connect = calls.connect + 1
+        end,
+        linked = function()
+            return linked
+        end,
+        announce = function(cb)
+            calls.announce = calls.announce + 1
+            cb()
+        end,
+        giveUp = function()
+            calls.giveUp = calls.giveUp + 1
+        end,
+        turnOff = function()
+            calls.turnOff = calls.turnOff + 1
+        end,
+        busy = function()
+            return busy
+        end,
     }
 
     -- A wake: connects, and once connected and quiet, turns Wi-Fi off
@@ -67,10 +89,14 @@ return function(d)
     WakeSync.onResume(ui, false)
     d.check(calls.connect == 0, "not when turned off in the settings")
     WakeSync.setEnabled(true)
-    Sync.autoSyncs = function() return false end
+    Sync.autoSyncs = function()
+        return false
+    end
     WakeSync.onResume(ui, false)
     d.check(calls.connect == 0, "not without a plugin syncing by itself")
-    Sync.autoSyncs = function() return true end
+    Sync.autoSyncs = function()
+        return true
+    end
 
     -- The panel's Wi-Fi switch off, or no answer: left alone, never connected
     reset()
@@ -93,7 +119,10 @@ return function(d)
     reset()
     WakeSync.onResume(ui, false)
     d.wait(3.8)
-    d.check(calls.giveUp == 1 and calls.announce == 0 and not WakeSync.active(), "gives up without a network")
+    d.check(
+        calls.giveUp == 1 and calls.announce == 0 and not WakeSync.active(),
+        "gives up without a network"
+    )
 
     -- Asleep again before it's done: Wi-Fi off at once
     reset()
@@ -116,7 +145,10 @@ return function(d)
     linked = true
     WakeSync.onBookOpen(ui)
     d.wait(1.5)
-    d.check(calls.connect == 1 and calls.announce == 1 and WakeSync.active(), "a book opening connects")
+    d.check(
+        calls.connect == 1 and calls.announce == 1 and WakeSync.active(),
+        "a book opening connects"
+    )
     WakeSync.onCloseDocument()
     d.check(calls.turnOff == 1 and not WakeSync.active(), "the book closing turns it off")
     reset()
@@ -128,8 +160,10 @@ return function(d)
     switch = nil
     WakeSync.onBookOpen(ui)
     WakeSync.onCloseDocument()
-    d.check(calls.giveUp == 0 and calls.turnOff == 0 and not WakeSync.active(),
-        "closing before connecting, nothing to turn off")
+    d.check(
+        calls.giveUp == 0 and calls.turnOff == 0 and not WakeSync.active(),
+        "closing before connecting, nothing to turn off"
+    )
     reset()
     WakeSync.setEnabled(false)
     WakeSync.onBookOpen(ui)
@@ -155,16 +189,29 @@ return function(d)
     local saved = {}
     for _, setting in ipairs(MenuItems.SETTINGS) do
         saved[setting] = setting.available
-        if setting.available then setting.available = function() return true end end
+        if setting.available then
+            setting.available = function()
+                return true
+            end
+        end
     end
     local items = {}
     d.reader().pbui:addToMainMenu(items)
-    for setting, f in pairs(saved) do setting.available = f end
+    for setting, f in pairs(saved) do
+        setting.available = f
+    end
     local texts = {}
-    for _, row in ipairs(items.pbui.sub_item_table) do table.insert(texts, row.text) end
-    d.check(#texts == 4 and texts[1] == require("gettext")("Streamline interactions") and items.pbui_wake_sync == nil
-        and items.pbui_silent_wifi == nil and items.pbui_keep_boot_page == nil,
-        "the settings under PocketBook UI: " .. table.concat(texts, " | "))
+    for _, row in ipairs(items.pbui.sub_item_table) do
+        table.insert(texts, row.text)
+    end
+    d.check(
+        #texts == 4
+            and texts[1] == require("gettext")("Streamline interactions")
+            and items.pbui_wake_sync == nil
+            and items.pbui_silent_wifi == nil
+            and items.pbui_keep_boot_page == nil,
+        "the settings under PocketBook UI: " .. table.concat(texts, " | ")
+    )
     local hidden = {}
     d.reader().pbui:addToMainMenu(hidden)
     d.check(#hidden.pbui.sub_item_table == 1, "off a PocketBook: Streamline interactions alone")

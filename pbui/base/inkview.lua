@@ -28,7 +28,11 @@ function InkView.load(feature, cdef, symbols)
             end
             return iv
         end)
-        if ok then lib = res else logger.warn("pbui: no InkView " .. feature .. ":", res) end
+        if ok then
+            lib = res
+        else
+            logger.warn("pbui: no InkView " .. feature .. ":", res)
+        end
     end
     loaded[feature] = lib
     return lib

@@ -3,7 +3,9 @@
 -- after the top).
 return function(d)
     local UIManager = require("ui/uimanager")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
 
     d.tap(632, 840)
     d.wait(1)
@@ -22,7 +24,9 @@ return function(d)
 
     d.check(#regions == 1, "one refresh on close: " .. #regions)
     local r = regions[1]
-    d.check(r and r:contains(menu.top_rect) and r:contains(menu.bottom_rect),
-        "over both panels: " .. tostring(r))
+    d.check(
+        r and r:contains(menu.top_rect) and r:contains(menu.bottom_rect),
+        "over both panels: " .. tostring(r)
+    )
     d.check(not UIManager:isWidgetShown(menu), "the menu is closed")
 end

@@ -61,7 +61,7 @@ local function start(UIManager)
         UIManager:sendEvent(Event:new("Gesture", ges))
     end
     local function point(x, y)
-        return Geom:new{ x = x, y = y, w = 0, h = 0 }
+        return Geom:new { x = x, y = y, w = 0, h = 0 }
     end
 
     local d = {}
@@ -71,34 +71,38 @@ local function start(UIManager)
     end
     -- A finger coming down (KOReader's "touch", before it knows what the gesture will be)
     function d.touch(x, y)
-        gesture{ ges = "touch", pos = point(x, y) }
+        gesture { ges = "touch", pos = point(x, y) }
         d.wait(0.3)
     end
     function d.tap(x, y)
-        gesture{ ges = "tap", pos = point(x, y) }
+        gesture { ges = "tap", pos = point(x, y) }
         d.wait(0.5)
     end
     function d.hold(x, y)
-        gesture{ ges = "hold", pos = point(x, y) }
+        gesture { ges = "hold", pos = point(x, y) }
         d.wait(0.2)
-        gesture{ ges = "hold_release", pos = point(x, y) }
+        gesture { ges = "hold_release", pos = point(x, y) }
         d.wait(0.5)
     end
     -- A long press held down, and let go, for looking at what shows in between
     local press_x, press_y
     function d.press(x, y)
         press_x, press_y = x, y
-        gesture{ ges = "hold", pos = point(x, y) }
+        gesture { ges = "hold", pos = point(x, y) }
         d.wait(0.5)
     end
     -- As KOReader's: where the press started, and how far from it
     function d.hold_move(x, y)
-        gesture{ ges = "hold_pan", pos = point(x, y), start_pos = point(press_x or x, press_y or y),
-                 relative = { x = x - (press_x or x), y = y - (press_y or y) } }
+        gesture {
+            ges = "hold_pan",
+            pos = point(x, y),
+            start_pos = point(press_x or x, press_y or y),
+            relative = { x = x - (press_x or x), y = y - (press_y or y) },
+        }
         d.wait(0.5)
     end
     function d.lift(x, y)
-        gesture{ ges = "hold_release", pos = point(x, y) }
+        gesture { ges = "hold_release", pos = point(x, y) }
         d.wait(0.5)
     end
     function d.drag(x0, y0, x1, y1)
@@ -107,18 +111,26 @@ local function start(UIManager)
             local x = x0 + (x1 - x0) * i / steps
             local y = y0 + (y1 - y0) * i / steps
             -- As KOReader's gesture detector sends them: relative to where it started
-            gesture{ ges = "pan", pos = point(x, y), start_pos = point(x0, y0), relative = { x = x - x0, y = y - y0 } }
+            gesture {
+                ges = "pan",
+                pos = point(x, y),
+                start_pos = point(x0, y0),
+                relative = { x = x - x0, y = y - y0 },
+            }
             d.wait(0.1)
         end
     end
     function d.burst(x0, y0, x1, y1, n)
         for i = 1, n do
-            gesture{ ges = "pan", pos = point(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n),
-                     relative = { x = (x1 - x0) / n, y = (y1 - y0) / n } }
+            gesture {
+                ges = "pan",
+                pos = point(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n),
+                relative = { x = (x1 - x0) / n, y = (y1 - y0) / n },
+            }
         end
     end
     function d.release(x, y)
-        gesture{ ges = "pan_release", pos = point(x, y) }
+        gesture { ges = "pan_release", pos = point(x, y) }
         d.wait(0.5)
     end
     function d.pan(x0, y0, x1, y1)
@@ -129,25 +141,39 @@ local function start(UIManager)
         for i = 1, pans or 0 do
             local x = x0 + (x1 - x0) * i / (pans * 2)
             local y = y0 + (y1 - y0) * i / (pans * 2)
-            gesture{ ges = "pan", pos = point(x, y), start_pos = point(x0, y0), relative = { x = x - x0, y = y - y0 } }
+            gesture {
+                ges = "pan",
+                pos = point(x, y),
+                start_pos = point(x0, y0),
+                relative = { x = x - x0, y = y - y0 },
+            }
             d.wait(0.05)
         end
         local dx, dy = x1 - x0, y1 - y0
-        local direction = math.abs(dx) >= math.abs(dy) and (dx > 0 and "east" or "west") or (dy > 0 and "south" or "north")
-        gesture{ ges = "swipe", pos = point(x0, y0), end_pos = point(x1, y1),
-                 direction = direction, distance = math.sqrt(dx * dx + dy * dy) }
+        local direction = math.abs(dx) >= math.abs(dy) and (dx > 0 and "east" or "west")
+            or (dy > 0 and "south" or "north")
+        gesture {
+            ges = "swipe",
+            pos = point(x0, y0),
+            end_pos = point(x1, y1),
+            direction = direction,
+            distance = math.sqrt(dx * dx + dy * dy),
+        }
         d.wait(0.5)
     end
     function d.hold_drag(x0, y0, x1, y1)
-        gesture{ ges = "hold", pos = point(x0, y0) }
+        gesture { ges = "hold", pos = point(x0, y0) }
         d.wait(0.2)
         local steps = 5
         for i = 1, steps do
-            gesture{ ges = "hold_pan", pos = point(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps),
-                     relative = { x = (x1 - x0) / steps, y = (y1 - y0) / steps } }
+            gesture {
+                ges = "hold_pan",
+                pos = point(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps),
+                relative = { x = (x1 - x0) / steps, y = (y1 - y0) / steps },
+            }
             d.wait(0.1)
         end
-        gesture{ ges = "hold_release", pos = point(x1, y1) }
+        gesture { ges = "hold_release", pos = point(x1, y1) }
         d.wait(0.5)
     end
     function d.reader()
@@ -189,7 +215,9 @@ local function start(UIManager)
         logger.info("drive:", ...)
     end
 
-    co = coroutine.create(function() script(d) end)
+    co = coroutine.create(function()
+        script(d)
+    end)
     -- Give the book time to open and draw first
     UIManager:scheduleIn(2, step)
 end

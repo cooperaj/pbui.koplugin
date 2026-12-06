@@ -55,11 +55,19 @@ function PageTab:layout(body)
     local gap = math.floor(dp(17) / 2)
     local buttons_y = body.y + dp(53)
     local cy = buttons_y + math.floor(bh / 2)
-    self.switch_rect = Geom:new{ x = w - dp(20) - switch.w, y = cy - math.floor(switch.h / 2), w = switch.w, h = switch.h }
-    self.hyph_text_rect = Geom:new{ x = self.switch_rect.x - gap - text_w, y = buttons_y, w = text_w, h = bh }
-    self.hyph_rect = Geom:new{
-        x = self.hyph_text_rect.x, y = buttons_y,
-        w = self.switch_rect.x + self.switch_rect.w - self.hyph_text_rect.x, h = bh,
+    self.switch_rect = Geom:new {
+        x = w - dp(20) - switch.w,
+        y = cy - math.floor(switch.h / 2),
+        w = switch.w,
+        h = switch.h,
+    }
+    self.hyph_text_rect =
+        Geom:new { x = self.switch_rect.x - gap - text_w, y = buttons_y, w = text_w, h = bh }
+    self.hyph_rect = Geom:new {
+        x = self.hyph_text_rect.x,
+        y = buttons_y,
+        w = self.switch_rect.x + self.switch_rect.w - self.hyph_text_rect.x,
+        h = bh,
     }
 
     -- The buttons share what's left, up to dp(10) between them
@@ -74,30 +82,42 @@ function PageTab:layout(body)
     self.buttons = {}
     local x = left
     for i, name in ipairs(SPACINGS) do
-        table.insert(self.buttons, { kind = "spacing", value = name, icon = "bp_line_" .. name,
-            rect = Geom:new{ x = x, y = buttons_y, w = bw, h = bh } })
+        table.insert(self.buttons, {
+            kind = "spacing",
+            value = name,
+            icon = "bp_line_" .. name,
+            rect = Geom:new { x = x, y = buttons_y, w = bw, h = bh },
+        })
         x = x + bw + (i < 3 and spacing or 0)
     end
     x = x + group_gap
     for i, name in ipairs(MARGINS) do
-        table.insert(self.buttons, { kind = "margins", value = name, icon = "bp_padding_" .. name,
-            rect = Geom:new{ x = x, y = buttons_y, w = bw, h = bh } })
+        table.insert(self.buttons, {
+            kind = "margins",
+            value = name,
+            icon = "bp_padding_" .. name,
+            rect = Geom:new { x = x, y = buttons_y, w = bw, h = bh },
+        })
         x = x + bw + (i < 3 and spacing or 0)
     end
 
     -- The font size along the bottom: −, the slider, + and the size
     local step = Icons.size("minus")
     local row_y = body.y + body.h - dp(16) - step.h
-    self.size_row = Geom:new{ x = 0, y = row_y, w = w, h = step.h }
-    self.minus_rect = Geom:new{ x = dp(10), y = row_y, w = step.w, h = step.h }
-    self.points_rect = Geom:new{ x = w - dp(10) - dp(10) - dp(100), y = row_y, w = dp(100), h = step.h }
-    self.plus_rect = Geom:new{ x = self.points_rect.x - step.w, y = row_y, w = step.w, h = step.h }
-    self.slider = Slider:new{ pointer = "fw2_slider_icon", dot = dp(4), thin = 1, rect = Geom:new{} }
+    self.size_row = Geom:new { x = 0, y = row_y, w = w, h = step.h }
+    self.minus_rect = Geom:new { x = dp(10), y = row_y, w = step.w, h = step.h }
+    self.points_rect =
+        Geom:new { x = w - dp(10) - dp(10) - dp(100), y = row_y, w = dp(100), h = step.h }
+    self.plus_rect = Geom:new { x = self.points_rect.x - step.w, y = row_y, w = step.w, h = step.h }
+    self.slider =
+        Slider:new { pointer = "fw2_slider_icon", dot = dp(4), thin = 1, rect = Geom:new {} }
     local ph = self.slider.pointer_size.h
     local sx = self.minus_rect.x + self.minus_rect.w + dp(5)
-    self.slider.rect = Geom:new{
-        x = sx, y = row_y + math.floor((step.h - ph) / 2),
-        w = self.plus_rect.x - dp(5) - sx, h = ph,
+    self.slider.rect = Geom:new {
+        x = sx,
+        y = row_y + math.floor((step.h - ph) / 2),
+        w = self.plus_rect.x - dp(5) - sx,
+        h = ph,
     }
 end
 
@@ -148,9 +168,7 @@ function PageTab:paintTo(bb)
     for _, b in ipairs(self.buttons) do
         local r = b.rect
         Draw.icon(bb, b.icon, r)
-        if self:chosen(b) then
-            bb:paintBorder(r.x, r.y, r.w, r.h, half, Theme.BLACK)
-        end
+        if self:chosen(b) then bb:paintBorder(r.x, r.y, r.w, r.h, half, Theme.BLACK) end
     end
     Draw.text(bb, self.hyph_text, Theme.face("body"), self.hyph_text_rect, "right")
     Draw.icon(bb, self:hyphenation() and "switch_on" or "switch_off", self.switch_rect)
@@ -160,7 +178,10 @@ end
 -- The slider's row is easier to hit than its pointer
 function PageTab:inSlider(pos)
     local r = self.slider.rect
-    return pos.x >= r.x and pos.x < r.x + r.w and pos.y >= self.size_row.y and pos.y < self.size_row.y + self.size_row.h
+    return pos.x >= r.x
+        and pos.x < r.x + r.w
+        and pos.y >= self.size_row.y
+        and pos.y < self.size_row.y + self.size_row.h
 end
 
 function PageTab:pointsAt(x)
@@ -188,15 +209,19 @@ function PageTab:onTap(pos)
         if pos:intersectWith(b.rect) then
             if self.pending or self:chosen(b) then return end
             local set = b.kind == "spacing" and Options.setLineSpacing or Options.setMargins
-            local row = Geom:new{ x = 0, y = b.rect.y, w = self.hyph_rect.x, h = b.rect.h }
-            self:apply(b.kind, b.value, row, function() set(self.ui, b.value) end)
+            local row = Geom:new { x = 0, y = b.rect.y, w = self.hyph_rect.x, h = b.rect.h }
+            self:apply(b.kind, b.value, row, function()
+                set(self.ui, b.value)
+            end)
             return
         end
     end
     if pos:intersectWith(self.hyph_rect) then
         if self.pending then return end
         local on = not Options.hyphenation(self.ui)
-        self:apply("hyphenation", on, self.hyph_rect, function() Options.setHyphenation(self.ui, on) end)
+        self:apply("hyphenation", on, self.hyph_rect, function()
+            Options.setHyphenation(self.ui, on)
+        end)
         return
     end
     if pos:intersectWith(self.minus_rect) or pos:intersectWith(self.plus_rect) then
@@ -212,9 +237,7 @@ function PageTab:onTap(pos)
         end)
         return
     end
-    if self:inSlider(pos) then
-        self:setPoints(self:pointsAt(pos.x))
-    end
+    if self:inSlider(pos) then self:setPoints(self:pointsAt(pos.x)) end
 end
 
 function PageTab:onPan(ges)
@@ -229,9 +252,10 @@ function PageTab:onPan(ges)
         A2.begin()
         self.sheet:redraw(self.size_row, "ui")
     else
-        self.drag_throttle = self.drag_throttle or Throttle.new(function()
-            if self.drag_x then self.sheet:redraw(self.size_row, "a2") end
-        end)
+        self.drag_throttle = self.drag_throttle
+            or Throttle.new(function()
+                if self.drag_x then self.sheet:redraw(self.size_row, "a2") end
+            end)
         self.drag_throttle:poke()
     end
 end
@@ -253,9 +277,7 @@ end
 
 -- A quick drag ends as a swipe, whose pos is where it started
 function PageTab:onSwipe(ges)
-    if self.drag_x or self:inSlider(ges.pos) then
-        self:endDrag((ges.end_pos or ges.pos).x)
-    end
+    if self.drag_x or self:inSlider(ges.pos) then self:endDrag((ges.end_pos or ges.pos).x) end
 end
 
 return PageTab

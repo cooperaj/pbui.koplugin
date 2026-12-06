@@ -15,7 +15,6 @@ properly where it stopped; a quick flick carries it on FLICK times as far.
                                                      -- (of rect, if not the whole list)
 ]]
 
-
 local A2 = require("pbui/device/a2")
 local Draw = require("pbui/base/draw")
 local Theme = require("pbui/base/theme")
@@ -56,7 +55,15 @@ function DragScroll:paintBar(bb, rect)
     local bar_w = dp(4)
     local bar_h = math.max(dp(20), math.floor(a.h * self.area().h / self.height()))
     local bar_y = a.y + dp(4) + math.floor((a.h - dp(8) - bar_h) * self.offset / max)
-    Draw.roundedRect(bb, a.x + a.w - dp(4) - bar_w, bar_y, bar_w, bar_h, Theme.BLACK, math.floor(bar_w / 2))
+    Draw.roundedRect(
+        bb,
+        a.x + a.w - dp(4) - bar_w,
+        bar_y,
+        bar_w,
+        bar_h,
+        Theme.BLACK,
+        math.floor(bar_w / 2)
+    )
 end
 
 --- Moves to offset and redraws in mode ("ui" redraws even if it didn't move).
@@ -70,7 +77,9 @@ end
 --- Returns true if the pan was the list's.
 function DragScroll:onPan(ges)
     if not self.dragging then
-        if self:max() == 0 or not (ges.start_pos or ges.pos):intersectWith(self.area()) then return false end
+        if self:max() == 0 or not (ges.start_pos or ges.pos):intersectWith(self.area()) then
+            return false
+        end
         self.dragging = { from = self.offset }
         A2.begin()
     end
@@ -98,7 +107,9 @@ end
 --- A quick flick, perhaps after some pans. Returns true if it was the list's.
 function DragScroll:onSwipe(ges)
     local from = self.dragging and self.dragging.from or self.offset
-    if not self.dragging and (self:max() == 0 or not ges.pos:intersectWith(self.area())) then return false end
+    if not self.dragging and (self:max() == 0 or not ges.pos:intersectWith(self.area())) then
+        return false
+    end
     self:cancel()
     if ges.direction ~= "north" and ges.direction ~= "south" then
         self:scrollTo(self.offset, "ui")

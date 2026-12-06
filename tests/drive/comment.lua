@@ -5,14 +5,22 @@ return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
     local Theme = require("pbui/base/theme")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     local function find(name)
         for _, w in ipairs(UIManager._window_stack) do
             if w.widget.name == name then return w.widget end
         end
     end
-    local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
-    local function count() return #ui.annotation.annotations end
+    local ui = setmetatable({}, {
+        __index = function(_, k)
+            return d.reader()[k]
+        end,
+    })
+    local function count()
+        return #ui.annotation.annotations
+    end
 
     d.reader():handleEvent(Event:new("GotoPage", 12))
     d.wait(1)
@@ -43,12 +51,18 @@ return function(d)
     tapRel(c, c.more_rel)
     local menu = top()
     local _ = require("gettext")
-    d.check(menu.name == "pbui_choice" and menu.choices[1].text == _("Paste highlighted text"), "··· menu: " .. tostring(menu.choices and menu.choices[1].text))
+    d.check(
+        menu.name == "pbui_choice" and menu.choices[1].text == _("Paste highlighted text"),
+        "··· menu: " .. tostring(menu.choices and menu.choices[1].text)
+    )
     d.shot("comment-more")
     local item1 = menu:itemRect(1)
     d.tap(item1.x + 100, item1.y + item1.h / 2)
     d.wait(0.8)
-    d.check((c.input:getText() or "") == ui.highlight.selected_text.text, "the highlighted text pasted: " .. tostring(c.input:getText()))
+    d.check(
+        (c.input:getText() or "") == ui.highlight.selected_text.text,
+        "the highlighted text pasted: " .. tostring(c.input:getText())
+    )
     tapRel(c, c.more_rel)
     menu = top()
     for i, ch in ipairs(menu.choices) do
@@ -64,7 +78,10 @@ return function(d)
     d.wait(0.5)
     local isz = c.input:getSize()
     local box = c:abs(c.box_rel)
-    d.check(isz.h <= box.h and isz.w <= box.w, "the text stays in its box: " .. isz.w .. "x" .. isz.h .. " in " .. box.w .. "x" .. box.h)
+    d.check(
+        isz.h <= box.h and isz.w <= box.w,
+        "the text stays in its box: " .. isz.w .. "x" .. isz.h .. " in " .. box.w .. "x" .. box.h
+    )
     d.shot("comment-long")
     local tw = c.input.text_widget
     -- Scrolled to a last page only partly filled (two lines in sight): the bar at the
@@ -78,7 +95,9 @@ return function(d)
     d.wait(0.5)
     local Screen = require("device").screen
     local track = c:barTrack()
-    local function dark(px, py) return Screen.bb:getPixel(px, py):getColor8().a < 128 end
+    local function dark(px, py)
+        return Screen.bb:getPixel(px, py):getColor8().a < 128
+    end
     local below = 0
     -- The dp(13) gap under the box (in landscape the buttons' line comes right after it)
     for py = box.y + box.h, box.y + box.h + require("pbui/base/theme").dp(13) - 1 do
@@ -87,8 +106,12 @@ return function(d)
         end
     end
     local mid = track.x + math.floor(track.w / 2)
-    d.check(below == 0 and dark(mid, track.y + track.h - 3),
-        "a partly filled last page: the bar at the box's bottom, not past it (" .. below .. " dark pixels below)")
+    d.check(
+        below == 0 and dark(mid, track.y + track.h - 3),
+        "a partly filled last page: the bar at the box's bottom, not past it ("
+            .. below
+            .. " dark pixels below)"
+    )
     d.shot("comment-long-end")
     tb.virtual_line_num = was
     tb:_updateLayout()
@@ -111,8 +134,14 @@ return function(d)
             if dark(px, py) then gap_clear = false end
         end
     end
-    d.check(bar_rows >= Theme.dp(25) and gap_clear and track.x + 2 * track.w == box.x + box.w - 1,
-        "the bar at the box's right edge: " .. bar_rows .. " rows, " .. (box.x + box.w - 1 - track.x - track.w) .. " px in")
+    d.check(
+        bar_rows >= Theme.dp(25) and gap_clear and track.x + 2 * track.w == box.x + box.w - 1,
+        "the bar at the box's right edge: "
+            .. bar_rows
+            .. " rows, "
+            .. (box.x + box.w - 1 - track.x - track.w)
+            .. " px in"
+    )
     d.shot("comment-long-scrolled")
     -- A slow drag scrolls it too, with the finger, wherever it's let go
     low = tw.text_widget:getVisibleHeightRatios()
@@ -128,15 +157,23 @@ return function(d)
     d.lift(box.x + 200, box.y + box.h - 20)
     d.wait(1)
     tw = c.input.text_widget
-    d.check(top() ~= nil and top().name ~= "ClipboardDialog" and find("pbui_comment_dialog") and
-        not (top().title and top().title == _("Clipboard")), "no clipboard menu: " .. tostring(top().name))
+    d.check(
+        top() ~= nil
+            and top().name ~= "ClipboardDialog"
+            and find("pbui_comment_dialog")
+            and not (top().title and top().title == _("Clipboard")),
+        "no clipboard menu: " .. tostring(top().name)
+    )
     d.check(tw.text_widget:getVisibleHeightRatios() < low, "held then moved: scrolled up")
     -- Held still long enough: KOReader's clipboard menu, a moment later than it would
     local before_hold = top()
     d.press(box.x + 200, box.y + 60) -- the hold, and half a second
     d.check(top() == before_hold, "no clipboard menu yet")
     d.wait(0.6)
-    d.check(top() ~= before_hold, "the clipboard menu, once held long enough: " .. tostring(top().name))
+    d.check(
+        top() ~= before_hold,
+        "the clipboard menu, once held long enough: " .. tostring(top().name)
+    )
     UIManager:close(top())
     d.lift(box.x + 200, box.y + 60)
     d.wait(0.5)

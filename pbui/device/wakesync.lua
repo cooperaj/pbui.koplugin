@@ -45,18 +45,18 @@ whose automatic sync is on. Off in the settings
 ]]
 
 local Event = require("ui/event")
-local UIManager = require("ui/uimanager")
-local logger = require("logger")
 local NetAgent = require("pbui/device/netagent")
 local Sync = require("pbui/device/sync")
+local UIManager = require("ui/uimanager")
+local logger = require("logger")
 local time = require("ui/time")
 
 local WakeSync = {
     -- Seconds; tests shorten them
     connect_timeout = 20, -- for the connection, from the wake
-    min_session = 8,      -- after connecting, for the syncs that give no sign they're done
-    settle = 2,           -- between checks that everything's done
-    max_session = 90,     -- after connecting, whatever's still going
+    min_session = 8, -- after connecting, for the syncs that give no sign they're done
+    settle = 2, -- between checks that everything's done
+    max_session = 90, -- after connecting, whatever's still going
 }
 
 --- The firmware and KOReader's network, as this uses them; tests replace any of these
@@ -103,7 +103,9 @@ end
 local function net()
     local r = real()
     if WakeSync.stand_in then
-        for k, v in pairs(WakeSync.stand_in) do r[k] = v end
+        for k, v in pairs(WakeSync.stand_in) do
+            r[k] = v
+        end
     end
     return r
 end
@@ -162,8 +164,11 @@ local function start(ui, why)
     local function switchKnown(on)
         if session ~= s then return end
         if not on then
-            logger.dbg("pbui: wake sync: the panel's Wi-Fi is",
-                on == false and "off" or "unknown", "- leaving it")
+            logger.dbg(
+                "pbui: wake sync: the panel's Wi-Fi is",
+                on == false and "off" or "unknown",
+                "- leaving it"
+            )
             stop()
             return
         end
@@ -218,10 +223,12 @@ local function finish(why)
     local n = net()
     local connected, connecting = session.connected_at ~= nil, session.connecting
     stop()
-    if connected or connecting then
-        logger.dbg("pbui: wake sync:", why, "- turning Wi-Fi off")
+    if connected or connecting then logger.dbg("pbui: wake sync:", why, "- turning Wi-Fi off") end
+    if connected then
+        n.turnOff()
+    elseif connecting then
+        n.giveUp()
     end
-    if connected then n.turnOff() elseif connecting then n.giveUp() end
 end
 
 --- The device is going to sleep (or the panel opening): a connection made here doesn't
@@ -242,7 +249,9 @@ function WakeSync.setting()
     return {
         id = "wake_sync",
         text = _("Sync when the device wakes or a book opens"),
-        explanation = _("Briefly connects to Wi-Fi when the device wakes or a book opens, so your sync plugins can sync."),
+        explanation = _(
+            "Briefly connects to Wi-Fi when the device wakes or a book opens, so your sync plugins can sync."
+        ),
         get = WakeSync.enabled,
         set = WakeSync.setEnabled,
         available = WakeSync.available,

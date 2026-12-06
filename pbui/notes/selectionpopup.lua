@@ -31,7 +31,7 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local SelectionPopup = Overlay:extend{
+local SelectionPopup = Overlay:extend {
     name = "pbui_selection_popup",
     -- The selection's boxes on the screen, in reading order
     boxes = nil,
@@ -57,16 +57,16 @@ local SelectionPopup = Overlay:extend{
     on_drop = nil,
 }
 
-local BORDER = 4.32           -- defaultDialogBorderThickness, in dp
-local BAR = 3.68              -- the bar under the selection
+local BORDER = 4.32 -- defaultDialogBorderThickness, in dp
+local BAR = 3.68 -- the bar under the selection
 
 function SelectionPopup:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
+    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
     -- The colour circles get InkView's colour boost (see Contents:layout)
     self.dithered = true
-    self:listen{ "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
-    self:keys{ Close = "Back" }
+    self:listen { "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
+    self:keys { Close = "Back" }
     self:layoutMarks()
     self:layoutPanel()
     self:placePanel()
@@ -93,7 +93,11 @@ local function handleAt(px, py, state)
         x = px
     end
     y = s.turn == 2 and py or py - size.h
-    return { widget = widget, state = state, rect = Geom:new{ x = x, y = y, w = size.w, h = size.h } }
+    return {
+        widget = widget,
+        state = state,
+        rect = Geom:new { x = x, y = y, w = size.w, h = size.h },
+    }
 end
 
 -- A handle at its point, facing as SelectionElements' setHighlighterBegin/End would have it
@@ -103,14 +107,10 @@ function SelectionPopup:placeHandle(which, px, py)
     local hw, hh = hs.w, hs.h
     local low = py >= sh - 2 * hh
     if which == "begin" then
-        if px < hw then
-            return handleAt(px, py, low and "BottomLeft" or "TopLeft")
-        end
+        if px < hw then return handleAt(px, py, low and "BottomLeft" or "TopLeft") end
         return handleAt(px, py, low and "BottomRight" or "TopRight")
     end
-    if px > sw - hw then
-        return handleAt(px, py, low and "BottomRight" or "TopRight")
-    end
+    if px > sw - hw then return handleAt(px, py, low and "BottomRight" or "TopRight") end
     return handleAt(px, py, low and "BottomLeft" or "TopLeft")
 end
 
@@ -122,7 +122,7 @@ function SelectionPopup:layoutMarks()
         begin = { x = first.x, y = first.y + first.h, line_h = first.h },
         ["end"] = { x = last.x + last.w, y = last.y + last.h, line_h = last.h },
     }
-    for _, which in ipairs({ "begin", "end" }) do
+    for _, which in ipairs { "begin", "end" } do
         local pt = self.points[which]
         self[which] = self:placeHandle(which, pt.x, pt.y)
     end
@@ -133,7 +133,7 @@ end
 function SelectionPopup.marks(boxes)
     local m = setmetatable({
         boxes = boxes,
-        dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
+        dimen = Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
     }, { __index = SelectionPopup })
     m:layoutMarks()
     return m
@@ -144,7 +144,7 @@ function SelectionPopup:paintMarks(bb)
     for _, box in ipairs(self.boxes) do
         Draw.fill(bb, box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
     end
-    for _, h in ipairs({ self.begin, self["end"] }) do
+    for _, h in ipairs { self.begin, self["end"] } do
         if h.widget then h.widget:paintTo(bb, h.rect.x, h.rect.y) end
     end
 end
@@ -158,11 +158,18 @@ function SelectionPopup:layoutPanel()
     ph = ph + ph % 2
     local icon = Theme.icon_size
     self.buttons = {
-        { action = "comment", icon = self.has_note and "edit_comment" or "comment",
-          pressed = self.has_note and "edit_comment_inv" or "comment_inv" },
+        {
+            action = "comment",
+            icon = self.has_note and "edit_comment" or "comment",
+            pressed = self.has_note and "edit_comment_inv" or "comment_inv",
+        },
         { action = "more", icon = "more", pressed = "more_inv" },
         { action = "web", icon = "social_google", pressed = "social_google_f" },
-        { action = "dictionary", icon = "desktop_app_dictionary", pressed = "desktop_app_dictionary_f" },
+        {
+            action = "dictionary",
+            icon = "desktop_app_dictionary",
+            pressed = "desktop_app_dictionary_f",
+        },
     }
     local n = #self.buttons
     local side_margin = dp(21.33)
@@ -192,13 +199,24 @@ function SelectionPopup:layoutPanel()
     local pal_y = ph - math.floor((ph / 2 + border - cell_h) / 2) - cell_h
     self.cells = {}
     for i, name in ipairs(self.colors) do
-        self.cells[i] = { name = name, dx = pal_x + math.floor((i - 1) * cell_w), dy = pal_y,
-                          w = math.floor(cell_w), h = math.floor(cell_h) }
+        self.cells[i] = {
+            name = name,
+            dx = pal_x + math.floor((i - 1) * cell_w),
+            dy = pal_y,
+            w = math.floor(cell_w),
+            h = math.floor(cell_h),
+        }
     end
     self.trash = nil
     if has_trash then
-        self.trash = { action = "delete", icon = "trash", pressed = "ps_trash_inv", size = icon,
-                       dx = math.floor(pal_x + pal_w + gap), dy = math.floor(pal_y + (cell_h - icon) / 2) }
+        self.trash = {
+            action = "delete",
+            icon = "trash",
+            pressed = "ps_trash_inv",
+            size = icon,
+            dx = math.floor(pal_x + pal_w + gap),
+            dy = math.floor(pal_y + (cell_h - icon) / 2),
+        }
     end
 end
 
@@ -244,34 +262,48 @@ function SelectionPopup:placePanel()
     local panel_cx = math.max(pw / 2 + dp(8), math.min(sw - pw / 2 - dp(8), center_x))
     local px = math.floor(panel_cx - pw / 2)
     local py = math.max(0, math.min(sh - ph, center_y + y_shift))
-    self.panel = Geom:new{ x = px, y = py, w = pw, h = ph }
+    self.panel = Geom:new { x = px, y = py, w = pw, h = ph }
     self.state = state
     -- The pointer: context_menu_pointer turned to point down (or up), placed as the QML's
     -- rotation about a corner leaves it
     local nose_cx = math.max(dp(36), math.min(pw - dp(36), center_x - px))
     local iw, ih = base.w, base.h
     if state == "Bottom" then
-        self.pointer = { widget = Icons.turnedWidget("context_menu_pointer", 3),
-            rect = Geom:new{ x = px + math.floor(nose_cx - ih / 2 - (ih - iw)), y = py + ph - self.border, w = ih, h = iw } }
+        self.pointer = {
+            widget = Icons.turnedWidget("context_menu_pointer", 3),
+            rect = Geom:new {
+                x = px + math.floor(nose_cx - ih / 2 - (ih - iw)),
+                y = py + ph - self.border,
+                w = ih,
+                h = iw,
+            },
+        }
     else
-        self.pointer = { widget = Icons.turnedWidget("context_menu_pointer", 1),
-            rect = Geom:new{ x = px + math.floor(nose_cx - 3 * ih / 2), y = py - iw + self.border, w = ih, h = iw } }
+        self.pointer = {
+            widget = Icons.turnedWidget("context_menu_pointer", 1),
+            rect = Geom:new {
+                x = px + math.floor(nose_cx - 3 * ih / 2),
+                y = py - iw + self.border,
+                w = ih,
+                h = iw,
+            },
+        }
     end
 end
 
 function SelectionPopup:buttonRect(b)
-    return Geom:new{ x = self.panel.x + b.dx, y = self.panel.y + b.dy, w = b.size, h = b.size }
+    return Geom:new { x = self.panel.x + b.dx, y = self.panel.y + b.dy, w = b.size, h = b.size }
 end
 
 function SelectionPopup:cellRect(c)
-    return Geom:new{ x = self.panel.x + c.dx, y = self.panel.y + c.dy, w = c.w, h = c.h }
+    return Geom:new { x = self.panel.x + c.dx, y = self.panel.y + c.dy, w = c.w, h = c.h }
 end
 
 -- What the marks cover, for refreshing
 function SelectionPopup:marksRegion()
     local r = self.begin.rect:combine(self["end"].rect)
     for _, box in ipairs(self.boxes) do
-        r = r:combine(Geom:new{ x = box.x, y = box.y, w = box.w, h = box.h + self.bar_h })
+        r = r:combine(Geom:new { x = box.x, y = box.y, w = box.w, h = box.h + self.bar_h })
     end
     return r
 end
@@ -300,8 +332,12 @@ function SelectionPopup:paintTo(bb, x, y)
         if w then w:paintTo(bb, p.x + t.dx, p.y + t.dy) end
     end
     for _, c in ipairs(self.cells) do
-        Draw.swatch(bb, self:cellRect(c), self.paint_color(c.name),
-            c.name == self.current_color or self.pressed == c)
+        Draw.swatch(
+            bb,
+            self:cellRect(c),
+            self.paint_color(c.name),
+            c.name == self.current_color or self.pressed == c
+        )
     end
     -- The pointer, over the border
     if self.pointer.widget then
@@ -329,7 +365,9 @@ function SelectionPopup:dismiss()
     return true
 end
 
-function SelectionPopup:onClose() return self:dismiss() end
+function SelectionPopup:onClose()
+    return self:dismiss()
+end
 function SelectionPopup:onHold(_, ges)
     local which = self:handleUnder(ges.pos)
     if which then return self:startDrag(which, ges.pos) end
@@ -354,10 +392,14 @@ end
 -- (TextSelectionElements.qml's isOnPointer)
 function SelectionPopup:handleUnder(pos)
     if not self.on_drag then return end
-    for _, which in ipairs({ "begin", "end" }) do
+    for _, which in ipairs { "begin", "end" } do
         local r = self[which].rect
-        if pos.x >= r.x - r.w / 2 and pos.x <= r.x + 3 * r.w / 2
-                and pos.y >= r.y - r.h / 2 and pos.y <= r.y + 3 * r.h / 2 then
+        if
+            pos.x >= r.x - r.w / 2
+            and pos.x <= r.x + 3 * r.w / 2
+            and pos.y >= r.y - r.h / 2
+            and pos.y <= r.y + 3 * r.h / 2
+        then
             return which
         end
     end
@@ -380,7 +422,9 @@ function SelectionPopup:startDrag(which, pos)
     }
     -- The panel goes at once; then A2 while the handle moves
     local panel = self.panel:combine(self.pointer.rect)
-    UIManager:setDirty("all", function() return "ui", panel end)
+    UIManager:setDirty("all", function()
+        return "ui", panel
+    end)
     UIManager:forceRePaint()
     A2.begin()
     return true
@@ -393,14 +437,18 @@ function SelectionPopup:moveDrag(pos)
     local py = d.point.y + pos.y - d.start.y
     local moving = textPoint(d.which, px, py, d.point.line_h)
     local p0, p1 = moving, d.fixed
-    if d.which == "end" then p0, p1 = d.fixed, moving end
+    if d.which == "end" then
+        p0, p1 = d.fixed, moving
+    end
     local before = self:marksRegion()
     local boxes = self.on_drag(p0, p1)
     if boxes and #boxes > 0 then self.boxes = boxes end
     -- The handle follows the finger; the other stays at its end
     self[d.which] = self:placeHandle(d.which, px, py)
     local after = self:marksRegion()
-    UIManager:setDirty("all", function() return "a2", before:combine(after) end)
+    UIManager:setDirty("all", function()
+        return "a2", before:combine(after)
+    end)
     return true
 end
 
@@ -414,7 +462,9 @@ function SelectionPopup:endDrag()
     self:layoutMarks()
     self:placePanel()
     local after = self:region()
-    UIManager:setDirty("all", function() return "ui", before:combine(after) end)
+    UIManager:setDirty("all", function()
+        return "ui", before:combine(after)
+    end)
     return true
 end
 
@@ -441,7 +491,9 @@ function SelectionPopup:onHoldRelease(_, ges)
     if self.drag and ges and ges.pos then self:moveDrag(ges.pos) end
     return self:endDrag()
 end
-function SelectionPopup:onSetDimensions() return self:dismiss() end
+function SelectionPopup:onSetDimensions()
+    return self:dismiss()
+end
 
 -- The pressed look, drawn fast, then the action
 function SelectionPopup:pressAction(what, rect, ...)
@@ -460,10 +512,13 @@ function SelectionPopup:onTap(_, ges)
     -- Buttons answer across their share of the row
     local p = self.panel
     for i, b in ipairs(self.buttons) do
-        local x0 = i == 1 and p.x or p.x + math.floor((self.buttons[i - 1].dx + self.buttons[i - 1].size + b.dx) / 2)
+        local x0 = i == 1 and p.x
+            or p.x + math.floor((self.buttons[i - 1].dx + self.buttons[i - 1].size + b.dx) / 2)
         local nb = self.buttons[i + 1]
         local x1 = nb and p.x + math.floor((b.dx + b.size + nb.dx) / 2) or p.x + p.w
-        if pos:intersectWith(Geom:new{ x = x0, y = p.y, w = x1 - x0, h = math.floor(p.h / 2) }) then
+        if
+            pos:intersectWith(Geom:new { x = x0, y = p.y, w = x1 - x0, h = math.floor(p.h / 2) })
+        then
             return self:pressAction(b, self:buttonRect(b), b.action)
         end
     end
@@ -473,7 +528,7 @@ function SelectionPopup:onTap(_, ges)
     end
     if self.trash then
         local t = self.trash
-        local r = Geom:new{ x = p.x + t.dx, y = p.y + t.dy, w = t.size, h = t.size }
+        local r = Geom:new { x = p.x + t.dx, y = p.y + t.dy, w = t.size, h = t.size }
         if pos:intersectWith(r) then return self:pressAction(t, r, "delete") end
     end
     return true

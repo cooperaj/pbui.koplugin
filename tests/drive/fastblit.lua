@@ -20,7 +20,13 @@ return function(d)
 
     -- Every pair, against KOReader's copy
     local T = Blitbuffer
-    local types = { BB8 = T.TYPE_BB8, BB8A = T.TYPE_BB8A, RGB16 = T.TYPE_BBRGB16, RGB24 = T.TYPE_BBRGB24, RGB32 = T.TYPE_BBRGB32 }
+    local types = {
+        BB8 = T.TYPE_BB8,
+        BB8A = T.TYPE_BB8A,
+        RGB16 = T.TYPE_BBRGB16,
+        RGB24 = T.TYPE_BBRGB24,
+        RGB32 = T.TYPE_BBRGB32,
+    }
     local seed = 7
     local function rand()
         seed = (seed * 1103515245 + 12345) % 2147483648
@@ -29,7 +35,9 @@ return function(d)
     local function filled(t, w, h)
         local bb = Blitbuffer.new(w, h, t)
         local p = ffi.cast("uint8_t *", bb.data)
-        for i = 0, tonumber(bb.stride) * h - 1 do p[i] = rand() end
+        for i = 0, tonumber(bb.stride) * h - 1 do
+            p[i] = rand()
+        end
         return bb
     end
     local function same(a, b)
@@ -42,7 +50,7 @@ return function(d)
     local done, left, bad, wrong_choice = 0, 0, {}, {}
     for sn, st in pairs(types) do
         for dn, dt in pairs(types) do
-            for _, flags in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
+            for _, flags in ipairs { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } } do
                 local src = filled(st, 37, 23)
                 local a = filled(dt, 41, 29)
                 local b = a:copy()
@@ -52,10 +60,20 @@ return function(d)
                 local generic = FastBlit.generic(a, src)
                 if FastBlit.copy(a, src, 3, 5, 2, 1, 30, 40) then
                     done = done + 1
-                    if not generic then table.insert(wrong_choice, string.format("%s->%s %d%d", sn, dn, flags[1], flags[2])) end
+                    if not generic then
+                        table.insert(
+                            wrong_choice,
+                            string.format("%s->%s %d%d", sn, dn, flags[1], flags[2])
+                        )
+                    end
                     b:blitFrom(src, 3, 5, 2, 1, 30, 40)
                     local ok, at = same(a, b)
-                    if not ok then table.insert(bad, string.format("%s->%s %d%d at %d", sn, dn, flags[1], flags[2], at)) end
+                    if not ok then
+                        table.insert(
+                            bad,
+                            string.format("%s->%s %d%d at %d", sn, dn, flags[1], flags[2], at)
+                        )
+                    end
                 else
                     left = left + 1
                 end
@@ -66,17 +84,25 @@ return function(d)
         end
     end
     d.check(#bad == 0, "the same bytes as KOReader's copy: " .. table.concat(bad, ", "))
-    d.check(#wrong_choice == 0, "only taken where KOReader's is generic: " .. table.concat(wrong_choice, ", "))
+    d.check(
+        #wrong_choice == 0,
+        "only taken where KOReader's is generic: " .. table.concat(wrong_choice, ", ")
+    )
     d.check(done >= 10, "done fast: " .. done .. ", left to KOReader: " .. left)
 
     -- The page's own pair: night mode always KOReader's generic copy (taken), day mode taken
     -- only if this KOReader has no RGB32 to RGB24 loop of its own (koreader-base #2585)
     local page, screen = Blitbuffer.new(4, 4, T.TYPE_BBRGB32), Blitbuffer.new(4, 4, T.TYPE_BBRGB24)
     local has_loop = page.blitToRGB24 ~= page.blitDefault
-    d.check(FastBlit.generic(screen, page) == not has_loop,
-        "day page copy left to KOReader's own loop if it has one: " .. tostring(has_loop))
+    d.check(
+        FastBlit.generic(screen, page) == not has_loop,
+        "day page copy left to KOReader's own loop if it has one: " .. tostring(has_loop)
+    )
     screen:setInverse(1)
-    d.check(FastBlit.generic(screen, page) == true, "night page copy: KOReader's generic copy, taken")
+    d.check(
+        FastBlit.generic(screen, page) == true,
+        "night page copy: KOReader's generic copy, taken"
+    )
     page:free()
     screen:free()
 
@@ -90,10 +116,13 @@ return function(d)
         { "RGB24", Blitbuffer.ColorRGB24(0x80, 0x40, 0xC0) },
         { "grey", Blitbuffer.Color8(0x99) },
     }
-    for dn, dt in pairs({ RGB24 = T.TYPE_BBRGB24, RGB32 = T.TYPE_BBRGB32 }) do
-        for _, inverse in ipairs({ 0, 1 }) do
+    for dn, dt in pairs { RGB24 = T.TYPE_BBRGB24, RGB32 = T.TYPE_BBRGB32 } do
+        for _, inverse in ipairs { 0, 1 } do
             for _, cc in ipairs(colors) do
-                for _, op in ipairs({ { "multiply", "multiplyRect", "multiplyRectRGB" }, { "blend", "blendRect", "blendRectRGB32" } }) do
+                for _, op in ipairs {
+                    { "multiply", "multiplyRect", "multiplyRectRGB" },
+                    { "blend", "blendRect", "blendRectRGB32" },
+                } do
                     local a = filled(dt, 41, 29)
                     local b = a:copy()
                     a:setInverse(inverse)
@@ -103,7 +132,10 @@ return function(d)
                         b[op[3]](b, 30, 20, 20, 15, cc[2])
                         local ok, at = same(a, b)
                         if not ok then
-                            table.insert(fill_bad, string.format("%s %s %s %d at %d", op[1], dn, cc[1], inverse, at))
+                            table.insert(
+                                fill_bad,
+                                string.format("%s %s %s %d at %d", op[1], dn, cc[1], inverse, at)
+                            )
                         end
                     end
                     a:free()
@@ -112,58 +144,84 @@ return function(d)
             end
         end
     end
-    d.check(#fill_bad == 0, "highlight fills the same bytes as KOReader's: " .. table.concat(fill_bad, ", "))
+    d.check(
+        #fill_bad == 0,
+        "highlight fills the same bytes as KOReader's: " .. table.concat(fill_bad, ", ")
+    )
     d.check(fills_done == 40, "highlight fills done fast: " .. fills_done)
 
     -- The screen put back after a dithered refresh: the bytes saved, as KOReader's restore
-    for _, inverse in ipairs({ 0, 1 }) do
+    for _, inverse in ipairs { 0, 1 } do
         local fake = { bb = filled(T.TYPE_BBRGB24, 41, 29) }
         fake.bb:setInverse(inverse)
         local orig = fake.bb:copy()
         fake.saved_bb = fake.bb:copy()
         local p = ffi.cast("uint8_t *", fake.bb.data)
-        for i = 0, tonumber(fake.bb.stride) * 29 - 1 do p[i] = 255 - p[i] end -- what the refresh changed
+        for i = 0, tonumber(fake.bb.stride) * 29 - 1 do
+            p[i] = 255 - p[i]
+        end -- what the refresh changed
         local generic = FastBlit.generic(fake.bb, fake.saved_bb)
         local taken = FastBlit.restore(fake)
-        d.check(taken == generic, "restore taken only where KOReader's is generic, "
-            .. (inverse == 1 and "night" or "day") .. ": " .. tostring(generic))
+        d.check(
+            taken == generic,
+            "restore taken only where KOReader's is generic, "
+                .. (inverse == 1 and "night" or "day")
+                .. ": "
+                .. tostring(generic)
+        )
         if not taken then
             fake.bb:blitFullFrom(fake.saved_bb)
             fake.saved_bb:free()
             fake.saved_bb = nil
         end
-        d.check(fake.saved_bb == nil and same(fake.bb, orig),
-            "restore after a dithered refresh, the saved bytes back " .. (inverse == 1 and "night" or "day"))
+        d.check(
+            fake.saved_bb == nil and same(fake.bb, orig),
+            "restore after a dithered refresh, the saved bytes back "
+                .. (inverse == 1 and "night" or "day")
+        )
         fake.bb:free()
         orig:free()
     end
     -- Its own copy, as taken on KOReader v2026.07.2 (whose restore is generic): the same
     -- bytes as KOReader's
     local own_generic = FastBlit.generic
-    FastBlit.generic = function() return true end
-    for _, inverse in ipairs({ 0, 1 }) do
+    FastBlit.generic = function()
+        return true
+    end
+    for _, inverse in ipairs { 0, 1 } do
         local fake = { bb = filled(T.TYPE_BBRGB24, 41, 29) }
         fake.bb:setInverse(inverse)
         local saved = fake.bb:copy()
         fake.saved_bb = saved:copy()
         local p = ffi.cast("uint8_t *", fake.bb.data)
-        for i = 0, tonumber(fake.bb.stride) * 29 - 1 do p[i] = 255 - p[i] end
+        for i = 0, tonumber(fake.bb.stride) * 29 - 1 do
+            p[i] = 255 - p[i]
+        end
         local theirs = fake.bb:copy()
         theirs:setInverse(inverse)
         theirs:blitFullFrom(saved)
-        d.check(FastBlit.restore(fake) and same(fake.bb, theirs),
-            "restore's own copy the same bytes as KOReader's, " .. (inverse == 1 and "night" or "day"))
+        d.check(
+            FastBlit.restore(fake) and same(fake.bb, theirs),
+            "restore's own copy the same bytes as KOReader's, "
+                .. (inverse == 1 and "night" or "day")
+        )
         fake.bb:free()
         saved:free()
         theirs:free()
     end
     FastBlit.generic = own_generic
-    d.check(Screen.fastblit_restoreFromSavedBB ~= nil, "installed on the screen's restoreFromSavedBB")
+    d.check(
+        Screen.fastblit_restoreFromSavedBB ~= nil,
+        "installed on the screen's restoreFromSavedBB"
+    )
 
     -- With the C blitter on, its paths are KOReader's
     Blitbuffer:setUseCBB(true)
     local g1, g2 = Blitbuffer.new(4, 4, T.TYPE_BB8), Blitbuffer.new(4, 4, T.TYPE_BB8)
-    d.check(FastBlit.generic(g2, g1) == false and not FastBlit.copy(g2, g1), "C blitter's copy left to KOReader")
+    d.check(
+        FastBlit.generic(g2, g1) == false and not FastBlit.copy(g2, g1),
+        "C blitter's copy left to KOReader"
+    )
     g1:free()
     g2:free()
     Blitbuffer:setUseCBB(false)
@@ -191,7 +249,7 @@ return function(d)
         f(view, bb, 0, 0)
         return bb
     end
-    for _, inverse in ipairs({ 0, 1 }) do
+    for _, inverse in ipairs { 0, 1 } do
         ui.document:resetCallCache()
         through = 0
         local ours = draw(ReaderView[fn], inverse)
@@ -200,9 +258,15 @@ return function(d)
         local again = draw(ReaderView[fn], inverse)
         d.check(through == 1, "the call cache's redraw through FastBlit.copy too: " .. through)
         local own = draw(ReaderView["fastblit_" .. fn], inverse)
-        d.check(ui.document.buffer and ui.document.buffer:getType() ~= Blitbuffer.TYPE_BBRGB24,
-            "the page's buffer another type than the screen's: " .. tostring(ui.document.buffer and ui.document.buffer:getType()))
-        d.check(same(ours, own) and same(again, own), "the page the same as KOReader draws it, " .. (inverse == 1 and "night" or "day"))
+        d.check(
+            ui.document.buffer and ui.document.buffer:getType() ~= Blitbuffer.TYPE_BBRGB24,
+            "the page's buffer another type than the screen's: "
+                .. tostring(ui.document.buffer and ui.document.buffer:getType())
+        )
+        d.check(
+            same(ours, own) and same(again, own),
+            "the page the same as KOReader draws it, " .. (inverse == 1 and "night" or "day")
+        )
         ours:free()
         again:free()
         own:free()
@@ -215,7 +279,10 @@ return function(d)
     ui:handleEvent(Event:new("GotoViewRel", 1))
     d.wait(1)
     local px = Screen.bb:getPixel(5, math.floor(Screen:getHeight() / 2)):getColor8().a
-    d.check(Screen.bb:getInverse() == 1 and px == 255, "night mode: the margin's white stored white, shown dark")
+    d.check(
+        Screen.bb:getInverse() == 1 and px == 255,
+        "night mode: the margin's white stored white, shown dark"
+    )
     d.shot("fastblit-night")
     UIManager:broadcastEvent(Event:new("ToggleNightMode"))
     d.wait(0.5)

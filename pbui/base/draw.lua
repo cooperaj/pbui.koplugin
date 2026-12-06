@@ -25,8 +25,8 @@ its tests can't catch them by looking at the result. Keep to the helpers here.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
-local ffi = require("ffi")
 local TextWidget = require("ui/widget/textwidget")
+local ffi = require("ffi")
 
 local FastBlit = require("pbui/device/fastblit")
 local Icons = require("pbui/base/icons")
@@ -129,9 +129,18 @@ function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
         offs_x, offs_y = offs_x or 0, offs_y or 0
         w = math.min(w or src:getWidth(), src:getWidth() - offs_x)
         h = math.min(h or src:getHeight(), src:getHeight() - offs_y)
-        if w <= 0 or h <= 0 then src:setInverse(si) return end
-        if not (scratch and scratch:getType() == dst:getType()
-                and scratch:getWidth() == w and scratch:getHeight() == h) then
+        if w <= 0 or h <= 0 then
+            src:setInverse(si)
+            return
+        end
+        if
+            not (
+                scratch
+                and scratch:getType() == dst:getType()
+                and scratch:getWidth() == w
+                and scratch:getHeight() == h
+            )
+        then
             if scratch then scratch:free() end
             scratch = Blitbuffer.new(w, h, dst:getType())
         end
@@ -170,8 +179,14 @@ end
 -- its corner is handed out, rather than a new buffer for every region
 local region
 local function regionBuffer(w, h, like)
-    if not (region and region:getType() == like:getType()
-            and region:getWidth() >= w and region:getHeight() >= h) then
+    if
+        not (
+            region
+            and region:getType() == like:getType()
+            and region:getWidth() >= w
+            and region:getHeight() >= h
+        )
+    then
         if region and region:getType() == like:getType() then
             w, h = math.max(w, region:getWidth()), math.max(h, region:getHeight())
         end
@@ -242,10 +257,14 @@ end
 --- Draws a line of text in rect, centred vertically, and horizontally unless align is
 --- "left" or "right". Cut short with an ellipsis if it's wider than rect. Returns its size.
 function Draw.text(bb, text, face, rect, align, color)
-    local tw = TextWidget:new{ text = text, face = face, max_width = rect.w, fgcolor = color }
+    local tw = TextWidget:new { text = text, face = face, max_width = rect.w, fgcolor = color }
     local size = tw:getSize()
     local x = rect.x + math.floor((rect.w - size.w) / 2)
-    if align == "left" then x = rect.x elseif align == "right" then x = rect.x + rect.w - size.w end
+    if align == "left" then
+        x = rect.x
+    elseif align == "right" then
+        x = rect.x + rect.w - size.w
+    end
     tw:paintTo(bb, x, rect.y + math.floor((rect.h - size.h) / 2))
     tw:free()
     return size
@@ -253,7 +272,7 @@ end
 
 --- The width of a line of text.
 function Draw.textWidth(text, face)
-    local tw = TextWidget:new{ text = text, face = face }
+    local tw = TextWidget:new { text = text, face = face }
     local w = tw:getSize().w
     tw:free()
     return w
@@ -421,8 +440,15 @@ end
 function Draw.dialogFrame(bb, rect, border, radius)
     radius = radius or math.floor(Theme.dp(5.3) + border / 2)
     Draw.roundedRect(bb, rect.x, rect.y, rect.w, rect.h, Theme.BLACK, radius)
-    Draw.roundedRect(bb, rect.x + border, rect.y + border, rect.w - 2 * border, rect.h - 2 * border,
-        Theme.WHITE, math.max(0, radius - border))
+    Draw.roundedRect(
+        bb,
+        rect.x + border,
+        rect.y + border,
+        rect.w - 2 * border,
+        rect.h - 2 * border,
+        Theme.WHITE,
+        math.max(0, radius - border)
+    )
 end
 
 --- Fades w columns of bb from x, h high, a column at a time: toward white at the right if
@@ -471,9 +497,7 @@ end
 
 -- Columns a to b (not b) of a corner's row, from its outer edge, in color
 local function cornerSpan(bb, x, y, n, right, a, b, color)
-    if color and b > a then
-        Draw.fill(bb, right and x + n - b or x + a, y, b - a, 1, color)
-    end
+    if color and b > a then Draw.fill(bb, right and x + n - b or x + a, y, b - a, 1, color) end
 end
 
 --- Paints a rounded corner of radius r: the n x n square (n is r, or r + 1) at x, y, the

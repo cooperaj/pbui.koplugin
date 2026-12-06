@@ -15,7 +15,7 @@ local Screen = Device.screen
 local Draw = require("pbui/base/draw")
 local Overlay = require("pbui/base/overlay")
 
-local CheckDialog = Overlay:extend{
+local CheckDialog = Overlay:extend {
     -- Where the fade starts (under a toolbar)
     fade_top = 0,
     -- Called with the box's state each time it's ticked or unticked
@@ -26,9 +26,9 @@ local CheckDialog = Overlay:extend{
 
 function CheckDialog:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self:listen{ "tap" }
-    self:keys{ Close = "Back" }
+    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    self:listen { "tap" }
+    self:keys { Close = "Back" }
     self.checked = false
     self:layout(sw, sh)
 end
@@ -36,12 +36,12 @@ end
 --- A rect relative to the dialog, on the screen.
 function CheckDialog:abs(r)
     local d = self.dialog
-    return Geom:new{ x = d.x + r.x, y = d.y + r.y, w = r.w, h = r.h }
+    return Geom:new { x = d.x + r.x, y = d.y + r.y, w = r.w, h = r.h }
 end
 
 function CheckDialog:show()
     -- The page faded under it at once: opened plain, whatever colour is in the refresh
-    self:showOver{ faded = true }
+    self:showOver { faded = true }
 end
 
 -- The page faded, at the first paint only (later ones are of the dialog's own parts)

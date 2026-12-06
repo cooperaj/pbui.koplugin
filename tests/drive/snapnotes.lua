@@ -13,11 +13,19 @@ return function(d)
     local NoteMode = require("pbui/notes/notemode")
     local SnapNote = require("pbui/snap/snapnote")
     local SnapFiles = require("pbui/snap/snapfiles")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
-    local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
-    local function Notes_empty(n) return require("pbui/contents/notes").FILTERS[n.filter].empty end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
+    local function center(r)
+        return r.x + r.w / 2, r.y + r.h / 2
+    end
+    local function Notes_empty(n)
+        return require("pbui/contents/notes").FILTERS[n.filter].empty
+    end
     local ui = d.reader()
-    for i = #ui.annotation.annotations, 1, -1 do table.remove(ui.annotation.annotations, i) end
+    for i = #ui.annotation.annotations, 1, -1 do
+        table.remove(ui.annotation.annotations, i)
+    end
     ui:handleEvent(Event:new("GotoPage", 12))
     d.wait(1)
 
@@ -29,7 +37,7 @@ return function(d)
     d.wait(0.5)
     local b = m:snapBounds()
     local snaps = {}
-    for _, y in ipairs({ 200, 700 }) do
+    for _, y in ipairs { 200, 700 } do
         d.pan(b.x + 200, b.y + y, b.x + 800, b.y + y + 250)
         d.tap(center(m.snapshot:buttonRect("apply")))
         d.wait(1)
@@ -41,7 +49,14 @@ return function(d)
     end
     snaps[2] = SnapNote.addComment(ui, snaps[2], "Why it matters.", "green")
     local xp = ui.document:getXPointer()
-    ui.annotation:addItem({ page = xp, pos0 = xp, pos1 = xp, drawer = "lighten", text = "A plain highlight", color = "blue" })
+    ui.annotation:addItem {
+        page = xp,
+        pos0 = xp,
+        pos1 = xp,
+        drawer = "lighten",
+        text = "A plain highlight",
+        color = "blue",
+    }
     ui:handleEvent(Event:new("GotoPage", 20))
     d.wait(0.5)
     ui.bookmark:toggleBookmark()
@@ -57,7 +72,10 @@ return function(d)
     for _, r in ipairs(bm_rows) do
         if r.item and r.item.pbui_snapshot then screenshot_listed = true end
     end
-    d.check(#bm_rows == 1 and not screenshot_listed, "the Bookmarks tab: the page bookmark alone: " .. #bm_rows)
+    d.check(
+        #bm_rows == 1 and not screenshot_listed,
+        "the Bookmarks tab: the page bookmark alone: " .. #bm_rows
+    )
     c:onClose()
     d.wait(1)
 
@@ -72,9 +90,17 @@ return function(d)
         if r.item == snaps[1] then row = r end
         if r.item == snaps[2] then crow = r end
     end
-    d.check(row and row.kind.list_icon == "note_screenshot" and crow and crow.kind.list_icon == "note_screenshot",
-        "the screenshots' rows, with the screenshot icon")
-    d.check(not notes:barColor(row) and notes:barColor(crow) and true, "no colour bar without a comment, the comment's with one")
+    d.check(
+        row
+            and row.kind.list_icon == "note_screenshot"
+            and crow
+            and crow.kind.list_icon == "note_screenshot",
+        "the screenshots' rows, with the screenshot icon"
+    )
+    d.check(
+        not notes:barColor(row) and notes:barColor(crow) and true,
+        "no colour bar without a comment, the comment's with one"
+    )
 
     -- Closed: its name, "Screenshot" to start with
     d.check(SnapNote.title(row.item) == _("Screenshot"), "named Screenshot")
@@ -85,9 +111,14 @@ return function(d)
     d.wait(1)
     local rmenu = top()
     local texts = {}
-    for _, ch in ipairs(rmenu.choices or {}) do table.insert(texts, ch.text) end
-    d.check(table.concat(texts, "|") == _("Add comment") .. "|" .. _("Rename screenshot") .. "|" .. _("Delete note"),
-        "its menu: " .. table.concat(texts, "|"))
+    for _, ch in ipairs(rmenu.choices or {}) do
+        table.insert(texts, ch.text)
+    end
+    d.check(
+        table.concat(texts, "|")
+            == _("Add comment") .. "|" .. _("Rename screenshot") .. "|" .. _("Delete note"),
+        "its menu: " .. table.concat(texts, "|")
+    )
     d.shot("snapnotes-menu")
     rmenu:choose(2)
     d.wait(1)
@@ -96,7 +127,10 @@ return function(d)
         local w = UIManager._window_stack[i].widget
         if w.name == "pbui_input_bar" then bar = w end
     end
-    d.check(bar and bar.selected and bar.input:getText() == _("Screenshot"), "the input bar, its name all selected")
+    d.check(
+        bar and bar.selected and bar.input:getText() == _("Screenshot"),
+        "the input bar, its name all selected"
+    )
     d.shot("snapnotes-rename")
     bar.input:addChars("Duel")
     d.wait(0.3)
@@ -115,9 +149,17 @@ return function(d)
     d.wait(1)
     local cmenu = top()
     texts = {}
-    for _, ch in ipairs(cmenu.choices or {}) do table.insert(texts, ch.text) end
-    d.check(table.concat(texts, "|") == table.concat({ _("Rename screenshot"), _("Edit comment"),
-        _("Delete comment"), _("Delete note") }, "|"), "the commented one's menu: " .. table.concat(texts, "|"))
+    for _, ch in ipairs(cmenu.choices or {}) do
+        table.insert(texts, ch.text)
+    end
+    d.check(
+        table.concat(texts, "|")
+            == table.concat(
+                { _("Rename screenshot"), _("Edit comment"), _("Delete comment"), _("Delete note") },
+                "|"
+            ),
+        "the commented one's menu: " .. table.concat(texts, "|")
+    )
     UIManager:close(cmenu)
     d.wait(0.5)
 
@@ -128,9 +170,15 @@ return function(d)
         d.wait(1)
     end
     tapRow(row)
-    d.check(notes.open[row.item] and row.snap_bb and row.text_box and row.note_box == nil, "open: its crop, no comment")
+    d.check(
+        notes.open[row.item] and row.snap_bb and row.text_box and row.note_box == nil,
+        "open: its crop, no comment"
+    )
     tapRow(crow)
-    d.check(notes.open[crow.item] and crow.snap_bb and crow.note_box ~= nil, "the commented one: its crop and comment")
+    d.check(
+        notes.open[crow.item] and crow.snap_bb and crow.note_box ~= nil,
+        "the commented one: its crop and comment"
+    )
     d.shot("snapnotes-open")
 
     -- The filter: Screenshots, with its count and icon
@@ -146,13 +194,20 @@ return function(d)
     for i, ch in ipairs(p.choices) do
         if ch.text == _("Screenshots") then shot_choice = i end
     end
-    d.check(shot_choice and p.choices[shot_choice].count == 2 and p.choices[shot_choice].icon == "camera",
-        "Screenshots in the filter, 2")
+    d.check(
+        shot_choice
+            and p.choices[shot_choice].count == 2
+            and p.choices[shot_choice].icon == "camera",
+        "Screenshots in the filter, 2"
+    )
     d.check(shot_choice == 4, "after Comments, as the firmware's")
     local r = p:itemRect(shot_choice)
     d.tap(center(r))
     d.wait(1)
-    d.check(#notes.rows == 2 and c:headerButtons()[1].icon == "filtered_screenshots", "only the screenshots, the header's icon")
+    d.check(
+        #notes.rows == 2 and c:headerButtons()[1].icon == "filtered_screenshots",
+        "only the screenshots, the header's icon"
+    )
     d.shot("snapnotes-filtered")
 
     -- A row's Delete note: the note and its files gone
@@ -163,15 +218,24 @@ return function(d)
     local menu = top()
     menu:choose(#menu.choices)
     d.wait(1)
-    d.check(Annotations.indexOf(ui.highlight, snaps[1]) == nil and not lfs.attributes(s1.file)
-        and not lfs.attributes(SnapFiles.CACHE_DIR .. "/" .. s1.crop), "Delete note: the note and its files gone")
+    d.check(
+        Annotations.indexOf(ui.highlight, snaps[1]) == nil
+            and not lfs.attributes(s1.file)
+            and not lfs.attributes(SnapFiles.CACHE_DIR .. "/" .. s1.crop),
+        "Delete note: the note and its files gone"
+    )
     d.check(#notes.rows == 1, "one screenshot left")
 
     -- None left: the firmware's message
     SnapNote.deleteAll(ui, snaps[2])
     notes:layout(notes.body)
-    d.check(#notes.rows == 0 and Notes_empty(notes) == _("There are no screenshots in this book yet."), "none: its message")
+    d.check(
+        #notes.rows == 0 and Notes_empty(notes) == _("There are no screenshots in this book yet."),
+        "none: its message"
+    )
     c:onClose()
     d.wait(1)
-    for i = #ui.annotation.annotations, 1, -1 do table.remove(ui.annotation.annotations, i) end
+    for i = #ui.annotation.annotations, 1, -1 do
+        table.remove(ui.annotation.annotations, i)
+    end
 end

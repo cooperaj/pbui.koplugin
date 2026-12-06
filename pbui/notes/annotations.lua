@@ -117,7 +117,7 @@ function Annotations.highlightsAt(hl, points)
     local items, seen = {}, {}
     local list = hl.ui.annotation.annotations
     local function at(x, y)
-        local page_pos = hl.view:screenToPageTransform({ x = x, y = y })
+        local page_pos = hl.view:screenToPageTransform { x = x, y = y }
         if not page_pos then return end
         for _, box in ipairs(hl.view.highlight.visible_boxes or {}) do
             local item = list[box.index]
@@ -132,7 +132,9 @@ function Annotations.highlightsAt(hl, points)
         if prev then
             local dx, dy = p.x - prev.x, p.y - prev.y
             local n = math.ceil(math.max(math.abs(dx), math.abs(dy)) / STEP)
-            for k = 1, n - 1 do at(prev.x + dx * k / n, prev.y + dy * k / n) end
+            for k = 1, n - 1 do
+                at(prev.x + dx * k / n, prev.y + dy * k / n)
+            end
         end
         at(p.x, p.y)
     end
@@ -166,7 +168,7 @@ end
 function Annotations.renameBookmark(ui, item, text)
     item.text = text
     item.text_edited = true
-    ui.annotation:onAnnotationsModified({ item })
+    ui.annotation:onAnnotationsModified { item }
 end
 
 --- A note changed: the page drawn again (its marks, its margin icons). Every change here
@@ -194,10 +196,13 @@ function Annotations.setNote(hl, item, text)
     local after = ui.bookmark.getBookmarkType(item)
     if before ~= after then
         local gained = before == "highlight"
-        ui:handleEvent(Event:new("AnnotationsModified",
-            { item, nb_highlights_added = gained and -1 or 1, nb_notes_added = gained and 1 or -1 }))
+        ui:handleEvent(Event:new("AnnotationsModified", {
+            item,
+            nb_highlights_added = gained and -1 or 1,
+            nb_notes_added = gained and 1 or -1,
+        }))
     else
-        ui.annotation:onAnnotationsModified({ item })
+        ui.annotation:onAnnotationsModified { item }
     end
     Annotations.changed(hl)
 end
@@ -229,13 +234,16 @@ Annotations.COMMENT = {
         return item
     end,
     -- The text it's on, as the dialog shows it
-    quote = function(item) return item.text end,
+    quote = function(item)
+        return item.text
+    end,
 }
 
 --- A note's words made KOReader's selection again (not drawn), for a second note over
 --- them (saveSelection); returns it
 function Annotations.selectAgain(hl, item)
-    hl.selected_text = { text = item.text, pos0 = item.pos0, pos1 = item.pos1, pboxes = item.pboxes }
+    hl.selected_text =
+        { text = item.text, pos0 = item.pos0, pos1 = item.pos1, pboxes = item.pboxes }
     return hl.selected_text
 end
 
@@ -265,7 +273,9 @@ function Annotations.saveSelection(hl, sel, args)
         Annotations.setNote(hl, item, note)
     end
     if item then
-        for k, v in pairs(args.fields or {}) do item[k] = v end
+        for k, v in pairs(args.fields or {}) do
+            item[k] = v
+        end
     end
     if not args.keep then hl:clear() end
     Annotations.changed(hl)
@@ -296,8 +306,12 @@ function Annotations.moveHighlight(hl, item, sel)
     hl.selected_text = nil
     local new = new_index and hl.ui.annotation.annotations[new_index]
     if not new then return item end
-    for _, k in ipairs(Annotations.PLUGIN_FIELDS) do new[k] = item[k] end
-    for _, hook in ipairs(Annotations.MOVED_HOOKS) do hook(hl, item, new) end
+    for _, k in ipairs(Annotations.PLUGIN_FIELDS) do
+        new[k] = item[k]
+    end
+    for _, hook in ipairs(Annotations.MOVED_HOOKS) do
+        hook(hl, item, new)
+    end
     Annotations.changed(hl)
     return new
 end
@@ -307,7 +321,9 @@ end
 --- text between them and its boxes; an on_drop that moves the highlight there. state.item
 --- is the highlight as it is after a drop, state.boxes the last boxes on the screen.
 function Annotations.endsDrag(hl, item, to_page)
-    to_page = to_page or function(p) return p end
+    to_page = to_page or function(p)
+        return p
+    end
     local state = { item = item }
     local pending
     local function on_drag(p0, p1)

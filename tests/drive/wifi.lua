@@ -7,14 +7,22 @@ return function(d)
     local NetworkMgr = require("ui/network/manager")
     local saved_agent, saved_on, saved_off = {}, NetworkMgr.turnOnWifi, NetworkMgr.turnOffWifi
     local saved_is_on = NetworkMgr.isWifiOn
-    for k, v in pairs(NetAgent) do saved_agent[k] = v end
+    for k, v in pairs(NetAgent) do
+        saved_agent[k] = v
+    end
     local saved_abort = NetworkMgr._abortWifiConnection
     local saved_setting = G_reader_settings:readSetting("pbui_silent_wifi")
 
     -- The backend's own, standing in for the firmware's dialog
     local own = { on = 0, off = 0 }
-    NetworkMgr.turnOnWifi = function(_, cb) own.on = own.on + 1 if cb then cb() end end
-    NetworkMgr.turnOffWifi = function(_, cb) own.off = own.off + 1 if cb then cb() end end
+    NetworkMgr.turnOnWifi = function(_, cb)
+        own.on = own.on + 1
+        if cb then cb() end
+    end
+    NetworkMgr.turnOffWifi = function(_, cb)
+        own.off = own.off + 1
+        if cb then cb() end
+    end
 
     local calls, switch, linked
     local function reset()
@@ -22,24 +30,36 @@ return function(d)
         switch, linked = true, false
         own.on, own.off = 0, 0
     end
-    NetAgent.available = function() return true end
+    NetAgent.available = function()
+        return true
+    end
     local UIManager = require("ui/uimanager")
     NetAgent.checkSwitch = function(cb)
-        UIManager:scheduleIn(switch == nil and 1 or 0.2, function() cb(switch) end)
+        UIManager:scheduleIn(switch == nil and 1 or 0.2, function()
+            cb(switch)
+        end)
     end
     NetAgent.connect = function(switch_on)
         calls.connect = calls.connect + 1
         if switch_on then calls.switch_on = calls.switch_on + 1 end
     end
-    NetAgent.linked = function() return linked end
-    NetAgent.disconnect = function() calls.disconnect = calls.disconnect + 1 end
+    NetAgent.linked = function()
+        return linked
+    end
+    NetAgent.disconnect = function()
+        calls.disconnect = calls.disconnect + 1
+    end
     NetworkMgr._abortWifiConnection = function(self)
         calls.abort = calls.abort + 1
         self:turnOffWifi() -- as on a device with a seamless toggle, the PocketBook
     end
-    local function cb() calls.done = calls.done + 1 end
+    local function cb()
+        calls.done = calls.done + 1
+    end
     -- The backend's own reads the link
-    NetworkMgr.isWifiOn = function() return linked end
+    NetworkMgr.isWifiOn = function()
+        return linked
+    end
 
     Wifi.connect_interactive, Wifi.connect_background, Wifi.disconnect_timeout = 2, 2, 1
     Wifi.install()
@@ -63,8 +83,10 @@ return function(d)
     switch = false
     NetworkMgr:turnOnWifi(cb, false)
     d.wait(0.4)
-    d.check(calls.connect == 0 and calls.abort == 1 and calls.disconnect == 0 and calls.done == 0,
-        "a background attempt leaves the switch off and nothing to disconnect")
+    d.check(
+        calls.connect == 0 and calls.abort == 1 and calls.disconnect == 0 and calls.done == 0,
+        "a background attempt leaves the switch off and nothing to disconnect"
+    )
     reset()
     switch = nil
     NetworkMgr:turnOnWifi(cb, false)
@@ -79,8 +101,10 @@ return function(d)
     reset()
     NetworkMgr:turnOnWifi(cb, false)
     d.wait(2.8)
-    d.check(own.on == 0 and calls.abort == 1 and calls.disconnect == 1 and calls.done == 0,
-        "a background attempt gives up and disconnects")
+    d.check(
+        own.on == 0 and calls.abort == 1 and calls.disconnect == 1 and calls.done == 0,
+        "a background attempt gives up and disconnects"
+    )
 
     -- Off: the agent disconnects; mid-connect, that's the end of the attempt
     reset()
@@ -117,9 +141,14 @@ return function(d)
     Wifi.setEnabled(false)
     NetworkMgr:turnOnWifi(cb, true)
     NetworkMgr:turnOffWifi()
-    d.check(own.on == 1 and own.off == 1 and calls.connect == 0, "off in the settings, the backend's own")
+    d.check(
+        own.on == 1 and own.off == 1 and calls.connect == 0,
+        "off in the settings, the backend's own"
+    )
 
-    for k, v in pairs(saved_agent) do NetAgent[k] = v end
+    for k, v in pairs(saved_agent) do
+        NetAgent[k] = v
+    end
     NetworkMgr.turnOnWifi, NetworkMgr.turnOffWifi = saved_on, saved_off
     NetworkMgr.isWifiOn = saved_is_on
     NetworkMgr._abortWifiConnection = saved_abort

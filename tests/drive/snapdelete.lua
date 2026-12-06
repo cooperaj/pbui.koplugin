@@ -20,15 +20,21 @@ return function(d)
     G_reader_settings:saveSetting("pbui_note_help", false)
     local m = NoteMode.enter(ui, {})
     d.wait(1)
-    local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
-    local function exists(path) return lfs.attributes(path, "mode") == "file" end
+    local function center(r)
+        return r.x + r.w / 2, r.y + r.h / 2
+    end
+    local function exists(path)
+        return lfs.attributes(path, "mode") == "file"
+    end
     local function find(name)
         for i = #UIManager._window_stack, 1, -1 do
             local w = UIManager._window_stack[i].widget
             if w.name == name then return w end
         end
     end
-    local function files(s) return s.file, SnapFiles.CACHE_DIR .. "/" .. s.crop end
+    local function files(s)
+        return s.file, SnapFiles.CACHE_DIR .. "/" .. s.crop
+    end
     local function iconOf(snap)
         for _, note in ipairs(ui.pbui_note_icons or {}) do
             if note.item.pbui_snapshot == snap then return note end
@@ -40,12 +46,15 @@ return function(d)
     local b = m:snapBounds()
     local taken = {}
     -- Four screenshots, on lines far enough apart
-    for i, y in ipairs({ 100, 450, 800, 1150 }) do
+    for i, y in ipairs { 100, 450, 800, 1150 } do
         d.pan(b.x + 200, b.y + y, b.x + 800, b.y + y + 150)
         d.tap(center(m.snapshot:buttonRect("apply")))
         d.wait(1)
         for _, a in ipairs(ui.annotation.annotations) do
-            if a.pbui_snapshot and not taken[a] then taken[a] = i; taken[i] = a end
+            if a.pbui_snapshot and not taken[a] then
+                taken[a] = i
+                taken[i] = a
+            end
         end
     end
     NoteMode.exit(ui)
@@ -73,8 +82,14 @@ return function(d)
     local f1, c1 = files(snaps[1])
     d.check(exists(f1) and exists(c1), "the first's files there")
     trash(preview(1))
-    d.check(find("pbui_snap_preview") == nil and find("pbui_common_dialog") == nil, "deleted at once, the preview closed")
-    d.check(Annotations.indexOf(ui.highlight, taken[1]) == nil and not exists(f1) and not exists(c1), "the note and its files gone")
+    d.check(
+        find("pbui_snap_preview") == nil and find("pbui_common_dialog") == nil,
+        "deleted at once, the preview closed"
+    )
+    d.check(
+        Annotations.indexOf(ui.highlight, taken[1]) == nil and not exists(f1) and not exists(c1),
+        "the note and its files gone"
+    )
     d.check(iconOf(snaps[1]) == nil, "its icon gone")
 
     -- With a comment: the dialog; × leaves it all
@@ -82,11 +97,19 @@ return function(d)
     trash(p)
     local dlg = find("pbui_common_dialog")
     d.check(dlg and dlg.title == _("Screenshot") and #dlg.buttons == 3, "the three-button dialog")
-    d.check(dlg.text == _("Do you want to delete the whole note, comment or screenshot?"), "its question")
+    d.check(
+        dlg.text == _("Do you want to delete the whole note, comment or screenshot?"),
+        "its question"
+    )
     d.shot("snapdelete-dialog")
     d.tap(center(dlg:abs(dlg.close_rel)))
     d.wait(1)
-    d.check(find("pbui_common_dialog") == nil and find("pbui_snap_preview") == p and taken[2].note == "Comment 2", "× leaves it all")
+    d.check(
+        find("pbui_common_dialog") == nil
+            and find("pbui_snap_preview") == p
+            and taken[2].note == "Comment 2",
+        "× leaves it all"
+    )
 
     -- DELETE COMMENT: back to a bookmark, the preview still open, the files kept
     trash(p)
@@ -94,8 +117,14 @@ return function(d)
     d.button(dlg, 3)
     local p2 = find("pbui_snap_preview")
     local f2, c2 = files(snaps[2])
-    d.check(p2 and p2 ~= p and p2.item.drawer == nil and p2.item.pbui_snapshot == snaps[2] and p2.add_rel ~= nil,
-        "DELETE COMMENT: a bookmark again, the preview open on it")
+    d.check(
+        p2
+            and p2 ~= p
+            and p2.item.drawer == nil
+            and p2.item.pbui_snapshot == snaps[2]
+            and p2.add_rel ~= nil,
+        "DELETE COMMENT: a bookmark again, the preview open on it"
+    )
     d.check(exists(f2) and exists(c2), "its files kept")
     p2:onClose()
     d.wait(1)
@@ -109,8 +138,12 @@ return function(d)
     d.button(dlg, 2)
     local item3 = taken[3]
     d.check(find("pbui_snap_preview") == nil, "DELETE SCREENSHOT closed the preview")
-    d.check(Annotations.indexOf(ui.highlight, item3) and item3.pbui_snapshot == nil and item3.note == "Comment 3",
-        "a plain comment highlight left")
+    d.check(
+        Annotations.indexOf(ui.highlight, item3)
+            and item3.pbui_snapshot == nil
+            and item3.note == "Comment 3",
+        "a plain comment highlight left"
+    )
     d.check(not exists(f3) and not exists(c3), "its files gone")
     local icon3
     for _, note in ipairs(ui.pbui_note_icons or {}) do
@@ -124,7 +157,10 @@ return function(d)
     trash(p)
     dlg = find("pbui_common_dialog")
     d.button(dlg, 1)
-    d.check(find("pbui_snap_preview") == nil and Annotations.indexOf(ui.highlight, taken[4]) == nil, "DELETE ALL: the note gone")
+    d.check(
+        find("pbui_snap_preview") == nil and Annotations.indexOf(ui.highlight, taken[4]) == nil,
+        "DELETE ALL: the note gone"
+    )
     d.check(not exists(f4) and not exists(c4), "its files gone")
     d.shot("snapdelete-after")
 
@@ -142,17 +178,23 @@ return function(d)
     local t = pp.trash
     d.tap(pp.panel.x + t.dx + t.size / 2, pp.panel.y + t.dy + t.size / 2)
     d.wait(1)
-    d.check(Annotations.indexOf(ui.highlight, taken[2]) == nil and not exists(fb) and not exists(cb),
-        "the bin: the note and its files gone")
+    d.check(
+        Annotations.indexOf(ui.highlight, taken[2]) == nil and not exists(fb) and not exists(cb),
+        "the bin: the note and its files gone"
+    )
 
     -- Tidied away
     local f, c = files(snaps[2])
     os.remove(f)
     os.remove(c)
-    for _, it in ipairs({ taken[2], item3 }) do
+    for _, it in ipairs { taken[2], item3 } do
         local i = Annotations.indexOf(ui.highlight, it)
         if i then
-            if it.drawer then ui.highlight:deleteHighlight(i) else table.remove(ui.annotation.annotations, i) end
+            if it.drawer then
+                ui.highlight:deleteHighlight(i)
+            else
+                table.remove(ui.annotation.annotations, i)
+            end
         end
     end
     d.wait(0.5)

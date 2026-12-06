@@ -52,14 +52,17 @@ local function stubPath()
 end
 
 local function stubSource(plugin_path)
-    return string.format([[
+    return string.format(
+        [[
 -- Written by the PocketBook UI plugin (pbui.koplugin) for its setting "Keep the page on
 -- screen as KOReader starts" (Tools > PocketBook UI). Turning that off removes this file.
 local path = %q
 if require("libs/libkoreader-lfs").attributes(path, "mode") == "file" then
     dofile(path).apply()
 end
-]], plugin_path .. "/pbui/device/firstpaint.lua")
+]],
+        plugin_path .. "/pbui/device/firstpaint.lua"
+    )
 end
 
 local function readFile(path)
@@ -111,7 +114,10 @@ function FirstPaint.apply()
         return false
     end
     local f = io.open(FirstPaint.started_flag, "w")
-    if f then f:write("1") f:close() end
+    if f then
+        f:write("1")
+        f:close()
+    end
 
     local UIManager = require("ui/uimanager")
     local orig = UIManager.forceRePaint
@@ -134,9 +140,13 @@ function FirstPaint.setting(plugin_path)
     return {
         id = "keep_boot_page",
         text = _("Keep the page on screen as KOReader starts"),
-        explanation = _("Shows the page you were reading while KOReader starts. Needs Cover image to save the current page as the power-off screen."),
+        explanation = _(
+            "Shows the page you were reading while KOReader starts. Needs Cover image to save the current page as the power-off screen."
+        ),
         get = FirstPaint.enabled,
-        set = function(on) FirstPaint.setEnabled(on, plugin_path) end,
+        set = function(on)
+            FirstPaint.setEnabled(on, plugin_path)
+        end,
         available = FirstPaint.available,
     }
 end

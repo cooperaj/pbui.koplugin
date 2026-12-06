@@ -40,8 +40,8 @@ plain comment highlight (user, 2026-11-30).
 local Event = require("ui/event")
 local logger = require("logger")
 local T = require("ffi/util").template
-local util = require("util")
 local _ = require("gettext")
+local util = require("util")
 
 local Annotations = require("pbui/notes/annotations")
 local SnapFiles = require("pbui/snap/snapfiles")
@@ -65,7 +65,7 @@ function SnapNote.rename(ui, item, title)
     local s = item.pbui_snapshot
     if not s then return end
     s.title = title
-    ui.annotation:onAnnotationsModified({ item })
+    ui.annotation:onAnnotationsModified { item }
 end
 
 -- The word at the middle of rect (on the page as KOReader draws it): the middle itself
@@ -80,9 +80,11 @@ local function middleWord(ui, rect)
             table.insert(points, { x = cx + i * sx, y = cy + j * sy, d = i * i + j * j })
         end
     end
-    table.sort(points, function(a, b) return a.d < b.d end)
+    table.sort(points, function(a, b)
+        return a.d < b.d
+    end)
     for _, p in ipairs(points) do
-        local pos = view:screenToPageTransform({ x = math.floor(p.x), y = math.floor(p.y) })
+        local pos = view:screenToPageTransform { x = math.floor(p.x), y = math.floor(p.y) }
         if pos then
             local ok, word = pcall(doc.getWordFromPosition, doc, pos)
             if ok and word and (word.pos0 or word.pos) then return word, pos end
@@ -103,7 +105,8 @@ function SnapNote.anchor(ui, rect)
     else
         page = (pos and pos.page) or ui.view.state.page
         pageno = page
-        w = word and { pos0 = word.pos0 or word.pos, pos1 = word.pos1 or word.pos, text = word.word }
+        w = word
+            and { pos0 = word.pos0 or word.pos, pos1 = word.pos1 or word.pos, text = word.word }
     end
     -- The word as KOReader shows a selection's text (its lookup keeps the space after it);
     -- where it is on the page now: an edit moves the area by as much as it moves
@@ -123,10 +126,14 @@ function SnapNote.wordBox(ui, word)
     local boxes
     if ui.rolling then
         if not doc:isXPointerInCurrentPage(word.pos0) then return end
-        boxes = Annotations.screenBoxes(hl, doc:getScreenBoxesFromPositions(word.pos0, word.pos1, true))
+        boxes =
+            Annotations.screenBoxes(hl, doc:getScreenBoxesFromPositions(word.pos0, word.pos1, true))
     elseif type(word.pos0) == "table" and word.pos0.page == ui.view.state.page then
-        boxes = Annotations.screenBoxes(hl, doc:getPageBoxesFromPositions(word.pos0.page, word.pos0, word.pos1),
-            word.pos0.page)
+        boxes = Annotations.screenBoxes(
+            hl,
+            doc:getPageBoxesFromPositions(word.pos0.page, word.pos0, word.pos1),
+            word.pos0.page
+        )
     end
     return boxes and boxes[1]
 end
@@ -164,7 +171,9 @@ function SnapNote.addBookmark(ui, page, fields)
         text = chapter and T(_("in %1"), chapter) or nil,
         chapter = chapter,
     }
-    for k, v in pairs(fields) do item[k] = v end
+    for k, v in pairs(fields) do
+        item[k] = v
+    end
     local index = ui.annotation:addItem(item)
     ui:handleEvent(Event:new("AnnotationsModified", { item, index_modified = index }))
     return item
@@ -201,7 +210,7 @@ function SnapNote.deleteScreenshot(ui, item)
     end
     item.pbui_snapshot = nil
     if s then SnapFiles.remove(s) end
-    ui.annotation:onAnnotationsModified({ item })
+    ui.annotation:onAnnotationsModified { item }
     Annotations.changed(ui.highlight)
     return item
 end
@@ -229,14 +238,16 @@ function SnapNote.replace(ui, item, page_bb, rect)
         -- tied to these ends) and leaves the old alone
         item.pbui_snapshot = shot
         new = Annotations.moveHighlight(hl, item, {
-            text = w.text, pos0 = w.pos0, pos1 = w.pos1,
+            text = w.text,
+            pos0 = w.pos0,
+            pos1 = w.pos1,
             pboxes = wpage and ui.document:getPageBoxesFromPositions(wpage, w.pos0, w.pos1) or nil,
         })
         new.pbui_snapshot = shot
-        ui.annotation:onAnnotationsModified({ new })
+        ui.annotation:onAnnotationsModified { new }
     else
         item.pbui_snapshot = shot
-        ui.annotation:onAnnotationsModified({ item })
+        ui.annotation:onAnnotationsModified { item }
     end
     logger.info("pbui: screenshot note taken again", shot.file)
     return new
@@ -309,7 +320,9 @@ function SnapNote.removeComment(ui, item)
     local index = Annotations.indexOf(hl, item)
     if index then hl:deleteHighlight(index) end
     s.own_anchor = nil
-    local page = ui.rolling and item.pos0 or (s.word and s.word.pos0 and s.word.pos0.page) or item.pageno
+    local page = ui.rolling and item.pos0
+        or (s.word and s.word.pos0 and s.word.pos0.page)
+        or item.pageno
     local new = SnapNote.addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = s })
     Annotations.changed(hl)
     return new
@@ -319,9 +332,15 @@ end
 --- the note's kind; as annotations.lua's COMMENT): addComment and removeComment, and its
 --- word as the text it's on while it's a bookmark.
 SnapNote.COMMENT = {
-    save = function(hl, item, text, color) return SnapNote.addComment(hl.ui, item, text, color) end,
-    remove = function(hl, item) return SnapNote.removeComment(hl.ui, item) end,
-    quote = function(item) return item.drawer and item.text or (item.pbui_snapshot.word or {}).text end,
+    save = function(hl, item, text, color)
+        return SnapNote.addComment(hl.ui, item, text, color)
+    end,
+    remove = function(hl, item)
+        return SnapNote.removeComment(hl.ui, item)
+    end,
+    quote = function(item)
+        return item.drawer and item.text or (item.pbui_snapshot.word or {}).text
+    end,
 }
 
 --- The crop's file (snapfiles.lua), made again if it's gone; nil if it can't be had.
@@ -345,7 +364,8 @@ local function followMove(hl, _old, new)
         s.rect.x = s.rect.x + now.x - was.x
         s.rect.y = s.rect.y + now.y - was.y
     end
-    local w = { pos0 = new.pos0, pos1 = new.pos1, text = new.text and util.cleanupSelectedText(new.text) }
+    local w =
+        { pos0 = new.pos0, pos1 = new.pos1, text = new.text and util.cleanupSelectedText(new.text) }
     local box = SnapNote.wordBox(ui, w)
     w.box = box and { x = box.x, y = box.y, w = box.w, h = box.h }
     s.word = w
@@ -366,7 +386,9 @@ function SnapNote.install(ui)
             if a.pbui_snapshot then
                 if not others then
                     others = {}
-                    for k = 1, i - 1 do others[k] = all[k] end
+                    for k = 1, i - 1 do
+                        others[k] = all[k]
+                    end
                 end
             elseif others then
                 table.insert(others, a)

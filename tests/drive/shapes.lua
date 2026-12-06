@@ -14,13 +14,16 @@ return function(d)
     local T = Blitbuffer
     local types = { BB8 = T.TYPE_BB8, RGB24 = T.TYPE_BBRGB24, RGB32 = T.TYPE_BBRGB32 }
     local greys = { black = T.COLOR_BLACK, white = T.COLOR_WHITE, grey = T.gray(0.5) }
-    local colours = { red = T.ColorRGB32(0xE0, 0x40, 0x40, 0xFF), half = T.ColorRGB32(0x20, 0xA0, 0x60, 0x80) }
+    local colours =
+        { red = T.ColorRGB32(0xE0, 0x40, 0x40, 0xFF), half = T.ColorRGB32(0x20, 0xA0, 0x60, 0x80) }
 
     local W, H = 61, 53
     local function pair(t, inverse, rotation)
         local a = Blitbuffer.new(W, H, t)
         local p = ffi.cast("uint8_t *", a.data)
-        for i = 0, tonumber(a.stride) * H - 1 do p[i] = (i * 37) % 251 end
+        for i = 0, tonumber(a.stride) * H - 1 do
+            p[i] = (i * 37) % 251
+        end
         a:setInverse(inverse)
         a:setRotation(rotation)
         local b = a:copy()
@@ -38,56 +41,102 @@ return function(d)
 
     -- Every case, against KOReader's own drawing
     local circles = {}
-    for _, r in ipairs({ 1, 2, 3, 4, 5, 7, 9, 12, 18, 25 }) do
+    for _, r in ipairs { 1, 2, 3, 4, 5, 7, 9, 12, 18, 25 } do
         table.insert(circles, { 30, 26, r })
     end
-    table.insert(circles, { 2, 3, 9 })        -- off the top left
+    table.insert(circles, { 2, 3, 9 }) -- off the top left
     table.insert(circles, { W - 3, H - 2, 12 }) -- off the bottom right
-    table.insert(circles, { 30, 26, 20, 4 })  -- a ring
+    table.insert(circles, { 30, 26, 20, 4 }) -- a ring
     table.insert(circles, { 30, 26, 20, 0 })
     local rects = {
-        { 5, 6, 40, 30, 7 }, { 5, 6, 40, 30, 0 }, { 5, 6, 40, 30 }, { 5, 6, 40, 9, 8 },
-        { 5, 6, 9, 30, 12 }, { 3, 4, 20, 20, 10 }, { 10, 10, 1, 1, 3 }, { -6, -4, 30, 25, 9 },
-        { W - 20, H - 15, 40, 30, 11 }, { 0, 0, W, H, 25 },
+        { 5, 6, 40, 30, 7 },
+        { 5, 6, 40, 30, 0 },
+        { 5, 6, 40, 30 },
+        { 5, 6, 40, 9, 8 },
+        { 5, 6, 9, 30, 12 },
+        { 3, 4, 20, 20, 10 },
+        { 10, 10, 1, 1, 3 },
+        { -6, -4, 30, 25, 9 },
+        { W - 20, H - 15, 40, 30, 11 },
+        { 0, 0, W, H, 25 },
     }
     local bad, cases = {}, 0
     for tn, t in pairs(types) do
-        for _, inverse in ipairs({ 0, 1 }) do
-            for _, rotation in ipairs({ 0, 1 }) do
+        for _, inverse in ipairs { 0, 1 } do
+            for _, rotation in ipairs { 0, 1 } do
                 local function compare(what, ours, theirs)
                     local a, b = pair(t, inverse, rotation)
                     ours(a)
                     theirs(b)
                     cases = cases + 1
                     if not same(a, b) then
-                        table.insert(bad, string.format("%s %s inv %d rot %d", what, tn, inverse, rotation))
+                        table.insert(
+                            bad,
+                            string.format("%s %s inv %d rot %d", what, tn, inverse, rotation)
+                        )
                     end
                     a:free()
                     b:free()
                 end
                 local all = {}
-                for n, c in pairs(greys) do all[n] = c end
-                for n, c in pairs(colours) do all[n] = c end
+                for n, c in pairs(greys) do
+                    all[n] = c
+                end
+                for n, c in pairs(colours) do
+                    all[n] = c
+                end
                 for cn, c in pairs(all) do
                     for _, s in ipairs(circles) do
-                        compare(string.format("circle %s %d,%d r %d w %s", cn, s[1], s[2], s[3], tostring(s[4])),
-                            function(bb) Draw.circle(bb, s[1], s[2], s[3], c, s[4]) end,
-                            function(bb) bb:paintCircle(s[1], s[2], s[3], c, s[4]) end)
+                        compare(
+                            string.format(
+                                "circle %s %d,%d r %d w %s",
+                                cn,
+                                s[1],
+                                s[2],
+                                s[3],
+                                tostring(s[4])
+                            ),
+                            function(bb)
+                                Draw.circle(bb, s[1], s[2], s[3], c, s[4])
+                            end,
+                            function(bb)
+                                bb:paintCircle(s[1], s[2], s[3], c, s[4])
+                            end
+                        )
                     end
                 end
                 -- KOReader's rounded rect is grey only (paintRect)
                 for cn, c in pairs(greys) do
                     for _, s in ipairs(rects) do
-                        compare(string.format("rect %s %d,%d %dx%d r %s", cn, s[1], s[2], s[3], s[4], tostring(s[5])),
-                            function(bb) Draw.roundedRect(bb, s[1], s[2], s[3], s[4], c, s[5]) end,
-                            function(bb) bb:paintRoundedRect(s[1], s[2], s[3], s[4], c, s[5]) end)
+                        compare(
+                            string.format(
+                                "rect %s %d,%d %dx%d r %s",
+                                cn,
+                                s[1],
+                                s[2],
+                                s[3],
+                                s[4],
+                                tostring(s[5])
+                            ),
+                            function(bb)
+                                Draw.roundedRect(bb, s[1], s[2], s[3], s[4], c, s[5])
+                            end,
+                            function(bb)
+                                bb:paintRoundedRect(s[1], s[2], s[3], s[4], c, s[5])
+                            end
+                        )
                     end
                 end
             end
         end
     end
-    d.check(#bad == 0, "the same bytes as KOReader's, " .. cases .. " cases: "
-        .. table.concat(bad, "; ", 1, math.min(#bad, 8)))
+    d.check(
+        #bad == 0,
+        "the same bytes as KOReader's, "
+            .. cases
+            .. " cases: "
+            .. table.concat(bad, "; ", 1, math.min(#bad, 8))
+    )
 
     -- A colour rounded rect is in its colour (KOReader's would be grey)
     local bb = Blitbuffer.new(W, H, T.TYPE_BBRGB24)

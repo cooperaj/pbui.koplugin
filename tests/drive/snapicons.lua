@@ -16,8 +16,12 @@ return function(d)
     G_reader_settings:saveSetting("pbui_note_help", false)
     local m = NoteMode.enter(ui, {})
     d.wait(1)
-    local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function center(r)
+        return r.x + r.w / 2, r.y + r.h / 2
+    end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     local function iconFor(item)
         for _, note in ipairs(ui.pbui_note_icons or {}) do
             if note.item == item then return note end
@@ -39,11 +43,18 @@ return function(d)
         d.tap(center(m.snapshot:buttonRect("apply")))
         d.wait(1)
         local notice = UIManager._window_stack[#UIManager._window_stack].widget
-        d.check(notice.name == "pbui_notice" and notice.text == "Snapshot of the selected area is saved."
-            and notice.icon == "icon_information", "✓: the firmware's notice: " .. tostring(notice.name))
+        d.check(
+            notice.name == "pbui_notice"
+                and notice.text == "Snapshot of the selected area is saved."
+                and notice.icon == "icon_information",
+            "✓: the firmware's notice: " .. tostring(notice.name)
+        )
         d.shot("snapicons-notice")
         d.wait(3.2)
-        d.check(UIManager._window_stack[#UIManager._window_stack].widget ~= notice, "gone after 3 seconds")
+        d.check(
+            UIManager._window_stack[#UIManager._window_stack].widget ~= notice,
+            "gone after 3 seconds"
+        )
     end)
     local item
     for _, a in ipairs(ui.annotation.annotations) do
@@ -51,11 +62,18 @@ return function(d)
     end
     d.check(item ~= nil, "a screenshot note")
     local icon = iconFor(item)
-    d.check(icon and icon.icon == "reader_marks_notes_icons_snapshot", "its snapshot icon in note mode")
+    d.check(
+        icon and icon.icon == "reader_marks_notes_icons_snapshot",
+        "its snapshot icon in note mode"
+    )
     -- In note mode the page is smaller: level with where the smaller page shows the word
     local line = m:toScreen(wordLine(item))
-    d.check(icon and math.abs(icon.frame.y + icon.frame.h / 2 - (line.y + line.h / 2)) <= 1 and icon.frame.x == 0,
-        "at the screen's edge, level with its word")
+    d.check(
+        icon
+            and math.abs(icon.frame.y + icon.frame.h / 2 - (line.y + line.h / 2)) <= 1
+            and icon.frame.x == 0,
+        "at the screen's edge, level with its word"
+    )
     d.shot("snapicons-notemode")
 
     -- A second one a line or so lower: the two icons stacked, sharing a border, around the
@@ -69,13 +87,18 @@ return function(d)
         if a.pbui_snapshot and a ~= item then second = a end
     end
     local i1, i2 = iconFor(item), iconFor(second)
-    d.check(i1 and i2 and i2.frame.y == i1.frame.y + i1.frame.h - require("pbui/base/theme").dp(3),
-        ("stacked under it, sharing a border: %s %s"):format(i1 and i1.frame.y, i2 and i2.frame.y))
+    d.check(
+        i1 and i2 and i2.frame.y == i1.frame.y + i1.frame.h - require("pbui/base/theme").dp(3),
+        ("stacked under it, sharing a border: %s %s"):format(i1 and i1.frame.y, i2 and i2.frame.y)
+    )
     -- The stack centred on the middle of the two lines
     local l1, l2 = m:toScreen(wordLine(item)), m:toScreen(wordLine(second))
     local mid = ((l1.y + l1.h / 2) + (l2.y + l2.h / 2)) / 2
     local stack_mid = (i1.frame.y + i2.frame.y + i2.frame.h) / 2
-    d.check(math.abs(stack_mid - mid) <= 1, ("centred on the two lines: %.1f %.1f"):format(stack_mid, mid))
+    d.check(
+        math.abs(stack_mid - mid) <= 1,
+        ("centred on the two lines: %.1f %.1f"):format(stack_mid, mid)
+    )
     d.shot("snapicons-stacked")
     os.remove(second.pbui_snapshot.file)
     os.remove(SnapFiles.CACHE_DIR .. "/" .. second.pbui_snapshot.crop)
@@ -88,7 +111,10 @@ return function(d)
     d.wait(1)
     icon = iconFor(item)
     line = wordLine(item)
-    d.check(icon and math.abs(icon.frame.y + icon.frame.h / 2 - (line.y + line.h / 2)) <= 1, "reading: level with its word")
+    d.check(
+        icon and math.abs(icon.frame.y + icon.frame.h / 2 - (line.y + line.h / 2)) <= 1,
+        "reading: level with its word"
+    )
     d.shot("snapicons-reading")
 
     -- A tap: its preview (snappreview.lua); a long press: its menu
@@ -101,11 +127,16 @@ return function(d)
     d.wait(0.5)
     local menu = top()
     local texts = {}
-    for _, ch in ipairs(menu.choices or {}) do table.insert(texts, ch.text) end
+    for _, ch in ipairs(menu.choices or {}) do
+        table.insert(texts, ch.text)
+    end
     local _ = require("gettext")
-    d.check(menu.name == "pbui_choice" and table.concat(texts, "|") ==
-        _("Add comment") .. "|" .. _("View screenshot") .. "|" .. _("Delete note"),
-        "a long press: Add comment, View screenshot, Delete note: " .. table.concat(texts, "|"))
+    d.check(
+        menu.name == "pbui_choice"
+            and table.concat(texts, "|")
+                == _("Add comment") .. "|" .. _("View screenshot") .. "|" .. _("Delete note"),
+        "a long press: Add comment, View screenshot, Delete note: " .. table.concat(texts, "|")
+    )
     d.shot("snapicons-menu")
     -- View screenshot: the preview
     menu:choose(2)
@@ -125,7 +156,10 @@ return function(d)
     end
     icon = iconFor(item)
     line = wordLine(item)
-    d.check(icon and math.abs(icon.frame.y + icon.frame.h / 2 - (line.y + line.h / 2)) <= 1, "after a reflow, still level with its word")
+    d.check(
+        icon and math.abs(icon.frame.y + icon.frame.h / 2 - (line.y + line.h / 2)) <= 1,
+        "after a reflow, still level with its word"
+    )
     d.shot("snapicons-reflowed")
 
     -- Another page: no icon
@@ -135,7 +169,7 @@ return function(d)
 
     -- On the notes tab
     local Notes = require("pbui/contents/notes")
-    local tab = Notes:new{ ui = ui }
+    local tab = Notes:new { ui = ui }
     tab:collectRows()
     local listed = false
     for _, row in ipairs(tab.rows or {}) do
@@ -148,14 +182,19 @@ return function(d)
     d.wait(1.5)
     ui:handleEvent(Event:new("GotoXPointer", item.page))
     d.wait(1)
-    local file, crop = item.pbui_snapshot.file, SnapFiles.CACHE_DIR .. "/" .. item.pbui_snapshot.crop
+    local file, crop =
+        item.pbui_snapshot.file, SnapFiles.CACHE_DIR .. "/" .. item.pbui_snapshot.crop
     d.hold(center(iconFor(item).frame))
     d.wait(0.5)
     local m2 = top()
     m2:choose(#m2.choices)
     d.wait(1)
     local lfs = require("libs/libkoreader-lfs")
-    d.check(Annotations.indexOf(ui.highlight, item) == nil and not lfs.attributes(file) and not lfs.attributes(crop),
-        "Delete note: the note and its files gone")
+    d.check(
+        Annotations.indexOf(ui.highlight, item) == nil
+            and not lfs.attributes(file)
+            and not lfs.attributes(crop),
+        "Delete note: the note and its files gone"
+    )
     d.check(iconFor(item) == nil, "its icon gone")
 end

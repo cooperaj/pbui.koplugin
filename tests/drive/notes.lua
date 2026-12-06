@@ -2,7 +2,9 @@
 -- once, and going to one from its page (without KOReader's marker).
 return function(d)
     local UIManager = require("ui/uimanager")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     local ui = d.reader()
 
     -- None yet: the empty message
@@ -18,13 +20,26 @@ return function(d)
     -- A highlight here and a note a few pages on
     local first_page = ui:getCurrentPage()
     local xp = ui.document:getXPointer()
-    ui.annotation:addItem{ page = xp, pos0 = xp, pos1 = xp, drawer = "lighten", color = "yellow",
-        text = "Two households, both alike in dignity, in fair Verona, where we lay our scene, from ancient grudge break to new mutiny" }
+    ui.annotation:addItem {
+        page = xp,
+        pos0 = xp,
+        pos1 = xp,
+        drawer = "lighten",
+        color = "yellow",
+        text = "Two households, both alike in dignity, in fair Verona, where we lay our scene, from ancient grudge break to new mutiny",
+    }
     ui:handleEvent(require("ui/event"):new("GotoPage", first_page + 3))
     d.wait(0.5)
     local xp2 = ui.document:getXPointer()
-    ui.annotation:addItem{ page = xp2, pos0 = xp2, pos1 = xp2, drawer = "lighten", color = "blue",
-        text = "A pair of star-cross'd lovers take their life", note = "The prologue tells the whole story." }
+    ui.annotation:addItem {
+        page = xp2,
+        pos0 = xp2,
+        pos1 = xp2,
+        drawer = "lighten",
+        color = "blue",
+        text = "A pair of star-cross'd lovers take their life",
+        note = "The prologue tells the whole story.",
+    }
     ui:handleEvent(require("ui/event"):new("GotoPage", first_page + 10))
     d.wait(0.5)
 
@@ -33,7 +48,10 @@ return function(d)
     c = top()
     local notes = c.tabs[3].list
     d.check(#notes.rows == 2, "two notes: " .. #notes.rows)
-    d.check(notes.rows[1].kind.id == "highlight" and notes.rows[2].kind.id == "comment", "a highlight and a note")
+    d.check(
+        notes.rows[1].kind.id == "highlight" and notes.rows[2].kind.id == "comment",
+        "a highlight and a note"
+    )
     d.shot("notes")
 
     -- A tap opens a row; its height grows
@@ -67,18 +85,30 @@ return function(d)
     d.hold(600, ry + 40)
     d.wait(0.5)
     c.pressWith = own_press
-    d.check(#frames == 1 and frames[1].y <= ry + 40 and frames[1].y + frames[1].h >= ry + 40, "the row's frame flashed first")
+    d.check(
+        #frames == 1 and frames[1].y <= ry + 40 and frames[1].y + frames[1].h >= ry + 40,
+        "the row's frame flashed first"
+    )
     d.check(notes.pressed == nil, "and gone again")
     local menu = top()
     local _ = require("gettext")
     local function texts(m)
         local t = {}
-        for _i, ch in ipairs(m.choices or {}) do table.insert(t, ch.text) end
+        for _i, ch in ipairs(m.choices or {}) do
+            table.insert(t, ch.text)
+        end
         return table.concat(t, "|")
     end
-    d.check(menu.name == "pbui_choice" and texts(menu) == table.concat({ _("Edit comment"),
-        _("Delete comment"), _("Delete note") }, "|"), "the comment's menu: " .. texts(menu))
-    d.check(menu.row and menu.pointer_y >= ry and menu.pointer_y <= ry + notes.rows[2].h, "pointing at the row")
+    d.check(
+        menu.name == "pbui_choice"
+            and texts(menu)
+                == table.concat({ _("Edit comment"), _("Delete comment"), _("Delete note") }, "|"),
+        "the comment's menu: " .. texts(menu)
+    )
+    d.check(
+        menu.row and menu.pointer_y >= ry and menu.pointer_y <= ry + notes.rows[2].h,
+        "pointing at the row"
+    )
     d.shot("notes-row-menu")
     UIManager:close(menu)
     d.wait(0.5)
@@ -88,8 +118,10 @@ return function(d)
     d.hold(600, notes.body.y - notes.scroll.offset + hrow.y + 40)
     d.wait(0.8)
     menu = top()
-    d.check(texts(menu) == table.concat({ _("Add comment"), _("Delete note") }, "|"),
-        "the highlight's menu: " .. texts(menu))
+    d.check(
+        texts(menu) == table.concat({ _("Add comment"), _("Delete note") }, "|"),
+        "the highlight's menu: " .. texts(menu)
+    )
     UIManager:close(menu)
     d.wait(0.5)
 
@@ -105,13 +137,19 @@ return function(d)
             d.tap(item.x + 100, item.y + item.h / 2)
             d.wait(1)
             local q = top()
-            d.check(q.name == "pbui_question" and q.text == _("Delete note, are you sure?"), "Delete note: asked")
+            d.check(
+                q.name == "pbui_question" and q.text == _("Delete note, are you sure?"),
+                "Delete note: asked"
+            )
             return q
         end
         d.button(deleteNote(), 1, 1.2)
         d.check(top() == c and #notes.rows == 2 and #ui.annotation.annotations == 2, "CANCEL: kept")
         d.button(deleteNote(), 2, 1.2)
-        d.check(top() == c and #notes.rows == 1 and #ui.annotation.annotations == 1, "OK: deleted, the list redrawn")
+        d.check(
+            top() == c and #notes.rows == 1 and #ui.annotation.annotations == 1,
+            "OK: deleted, the list redrawn"
+        )
     end)
     d.shot("notes-deleted")
 
@@ -129,8 +167,13 @@ return function(d)
     ui.rolling.onGotoXPointer = own_goto
     d.check(marker == nil, "no marker on the line")
     d.check(top() ~= c, "closed after going to the note")
-    d.check(ui:getCurrentPage() == first_page, "on the note's page: " .. ui:getCurrentPage() .. " vs " .. first_page)
+    d.check(
+        ui:getCurrentPage() == first_page,
+        "on the note's page: " .. ui:getCurrentPage() .. " vs " .. first_page
+    )
 
     -- Tidy up
-    for i = #ui.annotation.annotations, 1, -1 do table.remove(ui.annotation.annotations, i) end
+    for i = #ui.annotation.annotations, 1, -1 do
+        table.remove(ui.annotation.annotations, i)
+    end
 end

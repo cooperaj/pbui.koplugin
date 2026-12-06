@@ -3,17 +3,23 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
-    local function centre(r) return r.x + r.w / 2, r.y + r.h / 2 end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
+    local function centre(r)
+        return r.x + r.w / 2, r.y + r.h / 2
+    end
 
     d.tap(632, 840)
     d.wait(1)
     local menu = top()
     local rects = {}
-    for _, b in ipairs(menu.top_buttons) do rects[b.id] = b.rect end
+    for _, b in ipairs(menu.top_buttons) do
+        rects[b.id] = b.rect
+    end
 
     -- Each of the toolbar's buttons, pressed on touch; a drag off it lets go
-    for _, id in ipairs({ "back", "contents", "search", "bookmark" }) do
+    for _, id in ipairs { "back", "contents", "search", "bookmark" } do
         local x, y = centre(rects[id])
         d.touch(x, y)
         d.check(menu.pressed == id, id .. " pressed on touch: " .. tostring(menu.pressed))
@@ -38,14 +44,20 @@ return function(d)
 
     -- Nothing under the touch: nothing pressed
     d.touch(632, 840)
-    d.check(menu.pressed == nil and UIManager:isWidgetShown(menu), "touch on the page: nothing pressed")
+    d.check(
+        menu.pressed == nil and UIManager:isWidgetShown(menu),
+        "touch on the page: nothing pressed"
+    )
 
     -- Touched, then tapped: the bookmark's action, the menu closed
     local marked = d.reader().view.dogear_visible
     x, y = centre(rects.bookmark)
     d.touch(x, y)
     d.tap(x, y)
-    d.check(not UIManager:isWidgetShown(menu) and menu.pressed == nil, "menu closed by the bookmark")
+    d.check(
+        not UIManager:isWidgetShown(menu) and menu.pressed == nil,
+        "menu closed by the bookmark"
+    )
     d.check(d.reader().view.dogear_visible ~= marked, "bookmark toggled")
     d.reader():handleEvent(Event:new("ToggleBookmark"))
     d.wait(0.5)
@@ -61,8 +73,12 @@ return function(d)
     d.tap(x, y)
     d.wait(1)
     local contents = top()
-    d.check(not UIManager:isWidgetShown(menu) and contents.tabs and contents.tabs[contents.current].id == "info",
-        "the title opens the Contents screen's book info")
+    d.check(
+        not UIManager:isWidgetShown(menu)
+            and contents.tabs
+            and contents.tabs[contents.current].id == "info",
+        "the title opens the Contents screen's book info"
+    )
     d.shot("menu-press-title-info")
     contents:onClose()
     d.wait(1)

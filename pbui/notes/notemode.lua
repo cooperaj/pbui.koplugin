@@ -54,15 +54,14 @@ local ffi = require("ffi")
 require("ffi/posix_h") -- memcmp
 local _ = require("gettext")
 
-
 local Annotations = require("pbui/notes/annotations")
 local Choice = require("pbui/widgets/choice")
 local ColorDialog = require("pbui/widgets/colordialog")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local JumpBack = require("pbui/reader/jumpback")
-local NoteHelp = require("pbui/notes/notehelp")
 local NoteDialogs = require("pbui/notes/notedialogs")
+local NoteHelp = require("pbui/notes/notehelp")
 local NoteIcons = require("pbui/notes/noteicons")
 local NoteKinds = require("pbui/notes/notekinds")
 local NoteModeErase = require("pbui/notes/notemodeerase")
@@ -72,7 +71,7 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local NoteMode = Overlay:extend{
+local NoteMode = Overlay:extend {
     name = "pbui_note_mode",
     ui = nil,
     -- Opens the Contents screen on a tab
@@ -95,7 +94,7 @@ end
 function NoteMode.enter(ui, args)
     args = args or {}
     if ui.pbui_note_mode then return ui.pbui_note_mode end
-    local m = NoteMode:new{ ui = ui, open_contents = args.open_contents or ui.pbui_open_contents }
+    local m = NoteMode:new { ui = ui, open_contents = args.open_contents or ui.pbui_open_contents }
     ui.pbui_note_mode = m
     NoteMode.hookView(ui)
     m:show()
@@ -110,12 +109,12 @@ end
 
 function NoteMode:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
+    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
     -- The marker's colour dot gets InkView's colour boost
     self.dithered = true
     self.tool = "marker"
-    self:listen{ "tap", "hold", "hold_pan", "hold_release", "swipe", "pan", "pan_release" }
-    self:keys{ Close = "Back", NextPage = "PgFwd", PrevPage = "PgBack" }
+    self:listen { "tap", "hold", "hold_pan", "hold_release", "swipe", "pan", "pan_release" }
+    self:keys { Close = "Back", NextPage = "PgFwd", PrevPage = "PgBack" }
     self:layout()
 end
 
@@ -155,8 +154,13 @@ function NoteMode:paintPage(own, v, bb, x, y)
     local buf, scaled = self.last_buf, self.scaled
     -- Frozen (Edit's handles up: the page doesn't change under them), the last picture
     -- again, rather than drawing and scaling the page at every move of a handle
-    local frozen = self.frozen and buf and scaled and buf:getWidth() == sw and buf:getHeight() == sh
-        and buf:getType() == bb:getType() and buf:getInverse() == bb:getInverse()
+    local frozen = self.frozen
+        and buf
+        and scaled
+        and buf:getWidth() == sw
+        and buf:getHeight() == sh
+        and buf:getType() == bb:getType()
+        and buf:getInverse() == bb:getInverse()
     if not frozen then
         -- Two buffers in turn: the page as drawn now, and as last drawn, to compare
         buf = sized(self.page_buf, bb)
@@ -171,8 +175,16 @@ function NoteMode:paintPage(own, v, bb, x, y)
         self.draws = (self.draws or 0) + 1
         -- Most repaints don't change the page (a menu or dialog closing over it): the last
         -- scaled picture, if it's the same, saves scaling it again
-        if not (scaled and last and last:getWidth() == sw and last:getHeight() == sh
-                and last:getType() == buf:getType() and samePixels(buf, last)) then
+        if
+            not (
+                scaled
+                and last
+                and last:getWidth() == sw
+                and last:getHeight() == sh
+                and last:getType() == buf:getType()
+                and samePixels(buf, last)
+            )
+        then
             if scaled then scaled:free() end
             scaled = RenderImage:scaleBlitBuffer(buf:viewport(0, 0, sw, p.area_h), p.w, p.h, false)
             self.scaled = scaled
@@ -185,12 +197,14 @@ function NoteMode:paintPage(own, v, bb, x, y)
     Draw.copyRaw(bb, scaled, x + p.x, y + p.y, 0, 0, p.w, p.h)
     Draw.copyRaw(bb, buf, x, y + p.area_h, 0, p.area_h, sw, sh - p.area_h)
     -- The notes' icons at the screen's edge, not made smaller (noteicons.lua)
-    NoteIcons.paint(self.ui, bb, x, y, function(b) return self:toScreen(b) end)
+    NoteIcons.paint(self.ui, bb, x, y, function(b)
+        return self:toScreen(b)
+    end)
 end
 
 --- The buffers the smaller page uses, freed
 function NoteMode:freePage()
-    for _, k in ipairs({ "page_buf", "last_buf", "scaled" }) do
+    for _, k in ipairs { "page_buf", "last_buf", "scaled" } do
         if self[k] then self[k]:free() end
         self[k] = nil
     end
@@ -199,7 +213,12 @@ end
 --- A point on the screen to where it is on the page as KOReader draws it
 function NoteMode:toPage(pos)
     local p = self.page
-    return Geom:new{ x = math.floor((pos.x - p.x) / p.scale + 0.5), y = math.floor((pos.y - p.y) / p.scale + 0.5), w = 0, h = 0 }
+    return Geom:new {
+        x = math.floor((pos.x - p.x) / p.scale + 0.5),
+        y = math.floor((pos.y - p.y) / p.scale + 0.5),
+        w = 0,
+        h = 0,
+    }
 end
 
 --- A box on the page as KOReader draws it to where it shows
@@ -208,13 +227,15 @@ function NoteMode:toScreen(box)
     local x0, y0 = p.x + math.floor(box.x * p.scale + 0.5), p.y + math.floor(box.y * p.scale + 0.5)
     local x1 = p.x + math.floor((box.x + box.w) * p.scale + 0.5)
     local y1 = p.y + math.floor((box.y + box.h) * p.scale + 0.5)
-    return Geom:new{ x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
+    return Geom:new { x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
 end
 
 -- A gesture at the same place on the page as KOReader draws it
 function NoteMode:pageGesture(ges)
     local g = {}
-    for k, val in pairs(ges) do g[k] = val end
+    for k, val in pairs(ges) do
+        g[k] = val
+    end
     g.pos = self:toPage(ges.pos)
     return g
 end
@@ -231,14 +252,20 @@ function NoteMode:layout()
     local sw, sh = self.dimen.w, self.dimen.h
     local portrait = sw < sh
     local h = dp(57)
-    self.bar = Geom:new{ x = 0, y = 0, w = sw, h = h }
+    self.bar = Geom:new { x = 0, y = 0, w = sw, h = h }
     local small = portrait and dp(10.66) or dp(32)
     local large = portrait and dp(21.33) or dp(44.8)
     -- From the right: ×, ?, the line
     local close_w, help_w = dp(34), dp(50.13)
-    local close = Geom:new{ x = sw - small - close_w, y = 0, w = close_w, h = h }
-    local help = Geom:new{ x = close.x - (portrait and dp(15.46) or dp(25.06)) - help_w, y = 0, w = help_w, h = h }
-    self.vline = Geom:new{ x = help.x - small - 1, y = math.floor((h - dp(45)) / 2), w = 1, h = dp(45) }
+    local close = Geom:new { x = sw - small - close_w, y = 0, w = close_w, h = h }
+    local help = Geom:new {
+        x = close.x - (portrait and dp(15.46) or dp(25.06)) - help_w,
+        y = 0,
+        w = help_w,
+        h = h,
+    }
+    self.vline =
+        Geom:new { x = help.x - small - 1, y = math.floor((h - dp(45)) / 2), w = 1, h = dp(45) }
     -- The tools, spread out before the line
     local tools = {
         { id = "marker" },
@@ -256,17 +283,31 @@ function NoteMode:layout()
     local x = large
     self.buttons = {}
     for _, t in ipairs(tools) do
-        t.rect = Geom:new{ x = math.floor(x), y = math.floor((h - t.size.h) / 2), w = t.size.w, h = t.size.h }
+        t.rect = Geom:new {
+            x = math.floor(x),
+            y = math.floor((h - t.size.h) / 2),
+            w = t.size.w,
+            h = t.size.h,
+        }
         x = x + t.size.w + gap
         table.insert(self.buttons, t)
     end
     table.insert(self.buttons, { id = "help", icon = "help", pressed = "help_inv", rect = help })
-    table.insert(self.buttons, { id = "close", icon = "close", pressed = "close_inv", rect = close })
+    table.insert(
+        self.buttons,
+        { id = "close", icon = "close", pressed = "close_inv", rect = close }
+    )
     -- The page, smaller, under it (PageDecorator.qml's scale_value)
     local area_h = sh - Theme.pager_height - dp(19)
     local scale = 1 - h / area_h
-    self.page = { scale = scale, area_h = area_h, x = math.floor((sw - sw * scale) / 2), y = h,
-                  w = math.floor(sw * scale), h = area_h - h }
+    self.page = {
+        scale = scale,
+        area_h = area_h,
+        x = math.floor((sw - sw * scale) / 2),
+        y = h,
+        w = math.floor(sw * scale),
+        h = area_h - h,
+    }
     self.select_w = portrait and dp(67.2) or dp(84.26)
     self.select_h = dp(3)
 end
@@ -284,7 +325,9 @@ function NoteMode:paintTo(bb)
     Draw.fill(bb, bar.x, bar.y + bar.h - 1, bar.w, 1, Theme.BLACK)
     for _, b in ipairs(self.buttons) do
         local icon, pressed = b.icon, b.pressed
-        if b.id == "marker" then icon, pressed = self:markerIcon() end
+        if b.id == "marker" then
+            icon, pressed = self:markerIcon()
+        end
         Draw.icon(bb, self.pressed == b and pressed or icon, b.rect)
     end
     local v = self.vline
@@ -296,12 +339,24 @@ function NoteMode:paintTo(bb)
         local r = math.floor(d / 2)
         local hl = self.ui.highlight
         local color = hl and hl.view.highlight.saved_color or "yellow"
-        Draw.circle(bb, m.x + dp(11.73) + r, m.y + dp(7.46) + r, r, hl and hl:getHighlightColor(color, nil, true) or Theme.GREY)
+        Draw.circle(
+            bb,
+            m.x + dp(11.73) + r,
+            m.y + dp(7.46) + r,
+            r,
+            hl and hl:getHighlightColor(color, nil, true) or Theme.GREY
+        )
     end
     -- The chosen tool's bar, over the bottom line
     local t = self:button(self.tool).rect
-    Draw.fill(bb, t.x + math.floor((t.w - self.select_w) / 2), bar.y + bar.h - self.select_h + dp(1),
-              self.select_w, self.select_h, Theme.BLACK)
+    Draw.fill(
+        bb,
+        t.x + math.floor((t.w - self.select_w) / 2),
+        bar.y + bar.h - self.select_h + dp(1),
+        self.select_w,
+        self.select_h,
+        Theme.BLACK
+    )
     -- The screenshot area, over the page; × or ✓ pressed as self.pressed
     if self.snapshot then
         local pressed = self.pressed
@@ -311,7 +366,9 @@ end
 
 function NoteMode:refreshBar(mode)
     local bar = self.bar
-    UIManager:setDirty(self, function() return mode or "ui", Geom:new{ x = 0, y = 0, w = bar.w, h = bar.h + dp(1) } end)
+    UIManager:setDirty(self, function()
+        return mode or "ui", Geom:new { x = 0, y = 0, w = bar.w, h = bar.h + dp(1) }
+    end)
 end
 
 function NoteMode:show()
@@ -338,7 +395,12 @@ function NoteMode:onSetDimensions(dimen)
     -- The smaller page's size changes with the screen
     self:dropSnapshot()
     self:freePage()
-    self.dimen = Geom:new{ x = 0, y = 0, w = dimen and dimen.w or Screen:getWidth(), h = dimen and dimen.h or Screen:getHeight() }
+    self.dimen = Geom:new {
+        x = 0,
+        y = 0,
+        w = dimen and dimen.w or Screen:getWidth(),
+        h = dimen and dimen.h or Screen:getHeight(),
+    }
     self:layout()
     UIManager:setDirty(self, "ui")
 end
@@ -361,21 +423,25 @@ function NoteMode:choose(tool)
 end
 
 function NoteMode:showHelp()
-    NoteHelp:new{
+    NoteHelp:new({
         fade_top = self.bar.h,
         show_checkbox = G_reader_settings:nilOrTrue(HELP_SETTING),
-        on_check = function(checked) G_reader_settings:saveSetting(HELP_SETTING, not checked) end,
-    }:show()
+        on_check = function(checked)
+            G_reader_settings:saveSetting(HELP_SETTING, not checked)
+        end,
+    }):show()
 end
 
 function NoteMode:chooseColor()
     local hl = self.ui.highlight
     if not hl then return end
-    self.color_dialog = ColorDialog:new{
+    self.color_dialog = ColorDialog:new {
         anchor = self:button("marker").rect,
         colors = Annotations.COLORS,
         current = hl.view.highlight.saved_color,
-        paint_color = function(name) return hl:getHighlightColor(name, nil, true) end,
+        paint_color = function(name)
+            return hl:getHighlightColor(name, nil, true)
+        end,
         on_close = function(color)
             self.color_dialog = nil
             if color then Annotations.rememberColor(hl, color) end
@@ -393,20 +459,30 @@ function NoteMode:onBarTap(pos)
         if pos.x >= r.x - dp(8) and pos.x < r.x + r.w + dp(8) then
             if b.id == "marker" then
                 if self.tool == "marker" and Device:hasColorScreen() then
-                    return self:pressButton(b, function() self:chooseColor() end)
+                    return self:pressButton(b, function()
+                        self:chooseColor()
+                    end)
                 end
-                return self:pressButton(b, function() self:choose("marker") end)
+                return self:pressButton(b, function()
+                    self:choose("marker")
+                end)
             elseif b.id == "comment" or b.id == "eraser" or b.id == "camera" then
-                return self:pressButton(b, function() self:choose(b.id) end)
+                return self:pressButton(b, function()
+                    self:choose(b.id)
+                end)
             elseif b.id == "list" then
                 return self:pressButton(b, function()
                     self:dropSnapshot()
                     if self.open_contents then self.open_contents("notes") end
                 end)
             elseif b.id == "help" then
-                return self:pressButton(b, function() self:showHelp() end)
+                return self:pressButton(b, function()
+                    self:showHelp()
+                end)
             elseif b.id == "close" then
-                return self:pressButton(b, function() self:onClose() end)
+                return self:pressButton(b, function()
+                    self:onClose()
+                end)
             end
         end
     end
@@ -443,7 +519,9 @@ function NoteMode:commentWord(ges)
     if not selectWord(hl, ges) then return end
     NoteDialogs.newComment(hl, hl.selected_text, {
         color = hl.view.highlight.saved_color,
-        on_saved = function() self:refreshBar() end,
+        on_saved = function()
+            self:refreshBar()
+        end,
         on_cancel = function()
             hl:clear()
             UIManager:setDirty(hl.dialog, "ui")
@@ -454,10 +532,18 @@ end
 -- Edit's handles where the page shows the mark; the page not drawn again under them
 function NoteMode:editArgs()
     return {
-        to_screen = function(b) return self:toScreen(b) end,
-        to_page = function(p) return self:toPage(p) end,
-        on_open = function() self.frozen = true end,
-        on_close = function() self.frozen = false end,
+        to_screen = function(b)
+            return self:toScreen(b)
+        end,
+        to_page = function(p)
+            return self:toPage(p)
+        end,
+        on_open = function()
+            self.frozen = true
+        end,
+        on_close = function()
+            self.frozen = false
+        end,
     }
 end
 
@@ -478,20 +564,29 @@ function NoteMode:markMenu(index)
         table.insert(choices, { text = text, icon = icon, callback = callback })
     end
     if self.ui.rolling then
-        add(_("Edit"), "marker", function() self:editMark(item) end)
+        add(_("Edit"), "marker", function()
+            self:editMark(item)
+        end)
     end
     -- View comment shows it (DELETE | EDIT), as the margin icon's tap does: the firmware's
     -- menu has Edit (the borders) and View comment apart. A commented screenshot's word
     -- has Comment, a new comment over it (NoteKinds.markComment)
     local args = {
-        on_saved = function() self:refreshBar() end,
-        on_cancel = function() UIManager:setDirty(hl.dialog, "ui") end,
+        on_saved = function()
+            self:refreshBar()
+        end,
+        on_cancel = function()
+            UIManager:setDirty(hl.dialog, "ui")
+        end,
     }
-    add(NoteKinds.markViews(item) and _("View comment") or _("Comment"), "comment",
-        function() NoteKinds.markComment(hl, item, args) end)
-    add(_("Clean"), "eraser", function() NoteKinds.clean(hl, item) end)
+    add(NoteKinds.markViews(item) and _("View comment") or _("Comment"), "comment", function()
+        NoteKinds.markComment(hl, item, args)
+    end)
+    add(_("Clean"), "eraser", function()
+        NoteKinds.clean(hl, item)
+    end)
     -- The firmware's own compact menu, centred on the screen (NotesModeMenu.qml)
-    Choice:new{ choices = choices, compact = true }:show()
+    Choice:new({ choices = choices, compact = true }):show()
 end
 
 function NoteMode:onPageTap(ges)
@@ -499,7 +594,7 @@ function NoteMode:onPageTap(ges)
     -- Only the page: not its counter's strip below
     if not hl or ges.pos.y >= self.page.area_h then return end
     ges = self:pageGesture(ges)
-    if self.tool == "eraser" then return self:erase({ ges.pos }) end
+    if self.tool == "eraser" then return self:erase { ges.pos } end
     local index = Annotations.highlightAtScreen(hl, ges.pos)
     if index then return self:markMenu(index) end
     if self.tool == "marker" then

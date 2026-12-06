@@ -36,9 +36,9 @@ The rules, then, for a non-flashing partial refresh on such a PocketBook (instal
   opening repaints twice after its full refresh, which flashed already).
 ]]
 
+local Blitbuffer = require("ffi/blitbuffer")
 local bit = require("bit")
 local ffi = require("ffi")
-local Blitbuffer = require("ffi/blitbuffer")
 
 local HighlightColor = {}
 
@@ -100,7 +100,9 @@ local function standIn(target)
         __index = function(_, k)
             local v = target[k]
             if type(v) ~= "function" then return v end
-            return function(_, ...) return v(target, ...) end
+            return function(_, ...)
+                return v(target, ...)
+            end
         end,
     })
 end
@@ -120,9 +122,14 @@ end
 --- Whether the screen's KOReader is a colour PocketBook's without koreader-base #2605
 --- (its framebuffer has no panel_has_color)
 function HighlightColor.needsHQ(screen)
-    return screen.device and screen.device.hasColorScreen and screen.device:hasColorScreen()
-        and screen.refreshFlashPartialImp ~= nil and screen.panel_has_color == nil
-        and require("device"):isPocketBook() and true or false
+    return screen.device
+            and screen.device.hasColorScreen
+            and screen.device:hasColorScreen()
+            and screen.refreshFlashPartialImp ~= nil
+            and screen.panel_has_color == nil
+            and require("device"):isPocketBook()
+            and true
+        or false
 end
 
 -- The non-flashing partial refreshes and their flashing (HQ) counterparts
@@ -179,8 +186,15 @@ function HighlightColor.installRefresh(screen)
             local use_hq = color or panel_color
             -- A popup opening (HighlightColor.plainRefresh): not upgraded for colour beneath
             local plain = plain_rect
-            if plain and x and w and x <= plain.x and y <= plain.y
-                    and x + w >= plain.x + plain.w and y + h >= plain.y + plain.h then
+            if
+                plain
+                and x
+                and w
+                and x <= plain.x
+                and y <= plain.y
+                and x + w >= plain.x + plain.w
+                and y + h >= plain.y + plain.h
+            then
                 plain_rect = nil
                 if not color or plain.force then use_hq = false end
             end
@@ -220,8 +234,8 @@ end
 HighlightColor.FIRMWARE = {
     yellow = "#FFFF00",
     purple = "#FF00FF", -- the firmware's magenta (pink)
-    green = "#00FF00",  -- its lime
-    blue = "#00FFFF",   -- its cyan
+    green = "#00FF00", -- its lime
+    blue = "#00FFFF", -- its cyan
 }
 
 --- KOReader's palette (Blitbuffer.HIGHLIGHT_COLORS, which every KOReader version looks a

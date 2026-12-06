@@ -41,7 +41,7 @@ local Theme = require("pbui/base/theme")
 
 local dp, fd = Theme.dp, Theme.fromDesign
 
-local DictPanel = Overlay:extend{
+local DictPanel = Overlay:extend {
     name = "pbui_dict_panel",
     -- The word looked up, and KOReader's results for it (nil: none found)
     word = nil,
@@ -63,9 +63,9 @@ local DictPanel = Overlay:extend{
     on_page_gesture = nil,
 }
 
-local PANEL_H = 226     -- dp
-local FADE_H = 30       -- dp
-local BAR = 3.68        -- the word's underline
+local PANEL_H = 226 -- dp
+local FADE_H = 30 -- dp
+local BAR = 3.68 -- the word's underline
 
 -- The definition's size, points, and its line spacing: on the firmware's capture, Roboto
 -- about dp(23.7) with lines dp(28) apart, left-aligned. ···'s font size changes the size.
@@ -80,15 +80,21 @@ end
 
 function DictPanel:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self:listen{ "tap", "hold", "pan", "pan_release", "swipe" }
-    self:keys{ Close = "Back" }
+    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    self:listen { "tap", "hold", "pan", "pan_release", "swipe" }
+    self:keys { Close = "Back" }
     self.index = self.index or 1
     self.font_pt = DictPanel.fontSize()
-    self.scroll = DragScroll:new{
-        area = function() return self.body end,
-        height = function() return self.content and self.content:getHeight() + 2 * self.pad_v or 0 end,
-        redraw = function(mode) self:redraw(self.body, mode) end,
+    self.scroll = DragScroll:new {
+        area = function()
+            return self.body
+        end,
+        height = function()
+            return self.content and self.content:getHeight() + 2 * self.pad_v or 0
+        end,
+        redraw = function(mode)
+            self:redraw(self.body, mode)
+        end,
     }
     self:layout()
 end
@@ -105,22 +111,23 @@ function DictPanel:layout()
     self.at_top = self.mode and word_y ~= nil and word_y > sh / 2 or false
     local ph = dp(PANEL_H)
     local py = self.at_top and 0 or sh - ph
-    self.panel = Geom:new{ x = 0, y = py, w = sw, h = ph }
+    self.panel = Geom:new { x = 0, y = py, w = sw, h = ph }
     -- In pixels, not dp, as DictionaryCustomPanel.qml has it
     local top_line = self.at_top and 3 or 4
     self.lines = {
-        Geom:new{ x = 0, y = py, w = sw, h = top_line },
+        Geom:new { x = 0, y = py, w = sw, h = top_line },
     }
     local hy = py + top_line
-    self.header = Geom:new{ x = 0, y = hy, w = sw, h = Theme.icon_size + dp(2) }
+    self.header = Geom:new { x = 0, y = hy, w = sw, h = Theme.icon_size + dp(2) }
     local mid_y = hy + self.header.h
-    table.insert(self.lines, Geom:new{ x = 0, y = mid_y, w = sw, h = dp(1) })
-    table.insert(self.lines, Geom:new{ x = 0, y = py + ph - dp(1), w = sw, h = dp(1) })
-    self.body = Geom:new{ x = 0, y = mid_y + dp(1), w = sw, h = py + ph - dp(1) - (mid_y + dp(1)) }
+    table.insert(self.lines, Geom:new { x = 0, y = mid_y, w = sw, h = dp(1) })
+    table.insert(self.lines, Geom:new { x = 0, y = py + ph - dp(1), w = sw, h = dp(1) })
+    self.body = Geom:new { x = 0, y = mid_y + dp(1), w = sw, h = py + ph - dp(1) - (mid_y + dp(1)) }
     self.exit_w = fd(142)
-    self.exit_line = Geom:new{ x = sw - self.exit_w - 1, y = hy, w = 1, h = self.header.h }
+    self.exit_line = Geom:new { x = sw - self.exit_w - 1, y = hy, w = 1, h = self.header.h }
     self.pad_h, self.pad_v = fd(40), fd(16)
-    self.fade = Geom:new{ x = 0, y = self.at_top and py + ph or py - dp(FADE_H), w = sw, h = dp(FADE_H) }
+    self.fade =
+        Geom:new { x = 0, y = self.at_top and py + ph or py - dp(FADE_H), w = sw, h = dp(FADE_H) }
     self.bar_h = math.max(1, dp(BAR))
     self:layoutHeader()
     self:renderContent()
@@ -129,8 +136,17 @@ end
 -- A header button: its icon centred in the header's height at x
 function DictPanel:addButton(action, name, pressed, x, w)
     local icon = Theme.icon_size
-    local b = { action = action, icon = name, pressed = pressed,
-                rect = Geom:new{ x = x, y = self.header.y + math.floor((self.header.h - icon) / 2), w = w or icon, h = icon } }
+    local b = {
+        action = action,
+        icon = name,
+        pressed = pressed,
+        rect = Geom:new {
+            x = x,
+            y = self.header.y + math.floor((self.header.h - icon) / 2),
+            w = w or icon,
+            h = icon,
+        },
+    }
     table.insert(self.buttons, b)
     return b
 end
@@ -146,7 +162,11 @@ function DictPanel:layoutHeader()
     self.buttons = {}
     if self.font_mode then return self:layoutFontHeader() end
     local icon = Theme.icon_size
-    self:addExit("exit", self.mode and "exit" or "tts_close", self.mode and "wb_exit_inv" or "tts_close_inv")
+    self:addExit(
+        "exit",
+        self.mode and "exit" or "tts_close",
+        self.mode and "wb_exit_inv" or "tts_close_inv"
+    )
     -- To the right: marker, choose dictionary, (pin,) ···; dp(8.28) apart
     local gap = dp(8.28)
     local right = {
@@ -155,8 +175,11 @@ function DictPanel:layoutHeader()
         { "choose", "check_dictionary", "check_dictionary_inv" },
     }
     if self.mode then
-        table.insert(right, self.pinned and { "pin", "dic_sticked_ok", "dic_sticked_ok_inv" }
-            or { "pin", "dic_sticked", "dic_sticked_inv" })
+        table.insert(
+            right,
+            self.pinned and { "pin", "dic_sticked_ok", "dic_sticked_ok_inv" }
+                or { "pin", "dic_sticked", "dic_sticked_inv" }
+        )
     end
     table.insert(right, { "more", "more", "more_inv" })
     local x = self.exit_line.x - gap - #right * icon - (#right - 1) * gap
@@ -170,8 +193,10 @@ function DictPanel:layoutHeader()
     -- left out
     self.word_face = Theme.face("body_large", true)
     self.word_x = fd(40)
-    self.word_w = math.min(self.right_x - self.word_x - gap, Draw.textWidth(self.word or "", self.word_face))
-    self.word_rect = Geom:new{ x = self.word_x, y = self.header.y, w = self.word_w, h = self.header.h }
+    self.word_w =
+        math.min(self.right_x - self.word_x - gap, Draw.textWidth(self.word or "", self.word_face))
+    self.word_rect =
+        Geom:new { x = self.word_x, y = self.header.y, w = self.word_w, h = self.header.h }
 end
 
 -- Font size: −, the slider, +, the size, and done (Dictionary.qml's fontScrollerPanel, a
@@ -186,11 +211,18 @@ function DictPanel:layoutFontHeader()
     self:addButton("font_minus", "minus", "minus_inv", left)
     local plus_x = right - value_w - icon
     self:addButton("font_plus", "plus", "plus_inv", plus_x)
-    self.value_rect = Geom:new{ x = plus_x + icon, y = self.header.y, w = value_w, h = self.header.h }
-    local slider = Slider:new{ pointer = "fw2_slider_icon", dot = dp(5), thin = dp(1.6), rect = Geom:new{} }
+    self.value_rect =
+        Geom:new { x = plus_x + icon, y = self.header.y, w = value_w, h = self.header.h }
+    local slider =
+        Slider:new { pointer = "fw2_slider_icon", dot = dp(5), thin = dp(1.6), rect = Geom:new {} }
     local ph = slider.pointer_size.h
     local sx = left + icon
-    slider.rect = Geom:new{ x = sx, y = self.header.y + math.floor((self.header.h - ph) / 2), w = plus_x - sx, h = ph }
+    slider.rect = Geom:new {
+        x = sx,
+        y = self.header.y + math.floor((self.header.h - ph) / 2),
+        w = plus_x - sx,
+        h = ph,
+    }
     self.slider = slider
 end
 
@@ -222,18 +254,35 @@ function DictPanel:renderContent()
     local widget, h
     if not r then
         -- The firmware's message, dp(40) down, centred
-        widget = TextBoxWidget:new{ text = _("No results found"), face = face, width = cw, alignment = "center" }
+        widget = TextBoxWidget:new {
+            text = _("No results found"),
+            face = face,
+            width = cw,
+            alignment = "center",
+        }
         h = widget:getSize().h + dp(40)
     elseif r.is_html then
         local tall = 20 * self.body.h
-        widget = HtmlBoxWidget:new{ dimen = Geom:new{ w = cw, h = tall } }
+        widget = HtmlBoxWidget:new { dimen = Geom:new { w = cw, h = tall } }
         local DictQuickLookup = require("ui/widget/dictquicklookup")
-        local css = DictQuickLookup.getHtmlDictionaryCss({ css = r.css })
-        widget:setContent(r.definition, css, Theme.pointsToPixels(self.font_pt), nil, nil, r.dictionary_resource_directory)
+        local css = DictQuickLookup.getHtmlDictionaryCss { css = r.css }
+        widget:setContent(
+            r.definition,
+            css,
+            Theme.pointsToPixels(self.font_pt),
+            nil,
+            nil,
+            r.dictionary_resource_directory
+        )
         h = widget:getSinglePageHeight() or tall
         widget.dimen.h = math.max(1, h)
     else
-        widget = TextBoxWidget:new{ text = r.definition or "", face = face, width = cw, line_height = DEF_LINE }
+        widget = TextBoxWidget:new {
+            text = r.definition or "",
+            face = face,
+            width = cw,
+            line_height = DEF_LINE,
+        }
         h = widget:getSize().h
     end
     local bb = Draw.buffer(cw, math.max(1, h), Screen.bb)
@@ -246,7 +295,7 @@ end
 function DictPanel:region()
     local r = self.panel:combine(self.fade)
     for _, box in ipairs(self.boxes or {}) do
-        r = r:combine(Geom:new{ x = box.x, y = box.y, w = box.w, h = box.h + self.bar_h })
+        r = r:combine(Geom:new { x = box.x, y = box.y, w = box.w, h = box.h + self.bar_h })
     end
     return r
 end
@@ -263,7 +312,12 @@ end
 
 function DictPanel:paintHeader(bb)
     if self.font_mode then
-        Draw.text(bb, string.format("%dpt", math.floor(self.font_pt + 0.5)), self.value_face, self.value_rect)
+        Draw.text(
+            bb,
+            string.format("%dpt", math.floor(self.font_pt + 0.5)),
+            self.value_face,
+            self.value_rect
+        )
         local f = (self.font_pt - DictPanel.FONT_MIN) / (DictPanel.FONT_MAX - DictPanel.FONT_MIN)
         self.slider:paintTo(bb, f)
     else
@@ -287,7 +341,9 @@ function DictPanel:paintTo(bb)
     end
     local p = self.panel
     Draw.fill(bb, p.x, p.y, p.w, p.h, Theme.WHITE)
-    for _, l in ipairs(self.lines) do Draw.fill(bb, l.x, l.y, l.w, l.h, Theme.BLACK) end
+    for _, l in ipairs(self.lines) do
+        Draw.fill(bb, l.x, l.y, l.w, l.h, Theme.BLACK)
+    end
     local e = self.exit_line
     Draw.fill(bb, e.x, e.y, e.w, e.h, Theme.BLACK)
     self:paintHeader(bb)
@@ -377,11 +433,14 @@ function DictPanel:onTap(_, ges)
     end
     for _, b in ipairs(self.buttons) do
         -- Each button answers across the header's height
-        local r = Geom:new{ x = b.rect.x, y = self.header.y, w = b.rect.w, h = self.header.h }
+        local r = Geom:new { x = b.rect.x, y = self.header.y, w = b.rect.w, h = self.header.h }
         if pos:intersectWith(r) then return self:pressButton(b) end
     end
     if self.font_mode and pos:intersectWith(self.slider.rect) then
-        self:setFont(DictPanel.FONT_MIN + self.slider:fractionAt(pos.x) * (DictPanel.FONT_MAX - DictPanel.FONT_MIN))
+        self:setFont(
+            DictPanel.FONT_MIN
+                + self.slider:fractionAt(pos.x) * (DictPanel.FONT_MAX - DictPanel.FONT_MIN)
+        )
         return true
     end
     if pos:intersectWith(self.body) then self:onBodyTap(pos) end
@@ -396,7 +455,10 @@ end
 
 function DictPanel:onPan(_, ges)
     if self.font_mode and (ges.start_pos or ges.pos):intersectWith(self.header) then
-        self:setFont(DictPanel.FONT_MIN + self.slider:fractionAt(ges.pos.x) * (DictPanel.FONT_MAX - DictPanel.FONT_MIN))
+        self:setFont(
+            DictPanel.FONT_MIN
+                + self.slider:fractionAt(ges.pos.x) * (DictPanel.FONT_MAX - DictPanel.FONT_MIN)
+        )
         return true
     end
     self.scroll:onPan(ges)

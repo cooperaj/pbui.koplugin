@@ -57,13 +57,13 @@ local Screen = Device.screen
 local Annotations = require("pbui/notes/annotations")
 local Choice = require("pbui/widgets/choice")
 local DragScroll = require("pbui/widgets/dragscroll")
-local FilterPopup = require("pbui/contents/filterpopup")
 local Draw = require("pbui/base/draw")
+local FilterPopup = require("pbui/contents/filterpopup")
 local Icons = require("pbui/base/icons")
 local InputBar = require("pbui/widgets/inputbar")
-local Overlay = require("pbui/base/overlay")
 local NoteKinds = require("pbui/notes/notekinds")
 local NoteRows = require("pbui/contents/noterows")
+local Overlay = require("pbui/base/overlay")
 local ScrollList = require("pbui/widgets/scrolllist")
 local SnapNote = require("pbui/snap/snapnote")
 local Theme = require("pbui/base/theme")
@@ -71,10 +71,10 @@ local Theme = require("pbui/base/theme")
 local dp = Theme.dp
 local fd = Theme.fromDesign
 
-local MAIN_PT = 8      -- GlobalValues.defaultFontSize: the page, whatever the text size
-local FADE = 44        -- appHeaderFadeSize, in dp
+local MAIN_PT = 8 -- GlobalValues.defaultFontSize: the page, whatever the text size
+local FADE = 44 -- appHeaderFadeSize, in dp
 
-local Notes = ScrollList.into({})
+local Notes = ScrollList.into {}
 Notes.__index = Notes
 
 -- The header's text size (NotesFontSizeSettingsPanel.qml): five sizes, in points from its
@@ -131,8 +131,15 @@ function Notes:collectRows()
             -- Its kind (notekinds.lua), as its margin icon tells it: page bookmarks have none
             local kind = NoteKinds.of(item)
             if kind then
-                local pageno = item.pageno or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
-                table.insert(all, { item = item, kind = kind, layout = NoteRows.of(kind), pageno = pageno, index = i })
+                local pageno = item.pageno
+                    or (ui.rolling and ui.document:getPageFromXPointer(item.page) or item.page)
+                table.insert(all, {
+                    item = item,
+                    kind = kind,
+                    layout = NoteRows.of(kind),
+                    pageno = pageno,
+                    index = i,
+                })
             end
         end
     end
@@ -156,7 +163,9 @@ function Notes:collectRows()
     end
     local cmp = byPage
     if mode == "page_desc" then
-        cmp = function(a, b) return byPage(b, a) end
+        cmp = function(a, b)
+            return byPage(b, a)
+        end
     elseif mode == "newest" or mode == "oldest" then
         cmp = function(a, b)
             local da, db = a.item.datetime or "", b.item.datetime or ""
@@ -189,8 +198,20 @@ function Notes:onShown()
 end
 
 -- "November 25, 2026, 11:57", from KOReader's "2026-11-25 11:57:03"
-local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August",
-    "September", "October", "November", "December" }
+local MONTHS = {
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+}
 local function noteDate(datetime)
     local y, m, d, hh, mm = (datetime or ""):match("^(%d+)-(%d+)-(%d+) (%d+):(%d+)")
     if not y then return datetime or "" end
@@ -213,8 +234,13 @@ function Notes:metrics()
     local icon_w = icon and icon:getSize().w or dp(34)
     local type_x = col_x + arrow_w + fd(12)
     return {
-        col_x = col_x, col_r = col_r, arrow_x = col_x, arrow_w = arrow_w,
-        type_x = type_x, icon_w = icon_w, text_x = type_x + icon_w,
+        col_x = col_x,
+        col_r = col_r,
+        arrow_x = col_x,
+        arrow_w = arrow_w,
+        type_x = type_x,
+        icon_w = icon_w,
+        text_x = type_x + icon_w,
         header_h = dp(54) + Theme.line,
     }
 end
@@ -233,10 +259,16 @@ function Notes:layout(body)
     self.m = self:metrics()
     self:measure()
     if not self.scroll then
-        self.scroll = DragScroll:new{
-            area = function() return self.body end,
-            height = function() return self.content_h end,
-            redraw = function(mode) self.screen:redraw(self.body, mode) end,
+        self.scroll = DragScroll:new {
+            area = function()
+                return self.body
+            end,
+            height = function()
+                return self.content_h
+            end,
+            redraw = function(mode)
+                self.screen:redraw(self.body, mode)
+            end,
         }
     end
     self.scroll.offset = self.scroll:clamp(self.scroll.offset)
@@ -306,7 +338,7 @@ function Notes:paintHeading(bb, row, ry)
     Draw.fill(bb, b.x, ry, b.w, row.h, Theme.WHITE)
     local face = Theme.facePoints(8.16) -- Heading5
     local text = (row.header ~= "" and row.header or _("Without a chapter")):upper()
-    local t = TextWidget:new{ text = text, face = face, fgcolor = Theme.GREY }
+    local t = TextWidget:new { text = text, face = face, fgcolor = Theme.GREY }
     local size = t:getSize()
     local w = b.w - 2 * side
     local ty = ry + math.floor((row.h - size.h) / 2) + fd(10)
@@ -333,19 +365,30 @@ function Notes:paintRow(bb, row, ry)
     local hh = metrics.header_h - Theme.line
     local arrow = open and "desktop_arrow_down_joystick" or "desktop_arrow_right"
     if self.pressed and self.pressed.row == row and self.pressed.part == "arrow" then
-        Draw.iconInverted(bb, arrow, Geom:new{ x = x0 + metrics.arrow_x, y = ry, w = metrics.arrow_w, h = hh })
+        Draw.iconInverted(
+            bb,
+            arrow,
+            Geom:new { x = x0 + metrics.arrow_x, y = ry, w = metrics.arrow_w, h = hh }
+        )
     else
-        Draw.icon(bb, arrow, Geom:new{ x = x0 + metrics.arrow_x, y = ry, w = metrics.arrow_w, h = hh })
+        Draw.icon(
+            bb,
+            arrow,
+            Geom:new { x = x0 + metrics.arrow_x, y = ry, w = metrics.arrow_w, h = hh }
+        )
     end
-    Draw.icon(bb, row.kind.list_icon,
-        Geom:new{ x = x0 + metrics.type_x, y = ry, w = metrics.icon_w, h = hh })
+    Draw.icon(
+        bb,
+        row.kind.list_icon,
+        Geom:new { x = x0 + metrics.type_x, y = ry, w = metrics.icon_w, h = hh }
+    )
 
     -- The page on the right, bold while pressed
     local page_pressed = self.pressed and self.pressed.row == row and self.pressed.part == "page"
     local page = row.pageno and ("→ " .. row.pageno) or "→"
     local face = Theme.facePoints(MAIN_PT, page_pressed)
     local pw = math.max(fd(80), Draw.textWidth(page, face))
-    row.page_rect = Geom:new{ x = x0 + metrics.col_r - pw, y = ry, w = pw, h = hh }
+    row.page_rect = Geom:new { x = x0 + metrics.col_r - pw, y = ry, w = pw, h = hh }
 
     -- The line: the text closed, the date open, faded at its end
     local tx = x0 + metrics.text_x
@@ -354,7 +397,7 @@ function Notes:paintRow(bb, row, ry)
     local line = (open and row.layout.dated) and noteDate(row.item.datetime) or row.layout.line(row)
     local sizes = Notes.TEXT_SIZES[self:textSize()]
     local lface = Theme.facePoints(open and sizes.header or sizes.main)
-    local t = TextWidget:new{ text = line, face = lface }
+    local t = TextWidget:new { text = line, face = lface }
     local size = t:getSize()
     -- Clipped to its space rather than cut short with "…": the end fades out
     t:paintTo(bb, tx, ry + math.floor((hh - size.h) / 2))
@@ -368,11 +411,24 @@ function Notes:paintRow(bb, row, ry)
     if open then row.layout.paint(self, bb, row, x0, ry) end
 
     -- The dotted line along the bottom of the row's column
-    Draw.dottedLine(bb, x0 + metrics.col_x, ry + row.h - Theme.line, metrics.col_r - metrics.col_x, Theme.BLACK)
+    Draw.dottedLine(
+        bb,
+        x0 + metrics.col_x,
+        ry + row.h - Theme.line,
+        metrics.col_r - metrics.col_x,
+        Theme.BLACK
+    )
     if self.pressed and self.pressed.row == row and self.pressed.part == "row" then
         -- defaultPressedFrameBorderWidth: 3 pixels. The same side margin both
         -- sides (TouchNoteView.qml): only the column stops pixelsFromDesign(26) short
-        bb:paintBorder(x0 + metrics.col_x, ry, self.body.w - 2 * metrics.col_x, row.h, 3, Theme.BLACK)
+        bb:paintBorder(
+            x0 + metrics.col_x,
+            ry,
+            self.body.w - 2 * metrics.col_x,
+            row.h,
+            3,
+            Theme.BLACK
+        )
     end
 end
 
@@ -404,7 +460,11 @@ function Notes:firstRowBelow(y)
     local lo, hi = 1, #rows + 1
     while lo < hi do
         local mid = math.floor((lo + hi) / 2)
-        if rows[mid].y + rows[mid].h > y then hi = mid else lo = mid + 1 end
+        if rows[mid].y + rows[mid].h > y then
+            hi = mid
+        else
+            lo = mid + 1
+        end
     end
     return lo
 end
@@ -413,7 +473,12 @@ end
 function Notes:rowAt(pos)
     local row = self.rows[self:firstRowBelow(pos.y - self.body.y + self.scroll.offset)]
     if not row then return nil end
-    local r = Geom:new{ x = self.body.x, y = self.body.y - self.scroll.offset + row.y, w = self.body.w, h = row.h }
+    local r = Geom:new {
+        x = self.body.x,
+        y = self.body.y - self.scroll.offset + row.y,
+        w = self.body.w,
+        h = row.h,
+    }
     if pos:intersectWith(r) then return row, r end
 end
 
@@ -451,14 +516,20 @@ function Notes:controlAt(pos)
     local row, r = self:rowAt(pos)
     if not row or row.header then return nil end
     if row.page_rect and pos:intersectWith(row.page_rect) and pos.y < r.y + self.m.header_h then
-        return Overlay.tapOnly(Overlay.control(self, "pressed", { row = row, part = "page" }, row.page_rect,
-            function() self:goTo(row) end))
+        return Overlay.tapOnly(
+            Overlay.control(self, "pressed", { row = row, part = "page" }, row.page_rect, function()
+                self:goTo(row)
+            end)
+        )
     end
-    local part = pos.x < self.body.x + self.m.type_x and pos.y < r.y + self.m.header_h and "arrow" or "row"
-    return Overlay.tapOnly(Overlay.control(self, "pressed", { row = row, part = part }, r, function()
-        self.open[row.item] = not self.open[row.item] or nil
-        self:refresh()
-    end))
+    local part = pos.x < self.body.x + self.m.type_x and pos.y < r.y + self.m.header_h and "arrow"
+        or "row"
+    return Overlay.tapOnly(
+        Overlay.control(self, "pressed", { row = row, part = part }, r, function()
+            self.open[row.item] = not self.open[row.item] or nil
+            self:refresh()
+        end)
+    )
 end
 
 -- The header's buttons -------------------------------------------------------------------
@@ -466,14 +537,30 @@ end
 -- The filter's choices: title, icon in the list, icon in the header, message when empty
 Notes.FILTERS = {
     all = { title = _("All Notes"), icon = "note", header = "empik_filter" },
-    highlight = { title = _("Highlights"), icon = "marker_tr", header = "filtered_highlights",
-        empty = _("There are no highlights in this book yet.") },
-    comment = { title = _("Comments"), icon = "synopsis_notes_comment", header = "filtered_comment",
-        empty = _("There are no comments in this book yet.") },
-    screenshot = { title = _("Screenshots"), icon = "camera", header = "filtered_screenshots",
-        empty = _("There are no screenshots in this book yet.") },
-    dict = { title = _("Dictionary notes"), icon = "translation", header = "filtered_translations",
-        empty = _("There are no dictionary notes in this book yet.") },
+    highlight = {
+        title = _("Highlights"),
+        icon = "marker_tr",
+        header = "filtered_highlights",
+        empty = _("There are no highlights in this book yet."),
+    },
+    comment = {
+        title = _("Comments"),
+        icon = "synopsis_notes_comment",
+        header = "filtered_comment",
+        empty = _("There are no comments in this book yet."),
+    },
+    screenshot = {
+        title = _("Screenshots"),
+        icon = "camera",
+        header = "filtered_screenshots",
+        empty = _("There are no screenshots in this book yet."),
+    },
+    dict = {
+        title = _("Dictionary notes"),
+        icon = "translation",
+        header = "filtered_translations",
+        empty = _("There are no dictionary notes in this book yet."),
+    },
 }
 local FILTER_ORDER = { "all", "highlight", "comment", "screenshot", "dict" }
 
@@ -482,7 +569,8 @@ function Notes:colorOf(name)
     return hl and hl:getHighlightColor(name, nil, true) or Theme.BLACK
 end
 
-local COLOR_NAMES = { blue = _("Blue"), purple = _("Purple"), yellow = _("Yellow"), green = _("Green") }
+local COLOR_NAMES =
+    { blue = _("Blue"), purple = _("Purple"), yellow = _("Yellow"), green = _("Green") }
 
 -- The text size ---------------------------------------------------------------------------
 
@@ -514,8 +602,14 @@ end
 function Notes:headerButtons()
     local f = Notes.FILTERS[self.filter or "all"]
     return {
-        { id = "filter", icon = f.header, inverted = self.popup_open == "filter",
-          badge = self.filter == "highlight" and self.filter_color and self:colorOf(self.filter_color) or nil },
+        {
+            id = "filter",
+            icon = f.header,
+            inverted = self.popup_open == "filter",
+            badge = self.filter == "highlight" and self.filter_color and self:colorOf(
+                self.filter_color
+            ) or nil,
+        },
         { id = "sort", icon = "bookstore_change_sort_order", inverted = self.popup_open == "sort" },
         { id = "font", icon = "font_size" },
     }
@@ -535,29 +629,58 @@ function Notes:filterChoices(closed)
     local counts = self.counts or { colors = {} }
     for _i, key in ipairs(FILTER_ORDER) do
         local f = Notes.FILTERS[key]
-        local c = { text = f.title, icon = f.icon, count = counts[key] or 0,
-                    checked = (self.filter or "all") == key }
+        local c = {
+            text = f.title,
+            icon = f.icon,
+            count = counts[key] or 0,
+            checked = (self.filter or "all") == key,
+        }
         if key == "all" then c.count = self.total or 0 end
         if key == "highlight" then
-            if self.filter == "highlight" and self.filter_color then c.badge = self:colorOf(self.filter_color) end
-            c.callback = function() closed(); self:setFilter("highlight", nil) end
+            if self.filter == "highlight" and self.filter_color then
+                c.badge = self:colorOf(self.filter_color)
+            end
+            c.callback = function()
+                closed()
+                self:setFilter("highlight", nil)
+            end
             if Device:hasColorScreen() then
                 -- By colour: all of them, then each
                 local swatches = {}
-                for _j, name in ipairs(Annotations.COLORS) do table.insert(swatches, self:colorOf(name)) end
-                local sub = { { text = _("All"), swatches = swatches, count = counts.highlight,
-                                checked = self.filter == "highlight" and not self.filter_color,
-                                callback = function() closed(); self:setFilter("highlight", nil) end } }
                 for _j, name in ipairs(Annotations.COLORS) do
-                    table.insert(sub, { text = COLOR_NAMES[name], swatches = { self:colorOf(name) },
+                    table.insert(swatches, self:colorOf(name))
+                end
+                local sub = {
+                    {
+                        text = _("All"),
+                        swatches = swatches,
+                        count = counts.highlight,
+                        checked = self.filter == "highlight" and not self.filter_color,
+                        callback = function()
+                            closed()
+                            self:setFilter("highlight", nil)
+                        end,
+                    },
+                }
+                for _j, name in ipairs(Annotations.COLORS) do
+                    table.insert(sub, {
+                        text = COLOR_NAMES[name],
+                        swatches = { self:colorOf(name) },
                         count = counts.colors[name] or 0,
                         checked = self.filter == "highlight" and self.filter_color == name,
-                        callback = function() closed(); self:setFilter("highlight", name) end })
+                        callback = function()
+                            closed()
+                            self:setFilter("highlight", name)
+                        end,
+                    })
                 end
                 c.sublist = sub
             end
         else
-            c.callback = function() closed(); self:setFilter(key, nil) end
+            c.callback = function()
+                closed()
+                self:setFilter(key, nil)
+            end
         end
         table.insert(choices, c)
     end
@@ -573,20 +696,29 @@ function Notes:onHeaderButton(id, rect)
     self.popup_open = id
     self.screen:redraw(rect)
     if id == "filter" then
-        FilterPopup:new{ header = _("Filter by"), choices = self:filterChoices(closed), below = rect, on_cancel = closed }:show()
+        FilterPopup:new({
+            header = _("Filter by"),
+            choices = self:filterChoices(closed),
+            below = rect,
+            on_cancel = closed,
+        }):show()
     else
         local choices = {}
         local mode = Notes.sortMode()
         for _i, sort in ipairs(Notes.SORTS) do
-            table.insert(choices, { text = sort[2], checked = sort[1] == mode, callback = function()
-                closed()
-                G_reader_settings:saveSetting(Notes.SORT_SETTING, sort[1])
-                self.scroll.offset = 0
-                self:layout(self.body)
-                self.screen:redraw()
-            end })
+            table.insert(choices, {
+                text = sort[2],
+                checked = sort[1] == mode,
+                callback = function()
+                    closed()
+                    G_reader_settings:saveSetting(Notes.SORT_SETTING, sort[1])
+                    self.scroll.offset = 0
+                    self:layout(self.body)
+                    self.screen:redraw()
+                end,
+            })
         end
-        FilterPopup:new{ choices = choices, plain = true, below = rect, on_cancel = closed }:show()
+        FilterPopup:new({ choices = choices, plain = true, below = rect, on_cancel = closed }):show()
     end
 end
 
@@ -599,13 +731,17 @@ function Notes:onHold(pos)
     local top = math.max(r.y, self.body.y)
     local bottom = math.min(r.y + r.h, self.body.y + self.body.h)
     -- The row's pressed frame flashes first, as on a tap (the firmware's)
-    self.screen:pressControl(Overlay.control(self, "pressed", { row = row, part = "row" }, r, function()
-        self.screen:redraw(r)
-        Choice:new{
-            row = Geom:new{ x = r.x, y = top, w = r.w, h = bottom - top },
-            choices = self:rowChoices(row),
-        }:show()
-    end))
+    self.screen:pressControl(
+        Overlay.control(self, "pressed", { row = row, part = "row" }, r, function()
+            self.screen:redraw(r)
+            Choice
+                :new({
+                    row = Geom:new { x = r.x, y = top, w = r.w, h = bottom - top },
+                    choices = self:rowChoices(row),
+                })
+                :show()
+        end)
+    )
 end
 
 -- A row's long-press choices: its kind's items for a row (notekinds.lua), then Delete note.
@@ -619,15 +755,30 @@ end
 function Notes:rowChoices(row)
     local item, hl = row.item, self.ui.highlight
     local args = {
-        on_done = function() self:reload() end,
-        rename = function() self:rename(row) end,
+        on_done = function()
+            self:reload()
+        end,
+        rename = function()
+            self:rename(row)
+        end,
     }
     local choices = {}
     for _i, entry in ipairs(NoteKinds.menu(item, "row", true)) do
-        table.insert(choices, { text = entry.text, icon = entry.icon,
-                                callback = function() entry.action(hl, item, args) end })
+        table.insert(choices, {
+            text = entry.text,
+            icon = entry.icon,
+            callback = function()
+                entry.action(hl, item, args)
+            end,
+        })
     end
-    table.insert(choices, { text = _("Delete note"), icon = "trash", callback = function() self:delete(row) end })
+    table.insert(choices, {
+        text = _("Delete note"),
+        icon = "trash",
+        callback = function()
+            self:delete(row)
+        end,
+    })
     return choices
 end
 
@@ -640,7 +791,7 @@ end
 -- Rename screenshot: the firmware's input bar with the name, all selected
 function Notes:rename(row)
     local item = row.item
-    InputBar.rename{
+    InputBar.rename {
         text = SnapNote.title(item),
         on_enter = function(text)
             SnapNote.rename(self.ui, item, text)
@@ -651,10 +802,12 @@ end
 
 -- Delete note: asked first, as everywhere (NoteKinds.askDelete), then the list without it
 function Notes:delete(row)
-    NoteKinds.askDelete(self.ui.highlight, row.item, { on_done = function()
-        self.open[row.item] = nil
-        self:reload()
-    end })
+    NoteKinds.askDelete(self.ui.highlight, row.item, {
+        on_done = function()
+            self.open[row.item] = nil
+            self:reload()
+        end,
+    })
 end
 
 function Notes:goTo(row)
@@ -665,6 +818,5 @@ function Notes:goTo(row)
     -- firmware's
     ui.bookmark:gotoBookmark(row.item.page)
 end
-
 
 return Notes

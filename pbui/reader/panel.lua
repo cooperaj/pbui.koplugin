@@ -39,7 +39,7 @@ local fd = Theme.fromDesign
 
 -- The shortest time between changes to the light while a slider is dragged (seconds)
 
-local Panel = Overlay:extend{
+local Panel = Overlay:extend {
     name = "pbui_panel",
     ui = nil,
     -- Called after the panel closes itself and the menu should go too
@@ -50,16 +50,18 @@ local Panel = Overlay:extend{
 function Panel:init()
     self.fader = Fade.new(0x80 / 0xFF)
     local w, h = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
-    self:listen{ "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
-    self:keys{ Close = "Back" }
+    self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
+    self:listen { "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
+    self:keys { Close = "Back" }
     self.powerd = Device:getPowerDevice()
     self.shortcuts = Shortcuts.forReader(self.ui)
     self:layout(w)
     self.drag_throttle = Throttle.new(function()
         if self.dragging then self:applyDrag() end
     end)
-    self.redrawLater = function() self:redraw() end
+    self.redrawLater = function()
+        self:redraw()
+    end
 end
 
 function Panel:layout(w)
@@ -69,11 +71,21 @@ function Panel:layout(w)
     local header_h = Theme.status_bar_height_panel
     local icon = Theme.icon_size
     local margin = fd(20)
-    local more = Geom:new{ x = w - margin - icon, y = math.floor((header_h - icon) / 2 + 0.5), w = icon, h = icon }
-    local settings = Geom:new{ x = more.x - fd(12) - icon, y = more.y, w = icon, h = icon }
+    local more = Geom:new {
+        x = w - margin - icon,
+        y = math.floor((header_h - icon) / 2 + 0.5),
+        w = icon,
+        h = icon,
+    }
+    local settings = Geom:new { x = more.x - fd(12) - icon, y = more.y, w = icon, h = icon }
     self.header = {
-        rect = Geom:new{ x = 0, y = 0, w = w, h = header_h },
-        date = Geom:new{ x = margin + fd(6), y = 0, w = settings.x - fd(12) - margin - fd(6), h = header_h - 1 },
+        rect = Geom:new { x = 0, y = 0, w = w, h = header_h },
+        date = Geom:new {
+            x = margin + fd(6),
+            y = 0,
+            w = settings.x - fd(12) - margin - fd(6),
+            h = header_h - 1,
+        },
         settings = settings,
         more = more,
     }
@@ -87,11 +99,25 @@ function Panel:layout(w)
     local cell_w = n > 0 and math.floor((w - 2 * side - spacing * (n - 1)) / n + 0.5) or 0
     self.shortcut_cells = {}
     for i, s in ipairs(self.shortcuts) do
-        local cell = Geom:new{ x = side + (i - 1) * (cell_w + spacing), y = y, w = cell_w, h = row_h }
-        local icon_rect = Geom:new{ x = cell.x + math.floor((cell_w - icon) / 2), y = y + fd(40), w = icon, h = icon }
+        local cell =
+            Geom:new { x = side + (i - 1) * (cell_w + spacing), y = y, w = cell_w, h = row_h }
+        local icon_rect = Geom:new {
+            x = cell.x + math.floor((cell_w - icon) / 2),
+            y = y + fd(40),
+            w = icon,
+            h = icon,
+        }
         -- Qt puts top-aligned text a little higher in its box than TextWidget does
-        local label = Geom:new{ x = cell.x, y = icon_rect.y + icon + fd(20) - dp(2.3), w = cell_w, h = Theme.lineHeight("body_small") }
-        table.insert(self.shortcut_cells, { shortcut = s, cell = cell, icon = icon_rect, label = label })
+        local label = Geom:new {
+            x = cell.x,
+            y = icon_rect.y + icon + fd(20) - dp(2.3),
+            w = cell_w,
+            h = Theme.lineHeight("body_small"),
+        }
+        table.insert(
+            self.shortcut_cells,
+            { shortcut = s, cell = cell, icon = icon_rect, label = label }
+        )
     end
     self.shortcuts_line_y = y + row_h - 1
     y = y + row_h
@@ -102,64 +128,109 @@ function Panel:layout(w)
     if self.has_frontlight then
         local switch = Icons.size("switch_on", dp(66.7), dp(28))
         self.frontlight = {
-            rect = Geom:new{ x = 0, y = y, w = w, h = switch_h },
-            label = Geom:new{ x = fd(76), y = y, w = w / 2, h = switch_h - 1 },
-            switch = Geom:new{ x = w - fd(63) - switch.w, y = y + math.floor((switch_h - 1 - switch.h) / 2), w = switch.w, h = switch.h },
+            rect = Geom:new { x = 0, y = y, w = w, h = switch_h },
+            label = Geom:new { x = fd(76), y = y, w = w / 2, h = switch_h - 1 },
+            switch = Geom:new {
+                x = w - fd(63) - switch.w,
+                y = y + math.floor((switch_h - 1 - switch.h) / 2),
+                w = switch.w,
+                h = switch.h,
+            },
             line_y = y + switch_h - 1,
         }
         y = y + switch_h
 
         -- Brightness, then SMARTlight: a label, then minus, a slider and plus
         self.controls = {}
-        y = self:layoutControl(y, w, icon, "brightness", fd(20), _("Brightness"), "frontlight", "ctrl_panel_fl_regulator_dual")
+        y = self:layoutControl(
+            y,
+            w,
+            icon,
+            "brightness",
+            fd(20),
+            _("Brightness"),
+            "frontlight",
+            "ctrl_panel_fl_regulator_dual"
+        )
         if Device:hasNaturalLight() then
-            y = self:layoutControl(y, w, icon, "warmth", fd(5), _("SMARTlight"), "smartlight", "ctrl_panel_fl_regulator_dual")
+            y = self:layoutControl(
+                y,
+                w,
+                icon,
+                "warmth",
+                fd(5),
+                _("SMARTlight"),
+                "smartlight",
+                "ctrl_panel_fl_regulator_dual"
+            )
         end
     end
 
     -- Footer: a dotted line, the handle to close the panel, and a line under it
     local footer_h = Theme.status_bar_height_panel
-    self.footer = { rect = Geom:new{ x = 0, y = y, w = w, h = footer_h } }
+    self.footer = { rect = Geom:new { x = 0, y = y, w = w, h = footer_h } }
     y = y + footer_h
-    self.rect = Geom:new{ x = 0, y = 0, w = w, h = y }
+    self.rect = Geom:new { x = 0, y = 0, w = w, h = y }
 end
 
 -- A light control laid out from y on a panel w wide, its icons icon square: a label (and
 -- its Auto box, where there's one), then −, a slider and +. Returns the y after it.
 function Panel:layoutControl(y, w, icon, id, top_margin, title, icons, pointer)
     y = y + top_margin
-    local label = Geom:new{ x = fd(76), y = y, w = w - fd(76) - fd(71), h = fd(64) }
+    local label = Geom:new { x = fd(76), y = y, w = w - fd(76) - fd(71), h = fd(64) }
     local row_y = y + fd(64)
     -- Qt's layout puts this row a pixel lower than its sizes add up to
     local items_y = row_y + 1
     local left, right = fd(70), w - fd(68)
-    local minus = Geom:new{ x = left, y = items_y, w = icon, h = icon }
-    local plus = Geom:new{ x = right - icon, y = items_y, w = icon, h = icon }
-    local slider = Slider:new{
-        pointer = pointer, pointer_disabled = pointer .. "_gray",
-        dot = fd(10), thin = math.floor(dp(1.6) + 0.5), rect = Geom:new{},
+    local minus = Geom:new { x = left, y = items_y, w = icon, h = icon }
+    local plus = Geom:new { x = right - icon, y = items_y, w = icon, h = icon }
+    local slider = Slider:new {
+        pointer = pointer,
+        pointer_disabled = pointer .. "_gray",
+        dot = fd(10),
+        thin = math.floor(dp(1.6) + 0.5),
+        rect = Geom:new {},
     }
     local ph = slider.pointer_size.h
-    slider.rect = Geom:new{
-        x = minus.x + icon + fd(10), y = items_y + math.floor((icon - ph) / 2),
-        w = plus.x - fd(10) - (minus.x + icon + fd(10)), h = ph,
+    slider.rect = Geom:new {
+        x = minus.x + icon + fd(10),
+        y = items_y + math.floor((icon - ph) / 2),
+        w = plus.x - fd(10) - (minus.x + icon + fd(10)),
+        h = ph,
     }
     local c = {
-        id = id, title = title, label = label, minus = minus, plus = plus, slider = slider,
-        icons = icons, rect = Geom:new{ x = 0, y = y, w = w, h = fd(64) + icon },
+        id = id,
+        title = title,
+        label = label,
+        minus = minus,
+        plus = plus,
+        slider = slider,
+        icons = icons,
+        rect = Geom:new { x = 0, y = y, w = w, h = fd(64) + icon },
     }
     -- Its Auto box at the label row's right, then "Auto"
     if Light.hasAuto(id, self.ui) then
         local box = Icons.size("marginless_checkbox_square_off", icon)
         local text_w = Draw.textWidth(_("Auto"), Theme.face("body_small"))
         -- Qt's measure of "Auto" ends a pixel further right, and its box sits a pixel nearer
-        local text = Geom:new{ x = label.x + label.w - text_w + 1, y = y, w = text_w, h = label.h }
-        local box_rect = Geom:new{ x = text.x - fd(15) - box.w + 1, y = y + math.floor((label.h - box.h) / 2), w = box.w, h = box.h }
+        local text = Geom:new { x = label.x + label.w - text_w + 1, y = y, w = text_w, h = label.h }
+        local box_rect = Geom:new {
+            x = text.x - fd(15) - box.w + 1,
+            y = y + math.floor((label.h - box.h) / 2),
+            w = box.w,
+            h = box.h,
+        }
         label.w = box_rect.x - label.x
         c.auto = {
-            box = box_rect, text = text,
+            box = box_rect,
+            text = text,
             -- Box and word, a little taller than the row, to tap
-            hit = Geom:new{ x = box_rect.x - fd(10), y = y, w = text.x + text.w - box_rect.x + fd(20), h = label.h },
+            hit = Geom:new {
+                x = box_rect.x - fd(10),
+                y = y,
+                w = text.x + text.w - box_rect.x + fd(20),
+                h = label.h,
+            },
         }
     end
     table.insert(self.controls, c)
@@ -229,7 +300,11 @@ end
 function Panel:paintHeader(bb)
     local header = self.header
     Draw.text(bb, dateText(), Theme.face("body"), header.date, "left")
-    Draw.icon(bb, self.pressed == "settings" and "desktop_app_settings_f" or "desktop_app_settings", header.settings)
+    Draw.icon(
+        bb,
+        self.pressed == "settings" and "desktop_app_settings_f" or "desktop_app_settings",
+        header.settings
+    )
     Draw.icon(bb, self.pressed == "more" and "more_inv" or "more", header.more)
     Draw.fill(bb, 0, header.rect.h - 1, header.rect.w, Theme.line, Theme.BLACK)
 end
@@ -258,12 +333,24 @@ function Panel:paintFrontlight(bb)
         Draw.text(bb, c.title, Theme.face("body_small"), c.label, "left")
         if c.auto then
             local auto = Light.isAuto(c.id, self.ui)
-            Draw.icon(bb, auto and "marginless_checkbox_square_on" or "marginless_checkbox_square_off", c.auto.box)
+            Draw.icon(
+                bb,
+                auto and "marginless_checkbox_square_on" or "marginless_checkbox_square_off",
+                c.auto.box
+            )
             Draw.text(bb, _("Auto"), Theme.face("body_small"), c.auto.text, "left")
         end
         local suffix = enabled and "" or "_disabled"
-        Draw.icon(bb, c.icons .. "_minus" .. (self.pressed == c.id .. "_minus" and "_inv" or suffix), c.minus)
-        Draw.icon(bb, c.icons .. "_plus" .. (self.pressed == c.id .. "_plus" and "_inv" or suffix), c.plus)
+        Draw.icon(
+            bb,
+            c.icons .. "_minus" .. (self.pressed == c.id .. "_minus" and "_inv" or suffix),
+            c.minus
+        )
+        Draw.icon(
+            bb,
+            c.icons .. "_plus" .. (self.pressed == c.id .. "_plus" and "_inv" or suffix),
+            c.plus
+        )
         c.slider.enabled = enabled
         local x = self.dragging == c and self.drag_x or nil
         c.slider:paintTo(bb, self:fraction(c.id), x)
@@ -273,8 +360,11 @@ end
 function Panel:paintFooter(bb)
     local r = self.footer.rect
     Draw.dottedLine(bb, 0, r.y, r.w, Theme.BLACK)
-    Draw.icon(bb, self.pressed == "close" and "ctrl_panel_wrapper_f" or "ctrl_panel_wrapper",
-        Geom:new{ x = 0, y = r.y + 1, w = r.w, h = r.h - 1 })
+    Draw.icon(
+        bb,
+        self.pressed == "close" and "ctrl_panel_wrapper_f" or "ctrl_panel_wrapper",
+        Geom:new { x = 0, y = r.y + 1, w = r.w, h = r.h - 1 }
+    )
     Draw.fill(bb, 0, r.y + r.h - 1, r.w, Theme.line, Theme.BLACK)
 end
 
@@ -286,7 +376,7 @@ end
 function Panel:paintFade(bb)
     local y, w, h = self.rect.h, self.dimen.w, self.dimen.h - self.rect.h
     if h <= 0 then return end
-    self.fader:paint(bb, Geom:new{ x = 0, y = y, w = w, h = h })
+    self.fader:paint(bb, Geom:new { x = 0, y = y, w = w, h = h })
 end
 
 function Panel:paintTo(bb, x, y)
@@ -323,14 +413,25 @@ function Panel:redrawArea()
 end
 
 -- KOReader tells every widget when these change, from here or elsewhere
-function Panel:onNetworkConnected() self:redraw() end
-function Panel:onNetworkDisconnected() self:redraw() end
-function Panel:onFrontlightStateChanged() self:redraw() end
+function Panel:onNetworkConnected()
+    self:redraw()
+end
+function Panel:onNetworkDisconnected()
+    self:redraw()
+end
+function Panel:onFrontlightStateChanged()
+    self:redraw()
+end
 
 function Panel:controlAt(pos)
     for _i, c in ipairs(self.controls or {}) do
         local r = c.slider.rect
-        if pos.x >= r.x - dp(10) and pos.x < r.x + r.w + dp(10) and pos.y >= c.minus.y and pos.y < c.minus.y + c.minus.h then
+        if
+            pos.x >= r.x - dp(10)
+            and pos.x < r.x + r.w + dp(10)
+            and pos.y >= c.minus.y
+            and pos.y < c.minus.y + c.minus.h
+        then
             return c
         end
     end
@@ -344,11 +445,15 @@ function Panel:onTap(_, ges)
     end
     local header = self.header
     if pos:intersectWith(header.settings) then
-        self:press("settings", header.settings, function() self:runAction("settings") end)
+        self:press("settings", header.settings, function()
+            self:runAction("settings")
+        end)
         return true
     end
     if pos:intersectWith(header.more) then
-        self:press("more", header.more, function() self:runAction("more") end)
+        self:press("more", header.more, function()
+            self:runAction("more")
+        end)
         return true
     end
     for _i, c in ipairs(self.shortcut_cells) do
@@ -356,7 +461,11 @@ function Panel:onTap(_, ges)
             c.shortcut.run(self.ui, self)
             -- Its state may change at once (night mode) or later (Wi-Fi, which redraws
             -- when KOReader says it's connected)
-            if c.shortcut.state then UIManager:nextTick(function() self:redraw() end) end
+            if c.shortcut.state then
+                UIManager:nextTick(function()
+                    self:redraw()
+                end)
+            end
             return true
         end
     end
@@ -364,7 +473,9 @@ function Panel:onTap(_, ges)
         local f = self.frontlight
         if pos:intersectWith(f.rect) then
             self:toggleLight()
-            UIManager:nextTick(function() self:redraw() end)
+            UIManager:nextTick(function()
+                self:redraw()
+            end)
             return true
         end
         for _i, c in ipairs(self.controls) do
@@ -378,7 +489,7 @@ function Panel:onTap(_, ges)
                 local lo, hi = self:range(c.id)
                 local step = math.max(1, (hi - lo) / 100)
                 -- − and + a step down and up
-                for _j, b in ipairs({ { c.minus, "_minus", -1 }, { c.plus, "_plus", 1 } }) do
+                for _j, b in ipairs { { c.minus, "_minus", -1 }, { c.plus, "_plus", 1 } } do
                     if pos:intersectWith(b[1]) then
                         self:press(c.id .. b[2], b[1], function()
                             self:setValue(c.id, self:value(c.id) + b[3] * step)
@@ -397,7 +508,9 @@ function Panel:onTap(_, ges)
         end
     end
     if pos:intersectWith(self.footer.rect) then
-        self:press("close", self.footer.rect, function() self:onClose() end)
+        self:press("close", self.footer.rect, function()
+            self:onClose()
+        end)
         return true
     end
     return true
@@ -452,8 +565,12 @@ function Panel:endDrag(x)
     return true
 end
 
-function Panel:onPanRelease(_, ges) return self:endDrag(ges.pos.x) end
-function Panel:onHoldRelease(_, ges) return self:endDrag(ges.pos.x) end
+function Panel:onPanRelease(_, ges)
+    return self:endDrag(ges.pos.x)
+end
+function Panel:onHoldRelease(_, ges)
+    return self:endDrag(ges.pos.x)
+end
 
 function Panel:onSwipe(_, ges)
     if self.dragging then return self:endDrag((ges.end_pos or ges.pos).x) end
@@ -467,13 +584,15 @@ function Panel:onSwipe(_, ges)
     return true
 end
 
-function Panel:onHold() return true end
+function Panel:onHold()
+    return true
+end
 
 function Panel:runAction(id)
     if id == "settings" then
         -- KOReader's settings, in place of the firmware's Settings app
         self:closeAll()
-        SettingsScreen:new{ ui = self.ui }:show()
+        SettingsScreen:new({ ui = self.ui }):show()
         return
     end
     if self.on_unavailable then self.on_unavailable(id) end

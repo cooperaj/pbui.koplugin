@@ -7,8 +7,14 @@ return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
     local DictMode = require("pbui/dict/dictmode")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
-    local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
+    local ui = setmetatable({}, {
+        __index = function(_, k)
+            return d.reader()[k]
+        end,
+    })
     G_reader_settings:delSetting("pbui_dict_mode_notice")
 
     d.reader():handleEvent(Event:new("GotoPage", 12))
@@ -17,14 +23,23 @@ return function(d)
     local own_lookup = ui.dictionary.onLookupWord
     ui.dictionary.onLookupWord = function(dict, word, _, boxes)
         table.insert(looked_up, word)
-        dict:showDict(word, { { dict = "Test Dictionary", word = word, definition = "A definition of " .. word .. "." } }, boxes)
+        dict:showDict(word, {
+            {
+                dict = "Test Dictionary",
+                word = word,
+                definition = "A definition of " .. word .. ".",
+            },
+        }, boxes)
     end
 
     -- The menu's Dictionary button
     d.tap(632, 840)
     d.wait(1)
     local menu = top()
-    d.check(menu.name == "pbui_menu" or menu.bottom_buttons ~= nil, "the menu: " .. tostring(menu.name))
+    d.check(
+        menu.name == "pbui_menu" or menu.bottom_buttons ~= nil,
+        "the menu: " .. tostring(menu.name)
+    )
     local dict_button
     for _, b in ipairs(menu.bottom_buttons) do
         if b.id == "dictionary" then dict_button = b end
@@ -42,7 +57,10 @@ return function(d)
     d.check(notice.checked, "don't show again ticked")
     d.tap(30, 30)
     d.wait(0.5)
-    d.check(top() ~= notice and G_reader_settings:isFalse("pbui_dict_mode_notice"), "closed, not to show again")
+    d.check(
+        top() ~= notice and G_reader_settings:isFalse("pbui_dict_mode_notice"),
+        "closed, not to show again"
+    )
 
     -- A tap on a word looks it up. KOReader times a long press (and shows its icon when
     -- it's reached) only when its highlight action isn't "ask"
@@ -67,7 +85,10 @@ return function(d)
     d.wait(1)
     UIManager.setDirty, ui.dictionary.onLookupWord = own_dirty, own_show
     local p = top()
-    d.check(p.name == "pbui_dict_panel" and #looked_up == 1, "a tap looks the word up: " .. tostring(looked_up[1]))
+    d.check(
+        p.name == "pbui_dict_panel" and #looked_up == 1,
+        "a tap looks the word up: " .. tostring(looked_up[1])
+    )
     d.check(handles ~= nil and covered, "the handles painted over when the panel opens")
     -- However long after the tap, no long-press icon
     d.wait(GestureDetector.LONG_HOLD_INTERVAL_S)
@@ -84,7 +105,10 @@ return function(d)
     -- A tap on the page closes it, still in the mode
     d.tap(600, 300)
     d.wait(0.5)
-    d.check(top() ~= p and DictMode.state(d.reader()) ~= nil, "closed by a tap on the page, still in the mode")
+    d.check(
+        top() ~= p and DictMode.state(d.reader()) ~= nil,
+        "closed by a tap on the page, still in the mode"
+    )
     -- A long press does nothing
     d.hold(400, 700)
     d.wait(0.5)
@@ -104,14 +128,20 @@ return function(d)
     d.tap(400, 300)
     d.wait(1)
     local p2 = top()
-    d.check(p2.name == "pbui_dict_panel" and p2 ~= p and p2.pinned and #looked_up == 3, "another word, still pinned: " .. tostring(looked_up[3]))
+    d.check(
+        p2.name == "pbui_dict_panel" and p2 ~= p and p2.pinned and #looked_up == 3,
+        "another word, still pinned: " .. tostring(looked_up[3])
+    )
     d.check(p2.word ~= first, "a different word: " .. p2.word)
     p = p2
     local page = d.reader():getCurrentPage()
     d.swipe(1000, 600, 200, 600)
     d.wait(1)
     d.check(d.reader():getCurrentPage() ~= page, "the page turned")
-    d.check(top() == p and p.boxes == nil, "the pinned panel stays, without the old word's underline")
+    d.check(
+        top() == p and p.boxes == nil,
+        "the pinned panel stays, without the old word's underline"
+    )
 
     -- Unpinned, a page turn closes it
     pin = button("pin")
@@ -127,7 +157,10 @@ return function(d)
     d.tap(400, 1300)
     d.wait(1)
     p = top()
-    d.check(p.name == "pbui_dict_panel" and p.at_top and p.panel.y == 0, "a low word: the panel at the top")
+    d.check(
+        p.name == "pbui_dict_panel" and p.at_top and p.panel.y == 0,
+        "a low word: the panel at the top"
+    )
     d.shot("dictmode-top")
     pin = button("pin")
     d.tap(pin.rect.x + pin.rect.w / 2, pin.rect.y + pin.rect.h / 2)

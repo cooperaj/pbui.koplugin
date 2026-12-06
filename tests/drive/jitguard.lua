@@ -7,13 +7,17 @@ return function(d)
     local UIManager = require("ui/uimanager")
 
     d.check(UIManager.pbui_jitguard, "checks before repaints")
-    d.check(JitGuard.blacklisted() == nil, "nothing blacklisted at the start: "
-        .. table.concat(JitGuard.blacklisted() or {}, ", "))
+    d.check(
+        JitGuard.blacklisted() == nil,
+        "nothing blacklisted at the start: " .. table.concat(JitGuard.blacklisted() or {}, ", ")
+    )
 
     local bb = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BBRGB24)
     local function caller(n)
         local s = 0
-        for _ = 1, n do s = s + bb:getInverse() end
+        for _ = 1, n do
+            s = s + bb:getInverse()
+        end
         return s
     end
     jit.off(caller)
@@ -27,11 +31,19 @@ return function(d)
     end
 
     local calls, list = blacklist()
-    d.check(list and table.concat(list, " "):find("getInverse", 1, true),
-        "getInverse blacklisted after " .. calls .. " uncompiled calls: " .. table.concat(list or {}, ", "))
+    d.check(
+        list and table.concat(list, " "):find("getInverse", 1, true),
+        "getInverse blacklisted after "
+            .. calls
+            .. " uncompiled calls: "
+            .. table.concat(list or {}, ", ")
+    )
     local n = JitGuard.reenable()
     d.check(n > 100, "every blitbuffer function re-enabled: " .. n)
-    d.check(JitGuard.blacklisted() == nil, "nothing blacklisted after: " .. table.concat(JitGuard.blacklisted() or {}, ", "))
+    d.check(
+        JitGuard.blacklisted() == nil,
+        "nothing blacklisted after: " .. table.concat(JitGuard.blacklisted() or {}, ", ")
+    )
 
     -- And by itself, before a repaint
     blacklist()

@@ -32,9 +32,9 @@ ReaderHighlight and runs the popup.
 
 local Device = require("device")
 local UIManager = require("ui/uimanager")
+local _ = require("gettext")
 local ffiUtil = require("ffi/util")
 local util = require("util")
-local _ = require("gettext")
 local C_ = _.pgettext
 
 local Annotations = require("pbui/notes/annotations")
@@ -49,7 +49,9 @@ local screenBoxes, selectionPage = Annotations.screenBoxes, Annotations.selectio
 
 local function webSearch(text)
     if not (text and Device:canOpenLink()) then return end
-    Device:openLink("https://www.google.com/search?q=" .. util.urlEncode(util.cleanupSelectedText(text)))
+    Device:openLink(
+        "https://www.google.com/search?q=" .. util.urlEncode(util.cleanupSelectedText(text))
+    )
 end
 
 -- KOReader's highlight menu items the popup does itself: the colours, comment, dictionary
@@ -66,41 +68,49 @@ function Selection.moreMenu(hl, index, near)
     if index then
         local item = hl.ui.annotation.annotations[index]
         hl.selected_text = util.tableDeepCopy(item)
-        add(C_("Highlight", "Style"), function() hl:editHighlightStyle(index) end)
-        add(_("Details"), function() hl.ui.bookmark:showBookmarkDetails(index) end)
+        add(C_("Highlight", "Style"), function()
+            hl:editHighlightStyle(index)
+        end)
+        add(_("Details"), function()
+            hl.ui.bookmark:showBookmarkDetails(index)
+        end)
     end
     for id, make in ffiUtil.orderedPairs(hl._highlight_buttons) do
         if not IN_POPUP[id] then
             local b = make(hl, index)
             local shown = not b.show_in_highlight_dialog_func or b.show_in_highlight_dialog_func()
-            if shown and b.enabled ~= false and b.callback then
-                add(b.text, b.callback)
-            end
+            if shown and b.enabled ~= false and b.callback then add(b.text, b.callback) end
         end
     end
     local function done()
-        if index then hl.selected_text = nil else hl:clear() end
+        if index then
+            hl.selected_text = nil
+        else
+            hl:clear()
+        end
     end
     if #choices == 0 then return done() end
-    Choice:new{
+    Choice:new({
         choices = choices,
         plain = true,
         center = near,
         on_cancel = done,
-    }:show()
+    }):show()
 end
 
 local function popup(hl, args)
     if hl.pbui_popup then hl.pbui_popup:close() end
     local hl_panel
-    local p = SelectionPopup:new{
+    local p = SelectionPopup:new {
         boxes = args.boxes,
         existing = args.existing,
         deletable = args.deletable,
         has_note = args.has_note,
         colors = Annotations.COLORS,
         current_color = args.color,
-        paint_color = function(name) return hl:getHighlightColor(name, nil, true) end,
+        paint_color = function(name)
+            return hl:getHighlightColor(name, nil, true)
+        end,
         on_action = function(...)
             hl.pbui_popup = nil
             hl.pbui_last_panel = hl_panel
@@ -149,7 +159,9 @@ function Selection.showForSelection(hl, original_menu)
                 -- A comment and a colour: saved as a highlight with its note
                 NoteDialogs.newComment(hl, sel, {
                     color = hl.view.highlight.saved_color,
-                    on_cancel = function() hl:clear() end,
+                    on_cancel = function()
+                        hl:clear()
+                    end,
                 })
             elseif action == "more" then
                 Selection.moreMenu(hl, nil, hl.pbui_last_panel)
@@ -160,7 +172,9 @@ function Selection.showForSelection(hl, original_menu)
                 hl:lookupDict()
             end
         end,
-        on_dismiss = function() hl:clear() end,
+        on_dismiss = function()
+            hl:clear()
+        end,
     })
 end
 
@@ -264,7 +278,9 @@ function Selection.install(ui)
         local res = original_hold(h, arg, ges)
         local marks = currentMarks(h)
         if marks then
-            UIManager:setDirty(h.dialog, function() return "ui", marks:marksRegion() end)
+            UIManager:setDirty(h.dialog, function()
+                return "ui", marks:marksRegion()
+            end)
         end
         return res
     end
@@ -289,7 +305,9 @@ function Selection.install(ui)
     -- A tap on a highlight does nothing of its own, as the firmware's (user, 2026-12-03): it
     -- goes on to the page (a page turn, the menu). KOReader's chooser between overlapping
     -- highlights never shows. Its Select mode's taps are answered before this.
-    hl.showChooseHighlightDialog = function() return false end
+    hl.showChooseHighlightDialog = function()
+        return false
+    end
 
     hl.onHoldRelease = function(h, arg, ges)
         if not h.select_mode and h.is_word_selection and h.hold_pos and not h.clear_id then

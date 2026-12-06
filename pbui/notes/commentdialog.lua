@@ -69,7 +69,7 @@ local STATES = {
     ViewTranslation = { title = _("Saved translation"), view = true, border = true },
 }
 
-local CommentDialog = Overlay:extend{
+local CommentDialog = Overlay:extend {
     name = "pbui_comment_dialog",
     -- Gets taps beside the keyboard, as KOReader's input dialogs do
     is_always_active = true,
@@ -93,7 +93,6 @@ local CommentDialog = Overlay:extend{
     on_edit = nil,
 }
 
-
 function CommentDialog:init()
     local st = STATES[self.state] or STATES.Create
     self.state_def = st
@@ -101,9 +100,9 @@ function CommentDialog:init()
     self.viewing = st.view == true
     self.editing = not self.viewing and (self.text or "") ~= ""
     local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
-    self:listen{ "tap", "pan", "pan_release", "hold_pan", "hold_release" }
-    self:keys{ Close = "Back" }
+    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    self:listen { "tap", "pan", "pan_release", "hold_pan", "hold_release" }
+    self:keys { Close = "Back" }
     local status = Options.statusBar()
     local landscape = sw > sh
     self.landscape = landscape
@@ -137,7 +136,7 @@ function CommentDialog:init()
     local pad = landscape and dp(13.3) or dp(18)
     local pad_v = landscape and (status and dp(10.66) or dp(14.4)) or pad
     self.pad_shift = pad_v - pad
-    self.input = InputText:new{
+    self.input = InputText:new {
         text = self.text or "",
         face = Theme.face("body_large"),
         -- The text's own size: InputText puts its padding outside it. Longer text scrolls
@@ -147,13 +146,18 @@ function CommentDialog:init()
         width = self.box_w - 2 - 2 * pad,
         height = self.box_h - 2 - 2 * pad_v,
         padding = pad,
-        bordersize = 0, margin = 0,
+        bordersize = 0,
+        margin = 0,
         focused = not self.viewing,
         scroll = true,
         allow_newline = true,
         parent = self,
-        edit_callback = function() self:changed() end,
-        scroll_callback = function() self:scrolled() end,
+        edit_callback = function()
+            self:changed()
+        end,
+        scroll_callback = function()
+            self:scrolled()
+        end,
     }
     -- Viewing, the text box isn't a child: its taps would bring up the keyboard
     if not self.viewing then
@@ -167,12 +171,12 @@ end
 function CommentDialog:layout()
     local close = Icons.size("close")
     local y = dp(20)
-    self.close_rel = Geom:new{ x = self.fw - dp(13) - close.w, y = y, w = close.w, h = close.h }
-    self.title_rel = Geom:new{ x = dp(22), y = y, w = self.close_rel.x - dp(22), h = close.h }
+    self.close_rel = Geom:new { x = self.fw - dp(13) - close.w, y = y, w = close.w, h = close.h }
+    self.title_rel = Geom:new { x = dp(22), y = y, w = self.close_rel.x - dp(22), h = close.h }
     y = y + close.h + 2 -- 2 * minimalLineHeight, in pixels
     self.line_y = y
     y = y + 1 + dp(13)
-    self.box_rel = Geom:new{ x = self.box_x, y = y, w = self.box_w, h = self.box_h }
+    self.box_rel = Geom:new { x = self.box_x, y = y, w = self.box_w, h = self.box_h }
     local cell_w, cell_h, more, gap = self.cell_w, self.cell_h, self.more, self.more_gap
     local n = self.show_colors and #self.colors or 0
     self.cells = nil
@@ -185,14 +189,27 @@ function CommentDialog:layout()
         -- than the box, as in the firmware)
         local box = self.box_rel
         local mid = box.y + math.floor(box.h / 2)
-        self.more_rel = Geom:new{ x = box.x + box.w + gap, y = mid - math.floor(more.h / 2), w = more.w, h = more.h }
+        self.more_rel = Geom:new {
+            x = box.x + box.w + gap,
+            y = mid - math.floor(more.h / 2),
+            w = more.w,
+            h = more.h,
+        }
         if n > 0 then
             local gx = self.fw - self.box_x - 2 * math.floor(cell_w)
             local gy = mid - math.floor(cell_h)
             self.cells = {}
             for i, name in ipairs(self.colors) do
                 local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-                self.cells[i] = { name = name, rel = Geom:new{ x = gx + col * math.floor(cell_w), y = gy + row * math.floor(cell_h), w = math.floor(cell_w), h = math.floor(cell_h) } }
+                self.cells[i] = {
+                    name = name,
+                    rel = Geom:new {
+                        x = gx + col * math.floor(cell_w),
+                        y = gy + row * math.floor(cell_h),
+                        w = math.floor(cell_w),
+                        h = math.floor(cell_h),
+                    },
+                }
             end
         end
         y = y + self.box_h + dp(13)
@@ -204,17 +221,30 @@ function CommentDialog:layout()
         if n > 0 then
             self.cells = {}
             for i, name in ipairs(self.colors) do
-                self.cells[i] = { name = name, rel = Geom:new{ x = x0 + math.floor((i - 1) * cell_w), y = y, w = math.floor(cell_w), h = math.floor(cell_h) } }
+                self.cells[i] = {
+                    name = name,
+                    rel = Geom:new {
+                        x = x0 + math.floor((i - 1) * cell_w),
+                        y = y,
+                        w = math.floor(cell_w),
+                        h = math.floor(cell_h),
+                    },
+                }
             end
         end
-        self.more_rel = Geom:new{ x = math.floor(x0 + n * cell_w + (n > 0 and gap or 0)), y = y + math.floor((cell_h - more.h) / 2), w = more.w, h = more.h }
+        self.more_rel = Geom:new {
+            x = math.floor(x0 + n * cell_w + (n > 0 and gap or 0)),
+            y = y + math.floor((cell_h - more.h) / 2),
+            w = more.w,
+            h = more.h,
+        }
         y = y + math.floor(cell_h) + dp(13)
     end
     local bw = self.fw - 2 * self.border
     local half = math.floor(bw / 2 + 0.5)
     self.buttons_y = y
-    self.left_rel = Geom:new{ x = self.border, y = y, w = half, h = dp(55.5) }
-    self.right_rel = Geom:new{ x = self.border + half, y = y, w = bw - half, h = dp(55.5) }
+    self.left_rel = Geom:new { x = self.border, y = y, w = half, h = dp(55.5) }
+    self.right_rel = Geom:new { x = self.border + half, y = y, w = bw - half, h = dp(55.5) }
     y = y + dp(55.5) + self.border
     self.fh = y - 1
     self:place()
@@ -224,14 +254,15 @@ function CommentDialog:place()
     local kb = self.input:getKeyboardDimen()
     local kb_top = (kb and kb.h > 0) and (self.dimen.h - kb.h) or self.dimen.h
     local fy = math.max(dp(8), kb_top - self.keyboard_gap - self.fh)
-    self.frame = Geom:new{ x = math.floor((self.dimen.w - self.fw) / 2), y = fy, w = self.fw, h = self.fh }
+    self.frame =
+        Geom:new { x = math.floor((self.dimen.w - self.fw) / 2), y = fy, w = self.fw, h = self.fh }
     local b = self:abs(self.box_rel)
     self.input_pos = { x = b.x + 1, y = b.y + 1 + self.pad_shift }
-    self.input.dimen = Geom:new{ x = b.x + 1, y = b.y + 1, w = self.box_w - 2, h = self.box_h - 2 }
+    self.input.dimen = Geom:new { x = b.x + 1, y = b.y + 1, w = self.box_w - 2, h = self.box_h - 2 }
 end
 
 function CommentDialog:abs(r)
-    return Geom:new{ x = self.frame.x + r.x, y = self.frame.y + r.y, w = r.w, h = r.h }
+    return Geom:new { x = self.frame.x + r.x, y = self.frame.y + r.y, w = r.w, h = r.h }
 end
 
 -- Where the text's scroll bar runs: inside the box's 1 px border, at its right, with the
@@ -242,7 +273,7 @@ function CommentDialog:barTrack()
     local w = dp(4.31)
     local top = b.y + 1 + dp(2.16)
     local bottom = b.y + b.h - 1 - dp(2.16)
-    return Geom:new{ x = b.x + b.w - 1 - 2 * w, y = top, w = w, h = bottom - top }
+    return Geom:new { x = b.x + b.w - 1 - 2 * w, y = top, w = w, h = bottom - top }
 end
 
 -- The text scrolled: KOReader refreshes its own scroll bar's column, so the bar's track at
@@ -250,7 +281,9 @@ end
 function CommentDialog:scrolled()
     if not self.frame then return end
     local track = self:barTrack()
-    UIManager:setDirty(self, function() return "ui", track end)
+    UIManager:setDirty(self, function()
+        return "ui", track
+    end)
 end
 
 function CommentDialog:title()
@@ -266,7 +299,9 @@ end
 function CommentDialog:changed()
     if not self.frame then return end -- the text box's first call, before it's laid out
     local r = self:abs(self.right_rel)
-    UIManager:setDirty(self, function() return "ui", r end)
+    UIManager:setDirty(self, function()
+        return "ui", r
+    end)
 end
 
 function CommentDialog:paintButton(bb, rel, text, enabled, pressed)
@@ -322,7 +357,13 @@ function CommentDialog:paintTo(bb)
     -- The buttons, under a line and split by one
     local l = self:abs(self.left_rel)
     Draw.fill(bb, f.x + border, l.y, f.w - 2 * border, 1, Theme.BLACK)
-    self:paintButton(bb, self.left_rel, (self.editing or self.viewing) and _("Delete") or _("Cancel"), true, self.pressed == "left")
+    self:paintButton(
+        bb,
+        self.left_rel,
+        (self.editing or self.viewing) and _("Delete") or _("Cancel"),
+        true,
+        self.pressed == "left"
+    )
     if self.viewing then
         self:paintButton(bb, self.right_rel, _("Edit"), true, self.pressed == "right")
     else
@@ -365,8 +406,17 @@ end
 function CommentDialog:onTap(_, ges)
     local pos = ges.pos
     local close = self:abs(self.close_rel)
-    if pos:intersectWith(Geom:new{ x = close.x - dp(10), y = close.y - dp(10), w = close.w + dp(20), h = close.h + dp(20) }) then
-        return self:press("close", close, function() self:onClose() end)
+    if
+        pos:intersectWith(Geom:new {
+            x = close.x - dp(10),
+            y = close.y - dp(10),
+            w = close.w + dp(20),
+            h = close.h + dp(20),
+        })
+    then
+        return self:press("close", close, function()
+            self:onClose()
+        end)
     end
     local left, right = self:abs(self.left_rel), self:abs(self.right_rel)
     if pos:intersectWith(left) then
@@ -394,16 +444,28 @@ function CommentDialog:onTap(_, ges)
         end)
     end
     local more = self.more_rel and self:abs(self.more_rel)
-    if more and pos:intersectWith(Geom:new{ x = more.x - dp(10), y = more.y - dp(10), w = more.w + dp(20), h = more.h + dp(20) }) then
+    if
+        more
+        and pos:intersectWith(Geom:new {
+            x = more.x - dp(10),
+            y = more.y - dp(10),
+            w = more.w + dp(20),
+            h = more.h + dp(20),
+        })
+    then
         return self:press("more", more, function()
-            UIManager:setDirty(self, function() return "ui", more end)
+            UIManager:setDirty(self, function()
+                return "ui", more
+            end)
             self:showMore()
         end)
     end
     for _, c in ipairs(self.cells or {}) do
         if pos:intersectWith(self:abs(c.rel)) then
             self.color = c.name
-            UIManager:setDirty(self, function() return "ui", self.frame end)
+            UIManager:setDirty(self, function()
+                return "ui", self.frame
+            end)
             return true
         end
     end
@@ -415,9 +477,13 @@ end
 function CommentDialog:showMore()
     local input = self.input
     local items = {}
-    local function add(text, action) table.insert(items, { text = text, callback = action }) end
+    local function add(text, action)
+        table.insert(items, { text = text, callback = action })
+    end
     if self.highlighted_text and self.highlighted_text ~= "" then
-        add(_("Paste highlighted text"), function() input:addChars(self.highlighted_text) end)
+        add(_("Paste highlighted text"), function()
+            input:addChars(self.highlighted_text)
+        end)
     end
     if Device:hasClipboard() then
         add(_("Paste"), function()
@@ -426,19 +492,27 @@ function CommentDialog:showMore()
         end)
         add(_("Copy all"), function()
             Device.input.setClipboardText(input:getText() or "")
-            PbMessage.info{ text = _("All text copied to clipboard."), icon = "done", skippable = true }
+            PbMessage.info {
+                text = _("All text copied to clipboard."),
+                icon = "done",
+                skippable = true,
+            }
         end)
     end
-    add(_("Delete all"), function() input:delAll() end)
-    add(_("Undo last deletion"), function() input:undoLastDeletion() end)
-    Choice:new{
+    add(_("Delete all"), function()
+        input:delAll()
+    end)
+    add(_("Undo last deletion"), function()
+        input:undoLastDeletion()
+    end)
+    Choice:new({
         -- Above KOReader's keyboard, itself modal, which would otherwise take its taps
         modal = true,
         choices = items,
         plain = true,
-        area = Geom:new{ x = 0, y = 0, w = self.dimen.w, h = self.dimen.h },
+        area = Geom:new { x = 0, y = 0, w = self.dimen.w, h = self.dimen.h },
         center = self.frame,
-    }:show()
+    }):show()
 end
 
 -- KOReader's text box opens its clipboard menu as soon as a press becomes a hold, which a
@@ -491,7 +565,9 @@ function CommentDialog:onPan(_, ges)
     if not self.panning then
         local b = self:abs(self.box_rel)
         local p = ges.start_pos or ges.pos
-        if not (p.x >= b.x and p.x < b.x + b.w and p.y >= b.y and p.y < b.y + b.h) then return true end
+        if not (p.x >= b.x and p.x < b.x + b.w and p.y >= b.y and p.y < b.y + b.h) then
+            return true
+        end
         self.panning = { applied = 0 }
     end
     local lh = tw:getLineHeight()

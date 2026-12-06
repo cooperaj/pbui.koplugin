@@ -33,12 +33,18 @@ local SYMBOLS2 = "=\\<"
 local function plain(def)
     if type(def) ~= "table" then return def end
     local copy = {}
-    for k, v in pairs(def) do copy[k] = v end
+    for k, v in pairs(def) do
+        copy[k] = v
+    end
     copy.alt_label = nil
     return copy
 end
 
-local p = setmetatable({}, { __index = function(_, k) return plain(en_popup[k]) end })
+local p = setmetatable({}, {
+    __index = function(_, k)
+        return plain(en_popup[k])
+    end,
+})
 
 -- A letter key: its capital, then itself, on both symbol pages the given symbols
 local function letter(c, sym2, sym1)
@@ -83,9 +89,15 @@ local KeyboardEn = {
         },
         -- Third row
         {
-            { { label = SHIFT }, { label = SHIFT }, { SHIFT, label = "?123" }, { SHIFT, label = SYMBOLS2 }, width = 1.5 },
+            {
+                { label = SHIFT },
+                { label = SHIFT },
+                { SHIFT, label = "?123" },
+                { SHIFT, label = SYMBOLS2 },
+                width = 1.5,
+            },
             letter("z", "%", "*"),
-            letter("x", "©", "\""),
+            letter("x", "©", '"'),
             letter("c", "®", "'"),
             letter("v", "™", ":"),
             letter("b", "℅", ";"),

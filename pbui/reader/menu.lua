@@ -14,8 +14,8 @@ local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
-local logger = require("logger")
 local _ = require("gettext")
+local logger = require("logger")
 local Screen = Device.screen
 
 local A2 = require("pbui/device/a2")
@@ -31,7 +31,7 @@ local dp = Theme.dp
 
 -- The shortest time between redraws of the panel while the slider is dragged (seconds)
 
-local Menu = Overlay:extend{
+local Menu = Overlay:extend {
     name = "pbui_menu",
     ui = nil,
     -- Called with an action name for buttons that aren't wired up yet
@@ -50,21 +50,31 @@ local Menu = Overlay:extend{
 -- KOReader can't use PocketBook's text-to-speech, so it's left out, as the firmware does
 -- on devices without audio.
 local BUTTONS = {
-    { id = "settings", icon = "font_settings", pressed = "font_settings_inv", text = _("Settings") },
+    {
+        id = "settings",
+        icon = "font_settings",
+        pressed = "font_settings_inv",
+        text = _("Settings"),
+    },
     { id = "rotate", icon = "rotate", pressed = "rotate_inv", text = _("Rotate") },
     { id = "note", icon = "note", pressed = "desktop_app_notes_f", text = _("Note") },
-    { id = "dictionary", icon = "desktop_app_dictionary", pressed = "desktop_app_dictionary_f", text = _("Dictionary") },
+    {
+        id = "dictionary",
+        icon = "desktop_app_dictionary",
+        pressed = "desktop_app_dictionary_f",
+        text = _("Dictionary"),
+    },
 }
 
 function Menu:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
+    self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
 
     -- A drag that starts with a pause comes as a hold, hold_pans and a hold_release
-    self:listen{ "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
-    self:keys{ Close = "Back" }
+    self:listen { "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
+    self:keys { Close = "Back" }
 
-    self.status_bar = StatusBar:new{ width = w, owner = self }
+    self.status_bar = StatusBar:new { width = w, owner = self }
     self.drag_throttle = Throttle.new(function()
         if self.drag_x then self:drawDrag() end
     end)
@@ -79,17 +89,23 @@ function Menu:layout(w, h)
     local header_y = Theme.status_bar_height + Theme.line
     local body_y = header_y + Theme.line
     local body_h = Theme.header_height
-    self.top_rect = Geom:new{ x = 0, y = 0, w = w, h = body_y + body_h + Theme.line }
-    self.header = { line_y = header_y, body_y = body_y, body_h = body_h, bottom_line_y = body_y + body_h }
+    self.top_rect = Geom:new { x = 0, y = 0, w = w, h = body_y + body_h + Theme.line }
+    self.header =
+        { line_y = header_y, body_y = body_y, body_h = body_h, bottom_line_y = body_y + body_h }
 
     local icon_y = body_y + math.floor((body_h - icon) / 2 + 0.5)
     -- The back chevron where the book menu's is (Contents, the firmware's AppHeader), so it
     -- doesn't jump between them as the firmware's does (dp(8) in here, MainMenuTopPanel.qml)
     local back = Theme.headerIconRect(dp(10), Theme.status_bar_height + Theme.line)
-    local contents = Geom:new{ x = dp(8) + icon + dp(10), y = icon_y, w = icon, h = icon }
-    local bookmark = Geom:new{ x = w - dp(4) - icon, y = icon_y, w = icon, h = icon }
-    local search = Geom:new{ x = bookmark.x - dp(10) - icon, y = icon_y, w = icon, h = icon }
-    local title = Geom:new{ x = contents.x + contents.w, y = body_y, w = search.x - contents.x - contents.w, h = body_h }
+    local contents = Geom:new { x = dp(8) + icon + dp(10), y = icon_y, w = icon, h = icon }
+    local bookmark = Geom:new { x = w - dp(4) - icon, y = icon_y, w = icon, h = icon }
+    local search = Geom:new { x = bookmark.x - dp(10) - icon, y = icon_y, w = icon, h = icon }
+    local title = Geom:new {
+        x = contents.x + contents.w,
+        y = body_y,
+        w = search.x - contents.x - contents.w,
+        h = body_h,
+    }
     self.top_buttons = {
         { id = "back", icon = "back", pressed = "back_inv", rect = back },
         { id = "contents", icon = "list_menu", pressed = "list_menu_inv", rect = contents },
@@ -99,28 +115,50 @@ function Menu:layout(w, h)
     self.title_rect = title
 
     -- Bottom, from the screen's edge up: the page number, the slider, the buttons
-    self.pager_rect = Geom:new{ x = dp(22), y = h - Theme.pager_height, w = w - 2 * dp(22), h = Theme.pager_height }
-    self.slider = Slider:new{ pointer = "fw2_slider_icon", dot = dp(4), thin = 1, rect = Geom:new{} }
+    self.pager_rect = Geom:new {
+        x = dp(22),
+        y = h - Theme.pager_height,
+        w = w - 2 * dp(22),
+        h = Theme.pager_height,
+    }
+    self.slider =
+        Slider:new { pointer = "fw2_slider_icon", dot = dp(4), thin = 1, rect = Geom:new {} }
     local pointer_h = self.slider.pointer_size.h
-    self.slider_rect = Geom:new{
-        x = dp(30), y = self.pager_rect.y - pointer_h,
-        w = w - 2 * dp(30), h = pointer_h,
+    self.slider_rect = Geom:new {
+        x = dp(30),
+        y = self.pager_rect.y - pointer_h,
+        w = w - 2 * dp(30),
+        h = pointer_h,
     }
     self.slider.rect = self.slider_rect
     local row_h = dp(126)
     local row_y = self.slider_rect.y - row_h
     self.bottom_line_y = row_y - Theme.line
-    self.bottom_rect = Geom:new{ x = 0, y = self.bottom_line_y, w = w, h = h - self.bottom_line_y }
-    self.row_rect = Geom:new{ x = dp(33), y = row_y, w = w - 2 * dp(33), h = row_h }
+    self.bottom_rect = Geom:new { x = 0, y = self.bottom_line_y, w = w, h = h - self.bottom_line_y }
+    self.row_rect = Geom:new { x = dp(33), y = row_y, w = w - 2 * dp(33), h = row_h }
 
     local button_w = math.floor(self.row_rect.w / #BUTTONS)
     local button_icon_y = row_y + dp(21.2)
     self.bottom_buttons = {}
     for i, b in ipairs(BUTTONS) do
-        local cell = Geom:new{ x = self.row_rect.x + (i - 1) * button_w, y = row_y, w = button_w, h = row_h }
+        local cell = Geom:new {
+            x = self.row_rect.x + (i - 1) * button_w,
+            y = row_y,
+            w = button_w,
+            h = row_h,
+        }
         table.insert(self.bottom_buttons, {
-            id = b.id, icon = b.icon, pressed = b.pressed, text = b.text, cell = cell,
-            rect = Geom:new{ x = cell.x + math.floor((button_w - icon) / 2), y = button_icon_y, w = icon, h = icon },
+            id = b.id,
+            icon = b.icon,
+            pressed = b.pressed,
+            text = b.text,
+            cell = cell,
+            rect = Geom:new {
+                x = cell.x + math.floor((button_w - icon) / 2),
+                y = button_icon_y,
+                w = icon,
+                h = icon,
+            },
         })
     end
 end
@@ -143,7 +181,6 @@ function Menu:pageFraction(page)
     return (page - 1) / (self.page_count - 1)
 end
 
-
 function Menu:paintTop(bb)
     local w = self.dimen.w
     self.status_bar:paintTo(bb, 0, 0)
@@ -154,7 +191,9 @@ function Menu:paintTop(bb)
     for _, b in ipairs(self.top_buttons) do
         local name = b.icon
         if b.id == "bookmark" and self.bookmarked then name = "bookmark_on" end
-        if self.pressed == b.id then name = b.id == "bookmark" and self.bookmarked and "bookmark_on_inv" or b.pressed end
+        if self.pressed == b.id then
+            name = b.id == "bookmark" and self.bookmarked and "bookmark_on_inv" or b.pressed
+        end
         Draw.icon(bb, name, b.rect)
     end
     local title = Book.title(self.ui)
@@ -173,24 +212,46 @@ end
 function Menu:paintBottom(bb)
     local w, h = self.dimen.w, self.dimen.h
     Draw.fill(bb, 0, self.bottom_line_y, w, Theme.line, Theme.BLACK)
-    Draw.fill(bb, 0, self.bottom_line_y + Theme.line, w, h - self.bottom_line_y - Theme.line, Theme.WHITE)
+    Draw.fill(
+        bb,
+        0,
+        self.bottom_line_y + Theme.line,
+        w,
+        h - self.bottom_line_y - Theme.line,
+        Theme.WHITE
+    )
 
     if self.drag_page then
         -- The chapter and the page it would go to, in place of the buttons
         local row = self.row_rect
-        local ps = Draw.text(bb, string.format("%d / %d", self.drag_page, self.page_count), Theme.facePoints(10), row)
+        local ps = Draw.text(
+            bb,
+            string.format("%d / %d", self.drag_page, self.page_count),
+            Theme.facePoints(10),
+            row
+        )
         local py = row.y + math.floor((row.h - ps.h) / 2)
         local chapter = self.ui.toc and self.ui.toc:getTocTitleByPage(self.drag_page) or ""
         if chapter ~= "" then
             -- Above the page, dp(10) apart
             local face = Theme.facePoints(9)
             local ch = Theme.faceLineHeight(face)
-            Draw.text(bb, chapter, face, Geom:new{ x = row.x, y = py - dp(10) - ch, w = row.w, h = ch })
+            Draw.text(
+                bb,
+                chapter,
+                face,
+                Geom:new { x = row.x, y = py - dp(10) - ch, w = row.w, h = ch }
+            )
         end
     else
         for _, b in ipairs(self.bottom_buttons) do
             Draw.icon(bb, self.pressed == b.id and b.pressed or b.icon, b.rect)
-            local label = Geom:new{ x = b.cell.x, y = b.rect.y + b.rect.h + dp(8), w = b.cell.w, h = Theme.lineHeight("body") }
+            local label = Geom:new {
+                x = b.cell.x,
+                y = b.rect.y + b.rect.h + dp(8),
+                w = b.cell.w,
+                h = Theme.lineHeight("body"),
+            }
             Draw.text(bb, b.text, Theme.face("body"), label)
         end
     end
@@ -201,8 +262,12 @@ function Menu:paintBottom(bb)
         -- The firmware anchors the number by its bottom, which puts it a little lower
         -- than centring a line of text does
         local r = self.pager_rect
-        Draw.text(bb, string.format("%d / %d", self.page, self.page_count), Theme.face("body_small"),
-            Geom:new{ x = r.x, y = r.y + dp(2.3), w = r.w, h = r.h })
+        Draw.text(
+            bb,
+            string.format("%d / %d", self.page, self.page_count),
+            Theme.face("body_small"),
+            Geom:new { x = r.x, y = r.y + dp(2.3), w = r.w, h = r.h }
+        )
     end
 end
 
@@ -230,7 +295,9 @@ function Menu:onClose()
 end
 
 function Menu:refresh(rect, mode)
-    UIManager:setDirty(self, function() return mode or "ui", rect end)
+    UIManager:setDirty(self, function()
+        return mode or "ui", rect
+    end)
 end
 
 -- The slider is easier to hit than the pointer: its whole row
@@ -242,7 +309,9 @@ end
 -- The toolbar's buttons and title, and the panel's buttons (Overlay:controlAt)
 function Menu:controlAt(pos)
     local function control(id, rect)
-        return Overlay.control(self, "pressed", id, rect, function() self:runAction(id) end)
+        return Overlay.control(self, "pressed", id, rect, function()
+            self:runAction(id)
+        end)
     end
     for _, b in ipairs(self.top_buttons) do
         if pos:intersectWith(b.rect) then return control(b.id, b.rect) end
@@ -257,7 +326,9 @@ end
 function Menu:onTap(_, ges)
     local pos = ges.pos
     if pos:intersectWith(self.status_bar:getHandleArea()) then
-        self:press(nil, self.top_rect, function() self:runAction("panel") end)
+        self:press(nil, self.top_rect, function()
+            self:runAction("panel")
+        end)
         return true
     end
     if self:tapControl(pos) then return true end
@@ -319,9 +390,7 @@ end
 -- A quick drag ends as a swipe (sometimes after some pans), whose pos is where it started;
 -- the page is where it was let go
 function Menu:onSwipe(_, ges)
-    if self.drag_page or self:inSlider(ges.pos) then
-        self:endDrag((ges.end_pos or ges.pos).x)
-    end
+    if self.drag_page or self:inSlider(ges.pos) then self:endDrag((ges.end_pos or ges.pos).x) end
     return true
 end
 
@@ -368,7 +437,9 @@ local OPENS = {
 function Menu:runAction(id)
     -- The panel opens over the menu, which it closes if its action goes elsewhere
     if id == "panel" and self.open_panel then
-        self.open_panel(function() self:onClose() end)
+        self.open_panel(function()
+            self:onClose()
+        end)
         return
     end
     local open = OPENS[id]

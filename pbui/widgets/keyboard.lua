@@ -127,14 +127,19 @@ local function look(key)
         return { icon = "keyboard_language" }
     elseif label == ENTER and kb.inputbox and kb.inputbox.pbui_enter_label then
         -- The firmware names Enter for what it does in some boxes ("Search")
-        return { text = kb.inputbox.pbui_enter_label, face = Theme.facePoints(10, true), black = true }
+        return {
+            text = kb.inputbox.pbui_enter_label,
+            face = Theme.facePoints(10, true),
+            black = true,
+        }
     elseif label == ENTER then
         return { icon = "keyboard_return_in", black = true }
     elseif label == SYM and kb.symbolmode_keys[label] ~= nil then
         return { text = kb.symbolmode and "ABC" or "?123", face = Theme.face("body") }
     elseif label == SPACE and key.key == " " then
         local Language = require("ui/language")
-        local name = Language:getLanguageName(G_reader_settings:readSetting("keyboard_layout") or "en")
+        local name =
+            Language:getLanguageName(G_reader_settings:readSetting("keyboard_layout") or "en")
         return { text = name, face = Theme.face("body"), color = SPACE_TEXT }
     elseif key.icon then
         -- KOReader's own drawing of a layout's icon
@@ -160,18 +165,34 @@ end
 
 local function paintKey(key, frame, bb, x, y)
     local w, h = key.width, key.height
-    frame.dimen = Geom:new{ x = x, y = y, w = w, h = h }
+    frame.dimen = Geom:new { x = x, y = y, w = w, h = h }
     local l = key.pbui_look
     -- The firmware outlines a pressed key rather than filling it, in day and night mode:
     -- the key as it is, a thick outline round it (and less of the screen to change, quicker)
     local outlined = (frame.inner_bordersize or 0) > 0
     local black = l.black
     local r = dp(1.84)
-    roundedBox(bb, x, y, w, h, r, black and Theme.BLACK or BORDER, black and Theme.BLACK or Theme.WHITE)
+    roundedBox(
+        bb,
+        x,
+        y,
+        w,
+        h,
+        r,
+        black and Theme.BLACK or BORDER,
+        black and Theme.BLACK or Theme.WHITE
+    )
     local rect = frame.dimen
     if l.icon then
         if not Draw.icon(bb, l.icon, rect) then
-            Draw.text(bb, key.label, Theme.face("body"), rect, nil, black and Theme.WHITE or Theme.BLACK)
+            Draw.text(
+                bb,
+                key.label,
+                Theme.face("body"),
+                rect,
+                nil,
+                black and Theme.WHITE or Theme.BLACK
+            )
         end
     elseif l.own then
         -- KOReader's label widget, centred in the key
@@ -183,12 +204,25 @@ local function paintKey(key, frame, bb, x, y)
     else
         local color = l.color or Theme.BLACK
         if black then color = Theme.WHITE end
-        Draw.text(bb, l.text, l.face, Geom:new{ x = x + dp(2), y = y, w = w - dp(4), h = h }, nil, color)
+        Draw.text(
+            bb,
+            l.text,
+            l.face,
+            Geom:new { x = x + dp(2), y = y, w = w - dp(4), h = h },
+            nil,
+            color
+        )
         if l.alt then
             local face = Theme.face("body_small")
             local th = math.floor(face.size * 1.4)
-            Draw.text(bb, l.alt, face, Geom:new{ x = x + dp(2), y = y + dp(1), w = w - dp(5), h = th }, "right",
-                black and Theme.WHITE or SPACE_TEXT)
+            Draw.text(
+                bb,
+                l.alt,
+                face,
+                Geom:new { x = x + dp(2), y = y + dp(1), w = w - dp(5), h = th },
+                "right",
+                black and Theme.WHITE or SPACE_TEXT
+            )
         end
     end
     if outlined then
@@ -264,7 +298,9 @@ local function patchKeyClass(VirtualKey)
         key.pbui_look = look(key)
         doubleTapShift(key)
         local frame = key[1]
-        frame.paintTo = function(f, bb, x, y) paintKey(key, f, bb, x, y) end
+        frame.paintTo = function(f, bb, x, y)
+            paintKey(key, f, bb, x, y)
+        end
     end
     -- Pressed as the finger comes down, as the firmware's keys are. KOReader only knows a
     -- tap once the finger is lifted, then shows the press, yields 1 ms and lets it go: the
@@ -280,9 +316,12 @@ local function patchKeyClass(VirtualKey)
     VirtualKey.init = function(key, ...)
         own_key_init(key, ...)
         if not (key.keyboard and key.keyboard.pbui_styled) then return end
-        key.ges_events.TouchKey = { GestureRange:new{ ges = "touch", range = key.ges_events.TapSelect[1].range } }
+        key.ges_events.TouchKey =
+            { GestureRange:new { ges = "touch", range = key.ges_events.TapSelect[1].range } }
         -- A touch that never became a tap, hold or release (slid off the key, say)
-        key.pbui_let_go = function() letGo(key) end
+        key.pbui_let_go = function()
+            letGo(key)
+        end
     end
     VirtualKey.onTouchKey = function(key)
         if not key.pbui_let_go or not key.flash_keyboard or key.skiptap then return false end
@@ -299,7 +338,7 @@ local function patchKeyClass(VirtualKey)
         letGo(key)
         return own_tap(key, true, ...)
     end
-    for _, name in ipairs({ "onHoldSelect", "onHoldReleaseKey", "onPanReleaseKey", "onSwipeKey" }) do
+    for _, name in ipairs { "onHoldSelect", "onHoldReleaseKey", "onPanReleaseKey", "onSwipeKey" } do
         local own = VirtualKey[name]
         if own then
             VirtualKey[name] = function(key, ...)
@@ -386,7 +425,10 @@ function Keyboard.install()
     -- The firmware's English in place of KOReader's, while a book is open: an instance's
     -- own map of languages to layouts, KOReader's with English changed
     local own_init = VirtualKeyboard.init
-    local stock_map = setmetatable({ en = STOCK_EN }, { __index = VirtualKeyboard.lang_to_keyboard_layout })
+    local stock_map = setmetatable(
+        { en = STOCK_EN },
+        { __index = VirtualKeyboard.lang_to_keyboard_layout }
+    )
     VirtualKeyboard.init = function(kb, ...)
         kb.lang_to_keyboard_layout = active() and stock_map or nil
         return own_init(kb, ...)
@@ -444,8 +486,14 @@ function Keyboard.install()
                 -- it can't have changed, rather than every key again
                 local board = kb.pbui_board
                 local pressed = anyPressed(kb)
-                if board and not pressed and board.x == x and board.y == y
-                        and board.inverse == bb:getInverse() and board.type == bb:getType() then
+                if
+                    board
+                    and not pressed
+                    and board.x == x
+                    and board.y == y
+                    and board.inverse == bb:getInverse()
+                    and board.type == bb:getType()
+                then
                     Draw.copyRaw(bb, board.buf, x, y, 0, 0, size.w, size.h)
                     return
                 end
@@ -457,7 +505,8 @@ function Keyboard.install()
                 freeBoard(kb)
                 local buf = Draw.buffer(size.w, size.h, bb)
                 Draw.copyRaw(buf, bb, 0, 0, x, y, size.w, size.h)
-                kb.pbui_board = { buf = buf, x = x, y = y, inverse = bb:getInverse(), type = bb:getType() }
+                kb.pbui_board =
+                    { buf = buf, x = x, y = y, inverse = bb:getInverse(), type = bb:getType() }
             end
         end
         return result

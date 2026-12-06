@@ -40,11 +40,13 @@ function DictMode.enter(ui)
     ui.pbui_dict_mode = { pinned = false }
     if G_reader_settings:nilOrTrue(NOTICE_SETTING) and not ui.pbui_dict_notice_shown then
         ui.pbui_dict_notice_shown = true
-        DictNotice:new{
-            on_close = function(dont_show)
-                if dont_show then G_reader_settings:saveSetting(NOTICE_SETTING, false) end
-            end,
-        }:show()
+        DictNotice
+            :new({
+                on_close = function(dont_show)
+                    if dont_show then G_reader_settings:saveSetting(NOTICE_SETTING, false) end
+                end,
+            })
+            :show()
     end
 end
 

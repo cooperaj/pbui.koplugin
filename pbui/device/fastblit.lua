@@ -53,9 +53,9 @@ copy this file to koreader/patches/2-fast-page-blit.lua; run that way (dofile, n
 name), it installs itself. From a plugin, require it and call FastBlit.install().
 ]]
 
+local Blitbuffer = require("ffi/blitbuffer")
 local bit = require("bit")
 local ffi = require("ffi")
-local Blitbuffer = require("ffi/blitbuffer")
 
 local FastBlit = {}
 
@@ -74,48 +74,68 @@ local function convertRow(d, s, n, st, dt, inv)
         if inv then
             for i = 0, n - 1 do
                 local si, di = i * 4, i * 3
-                d[di] = 255 - s[si]; d[di + 1] = 255 - s[si + 1]; d[di + 2] = 255 - s[si + 2]
+                d[di] = 255 - s[si]
+                d[di + 1] = 255 - s[si + 1]
+                d[di + 2] = 255 - s[si + 2]
             end
         else
             for i = 0, n - 1 do
                 local si, di = i * 4, i * 3
-                d[di] = s[si]; d[di + 1] = s[si + 1]; d[di + 2] = s[si + 2]
+                d[di] = s[si]
+                d[di + 1] = s[si + 1]
+                d[di + 2] = s[si + 2]
             end
         end
     elseif st == RGB24 and dt == RGB32 then
         if inv then
             for i = 0, n - 1 do
                 local si, di = i * 3, i * 4
-                d[di] = 255 - s[si]; d[di + 1] = 255 - s[si + 1]; d[di + 2] = 255 - s[si + 2]; d[di + 3] = 255
+                d[di] = 255 - s[si]
+                d[di + 1] = 255 - s[si + 1]
+                d[di + 2] = 255 - s[si + 2]
+                d[di + 3] = 255
             end
         else
             for i = 0, n - 1 do
                 local si, di = i * 3, i * 4
-                d[di] = s[si]; d[di + 1] = s[si + 1]; d[di + 2] = s[si + 2]; d[di + 3] = 255
+                d[di] = s[si]
+                d[di + 1] = s[si + 1]
+                d[di + 2] = s[si + 2]
+                d[di + 3] = 255
             end
         end
     elseif st == BB8 and dt == RGB24 then
         if inv then
             for i = 0, n - 1 do
                 local v, di = 255 - s[i], i * 3
-                d[di] = v; d[di + 1] = v; d[di + 2] = v
+                d[di] = v
+                d[di + 1] = v
+                d[di + 2] = v
             end
         else
             for i = 0, n - 1 do
                 local v, di = s[i], i * 3
-                d[di] = v; d[di + 1] = v; d[di + 2] = v
+                d[di] = v
+                d[di + 1] = v
+                d[di + 2] = v
             end
         end
     elseif st == BB8 and dt == RGB32 then
         if inv then
             for i = 0, n - 1 do
                 local v, di = 255 - s[i], i * 4
-                d[di] = v; d[di + 1] = v; d[di + 2] = v; d[di + 3] = 255
+                d[di] = v
+                d[di + 1] = v
+                d[di + 2] = v
+                d[di + 3] = 255
             end
         else
             for i = 0, n - 1 do
                 local v, di = s[i], i * 4
-                d[di] = v; d[di + 1] = v; d[di + 2] = v; d[di + 3] = 255
+                d[di] = v
+                d[di + 1] = v
+                d[di + 2] = v
+                d[di + 3] = 255
             end
         end
     elseif st == dt and inv then
@@ -124,11 +144,15 @@ local function convertRow(d, s, n, st, dt, inv)
             local step = st == RGB32 and 4 or 2
             for i = 0, n - 1 do
                 local b = i * step
-                for c = 0, step - 2 do d[b + c] = 255 - s[b + c] end
+                for c = 0, step - 2 do
+                    d[b + c] = 255 - s[b + c]
+                end
                 d[b + step - 1] = s[b + step - 1]
             end
         else
-            for i = 0, n * BYTES[st] - 1 do d[i] = 255 - s[i] end
+            for i = 0, n * BYTES[st] - 1 do
+                d[i] = 255 - s[i]
+            end
         end
     else
         return false
@@ -139,7 +163,8 @@ end
 -- What convertRow does (the same type uninverted is a memcpy)
 local function handled(st, dt, inv)
     if st == dt then return st ~= RGB16 or not inv end
-    return (st == RGB32 and dt == RGB24) or (st == RGB24 and dt == RGB32)
+    return (st == RGB32 and dt == RGB24)
+        or (st == RGB24 and dt == RGB32)
         or (st == BB8 and (dt == RGB24 or dt == RGB32))
 end
 
@@ -189,8 +214,10 @@ function FastBlit.copy(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
     if dst:getRotation() ~= 0 or src:getRotation() ~= 0 then return false end
     if not FastBlit.generic(dst, src) then return false end
     w, h = w or src:getWidth(), h or src:getHeight()
-    w, dest_x, offs_x = Blitbuffer.checkBounds(w, dest_x or 0, offs_x or 0, dst:getWidth(), src:getWidth())
-    h, dest_y, offs_y = Blitbuffer.checkBounds(h, dest_y or 0, offs_y or 0, dst:getHeight(), src:getHeight())
+    w, dest_x, offs_x =
+        Blitbuffer.checkBounds(w, dest_x or 0, offs_x or 0, dst:getWidth(), src:getWidth())
+    h, dest_y, offs_y =
+        Blitbuffer.checkBounds(h, dest_y or 0, offs_y or 0, dst:getHeight(), src:getHeight())
     if w <= 0 or h <= 0 then return true end
     local dp, sp = ffi.cast(u8p, dst.data), ffi.cast(u8p, src.data)
     local ds, ss = dst.stride, src.stride
@@ -235,11 +262,15 @@ function FastBlit.multiplyRect(bb, x, y, w, h, color)
     if p == false then return true end
     local c = color and color:getColorRGB24() or Blitbuffer.ColorRGB24(0x80, 0x80, 0x80)
     local r, g, b = c.r, c.g, c.b
-    if bb:getInverse() == 1 then r, g, b = 255 - r, 255 - g, 255 - b end
+    if bb:getInverse() == 1 then
+        r, g, b = 255 - r, 255 - g, 255 - b
+    end
     for row = 0, rh - 1 do
         local d = p + row * stride
         for i = 0, (rw - 1) * bytes, bytes do
-            d[i] = div255(d[i] * r); d[i + 1] = div255(d[i + 1] * g); d[i + 2] = div255(d[i + 2] * b)
+            d[i] = div255(d[i] * r)
+            d[i + 1] = div255(d[i + 1] * g)
+            d[i + 2] = div255(d[i + 2] * b)
         end
     end
     return true
@@ -256,14 +287,18 @@ function FastBlit.blendRect(bb, x, y, w, h, color)
     local c = color and color:getColorRGB32() or Blitbuffer.ColorRGB32(0x80, 0x80, 0x80, 0xFF)
     local r, g, b, a = c.r, c.g, c.b, c.alpha
     if a == 0 then return true end
-    if bb:getInverse() == 1 then r, g, b = 255 - r, 255 - g, 255 - b end
+    if bb:getInverse() == 1 then
+        r, g, b = 255 - r, 255 - g, 255 - b
+    end
     local opaque, ainv = a == 0xFF, 255 - a
     local ra, ga, ba = r * a, g * a, b * a
     for row = 0, rh - 1 do
         local d = p + row * stride
         if opaque then
             for i = 0, (rw - 1) * bytes, bytes do
-                d[i] = r; d[i + 1] = g; d[i + 2] = b
+                d[i] = r
+                d[i + 1] = g
+                d[i + 2] = b
                 if bytes == 4 then d[i + 3] = 0xFF end
             end
         else
@@ -286,16 +321,23 @@ function FastBlit.fillRect(bb, x, y, w, h, color)
     if p == false then return true end
     local c = color:getColorRGB32()
     local r, g, b, a = c.r, c.g, c.b, c.alpha
-    if bb:getInverse() == 1 then r, g, b = 255 - r, 255 - g, 255 - b end
+    if bb:getInverse() == 1 then
+        r, g, b = 255 - r, 255 - g, 255 - b
+    end
     for row = 0, rh - 1 do
         local d = p + row * stride
         if bytes == 4 then
             for i = 0, (rw - 1) * 4, 4 do
-                d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = a
+                d[i] = r
+                d[i + 1] = g
+                d[i + 2] = b
+                d[i + 3] = a
             end
         else
             for i = 0, (rw - 1) * 3, 3 do
-                d[i] = r; d[i + 1] = g; d[i + 2] = b
+                d[i] = r
+                d[i + 1] = g
+                d[i + 2] = b
             end
         end
     end
@@ -307,7 +349,9 @@ end
 local function standIn(target)
     return setmetatable({
         blitFrom = function(_, src, dest_x, dest_y, offs_x, offs_y, w, h, setter, ...)
-            if setter == nil and FastBlit.copy(target, src, dest_x, dest_y, offs_x, offs_y, w, h) then
+            if
+                setter == nil and FastBlit.copy(target, src, dest_x, dest_y, offs_x, offs_y, w, h)
+            then
                 return
             end
             target:blitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h, setter, ...)
@@ -324,7 +368,9 @@ local function standIn(target)
         __index = function(_, k)
             local v = target[k]
             if type(v) ~= "function" then return v end
-            return function(_, ...) return v(target, ...) end
+            return function(_, ...)
+                return v(target, ...)
+            end
         end,
     })
 end
@@ -332,7 +378,8 @@ end
 -- ReaderView's functions that hand the screen's buffer to the document to draw the page,
 -- and the one that draws a highlight on it (a coloured one by multiplyRectRGB in day mode,
 -- blendRectRGB32 in night mode)
-FastBlit.VIEW_DRAWS = { "drawPageView", "drawScrollView", "drawSinglePage", "drawScrollPages", "drawHighlightRect" }
+FastBlit.VIEW_DRAWS =
+    { "drawPageView", "drawScrollView", "drawSinglePage", "drawScrollPages", "drawHighlightRect" }
 
 local function wrap(class, name)
     local own = class[name]
@@ -351,9 +398,14 @@ end
 function FastBlit.restore(fb)
     local bb, saved = fb.bb, fb.saved_bb
     if not (bb and saved) then return false end
-    if saved:getType() ~= bb:getType() or saved.w ~= bb.w or saved.h ~= bb.h
-            or saved.stride ~= bb.stride or saved:getRotation() ~= bb:getRotation()
-            or saved:getInverse() ~= bb:getInverse() then
+    if
+        saved:getType() ~= bb:getType()
+        or saved.w ~= bb.w
+        or saved.h ~= bb.h
+        or saved.stride ~= bb.stride
+        or saved:getRotation() ~= bb:getRotation()
+        or saved:getInverse() ~= bb:getInverse()
+    then
         return false
     end
     if not FastBlit.generic(bb, saved) then return false end
@@ -366,7 +418,9 @@ end
 --- Hooks the page's drawing and the screen's restore after a dithered refresh, once
 function FastBlit.install()
     local ReaderView = require("apps/reader/modules/readerview")
-    for _, name in ipairs(FastBlit.VIEW_DRAWS) do wrap(ReaderView, name) end
+    for _, name in ipairs(FastBlit.VIEW_DRAWS) do
+        wrap(ReaderView, name)
+    end
     local Screen = require("device").screen
     local own = Screen and Screen.restoreFromSavedBB
     if own and not Screen.fastblit_restoreFromSavedBB then

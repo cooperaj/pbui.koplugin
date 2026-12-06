@@ -7,16 +7,16 @@ PocketBook UI: makes KOReader's reading view look and work like PocketBook's own
 local InfoMessage = require("ui/widget/infomessage")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
-local logger = require("logger")
 local _ = require("gettext")
+local logger = require("logger")
 
 -- The plugin's folder is only on package.path while this file loads, so every module of
 -- its own is required here, up front
 local A2 = require("pbui/device/a2")
 local BookmarkFlag = require("pbui/reader/bookmarkflag")
 local Contents = require("pbui/contents/contents")
-local Dictionary = require("pbui/dict/dictionary")
 local DictMode = require("pbui/dict/dictmode")
+local Dictionary = require("pbui/dict/dictionary")
 local DisplayTab = require("pbui/sheet/displaytab")
 local FastBlit = require("pbui/device/fastblit")
 local FirstPaint = require("pbui/device/firstpaint")
@@ -28,6 +28,7 @@ local Keyboard = require("pbui/widgets/keyboard")
 local LightGestures = require("pbui/reader/lightgestures")
 local Menu = require("pbui/reader/menu")
 local MenuItems = require("pbui/reader/menuitems")
+local NetAgent = require("pbui/device/netagent")
 local NoteIcons = require("pbui/notes/noteicons")
 local NoteMode = require("pbui/notes/notemode")
 local Options = require("pbui/base/options")
@@ -40,33 +41,34 @@ local Selection = require("pbui/notes/selection")
 local SettingsScreen = require("pbui/reader/settingsscreen")
 local Sheet = require("pbui/sheet/sheet")
 local SnapNote = require("pbui/snap/snapnote")
-local SystemNight = require("pbui/device/systemnight")
 local SystemFonts = require("pbui/device/systemfonts")
+local SystemNight = require("pbui/device/systemnight")
 local SystemPanel = require("pbui/device/systempanel")
 local Theme = require("pbui/base/theme")
-local NetAgent = require("pbui/device/netagent")
 local WakeSync = require("pbui/device/wakesync")
 local Wifi = require("pbui/device/wifi")
 
-local PBUI = WidgetContainer:extend{
+local PBUI = WidgetContainer:extend {
     name = "pbui",
     is_doc_only = true, -- only the reader, not the file manager
 }
 
 -- The middle of the page opens the menu, as in the firmware's reader. Taps further out
 -- still turn pages.
-local MENU_ZONE = { ratio_x = 1/4, ratio_y = 1/8, ratio_w = 1/2, ratio_h = 3/4 }
+local MENU_ZONE = { ratio_x = 1 / 4, ratio_y = 1 / 8, ratio_w = 1 / 2, ratio_h = 3 / 4 }
 
 -- What the menu and panel call for what isn't wired up yet
 local function notAvailable()
-    UIManager:show(InfoMessage:new{ text = _("Not available yet."), timeout = 2 })
+    UIManager:show(InfoMessage:new { text = _("Not available yet."), timeout = 2 })
 end
 
 function PBUI:init()
     logger.info("pbui: loaded, dp scale", Theme.dp_scale)
     -- What the screens' status bar handles open, given the screen's close
-    self.open_panel = function(close) self:showPanel(close) end
-    self.page = PageOverlay:new{
+    self.open_panel = function(close)
+        self:showPanel(close)
+    end
+    self.page = PageOverlay:new {
         ui = self.ui,
         open_panel = self.open_panel,
     }
@@ -75,7 +77,9 @@ function PBUI:init()
         BookmarkFlag.install(self.ui.view.dogear, self.page)
     end
     -- The Contents screen, for note mode however it's entered (its notes list)
-    self.ui.pbui_open_contents = function(tab) self:showContents(tab) end
+    self.ui.pbui_open_contents = function(tab)
+        self:showContents(tab)
+    end
     -- A screenshot note's Edit screenshot (snappreview.lua): note mode, its area up again.
     -- Set here so the preview needn't require note mode, which requires it (through the
     -- margin icons and the note kinds)
@@ -161,23 +165,35 @@ end
 -- zone, keeps links and highlights (which override it) working in the middle of the page.
 function PBUI:registerZones()
     if not self.ui.registerTouchZones then return end
-    self.ui:registerTouchZones({
+    self.ui:registerTouchZones {
         {
             id = "readermenu_tap",
             ges = "tap",
             screen_zone = MENU_ZONE,
             overrides = { "tap_forward", "tap_backward" },
-            handler = function() return self:showMenu() end,
+            handler = function()
+                return self:showMenu()
+            end,
         },
         -- The way back's buttons, at the bottom left, when they show
         {
             id = "pbui_jumpback_tap",
             ges = "tap",
             screen_zone = { ratio_x = 0, ratio_y = 0.8, ratio_w = 0.6, ratio_h = 0.2 },
-            overrides = { "readerhighlight_tap", "tap_link", "readermenu_tap", "pbui_status_bar_tap",
-                          "readerfooter_tap", "tap_left_bottom_corner", "tap_forward", "tap_backward",
-                          "pbui_note_icons_tap" },
-            handler = function(ges) return JumpBack.onTap(self.ui, ges) end,
+            overrides = {
+                "readerhighlight_tap",
+                "tap_link",
+                "readermenu_tap",
+                "pbui_status_bar_tap",
+                "readerfooter_tap",
+                "tap_left_bottom_corner",
+                "tap_forward",
+                "tap_backward",
+                "pbui_note_icons_tap",
+            },
+            handler = function(ges)
+                return JumpBack.onTap(self.ui, ges)
+            end,
         },
         -- The notes' icons at the page's left edge (noteicons.lua): only a tap or long
         -- press on an icon; anywhere else goes on as before
@@ -185,35 +201,62 @@ function PBUI:registerZones()
             id = "pbui_note_icons_tap",
             ges = "tap",
             screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 0.2, ratio_h = 1 },
-            overrides = { "readerhighlight_tap", "tap_link", "readermenu_tap", "pbui_status_bar_tap",
-                          "readerfooter_tap", "tap_left_bottom_corner", "tap_forward", "tap_backward" },
-            handler = function(ges) return NoteIcons.onTap(self.ui, ges) end,
+            overrides = {
+                "readerhighlight_tap",
+                "tap_link",
+                "readermenu_tap",
+                "pbui_status_bar_tap",
+                "readerfooter_tap",
+                "tap_left_bottom_corner",
+                "tap_forward",
+                "tap_backward",
+            },
+            handler = function(ges)
+                return NoteIcons.onTap(self.ui, ges)
+            end,
         },
         {
             id = "pbui_note_icons_hold",
             ges = "hold",
             screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 0.2, ratio_h = 1 },
             overrides = { "readerhighlight_hold" },
-            handler = function(ges) return NoteIcons.onHold(self.ui, ges) end,
+            handler = function(ges)
+                return NoteIcons.onHold(self.ui, ges)
+            end,
         },
         -- Dictionary mode takes every tap and long press, before anything else does
         {
             id = "pbui_dictmode_tap",
             ges = "tap",
             screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
-            overrides = { "readerhighlight_tap_select_mode", "readerhighlight_tap", "tap_link", "pbui_jumpback_tap",
-                          "pbui_note_icons_tap", "readermenu_tap", "pbui_status_bar_tap", "readerfooter_tap",
-                          "readerconfigmenu_tap", "readerconfigmenu_ext_tap", "tap_forward", "tap_backward" },
-            handler = function(ges) return DictMode.onTap(self.ui, ges) end,
+            overrides = {
+                "readerhighlight_tap_select_mode",
+                "readerhighlight_tap",
+                "tap_link",
+                "pbui_jumpback_tap",
+                "pbui_note_icons_tap",
+                "readermenu_tap",
+                "pbui_status_bar_tap",
+                "readerfooter_tap",
+                "readerconfigmenu_tap",
+                "readerconfigmenu_ext_tap",
+                "tap_forward",
+                "tap_backward",
+            },
+            handler = function(ges)
+                return DictMode.onTap(self.ui, ges)
+            end,
         },
         {
             id = "pbui_dictmode_hold",
             ges = "hold",
             screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
             overrides = { "readerhighlight_hold", "pbui_note_icons_hold" },
-            handler = function() return DictMode.state(self.ui) ~= nil end,
+            handler = function()
+                return DictMode.state(self.ui) ~= nil
+            end,
         },
-    })
+    }
 end
 
 -- Dictionary mode: a page turn closes its panel, unless it's pinned. Quick turns in a row
@@ -251,7 +294,7 @@ function PBUI:takeMenuGestures()
     menu.pbui_settings = true
     local ui = self.ui
     local function open()
-        SettingsScreen:new{ ui = ui, open_panel = self.open_panel }:show()
+        SettingsScreen:new({ ui = ui, open_panel = self.open_panel }):show()
     end
     menu.onTapShowMenu = function(m)
         if m.activation_menu == "swipe" then return end
@@ -307,7 +350,9 @@ end
 -- and on each Resume (the panel and stock apps, where it changes, come back through it)
 function PBUI:checkWifiSwitch()
     if not NetAgent.available() then return end
-    NetAgent.checkSwitch(function() self.page:repaintStatusBar() end)
+    NetAgent.checkSwitch(function()
+        self.page:repaintStatusBar()
+    end)
 end
 
 -- The status bar's Wi-Fi icon follows them. Logged (debug) as some don't come from KOReader
@@ -335,16 +380,26 @@ function PBUI:onSetDimensions()
 end
 
 function PBUI:showMenu()
-    self.menu = Menu:new{
+    self.menu = Menu:new {
         ui = self.ui,
         on_unavailable = notAvailable,
-        open_sheet = function(kind) self:showSheet(kind) end,
-        open_contents = function(tab) self:showContents(tab) end,
-        open_dictionary_mode = function() DictMode.enter(self.ui) end,
+        open_sheet = function(kind)
+            self:showSheet(kind)
+        end,
+        open_contents = function(tab)
+            self:showContents(tab)
+        end,
+        open_dictionary_mode = function()
+            DictMode.enter(self.ui)
+        end,
         open_panel = self.open_panel,
         open_note_mode = function()
             DictMode.exit(self.ui)
-            NoteMode.enter(self.ui, { open_contents = function(tab) self:showContents(tab) end })
+            NoteMode.enter(self.ui, {
+                open_contents = function(tab)
+                    self:showContents(tab)
+                end,
+            })
         end,
     }
     self.menu:show()
@@ -360,20 +415,20 @@ function PBUI:showPanel(close)
         SystemNight.watch(self.ui)
         return
     end
-    Panel:new{
+    Panel:new({
         ui = self.ui,
         close_menu = close,
         on_unavailable = notAvailable,
-    }:show()
+    }):show()
 end
 
 --- The Contents screen, on its contents tab.
 function PBUI:showContents(tab)
-    Contents:new{
+    Contents:new({
         ui = self.ui,
         tab = tab or "contents",
         open_panel = self.open_panel,
-    }:show()
+    }):show()
 end
 
 --- The Settings ("settings") or Rotate ("rotate") sheet.
@@ -384,11 +439,13 @@ function PBUI:showSheet(kind)
     else
         tabs = { PageTab:new(self.ui), FontTab:new(self.ui), DisplayTab:new(self.ui, self.page) }
     end
-    self.sheet = Sheet:new{
+    self.sheet = Sheet:new {
         ui = self.ui,
         tabs = tabs,
         underline = kind == "rotate" and 2 or 4,
-        on_close = function() self.sheet = nil end,
+        on_close = function()
+            self.sheet = nil
+        end,
     }
     self.sheet:show()
 end

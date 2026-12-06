@@ -6,9 +6,15 @@ return function(d)
     local Options = require("pbui/base/options")
     local Screen = require("device").screen
     local UIManager = require("ui/uimanager")
-    local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
+    local ui = setmetatable({}, {
+        __index = function(_, k)
+            return d.reader()[k]
+        end,
+    })
     -- On the reader itself: through the proxy, handleEvent would find no modules
-    local function toggle() d.reader():handleEvent(Event:new("ToggleBookmark")) end
+    local function toggle()
+        d.reader():handleEvent(Event:new("ToggleBookmark"))
+    end
 
     Options.setStatusBar(false)
     ui.pbui.page:relayout()
@@ -21,8 +27,14 @@ return function(d)
     d.check(ui.view.dogear_visible, "page bookmarked")
     local size = Icons.widget("bmk_flag"):getSize()
     local r = ui.view.dogear:getRefreshRegion()
-    d.check(r.x == Screen:getWidth() - require("pbui/base/theme").dp(7) - size.w and r.y == 0 and r.w == size.w and r.h == size.h,
-        "flag in the corner at its own size", r)
+    d.check(
+        r.x == Screen:getWidth() - require("pbui/base/theme").dp(7) - size.w
+            and r.y == 0
+            and r.w == size.w
+            and r.h == size.h,
+        "flag in the corner at its own size",
+        r
+    )
     d.shot("bookmark-flag")
 
     Options.setStatusBar(true)

@@ -26,16 +26,22 @@ Options.LINE_SPACINGS = { small = 112, middle = 132, large = 180 }
 -- status bar ("panel") show. The Page tab's buttons are none, normal and large.
 Options.MARGINS = {
     small = {
-        [""] = { 2, 2, 2, 1 }, pager = { 2, 2, 1.2, 0 },
-        panel = { 2, 2, 0.7, 0 }, ["pager-panel"] = { 2, 2, 0.5, 0 },
+        [""] = { 2, 2, 2, 1 },
+        pager = { 2, 2, 1.2, 0 },
+        panel = { 2, 2, 0.7, 0 },
+        ["pager-panel"] = { 2, 2, 0.5, 0 },
     },
     middle = {
-        [""] = { 4, 4, 2.2, 2.5 }, pager = { 4, 4, 3, 0 },
-        panel = { 4, 4, 2.5, 0 }, ["pager-panel"] = { 4, 4, 2.4, 0 },
+        [""] = { 4, 4, 2.2, 2.5 },
+        pager = { 4, 4, 3, 0 },
+        panel = { 4, 4, 2.5, 0 },
+        ["pager-panel"] = { 4, 4, 2.4, 0 },
     },
     large = {
-        [""] = { 6, 6, 5, 4 }, pager = { 6, 6, 5, 1 },
-        panel = { 6, 6, 4, 1 }, ["pager-panel"] = { 6, 6, 4, 1 },
+        [""] = { 6, 6, 5, 4 },
+        pager = { 6, 6, 5, 1 },
+        panel = { 6, 6, 4, 1 },
+        ["pager-panel"] = { 6, 6, 4, 1 },
     },
 }
 -- Each side is also this much further in: the firmware's text starts dp(21.1), dp(32.6) and
@@ -83,7 +89,9 @@ local function lineHeightPerSize(ui)
         local ok, ratio = pcall(function()
             local cre = require("document/credocument"):engineInit()
             local file, index = cre.getFontFaceFilenameAndFaceIndex(name)
-            if not file then file, index = cre.getFontFaceFilenameAndFaceIndex(name, nil, true) end
+            if not file then
+                file, index = cre.getFontFaceFilenameAndFaceIndex(name, nil, true)
+            end
             local size = require("ffi/freetype").newFaceSize(file, 1000, index)
             local h = size:getHeightAndAscender()
             size:done()
@@ -137,7 +145,9 @@ local function currentMargins(ui)
 end
 
 local function same(a, b)
-    for i = 1, 4 do if a[i] ~= b[i] then return false end end
+    for i = 1, 4 do
+        if a[i] ~= b[i] then return false end
+    end
     return true
 end
 
@@ -206,7 +216,8 @@ function Options.pointsToSize(pt)
 end
 
 function Options.fontPoints(ui)
-    local size = configurable(ui).font_size or G_defaults:readSetting("DCREREADER_CONFIG_DEFAULT_FONT_SIZE")
+    local size = configurable(ui).font_size
+        or G_defaults:readSetting("DCREREADER_CONFIG_DEFAULT_FONT_SIZE")
     local pt = math.floor(Options.sizeToPoints(size) + 0.5)
     return math.max(Options.MIN_POINTS, math.min(Options.MAX_POINTS, pt))
 end
@@ -274,12 +285,22 @@ end
 
 --- Streamline interactions (on unless turned off): the firmware's questions and notices
 --- that follow something chosen on purpose are left out (pbmessage.lua's skippable)
-function Options.streamline() return G_reader_settings:nilOrTrue("pbui_streamline") end
-function Options.setStreamline(on) G_reader_settings:saveSetting("pbui_streamline", on) end
+function Options.streamline()
+    return G_reader_settings:nilOrTrue("pbui_streamline")
+end
+function Options.setStreamline(on)
+    G_reader_settings:saveSetting("pbui_streamline", on)
+end
 
-function Options.setPages(on) G_reader_settings:saveSetting("pbui_pages", on) end
-function Options.setPagesLeft(on) G_reader_settings:saveSetting("pbui_pages_left", on) end
-function Options.setStatusBar(on) G_reader_settings:saveSetting("pbui_status_bar", on) end
+function Options.setPages(on)
+    G_reader_settings:saveSetting("pbui_pages", on)
+end
+function Options.setPagesLeft(on)
+    G_reader_settings:saveSetting("pbui_pages_left", on)
+end
+function Options.setStatusBar(on)
+    G_reader_settings:saveSetting("pbui_status_bar", on)
+end
 
 -- KOReader's own status bar (its footer) ------------------------------------------------
 -- Hidden unless asked for: the reading page has the firmware's lines instead. Hiding it

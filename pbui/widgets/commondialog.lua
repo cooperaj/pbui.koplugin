@@ -25,7 +25,7 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local CommonDialog = CheckDialog:extend{
+local CommonDialog = CheckDialog:extend {
     name = "pbui_common_dialog",
     title = nil,
     text = nil,
@@ -43,21 +43,25 @@ function CommonDialog:layout(sw, sh)
     local w = sw - 2 * margin
     local close = Icons.size("close")
     local y = dp(18)
-    self.close_rel = Geom:new{ x = w - dp(13) - close.w, y = y, w = close.w, h = close.h }
-    self.title_rel = Geom:new{ x = dp(22), y = y, w = self.close_rel.x - dp(22), h = close.h }
+    self.close_rel = Geom:new { x = w - dp(13) - close.w, y = y, w = close.w, h = close.h }
+    self.title_rel = Geom:new { x = dp(22), y = y, w = self.close_rel.x - dp(22), h = close.h }
     y = y + close.h + 2
     self.line_y = y
     y = y + 1 + dp(19)
-    self.message = TextBoxWidget:new{ text = self.text or "", face = Theme.face("body"), width = w - 2 * dp(30) }
+    self.message = TextBoxWidget:new {
+        text = self.text or "",
+        face = Theme.face("body"),
+        width = w - 2 * dp(30),
+    }
     local text_h = math.max(dp(54), self.message:getSize().h)
-    self.message_rel = Geom:new{ x = dp(30), y = y, w = w - 2 * dp(30), h = text_h }
+    self.message_rel = Geom:new { x = dp(30), y = y, w = w - 2 * dp(30), h = text_h }
     y = y + text_h + dp(19)
     -- The buttons (buttonrow.lua): equal shares, as high as the tallest text needs
     if self.row then self.row:free() end
-    self.row = ButtonRow.new{ w = w, border = border, y = y, labels = self.buttons, qml = true }
+    self.row = ButtonRow.new { w = w, border = border, y = y, labels = self.buttons, qml = true }
     self.cells = self.row.cells
     y = y + self.row.h + border
-    self.dialog = Geom:new{ x = margin, y = math.floor((sh - y) / 2), w = w, h = y }
+    self.dialog = Geom:new { x = margin, y = math.floor((sh - y) / 2), w = w, h = y }
 end
 
 function CommonDialog:paintTo(bb)
@@ -83,7 +87,9 @@ end
 function CommonDialog:onTap(_, ges)
     local pos = ges.pos
     if pos:intersectWith(self:abs(self.close_rel)) then
-        return self:press("close", self:abs(self.close_rel), function() self:onClose() end)
+        return self:press("close", self:abs(self.close_rel), function()
+            self:onClose()
+        end)
     end
     local i, r = self.row:at(self.dialog, pos)
     if i then

@@ -15,8 +15,24 @@ local util = require("util")
 local DictText = {}
 
 -- Block elements htmlToPlainText would run together
-local BLOCKS = { "div", "li", "ol", "ul", "dl", "dt", "dd", "tr", "table", "blockquote",
-                 "h1", "h2", "h3", "h4", "h5", "h6" }
+local BLOCKS = {
+    "div",
+    "li",
+    "ol",
+    "ul",
+    "dl",
+    "dt",
+    "dd",
+    "tr",
+    "table",
+    "blockquote",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+}
 
 --- Text on one line: runs of spaces and line breaks become a space
 function DictText.oneLine(text)
@@ -29,14 +45,16 @@ function DictText.html(html)
     html = html:gsub("%s*\n%s*", " ")
     html = html:gsub("<%s*[oO][lL]%f[^%w][^>]*>(.-)<%s*/%s*[oO][lL]%s*>", function(list)
         local n = 0
-        return "<br>" .. list:gsub("<%s*[lL][iI]%f[^%w][^>]*>", function()
-            n = n + 1
-            return "<br>" .. n .. ". "
-        end) .. "<br>"
+        return "<br>"
+            .. list:gsub("<%s*[lL][iI]%f[^%w][^>]*>", function()
+                n = n + 1
+                return "<br>" .. n .. ". "
+            end)
+            .. "<br>"
     end)
     html = html:gsub("<%s*[lL][iI]%f[^%w][^>]*>", "<br>• ")
     for _, tag in ipairs(BLOCKS) do
-        for _, t in ipairs({ tag, tag:upper() }) do
+        for _, t in ipairs { tag, tag:upper() } do
             html = html:gsub("<%s*/?%s*" .. t .. "%f[^%w][^>]*>", "<br>")
         end
     end

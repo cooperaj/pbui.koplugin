@@ -35,8 +35,8 @@ local dp = Theme.dp
 local Snapshot = {}
 Snapshot.__index = Snapshot
 
-local CORNER = 30       -- defaultCornerSize (global_values.js), in dp
-local CORNER_LINE = 4   -- defaultCornerLineThickness, in dp
+local CORNER = 30 -- defaultCornerSize (global_values.js), in dp
+local CORNER_LINE = 4 -- defaultCornerLineThickness, in dp
 
 local function clamp(v, lo, hi)
     return math.max(lo, math.min(hi, v))
@@ -67,7 +67,7 @@ end
 function Snapshot:rect()
     local x1, y1, x2, y2 = self:localRect()
     local b = self.bounds
-    return Geom:new{ x = b.x + x1, y = b.y + y1, w = x2 - x1, h = y2 - y1 }
+    return Geom:new { x = b.x + x1, y = b.y + y1, w = x2 - x1, h = y2 - y1 }
 end
 
 -- At least the minimum both ways (AdjustableRegion's greaterThanMinimal)
@@ -80,7 +80,7 @@ end
 function Snapshot:extent()
     local r = self:rect()
     local s = self.s
-    local e = Geom:new{ x = r.x - s, y = r.y - s, w = r.w + 2 * s, h = r.h + 2 * s }
+    local e = Geom:new { x = r.x - s, y = r.y - s, w = r.w + 2 * s, h = r.h + 2 * s }
     if self.box and not self.dragging then e = e:combine(self.box) end
     return e
 end
@@ -152,8 +152,14 @@ end
 
 --- Starts dragging what's at pos ("inside" or a corner, from hit), the box hidden.
 function Snapshot:grab(kind, pos)
-    self.drag = { kind = kind, start = { x = pos.x, y = pos.y },
-                  x1 = self.x1, y1 = self.y1, x2 = self.x2, y2 = self.y2 }
+    self.drag = {
+        kind = kind,
+        start = { x = pos.x, y = pos.y },
+        x1 = self.x1,
+        y1 = self.y1,
+        x2 = self.x2,
+        y2 = self.y2,
+    }
     self.dragging = true
 end
 
@@ -211,19 +217,33 @@ function Snapshot:boxState()
     local min_y, min_x = s + bh, s + bw
     local half_w, half_h = w / 2, h / 2
     if right > bw / 2 - half_w and left > bw / 2 - half_w then
-        if bottom > min_y then return "down"
-        elseif top > min_y then return "up"
-        elseif right > min_x then return "right"
-        elseif left > min_x then return "left" end
+        if bottom > min_y then
+            return "down"
+        elseif top > min_y then
+            return "up"
+        elseif right > min_x then
+            return "right"
+        elseif left > min_x then
+            return "left"
+        end
     elseif bottom > bh / 2 - half_h and top > bh / 2 - half_h then
-        if right > min_x then return "right"
-        elseif left > min_x then return "left" end
+        if right > min_x then
+            return "right"
+        elseif left > min_x then
+            return "left"
+        end
     elseif top > bh / 2 - half_h then
-        if right > min_x then return "up-right"
-        elseif left > min_x then return "up-left" end
+        if right > min_x then
+            return "up-right"
+        elseif left > min_x then
+            return "up-left"
+        end
     else
-        if right > min_x then return "down-right"
-        elseif left > min_x then return "down-left" end
+        if right > min_x then
+            return "down-right"
+        elseif left > min_x then
+            return "down-left"
+        end
     end
     return "inside"
 end
@@ -237,16 +257,25 @@ function Snapshot:placeBox()
     local above, below = y1 - s - bh, y2 + s
     local before, after = x1 - s - bw, x2 + s
     local x, y = cx, cy
-    if state == "up" then y = above
-    elseif state == "down" then y = below
-    elseif state == "left" then x = before
-    elseif state == "right" then x = after
-    elseif state == "up-right" then x, y = after, above
-    elseif state == "up-left" then x, y = before, above
-    elseif state == "down-left" then x, y = before, below
-    elseif state == "down-right" then x, y = after, below end
+    if state == "up" then
+        y = above
+    elseif state == "down" then
+        y = below
+    elseif state == "left" then
+        x = before
+    elseif state == "right" then
+        x = after
+    elseif state == "up-right" then
+        x, y = after, above
+    elseif state == "up-left" then
+        x, y = before, above
+    elseif state == "down-left" then
+        x, y = before, below
+    elseif state == "down-right" then
+        x, y = after, below
+    end
     self.box_state = state
-    self.box = Geom:new{ x = b.x + math.floor(x), y = b.y + math.floor(y), w = bw, h = bh }
+    self.box = Geom:new { x = b.x + math.floor(x), y = b.y + math.floor(y), w = bw, h = bh }
     -- The line between the two buttons, the edge between their taps
     self.split = self.box.x + 1 + self.icon_cancel.w
 end
@@ -286,21 +315,28 @@ function Snapshot:paint(bb, pressed)
     Draw.fill(bb, box.x, box.y, box.w, box.h, Theme.BLACK)
     Draw.fill(bb, box.x + 1, box.y + 1, box.w - 2, box.h - 2, Theme.WHITE)
     local inner_h = box.h - 2
-    local cancel = Geom:new{ x = box.x + 1, y = box.y + 1, w = self.icon_cancel.w, h = inner_h }
-    local apply = Geom:new{ x = self.split + 1, y = box.y + 1, w = self.icon_apply.w, h = inner_h }
+    local cancel = Geom:new { x = box.x + 1, y = box.y + 1, w = self.icon_cancel.w, h = inner_h }
+    local apply = Geom:new { x = self.split + 1, y = box.y + 1, w = self.icon_apply.w, h = inner_h }
     Draw.icon(bb, pressed == "cancel" and "tts_close_inv" or "tts_close", cancel)
     Draw.icon(bb, pressed == "apply" and "done_inv" or "done", apply)
     local line_h = math.floor(0.75 * self.icon_cancel.h + 0.5)
-    Draw.fill(bb, self.split, box.y + 1 + math.floor((inner_h - line_h) / 2), 1, line_h, Theme.BLACK)
+    Draw.fill(
+        bb,
+        self.split,
+        box.y + 1 + math.floor((inner_h - line_h) / 2),
+        1,
+        line_h,
+        Theme.BLACK
+    )
 end
 
 --- The rect of × or ✓ on the screen, for its pressed look.
 function Snapshot:buttonRect(which)
     local box = self.box
     if which == "cancel" then
-        return Geom:new{ x = box.x, y = box.y, w = self.split - box.x, h = box.h }
+        return Geom:new { x = box.x, y = box.y, w = self.split - box.x, h = box.h }
     end
-    return Geom:new{ x = self.split, y = box.y, w = box.x + box.w - self.split, h = box.h }
+    return Geom:new { x = self.split, y = box.y, w = box.x + box.w - self.split, h = box.h }
 end
 
 return Snapshot

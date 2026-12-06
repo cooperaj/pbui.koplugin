@@ -6,7 +6,11 @@ return function(d)
     local UIManager = require("ui/uimanager")
     local NoteMode = require("pbui/notes/notemode")
     local Screen = Device.screen
-    local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
+    local ui = setmetatable({}, {
+        __index = function(_, k)
+            return d.reader()[k]
+        end,
+    })
     G_reader_settings:saveSetting("pbui_note_help", false)
     G_reader_settings:saveSetting("highlight_color", "yellow")
     d.reader().view.highlight.saved_color = "yellow"
@@ -27,8 +31,14 @@ return function(d)
         return v
     end
     local p = m.page
-    d.check(shown(math.floor(p.x / 2), 800) < 60, "the strip beside the page shows dark: " .. shown(math.floor(p.x / 2), 800))
-    d.check(shown(p.x + 20, p.y + p.h - 5) < 60, "the page's own margin shows dark: " .. shown(p.x + 20, p.y + p.h - 5))
+    d.check(
+        shown(math.floor(p.x / 2), 800) < 60,
+        "the strip beside the page shows dark: " .. shown(math.floor(p.x / 2), 800)
+    )
+    d.check(
+        shown(p.x + 20, p.y + p.h - 5) < 60,
+        "the page's own margin shows dark: " .. shown(p.x + 20, p.y + p.h - 5)
+    )
     local before = #ui.annotation.annotations
     d.tap(400, 700)
     d.wait(1)
@@ -40,7 +50,9 @@ return function(d)
     local b = m:toScreen(boxes[1])
     local c = Screen.bb:getPixel(b.x + 2, b.y + 2):getColorRGB32()
     local r, g, bl = c.r, c.g, c.b
-    if Screen.bb:getInverse() == 1 then r, g, bl = 255 - r, 255 - g, 255 - bl end
+    if Screen.bb:getInverse() == 1 then
+        r, g, bl = 255 - r, 255 - g, 255 - bl
+    end
     d.check(r > bl and g > bl, string.format("the mark shows yellowish: %d,%d,%d", r, g, bl))
     d.shot("notemode-night-marked")
     -- Its menu in night mode: the page as it was behind it (the firmware's compact menu
@@ -48,7 +60,9 @@ return function(d)
     local function sum()
         local t = 0
         for yy = 1150, 1220, 2 do
-            for xx = 150, 800, 3 do t = t + shown(xx, yy) end
+            for xx = 150, 800, 3 do
+                t = t + shown(xx, yy)
+            end
         end
         return t
     end
@@ -59,10 +73,16 @@ return function(d)
     d.check(menu.name == "pbui_choice", "the mark's menu")
     d.shot("notemode-night-menu")
     local behind = sum()
-    d.check(behind == before_menu, string.format("the page unfaded behind it: %d from %d", behind, before_menu))
+    d.check(
+        behind == before_menu,
+        string.format("the page unfaded behind it: %d from %d", behind, before_menu)
+    )
     menu:onCancel()
     d.wait(1)
-    d.check(sum() == before_menu, string.format("as it was once it's gone: %d, %d", sum(), before_menu))
+    d.check(
+        sum() == before_menu,
+        string.format("as it was once it's gone: %d, %d", sum(), before_menu)
+    )
     ui.highlight:deleteHighlight(#ui.annotation.annotations)
     NoteMode.exit(d.reader())
     d.wait(0.5)

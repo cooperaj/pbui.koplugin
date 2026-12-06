@@ -18,7 +18,7 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local ColorDialog = Overlay:extend{
+local ColorDialog = Overlay:extend {
     name = "pbui_color_dialog",
     -- The button it's for, on the screen
     anchor = nil,
@@ -31,14 +31,14 @@ local ColorDialog = Overlay:extend{
     on_close = nil,
 }
 
-local BORDER = 4.32           -- defaultDialogBorderThickness, in dp
+local BORDER = 4.32 -- defaultDialogBorderThickness, in dp
 
 function ColorDialog:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
+    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
     self.dithered = true
-    self:listen{ "tap" }
-    self:keys{ Close = "Back" }
+    self:listen { "tap" }
+    self:keys { Close = "Back" }
     local border = dp(BORDER)
     self.border = border
     -- The palette, as the selection popup's
@@ -52,16 +52,25 @@ function ColorDialog:init()
     local nose_left = a.x + math.floor(a.w / 2)
     local base = Icons.size("context_menu_pointer", dp(12), dp(17))
     local iw, ih = base.w, base.h
-    self.pointer = { widget = Icons.turnedWidget("context_menu_pointer", 1),
-        rect = Geom:new{ x = nose_left - math.floor(ih / 2), y = nose_top, w = ih, h = iw } }
+    self.pointer = {
+        widget = Icons.turnedWidget("context_menu_pointer", 1),
+        rect = Geom:new { x = nose_left - math.floor(ih / 2), y = nose_top, w = ih, h = iw },
+    }
     local x = math.max(dp(8), math.min(sw - w - dp(8), nose_left - dp(30)))
-    self.box = Geom:new{ x = x, y = nose_top + iw - border, w = w, h = h }
+    self.box = Geom:new { x = x, y = nose_top + iw - border, w = w, h = h }
     self.cells = {}
     local px = x + math.floor((w - pal_w) / 2)
     local py = self.box.y + math.floor((h - pal_h) / 2)
     for i, name in ipairs(self.colors) do
-        self.cells[i] = { name = name, rect = Geom:new{ x = px + math.floor((i - 1) * cell_w), y = py,
-                          w = math.floor(cell_w), h = pal_h } }
+        self.cells[i] = {
+            name = name,
+            rect = Geom:new {
+                x = px + math.floor((i - 1) * cell_w),
+                y = py,
+                w = math.floor(cell_w),
+                h = pal_h,
+            },
+        }
     end
 end
 
@@ -92,7 +101,9 @@ function ColorDialog:close(color)
     return true
 end
 
-function ColorDialog:onClose() return self:close() end
+function ColorDialog:onClose()
+    return self:close()
+end
 
 function ColorDialog:onTap(_, ges)
     local pos = ges.pos

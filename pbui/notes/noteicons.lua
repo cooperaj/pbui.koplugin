@@ -64,8 +64,13 @@ local function notesShown(ui)
             if kind and kind.margin_icon then
                 local first_line = Annotations.highlightBoxes(hl, index)[1]
                 if first_line then
-                    table.insert(notes, { index = index, item = item, kind = kind.id, icon = kind.margin_icon,
-                                          line = first_line })
+                    table.insert(notes, {
+                        index = index,
+                        item = item,
+                        kind = kind.id,
+                        icon = kind.margin_icon,
+                        line = first_line,
+                    })
                 end
             end
         end
@@ -87,19 +92,33 @@ local function notesShown(ui)
             if ui.rolling then
                 local at = doc:getPosFromXPointer(pos0)
                 if at and at >= top and at < bottom then
-                    word_boxes = Annotations.screenBoxes(hl, doc:getScreenBoxesFromPositions(pos0, pos1, true))
+                    word_boxes = Annotations.screenBoxes(
+                        hl,
+                        doc:getScreenBoxesFromPositions(pos0, pos1, true)
+                    )
                 end
             elseif item.page == view.state.page and type(pos0) == "table" then
-                word_boxes = Annotations.screenBoxes(hl, doc:getPageBoxesFromPositions(item.page, pos0, pos1), item.page)
+                word_boxes = Annotations.screenBoxes(
+                    hl,
+                    doc:getPageBoxesFromPositions(item.page, pos0, pos1),
+                    item.page
+                )
             end
             local first_line = word_boxes and word_boxes[1]
             if kind and kind.margin_icon and first_line then
-                table.insert(notes, { index = index, item = item, kind = kind.id, icon = kind.margin_icon,
-                                      line = first_line })
+                table.insert(notes, {
+                    index = index,
+                    item = item,
+                    kind = kind.id,
+                    icon = kind.margin_icon,
+                    line = first_line,
+                })
             end
         end
     end
-    table.sort(notes, function(a, b) return a.line.y < b.line.y end)
+    table.sort(notes, function(a, b)
+        return a.line.y < b.line.y
+    end)
     return notes
 end
 
@@ -150,9 +169,9 @@ function NoteIcons.paint(ui, bb, x, y, to_screen)
     for i, note in ipairs(notes) do
         local size = note.size
         local w, h = size.w + 2 * border, heights[i]
-        local frame = Geom:new{ x = x, y = tops[i], w = w, h = h }
+        local frame = Geom:new { x = x, y = tops[i], w = w, h = h }
         note.frame = frame
-        note.inner = Geom:new{ x = frame.x + border, y = frame.y + border, w = size.w, h = size.h }
+        note.inner = Geom:new { x = frame.x + border, y = frame.y + border, w = size.w, h = size.h }
         Draw.lighten(bb, frame.x, frame.y, frame.w, frame.h, 0.5)
         -- Its ink alone, the lightened page showing through the rest, as the firmware's
         Draw.iconInk(bb, note.icon, note.inner)
@@ -195,7 +214,9 @@ local function press(note, action)
     Draw.copyRaw(kept, bb, 0, 0, r.x, r.y, r.w, r.h)
     Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.WHITE)
     Draw.icon(bb, note.icon .. "_inv", r)
-    UIManager:setDirty(nil, function() return "fast", note.frame end)
+    UIManager:setDirty(nil, function()
+        return "fast", note.frame
+    end)
     UIManager:forceRePaint()
     UIManager:nextTick(function()
         Draw.copyRaw(bb, kept, r.x, r.y, 0, 0, r.w, r.h)
@@ -208,7 +229,9 @@ end
 function NoteIcons.onTap(ui, ges)
     local note = ges and ges.pos and NoteIcons.at(ui, ges.pos)
     if not note then return false end
-    return press(note, function() NoteKinds.view(ui.highlight, note.item) end)
+    return press(note, function()
+        NoteKinds.view(ui.highlight, note.item)
+    end)
 end
 
 --- Edit borders: the highlight's handles, as note mode's Edit, then × ✓ or comment. args
@@ -220,15 +243,19 @@ function NoteIcons.editBorders(ui, item, args)
     local index = Annotations.indexOf(hl, item)
     local boxes = index and Annotations.highlightBoxes(hl, index)
     if not (boxes and #boxes > 0) then return end
-    local to_screen = args.to_screen or function(b) return b end
+    local to_screen = args.to_screen or function(b)
+        return b
+    end
     local function shown(list)
         local out = {}
-        for i, b in ipairs(list) do out[i] = to_screen(b) end
+        for i, b in ipairs(list) do
+            out[i] = to_screen(b)
+        end
         return out
     end
     local drag, drop, state = Annotations.endsDrag(hl, item, args.to_page)
     if args.on_open then args.on_open() end
-    NoteEdit:new{
+    NoteEdit:new({
         on_close = args.on_close,
         boxes = shown(boxes),
         on_drag = function(p0, p1)
@@ -242,7 +269,7 @@ function NoteIcons.editBorders(ui, item, args)
             -- the page is no longer frozen under them)
             UIManager:setDirty(hl.dialog, "ui")
         end,
-    }:show()
+    }):show()
 end
 
 --- The firmware's menu for a note, beside its icon: its kind's items for the icon's menu,
@@ -250,21 +277,37 @@ end
 function NoteIcons.menu(ui, note, edit_args)
     local hl = ui.highlight
     local item = note.item
-    local args = { edit_borders = function(it) NoteIcons.editBorders(ui, it, edit_args) end }
+    local args = {
+        edit_borders = function(it)
+            NoteIcons.editBorders(ui, it, edit_args)
+        end,
+    }
     local choices = {}
     for _, entry in ipairs(NoteKinds.menu(item, "icon", ui.rolling)) do
-        table.insert(choices, { text = entry.text, icon = entry.icon,
-                                callback = function() entry.action(hl, item, args) end })
+        table.insert(choices, {
+            text = entry.text,
+            icon = entry.icon,
+            callback = function()
+                entry.action(hl, item, args)
+            end,
+        })
     end
-    table.insert(choices, { text = _("Delete note"), icon = "trash",
-                            callback = function() NoteKinds.askDelete(hl, item) end })
-    Choice:new{ choices = choices, beside = note.frame }:show()
+    table.insert(choices, {
+        text = _("Delete note"),
+        icon = "trash",
+        callback = function()
+            NoteKinds.askDelete(hl, item)
+        end,
+    })
+    Choice:new({ choices = choices, beside = note.frame }):show()
 end
 
 function NoteIcons.onHold(ui, ges, edit_args)
     local note = ges and ges.pos and NoteIcons.at(ui, ges.pos)
     if not note then return false end
-    return press(note, function() NoteIcons.menu(ui, note, edit_args) end)
+    return press(note, function()
+        NoteIcons.menu(ui, note, edit_args)
+    end)
 end
 
 return NoteIcons

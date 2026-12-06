@@ -24,7 +24,7 @@ local Icons = require("pbui/base/icons")
 local Light = require("pbui/device/light")
 local Theme = require("pbui/base/theme")
 
-local StatusBar = Widget:extend{
+local StatusBar = Widget:extend {
     width = nil,
     -- The handle for the system panel; screens that don't open it leave it out
     show_handle = true,
@@ -36,14 +36,19 @@ local StatusBar = Widget:extend{
 StatusBar.watch_seconds = 3
 
 function StatusBar:init()
-    self.dimen = Geom:new{ w = self.width, h = Theme.status_bar_height + Theme.line }
+    self.dimen = Geom:new { w = self.width, h = Theme.status_bar_height + Theme.line }
     self.handle_icon = self.show_handle and Icons.widget("pbui_panel_open") or nil
 end
 
 -- The area to tap to open the system panel, relative to the bar
 function StatusBar:getHandleArea()
     local w = Theme.dp(80)
-    return Geom:new{ x = math.floor((self.width - w) / 2), y = 0, w = w, h = Theme.status_bar_height }
+    return Geom:new {
+        x = math.floor((self.width - w) / 2),
+        y = 0,
+        w = w,
+        h = Theme.status_bar_height,
+    }
 end
 
 local function batteryIcon()
@@ -96,7 +101,9 @@ local function watch()
             if bar.owner == top and now ~= key then
                 -- Asked once: a bar its owner no longer paints isn't asked again
                 painted[bar] = now
-                UIManager:setDirty(bar.owner, function() return "ui", bar.dimen end)
+                UIManager:setDirty(bar.owner, function()
+                    return "ui", bar.dimen
+                end)
             end
         else
             painted[bar] = nil
@@ -114,7 +121,7 @@ function StatusBar:paintTo(bb, x, y)
     Draw.fill(bb, x, y, self.width, h, Theme.WHITE)
     Draw.fill(bb, x, y + h, self.width, Theme.line, Theme.BLACK)
 
-    local time = TextWidget:new{
+    local time = TextWidget:new {
         text = os.date("%a %H:%M"),
         face = Theme.face("body"),
     }
@@ -124,7 +131,11 @@ function StatusBar:paintTo(bb, x, y)
 
     if self.handle_icon then
         local isize = self.handle_icon:getSize()
-        self.handle_icon:paintTo(bb, x + math.floor((self.width - isize.w) / 2), y + math.floor((h - isize.h) / 2))
+        self.handle_icon:paintTo(
+            bb,
+            x + math.floor((self.width - isize.w) / 2),
+            y + math.floor((h - isize.h) / 2)
+        )
     end
 
     local right = x + self.width - Theme.dp(15.2)

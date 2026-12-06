@@ -3,8 +3,12 @@
 -- the firmware's.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
-    local function centre(r) return r.x + r.w / 2, r.y + r.h / 2 end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
+    local function centre(r)
+        return r.x + r.w / 2, r.y + r.h / 2
+    end
     local function touchTap(r)
         local x, y = centre(r)
         d.touch(x, y)
@@ -30,7 +34,9 @@ return function(d)
     -- A chapter's row: not pressed on touch (a scroll so often starts there), but on the tap
     local list = c.tabs[1].list
     local i = 1
-    while list:rowRect(i).y < list.body.y do i = i + 1 end
+    while list:rowRect(i).y < list.body.y do
+        i = i + 1
+    end
     local r = list:rowRect(i)
     d.touch(r.x + 600, r.y + 50)
     d.check(list.pressed == nil and c.touched == nil, "a row not pressed on touch")
@@ -57,7 +63,10 @@ return function(d)
     d.shot("contents-press-button")
     d.tap(x, y)
     d.wait(0.5)
-    d.check(list.pressed_button == nil and #list.rows_cache > rows, "expanded: " .. rows .. " to " .. #list.rows_cache)
+    d.check(
+        list.pressed_button == nil and #list.rows_cache > rows,
+        "expanded: " .. rows .. " to " .. #list.rows_cache
+    )
 
     -- A page button (the list now overflows)
     d.check(list.page_buttons ~= nil, "page buttons shown")
@@ -80,7 +89,9 @@ return function(d)
 
     -- The notes' header buttons: the sort popup, then the text size panel and its buttons
     local function header(id)
-        for _, b in ipairs(c:headerButtons()) do if b.id == id then return b end end
+        for _, b in ipairs(c:headerButtons()) do
+            if b.id == id then return b end
+        end
     end
     x, y = centre(header("sort").rect)
     d.touch(x, y)
@@ -90,7 +101,11 @@ return function(d)
     d.wait(1)
     d.check(top() ~= c and c.pressed_header == nil, "the sort popup open")
     local popup = top()
-    if popup.onClose then popup:onClose() else UIManager:close(popup) end
+    if popup.onClose then
+        popup:onClose()
+    else
+        UIManager:close(popup)
+    end
     d.wait(1)
     d.check(top() == c, "popup closed")
 
@@ -112,7 +127,10 @@ return function(d)
     -- The back chevron is under the panel: its close button takes the touch
     x, y = centre(panel.close_rect)
     d.touch(x, y)
-    d.check(panel.pressed == "close" and c.pressed_back == nil, "the panel's close pressed, not back")
+    d.check(
+        panel.pressed == "close" and c.pressed_back == nil,
+        "the panel's close pressed, not back"
+    )
     d.tap(x, y)
     d.wait(0.5)
     d.check(c.size_panel == nil and c.tabs[3].list:textSize() == size, "closed, the size as it was")

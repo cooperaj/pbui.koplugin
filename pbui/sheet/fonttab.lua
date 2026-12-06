@@ -8,8 +8,8 @@ Italic is greyed out, as the firmware does for fonts without one; Bold is KORead
 weight.
 ]]
 
-local Geom = require("ui/geometry")
 local FontList = require("fontlist")
+local Geom = require("ui/geometry")
 local _ = require("gettext")
 
 local DragScroll = require("pbui/widgets/dragscroll")
@@ -20,7 +20,7 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local FontTab = ScrollList.into({})
+local FontTab = ScrollList.into {}
 FontTab.__index = FontTab
 
 local WEIGHTS = {
@@ -40,19 +40,23 @@ end
 
 function FontTab:layout(body)
     self.body = body
-    if not self.fonts then
-        self.fonts = Options.fonts(self.ui)
-    end
+    if not self.fonts then self.fonts = Options.fonts(self.ui) end
     local list_w = math.floor(body.w * 0.7)
-    self.list = Geom:new{ x = 0, y = body.y, w = list_w, h = body.h }
+    self.list = Geom:new { x = 0, y = body.y, w = list_w, h = body.h }
     self.row_h = dp(54)
 
     -- It starts with the book's font at the top
     if not self.scroll then
-        self.scroll = DragScroll:new{
-            area = function() return self.list end,
-            height = function() return #self.fonts * self.row_h end,
-            redraw = function(mode) self.sheet:redraw(self.list, mode) end,
+        self.scroll = DragScroll:new {
+            area = function()
+                return self.list
+            end,
+            height = function()
+                return #self.fonts * self.row_h
+            end,
+            redraw = function(mode)
+                self.sheet:redraw(self.list, mode)
+            end,
         }
         local current = Options.font(self.ui)
         for i, f in ipairs(self.fonts) do
@@ -69,8 +73,12 @@ function FontTab:layout(body)
     local y = body.y + math.floor((body.h - total) / 2)
     self.weights = {}
     for i, wt in ipairs(WEIGHTS) do
-        self.weights[i] = { id = wt.id, text = wt.text, disabled = wt.disabled,
-            rect = Geom:new{ x = bx, y = y, w = bw, h = bh } }
+        self.weights[i] = {
+            id = wt.id,
+            text = wt.text,
+            disabled = wt.disabled,
+            rect = Geom:new { x = bx, y = y, w = bw, h = bh },
+        }
         y = y + bh + gap
     end
 end
@@ -91,7 +99,10 @@ function FontTab:rows()
     for i = math.floor(offset / self.row_h) + 1, #self.fonts do
         local y = l.y + (i - 1) * self.row_h - offset
         if y >= l.y + l.h then break end
-        table.insert(rows, { font = self.fonts[i], rect = Geom:new{ x = l.x, y = y, w = l.w, h = self.row_h } })
+        table.insert(
+            rows,
+            { font = self.fonts[i], rect = Geom:new { x = l.x, y = y, w = l.w, h = self.row_h } }
+        )
     end
     return rows
 end
@@ -105,11 +116,17 @@ function FontTab:paintList(bb)
     for _, row in ipairs(self:rows()) do
         local r = row.rect
         local f = row.font
-        local radio = Geom:new{ x = r.x + dp(20), y = r.y, w = icon, h = r.h }
+        local radio = Geom:new { x = r.x + dp(20), y = r.y, w = icon, h = r.h }
         Draw.icon(bb, f.name == current and "radiobtn_checked" or "radiobtn", radio)
         local face = f.file and Theme.faceFile(f.file, pt, f.index) or Theme.face("body")
         local tx = radio.x + icon + dp(5)
-        Draw.text(bb, displayName(f), face, Geom:new{ x = tx, y = r.y, w = r.x + r.w - dp(20) - tx, h = r.h }, "left")
+        Draw.text(
+            bb,
+            displayName(f),
+            face,
+            Geom:new { x = tx, y = r.y, w = r.x + r.w - dp(20) - tx, h = r.h },
+            "left"
+        )
         local line_y = r.y + r.h - 1
         if line_y < l.y + l.h then
             Draw.fill(bb, r.x + dp(20), line_y, r.w - dp(40), Theme.line, Theme.BLACK)
@@ -145,10 +162,13 @@ function FontTab:paintTo(bb)
     self:paintWeights(bb)
 end
 
-
 function FontTab:onTap(pos)
     for _, row in ipairs(self:rows()) do
-        if pos:intersectWith(row.rect) and pos:intersectWith(self.list) and not self.scroll.dragging then
+        if
+            pos:intersectWith(row.rect)
+            and pos:intersectWith(self.list)
+            and not self.scroll.dragging
+        then
             local name = row.font.name
             if name == Options.font(self.ui) then return end
             -- The radio button first, then the book in its new font

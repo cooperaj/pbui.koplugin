@@ -10,9 +10,9 @@ capture's scale.
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
-local InkView = require("pbui/base/inkview")
 local Font = require("ui/font")
 local Geom = require("ui/geometry")
+local InkView = require("pbui/base/inkview")
 local Screen = Device.screen
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
@@ -23,10 +23,14 @@ local Theme = {}
 local DEFAULT_SCALE_FACTOR = 1.16
 
 local function inkviewScale()
-    local iv = InkView.load("screen scale", [[
+    local iv = InkView.load(
+        "screen scale",
+        [[
         int get_screen_dpi();
         double get_screen_scale_factor();
-    ]], { "get_screen_dpi", "get_screen_scale_factor" })
+    ]],
+        { "get_screen_dpi", "get_screen_scale_factor" }
+    )
     if iv then return iv.get_screen_dpi() * iv.get_screen_scale_factor() / 160 end
 end
 
@@ -104,7 +108,10 @@ function Theme.facePoints(pt, bold)
     local key = pt .. (bold and "/bold" or "")
     if not faces[key] then
         local pixels = Theme.pointsToPixels(pt)
-        faces[key] = Font:getFace(bold and Theme.font_bold or Theme.font_regular, (pixels - 0.5) / size_scale)
+        faces[key] = Font:getFace(
+            bold and Theme.font_bold or Theme.font_regular,
+            (pixels - 0.5) / size_scale
+        )
     end
     return faces[key]
 end
@@ -134,7 +141,7 @@ function Theme.faceLineHeight(face)
     local h = line_heights[face]
     if not h then
         local TextWidget = require("ui/widget/textwidget")
-        local tw = TextWidget:new{ text = "Ag", face = face }
+        local tw = TextWidget:new { text = "Ag", face = face }
         h = tw:getSize().h
         tw:free()
         line_heights[face] = h
@@ -148,10 +155,10 @@ function Theme.lineHeight(style)
 end
 
 -- Sizes from the firmware's QML (common-resources/global_values.js and the menu's files)
-Theme.line = 1                         -- minimalLineHeight: separators, panel edges
-Theme.status_bar_height = dp(56)       -- the system's status bar (not in the reader's QML)
-Theme.header_height = dp(56) + 1       -- headerHeight
-Theme.pager_height = dp(42)            -- defaultPagerHeight
+Theme.line = 1 -- minimalLineHeight: separators, panel edges
+Theme.status_bar_height = dp(56) -- the system's status bar (not in the reader's QML)
+Theme.header_height = dp(56) + 1 -- headerHeight
+Theme.pager_height = dp(42) -- defaultPagerHeight
 Theme.status_bar_height_panel = dp(55.46) -- the shared controls' defaultAppHeaderHeight
 -- The theme's toolbar icons: 110 px at ICON_DP_SCALE
 Theme.icon_size = dp(50.57)
@@ -161,12 +168,12 @@ Theme.icon_size = dp(50.57)
 function Theme.headerIconRect(x, y)
     local icon = Theme.icon_size
     local h = Theme.status_bar_height_panel + Theme.line
-    return Geom:new{ x = x, y = y + math.floor((h - icon) / 2 + 0.5), w = icon, h = icon }
+    return Geom:new { x = x, y = y + math.floor((h - icon) / 2 + 0.5), w = icon, h = icon }
 end
 
 Theme.WHITE = Blitbuffer.COLOR_WHITE
 Theme.BLACK = Blitbuffer.COLOR_BLACK
-Theme.GREY = Blitbuffer.gray(0.5)      -- disabled controls (#808080)
+Theme.GREY = Blitbuffer.gray(0.5) -- disabled controls (#808080)
 
 -- Remeasure fonts and sizes after the screen changes (rotation keeps dpi, so only faces)
 function Theme.reset()

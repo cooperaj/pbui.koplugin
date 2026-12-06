@@ -6,7 +6,9 @@ return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
     local _ = require("gettext")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     local function find(name)
         for i = #UIManager._window_stack, 1, -1 do
             local w = UIManager._window_stack[i].widget
@@ -14,9 +16,11 @@ return function(d)
         end
     end
     local ui = d.reader()
-    for i = #ui.annotation.annotations, 1, -1 do table.remove(ui.annotation.annotations, i) end
+    for i = #ui.annotation.annotations, 1, -1 do
+        table.remove(ui.annotation.annotations, i)
+    end
     -- Two bookmarks: pages 10 and 30
-    for _, page in ipairs({ 10, 30 }) do
+    for _, page in ipairs { 10, 30 } do
         ui:handleEvent(Event:new("GotoPage", page))
         d.wait(0.5)
         ui.bookmark:toggleBookmark()
@@ -40,9 +44,15 @@ return function(d)
     -- The long press: Open | Rename | Delete, text alone
     local menu = holdRow(1)
     local texts = {}
-    for _i, ch in ipairs(menu.choices or {}) do table.insert(texts, ch.text) end
-    d.check(menu.name == "pbui_choice" and menu.plain and table.concat(texts, "|") == "Open|Rename|Delete",
-        "its menu: " .. table.concat(texts, "|"))
+    for _i, ch in ipairs(menu.choices or {}) do
+        table.insert(texts, ch.text)
+    end
+    d.check(
+        menu.name == "pbui_choice"
+            and menu.plain
+            and table.concat(texts, "|") == "Open|Rename|Delete",
+        "its menu: " .. table.concat(texts, "|")
+    )
     d.check(list.pressed and list.pressed.i == 1, "the row framed while its menu shows")
     d.shot("bookmarks-hold")
 
@@ -51,7 +61,10 @@ return function(d)
     d.wait(1)
     d.check(list.pressed == nil, "and not once it's chosen")
     local bar = find("pbui_input_bar")
-    d.check(bar and bar.selected and bar.input:getText() == _("Bookmark"), "Rename: Bookmark, all selected")
+    d.check(
+        bar and bar.selected and bar.input:getText() == _("Bookmark"),
+        "Rename: Bookmark, all selected"
+    )
     d.shot("bookmarks-rename")
     bar.input:addChars("Act I")
     bar:enter()
@@ -64,7 +77,10 @@ return function(d)
     menu = holdRow(1)
     menu:choose(1)
     d.wait(1.5)
-    d.check(ui.document:getCurrentPage() == 10, "Open: on its page: " .. ui.document:getCurrentPage())
+    d.check(
+        ui.document:getCurrentPage() == 10,
+        "Open: on its page: " .. ui.document:getCurrentPage()
+    )
     d.check(top() ~= c, "the Contents screen closed")
 
     -- Delete: at once, the page's flag gone
@@ -91,5 +107,7 @@ return function(d)
     d.shot("bookmarks-empty")
     c:onClose()
     d.wait(0.5)
-    for i = #ui.annotation.annotations, 1, -1 do table.remove(ui.annotation.annotations, i) end
+    for i = #ui.annotation.annotations, 1, -1 do
+        table.remove(ui.annotation.annotations, i)
+    end
 end

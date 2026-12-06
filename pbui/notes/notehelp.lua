@@ -26,19 +26,28 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local NoteHelp = CheckDialog:extend{
+local NoteHelp = CheckDialog:extend {
     name = "pbui_note_help",
     -- Shows "Do not show", unticked
     show_checkbox = true,
 }
 
 local function rows()
-    local marker = Device:hasColorScreen() and _("Mark text with the color marker.") or _("Mark text with the marker.")
+    local marker = Device:hasColorScreen() and _("Mark text with the color marker.")
+        or _("Mark text with the marker.")
     return {
         { icon = "marker", text = marker },
         { icon = "comment", text = _("Add comment") },
-        { icon = "camera", text = _("Save the part of the page as an image simply drawing a line from the first to the last point.") },
-        { icon = "eraser", text = _("Eraser removes a marker completely; the text of the book will remain.") },
+        {
+            icon = "camera",
+            text = _(
+                "Save the part of the page as an image simply drawing a line from the first to the last point."
+            ),
+        },
+        {
+            icon = "eraser",
+            text = _("Eraser removes a marker completely; the text of the book will remain."),
+        },
         { icon = "list_menu", text = _("All notes are saved in synopsis of the book.") },
     }
 end
@@ -58,9 +67,18 @@ function NoteHelp:layout(sw, sh)
     local close = Icons.size("close")
     -- As high as the title; × stands up out of it, as the firmware's does
     local header_h = th
-    self.close_rel = Geom:new{ x = w - inset - dp(34), y = y + header_h - dp(2) - close.h, w = dp(34), h = close.h }
-    self.title_rel = Geom:new{ x = inset + dp(9), y = y + header_h - dp(6) - th,
-                               w = self.close_rel.x - inset - dp(9), h = th }
+    self.close_rel = Geom:new {
+        x = w - inset - dp(34),
+        y = y + header_h - dp(2) - close.h,
+        w = dp(34),
+        h = close.h,
+    }
+    self.title_rel = Geom:new {
+        x = inset + dp(9),
+        y = y + header_h - dp(6) - th,
+        w = self.close_rel.x - inset - dp(9),
+        h = th,
+    }
     y = y + header_h
     self.lines = { { x = inset, y = y, w = inner } }
     y = y + 1
@@ -69,10 +87,16 @@ function NoteHelp:layout(sw, sh)
     for i, row in ipairs(rows()) do
         local icon = Icons.size(row.icon)
         local text_x = inset + dp(9) + icon.w + dp(5)
-        local tb = TextBoxWidget:new{ text = row.text, face = face, width = w - inset - dp(5) - text_x }
+        local tb =
+            TextBoxWidget:new { text = row.text, face = face, width = w - inset - dp(5) - text_x }
         local h = math.max(tb:getSize().h, dp(54))
-        table.insert(self.rows, { icon = row.icon, icon_rect = Geom:new{ x = inset + dp(9), y = y, w = icon.w, h = h },
-                                  text = tb, text_x = text_x, text_y = y + math.floor((h - tb:getSize().h) / 2) })
+        table.insert(self.rows, {
+            icon = row.icon,
+            icon_rect = Geom:new { x = inset + dp(9), y = y, w = icon.w, h = h },
+            text = tb,
+            text_x = text_x,
+            text_y = y + math.floor((h - tb:getSize().h) / 2),
+        })
         y = y + h
         if i < #rows() then
             table.insert(self.lines, { x = inset, y = y, w = inner })
@@ -82,11 +106,12 @@ function NoteHelp:layout(sw, sh)
     if self.show_checkbox then
         table.insert(self.lines, { x = border, y = y, w = w - 2 * border })
         y = y + 1
-        self.check_rel = Geom:new{ x = border, y = y, w = w - 2 * border, h = dp(60) }
+        self.check_rel = Geom:new { x = border, y = y, w = w - 2 * border, h = dp(60) }
         y = y + dp(60)
     end
     y = y + border
-    self.dialog = Geom:new{ x = math.floor((sw - w) / 2), y = math.floor((sh - y) / 2), w = w, h = y }
+    self.dialog =
+        Geom:new { x = math.floor((sw - w) / 2), y = math.floor((sh - y) / 2), w = w, h = y }
 end
 
 function NoteHelp:paintTo(bb)
@@ -110,21 +135,39 @@ function NoteHelp:paintTo(bb)
         local tw = Draw.textWidth(text, face)
         local gap = dp(12)
         local x = d.x + r.x + math.floor((r.w - box.w - gap - tw) / 2)
-        Draw.icon(bb, self.checked and "checkbox_on" or "checkbox_off", Geom:new{ x = x, y = d.y + r.y, w = box.w, h = r.h })
-        Draw.text(bb, text, face, Geom:new{ x = x + box.w + gap, y = d.y + r.y, w = tw, h = r.h }, "left")
+        Draw.icon(
+            bb,
+            self.checked and "checkbox_on" or "checkbox_off",
+            Geom:new { x = x, y = d.y + r.y, w = box.w, h = r.h }
+        )
+        Draw.text(
+            bb,
+            text,
+            face,
+            Geom:new { x = x + box.w + gap, y = d.y + r.y, w = tw, h = r.h },
+            "left"
+        )
     end
 end
 
 function NoteHelp:freeContent()
-    for _, row in ipairs(self.rows) do row.text:free() end
+    for _, row in ipairs(self.rows) do
+        row.text:free()
+    end
 end
 
 function NoteHelp:onTap(_, ges)
     local pos = ges.pos
-    if self.check_rel and pos:intersectWith(self:abs(self.check_rel)) then return self:toggleCheck() end
+    if self.check_rel and pos:intersectWith(self:abs(self.check_rel)) then
+        return self:toggleCheck()
+    end
     -- × closes it, with room around it as the firmware's button has
     local c = self:abs(self.close_rel)
-    if pos:intersectWith(Geom:new{ x = c.x - dp(10), y = c.y - dp(10), w = c.w + dp(20), h = c.h + dp(20) }) then
+    if
+        pos:intersectWith(
+            Geom:new { x = c.x - dp(10), y = c.y - dp(10), w = c.w + dp(20), h = c.h + dp(20) }
+        )
+    then
         return self:onClose()
     end
     return true

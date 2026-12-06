@@ -5,7 +5,9 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     local function find(name)
         for _, w in ipairs(UIManager._window_stack) do
             if w.widget.name == name then return w.widget end
@@ -29,7 +31,10 @@ return function(d)
     d.wait(1)
     local bar = find("pbui_search_bar")
     d.check(bar ~= nil, "the search bar")
-    d.check(bar.bar.y + bar.bar.h <= Screen:getHeight() - bar.input:getKeyboardDimen().h + 1, "above the keyboard")
+    d.check(
+        bar.bar.y + bar.bar.h <= Screen:getHeight() - bar.input:getKeyboardDimen().h + 1,
+        "above the keyboard"
+    )
     d.shot("search-bar")
 
     -- Enter: the first match, and the box in place of KOReader's dialog
@@ -82,7 +87,10 @@ return function(d)
     -- The magnifier: the bar again, with the text
     tapCell(2)
     bar = find("pbui_search_bar")
-    d.check(bar and bar.input:getText() == "Romeo" and find("pbui_search_box") == nil, "the bar again, with the text")
+    d.check(
+        bar and bar.input:getText() == "Romeo" and find("pbui_search_box") == nil,
+        "the bar again, with the text"
+    )
     bar:onClose()
     d.wait(0.5)
 
@@ -101,8 +109,12 @@ return function(d)
     require("pbui/reader/search").find(ui, "zzqxzzqx")
     d.wait(1)
     local notice = find("pbui_notice")
-    d.check(notice ~= nil and notice.text == require("gettext")("No results in the document")
-        and find("pbui_search_box") == nil, "nothing found: the notice")
+    d.check(
+        notice ~= nil
+            and notice.text == require("gettext")("No results in the document")
+            and find("pbui_search_box") == nil,
+        "nothing found: the notice"
+    )
     d.shot("search-no-results")
     d.wait(3.2)
     d.check(find("pbui_notice") == nil, "the notice gone by itself")

@@ -3,7 +3,7 @@
 return function(d)
     local UIManager = require("ui/uimanager")
     local SettingsScreen = require("pbui/reader/settingsscreen")
-    local s = SettingsScreen:new{ ui = d.reader() }
+    local s = SettingsScreen:new { ui = d.reader() }
     s:show()
     d.wait(0.5)
     -- Find a tab whose page doesn't fit
@@ -13,7 +13,10 @@ return function(d)
         if item.sub_item_table then
             s:openPage(item)
             d.wait(0.3)
-            if s.page_buttons then found = item.text break end
+            if s.page_buttons then
+                found = item.text
+                break
+            end
             s:goToLevel(1)
             d.wait(0.3)
         end
@@ -60,8 +63,13 @@ return function(d)
     d.wait(0.5)
     local rows = s:rowRects()
     local last = rows[#rows].rect
-    d.check(last.y + last.h <= s.page_buttons.down.y, "the last row clear of the buttons: ends "
-        .. (last.y + last.h) .. ", buttons at " .. s.page_buttons.down.y)
+    d.check(
+        last.y + last.h <= s.page_buttons.down.y,
+        "the last row clear of the buttons: ends "
+            .. (last.y + last.h)
+            .. ", buttons at "
+            .. s.page_buttons.down.y
+    )
     d.shot("settings-long-end")
     s.scroll:scrollTo(flicked, "ui")
     d.wait(0.5)
@@ -69,7 +77,13 @@ return function(d)
     -- Into a page under it and back: still where it was
     local row
     for _, r in ipairs(s:rowRects()) do
-        if (r.item.sub_item_table or r.item.sub_item_table_func) and r.rect.y > s:listArea().y and not row then row = r end
+        if
+            (r.item.sub_item_table or r.item.sub_item_table_func)
+            and r.rect.y > s:listArea().y
+            and not row
+        then
+            row = r
+        end
     end
     if row then
         s:openPage(row.item)

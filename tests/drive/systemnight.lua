@@ -8,20 +8,35 @@ return function(d)
     local SystemNight = require("pbui/device/systemnight")
     local DeviceListener = require("device/devicelistener")
     local ui = d.reader()
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
-    local function night() return G_reader_settings:isTrue("night_mode") end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
+    local function night()
+        return G_reader_settings:isTrue("night_mode")
+    end
     local dark, sets = 1, 0
     SystemNight.stand_in = {
-        hw_is_screen_mode_inverted = function() return dark end,
-        hw_set_screen_mode_inverted = function(v) dark = v; sets = sets + 1 end,
+        hw_is_screen_mode_inverted = function()
+            return dark
+        end,
+        hw_set_screen_mode_inverted = function(v)
+            dark = v
+            sets = sets + 1
+        end,
     }
     local was = night()
-    if was then ui.devicelistener:onSetNightMode(false) d.wait(0.5) end
+    if was then
+        ui.devicelistener:onSetNightMode(false)
+        d.wait(0.5)
+    end
 
     -- The system dark, KOReader light: KOReader follows, without a dialog
     SystemNight.install(ui)
     d.wait(1)
-    d.check(night() and top() == ui, "night mode on, as the system, no dialog: " .. tostring(top().name))
+    d.check(
+        night() and top() == ui,
+        "night mode on, as the system, no dialog: " .. tostring(top().name)
+    )
     d.check(sets == 0, "the system left as it was")
 
     -- Toggled in KOReader: the system follows

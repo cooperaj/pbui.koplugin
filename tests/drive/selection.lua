@@ -4,9 +4,17 @@
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
-    local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
-    local function count() return #ui.annotation.annotations end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
+    local ui = setmetatable({}, {
+        __index = function(_, k)
+            return d.reader()[k]
+        end,
+    })
+    local function count()
+        return #ui.annotation.annotations
+    end
 
     d.reader():handleEvent(Event:new("GotoPage", 12))
     d.wait(1)
@@ -15,10 +23,16 @@ return function(d)
 
     -- While the long press is held: the word marked with the bar and handles, no grey fill
     d.press(x, y)
-    d.check(ui.highlight.selected_text ~= nil and top() == d.reader(), "a word selected, no popup yet")
+    d.check(
+        ui.highlight.selected_text ~= nil and top() == d.reader(),
+        "a word selected, no popup yet"
+    )
     d.shot("selection-holding")
     d.hold_move(x + 250, y)
-    d.check(#ui.highlight.selected_text.text > 0, "dragged out while held: " .. ui.highlight.selected_text.text)
+    d.check(
+        #ui.highlight.selected_text.text > 0,
+        "dragged out while held: " .. ui.highlight.selected_text.text
+    )
     d.shot("selection-holding-pan")
     d.lift(x + 250, y)
     d.wait(0.5)
@@ -44,7 +58,10 @@ return function(d)
     local ex, ey = e.x + e.w / 2, e.y + e.h / 2
     d.drag(ex, ey, ex + 200, ey)
     d.check(p.drag ~= nil, "end handle picked up")
-    d.check(#ui.highlight.selected_text.text > #word, "selection follows: " .. ui.highlight.selected_text.text)
+    d.check(
+        #ui.highlight.selected_text.text > #word,
+        "selection follows: " .. ui.highlight.selected_text.text
+    )
     d.shot("selection-dragging")
     d.release(ex + 200, ey)
     d.wait(0.5)
@@ -59,7 +76,10 @@ return function(d)
     d.drag(bx2, by2, bx2 + math.floor(first_w * 0.7), by2)
     d.release(bx2 + math.floor(first_w * 0.7), by2)
     d.wait(0.5)
-    d.check(#ui.highlight.selected_text.text < #longer, "shortened from the start: " .. ui.highlight.selected_text.text)
+    d.check(
+        #ui.highlight.selected_text.text < #longer,
+        "shortened from the start: " .. ui.highlight.selected_text.text
+    )
     -- Back to the one word, for what follows
     ui.highlight:clear()
     p:close()
@@ -86,7 +106,10 @@ return function(d)
     d.hold(x, y)
     d.wait(0.5)
     p = top()
-    d.check(p.name == "pbui_selection_popup" and p.existing and p.trash ~= nil, "the highlight's popup, with a bin")
+    d.check(
+        p.name == "pbui_selection_popup" and p.existing and p.trash ~= nil,
+        "the highlight's popup, with a bin"
+    )
     d.check(p.current_color == "green", "its colour ringed")
     d.check(count() == before + 1, "no new highlight from the long press")
     d.shot("selection-highlight")
@@ -109,7 +132,10 @@ return function(d)
     for _, a in ipairs(ui.annotation.annotations) do
         if a.color == "blue" and a.drawer then extended = a end
     end
-    d.check(extended and #extended.text > #text_before, "highlight extended: " .. tostring(extended and extended.text))
+    d.check(
+        extended and #extended.text > #text_before,
+        "highlight extended: " .. tostring(extended and extended.text)
+    )
     d.check(extended and extended.datetime == added.datetime, "its date kept")
     d.check(count() == before + 1, "still one highlight")
     p:close()
@@ -136,11 +162,15 @@ return function(d)
     local menu = top()
     d.check(menu.name == "pbui_choice" and menu.plain, "the ··· menu, as the firmware's")
     local texts = {}
-    for _, c in ipairs(menu.choices) do texts[c.text] = true end
+    for _, c in ipairs(menu.choices) do
+        texts[c.text] = true
+    end
     local _ = require("gettext")
     d.check(texts[_("Wikipedia")] and texts[_("Translate")], "KOReader's extras in it")
-    d.check(not texts[_("Highlight")] and not texts[_("Add note")] and not texts[_("Dictionary")],
-        "without what the popup does")
+    d.check(
+        not texts[_("Highlight")] and not texts[_("Add note")] and not texts[_("Dictionary")],
+        "without what the popup does"
+    )
     d.shot("selection-more")
     -- Closed by a tap outside it, which clears the selection
     d.tap(30, 30)
@@ -162,8 +192,11 @@ return function(d)
     d.tap(p.panel.x + more.dx + more.size / 2, p.panel.y + more.dy + more.size / 2)
     d.wait(1)
     menu = top()
-    d.check(menu.name == "pbui_choice" and menu.choices[1].text == require("gettext").pgettext("Highlight", "Style"),
-        "a highlight's menu starts with Style")
+    d.check(
+        menu.name == "pbui_choice"
+            and menu.choices[1].text == require("gettext").pgettext("Highlight", "Style"),
+        "a highlight's menu starts with Style"
+    )
     d.shot("selection-highlight-more")
     d.tap(30, 30)
     d.wait(0.5)
@@ -191,12 +224,21 @@ return function(d)
     ui.annotation.annotations[noted].note = "A note."
     UIManager:setDirty("all", "ui")
     d.wait(1)
-    d.check(ui.highlight:showChooseHighlightDialog({ noted }) == false, "a tap on a highlight: nothing of its own")
+    d.check(
+        ui.highlight:showChooseHighlightDialog { noted } == false,
+        "a tap on a highlight: nothing of its own"
+    )
     d.hold(x, y)
     d.wait(0.8)
     p = top()
-    d.check(p.name == "pbui_selection_popup" and p.existing, "a long press on a highlight with a note: the popup")
-    d.check(p.buttons[1].icon == "edit_comment", "its comment button edits the note: " .. tostring(p.buttons[1].icon))
+    d.check(
+        p.name == "pbui_selection_popup" and p.existing,
+        "a long press on a highlight with a note: the popup"
+    )
+    d.check(
+        p.buttons[1].icon == "edit_comment",
+        "its comment button edits the note: " .. tostring(p.buttons[1].icon)
+    )
     local tr2 = p.trash
     d.tap(p.panel.x + tr2.dx + tr2.size / 2, p.panel.y + tr2.dy + tr2.size / 2)
     d.wait(1)

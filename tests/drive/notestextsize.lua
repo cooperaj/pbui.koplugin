@@ -6,27 +6,49 @@ return function(d)
     local UIManager = require("ui/uimanager")
     local Notes = require("pbui/contents/notes")
     local Screen = require("device").screen
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
-    local function grey(x, y) return Screen.bb:getPixel(x, y):getColor8().a end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
+    local function grey(x, y)
+        return Screen.bb:getPixel(x, y):getColor8().a
+    end
     local ui = d.reader()
     G_reader_settings:delSetting(Notes.TEXT_SIZE_SETTING)
-    for i = #ui.annotation.annotations, 1, -1 do table.remove(ui.annotation.annotations, i) end
+    for i = #ui.annotation.annotations, 1, -1 do
+        table.remove(ui.annotation.annotations, i)
+    end
     ui:handleEvent(require("ui/event"):new("GotoPage", 10))
     d.wait(0.3)
     local xp = ui.document:getXPointer()
-    ui.annotation:addItem({ page = xp, pos0 = xp, pos1 = xp, drawer = "lighten", color = "yellow",
-        text = "A highlighted line of text.", chapter = "Act I", datetime = "2026-11-20 10:00:00" })
+    ui.annotation:addItem {
+        page = xp,
+        pos0 = xp,
+        pos1 = xp,
+        drawer = "lighten",
+        color = "yellow",
+        text = "A highlighted line of text.",
+        chapter = "Act I",
+        datetime = "2026-11-20 10:00:00",
+    }
     d.wait(0.5)
 
     ui.pbui:showContents("notes")
     d.wait(1)
     local c = top()
     local notes = c.tabs[3].list
-    d.check(notes:textSize() == 1 and notes:mainPt() == 7.2, "the firmware's first size to start with")
+    d.check(
+        notes:textSize() == 1 and notes:mainPt() == 7.2,
+        "the firmware's first size to start with"
+    )
     local row_y = notes.body.y
-    local function tapRect(r) d.tap(r.x + math.floor(r.w / 2), r.y + math.floor(r.h / 2)) d.wait(0.6) end
+    local function tapRect(r)
+        d.tap(r.x + math.floor(r.w / 2), r.y + math.floor(r.h / 2))
+        d.wait(0.6)
+    end
     local font
-    for _, b in ipairs(c:headerButtons()) do if b.id == "font" then font = b end end
+    for _, b in ipairs(c:headerButtons()) do
+        if b.id == "font" then font = b end
+    end
     tapRect(font.rect)
     local p = c.size_panel
     d.check(p ~= nil, "A+: the panel")
@@ -69,15 +91,23 @@ return function(d)
     tapRect(p.plus_rect)
     tapRect(p.plus_rect)
     tapRect(p.done_rect)
-    d.check(c.size_panel == nil and G_reader_settings:readSetting(Notes.TEXT_SIZE_SETTING) == 3, "✓: the third kept")
+    d.check(
+        c.size_panel == nil and G_reader_settings:readSetting(Notes.TEXT_SIZE_SETTING) == 3,
+        "✓: the third kept"
+    )
     -- An open row's text at that size
     notes.open[notes.rows[1].item] = true
     notes:refresh()
     d.wait(0.5)
-    d.check(notes.rows[1].text_box and notes.rows[1].text_box.face.orig_size ~= nil, "the open row's text made")
+    d.check(
+        notes.rows[1].text_box and notes.rows[1].text_box.face.orig_size ~= nil,
+        "the open row's text made"
+    )
     d.shot("notes-textsize-kept")
 
     c:onClose()
     G_reader_settings:delSetting(Notes.TEXT_SIZE_SETTING)
-    for i = #ui.annotation.annotations, 1, -1 do table.remove(ui.annotation.annotations, i) end
+    for i = #ui.annotation.annotations, 1, -1 do
+        table.remove(ui.annotation.annotations, i)
+    end
 end

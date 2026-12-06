@@ -111,15 +111,17 @@ function Parts.new(parts, face, bold_face, width)
         end
         if part.text:match("%s$") then spaced = true end
     end
-    self.size = Geom:new{ w = math.min(w, width), h = y + self.line_h }
+    self.size = Geom:new { w = math.min(w, width), h = y + self.line_h }
     return self
 end
 
-function Parts:getSize() return self.size end
+function Parts:getSize()
+    return self.size
+end
 
 function Parts:paintTo(bb, x, y)
     for _, word in ipairs(self.words) do
-        local tw = TextWidget:new{ text = word.text, face = word.face }
+        local tw = TextWidget:new { text = word.text, face = word.face }
         tw:paintTo(bb, x + word.x, y + word.y)
         tw:free()
     end
@@ -129,7 +131,7 @@ function Parts:free() end
 
 -- What they all are: the fade, the box at the bottom, the icon and the text --------------
 
-local Message = CheckDialog:extend{
+local Message = CheckDialog:extend {
     text = nil,
     parts = nil,
     icon = "icon_question",
@@ -139,7 +141,7 @@ local Message = CheckDialog:extend{
 --- gap to text_right, centred down the icon; returns the row's height
 function Message:layoutRow(icon_x, icon_y, gap, text_right)
     local size = Icons.size(self.icon)
-    self.icon_rel = Geom:new{ x = icon_x, y = icon_y, w = size.w, h = size.h }
+    self.icon_rel = Geom:new { x = icon_x, y = icon_y, w = size.w, h = size.h }
     local tx = icon_x + size.w + gap
     local face = self:face()
     if self.parts then
@@ -150,7 +152,8 @@ function Message:layoutRow(icon_x, icon_y, gap, text_right)
         self.textbox = TextBoxWidget:new(args)
     end
     local th = self.textbox:getSize().h
-    self.text_rel = Geom:new{ x = tx, y = icon_y + math.floor((size.h - th) / 2), w = text_right - tx, h = th }
+    self.text_rel =
+        Geom:new { x = tx, y = icon_y + math.floor((size.h - th) / 2), w = text_right - tx, h = th }
     return math.max(size.h, th)
 end
 
@@ -167,7 +170,7 @@ end
 
 --- The box, w by h, centred across, its bottom `bottom` above the screen's
 function Message:place(sw, sh, w, h, bottom)
-    self.dialog = Geom:new{ x = math.floor((sw - w) / 2), y = sh - bottom - h, w = w, h = h }
+    self.dialog = Geom:new { x = math.floor((sw - w) / 2), y = sh - bottom - h, w = w, h = h }
 end
 
 -- The text's face: the firmware's Body by default
@@ -188,13 +191,15 @@ end
 -- Gone after a while: the notice and the info message ----------------------------------
 
 -- Closes itself `timeout` seconds after it's shown, or at a tap anywhere; no buttons
-local Timed = Message:extend{
+local Timed = Message:extend {
     timeout = 2,
 }
 
 function Timed:init()
     CheckDialog.init(self)
-    self.autohide = function() self:onClose() end
+    self.autohide = function()
+        self:onClose()
+    end
     UIManager:scheduleIn(self.timeout, self.autohide)
 end
 
@@ -215,20 +220,27 @@ end
 
 -- Two buttons along the bottom: cancel on the left, the action on the right --------------
 
-local Ask = Message:extend{
+local Ask = Message:extend {
     icon = "icon_question",
 }
 
 function Ask:init()
     CheckDialog.init(self)
-    self:keys{ Cancel = "Back" }
+    self:keys { Cancel = "Back" }
 end
 
 --- The buttons (buttonrow.lua) `bh` high from `by` down, inside a border `inset` thick,
 --- meeting at the middle of the box
 function Ask:layoutButtons(w, by, bh, inset, labels)
     if self.buttons then self.buttons:free() end
-    self.buttons = ButtonRow.new{ w = w, border = inset, y = by - 1, labels = labels, face = self:face(), min_h = bh }
+    self.buttons = ButtonRow.new {
+        w = w,
+        border = inset,
+        y = by - 1,
+        labels = labels,
+        face = self:face(),
+        min_h = bh,
+    }
     self.cells = self.buttons.cells
     self.buttons_y, self.mid_x = by, self.cells[2].rel.x - 1
 end
@@ -256,7 +268,11 @@ end
 
 function Ask:onTap(_, ges)
     local i, r = self.buttons:at(self.dialog, ges.pos)
-    if i then return self:press(i, r, function() self:choose(i) end) end
+    if i then
+        return self:press(i, r, function()
+            self:choose(i)
+        end)
+    end
     return true
 end
 
@@ -267,7 +283,7 @@ end
 
 -- The native question: NO | YES -----------------------------------------------------------
 
-local Question = Ask:extend{
+local Question = Ask:extend {
     name = "pbui_question",
     -- Lines dp(19.3) apart, as the captures' (42 px)
     line_pitch = dp(19.3),
@@ -283,7 +299,13 @@ function Question:layout(sw, sh)
     self.border = dp(4.32)
     self:layoutRow(dp(29), dp(46.5), dp(50.5), w - dp(30))
     local bh = dp(54.7)
-    self:layoutButtons(w, h - self.border - bh, bh, self.border, { self.no_text or _("No"), self.yes_text or _("Yes") })
+    self:layoutButtons(
+        w,
+        h - self.border - bh,
+        bh,
+        self.border,
+        { self.no_text or _("No"), self.yes_text or _("Yes") }
+    )
     self:place(sw, sh, w, h, dp(60))
 end
 
@@ -293,7 +315,7 @@ end
 -- face; as high as the icon and dp(46.5) above and below it (389 px), on screen about 3
 -- seconds.
 
-local Notice = Timed:extend{
+local Notice = Timed:extend {
     name = "pbui_notice",
     icon = "icon_information",
     line_pitch = Question.line_pitch,
@@ -311,7 +333,7 @@ end
 
 -- The shared controls' ConfirmationDialog: CANCEL | OK ----------------------------------
 
-local Confirm = Ask:extend{
+local Confirm = Ask:extend {
     name = "pbui_confirm",
     cancel_text = nil,
     ok_text = nil,
@@ -330,13 +352,19 @@ function Confirm:layout(sw, sh)
     self.icon_rel.y, self.text_rel.y = self.icon_rel.y + border, self.text_rel.y + border
     local bh = dp(56)
     local by = border + content_h + 1
-    self:layoutButtons(w, by, bh, border, { self.cancel_text or _("Cancel"), self.ok_text or _("OK") })
+    self:layoutButtons(
+        w,
+        by,
+        bh,
+        border,
+        { self.cancel_text or _("Cancel"), self.ok_text or _("OK") }
+    )
     self:place(sw, sh, w, by + bh + border, dp(55.46))
 end
 
 -- The info message ----------------------------------------------------------------------
 
-local Info = Timed:extend{
+local Info = Timed:extend {
     name = "pbui_info",
     icon = "icon_information",
     -- Seconds until it closes by itself (InfoMessage's autohideInterval)
@@ -378,15 +406,20 @@ end
 --- deletes: captures `dict-icon-delete-note`, `dict-icon-delete-context`).
 function PbMessage.question(args)
     return show(Question, {
-        text = args.text, on_ok = args.on_yes, on_cancel = args.on_no,
-        no_text = args.no_text, yes_text = args.yes_text,
+        text = args.text,
+        on_ok = args.on_yes,
+        on_cancel = args.on_no,
+        no_text = args.no_text,
+        yes_text = args.yes_text,
     }, args.skippable)
 end
 
 -- A timed message's args, its icon named in ICONS made the theme's
 local function withIcon(args)
     local copy = {}
-    for k, v in pairs(args) do copy[k] = v end
+    for k, v in pairs(args) do
+        copy[k] = v
+    end
     copy.icon = ICONS[args.icon or "information"] or args.icon
     return copy
 end

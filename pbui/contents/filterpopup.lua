@@ -33,14 +33,13 @@ local Theme = require("pbui/base/theme")
 
 local dp, fd = Theme.dp, Theme.fromDesign
 
-local FilterPopup = Choice:extend{
+local FilterPopup = Choice:extend {
     name = "pbui_filter_popup",
     -- The header button it opens under, kept unfaded
     below = nil,
     -- A header above the choices, in capitals
     header = nil,
 }
-
 
 local function iconW(name)
     return Icons.size(name).w
@@ -108,7 +107,7 @@ function FilterPopup:init()
     px = math.max(dp(8), math.min(sw - dp(8) - pw, px))
     local py = b and (b.y + b.h - dp(2)) or math.floor((sh - ph) / 2)
     py = math.max(dp(8), math.min(sh - dp(8) - ph, py))
-    self.popup = Geom:new{ x = px, y = py, w = pw, h = ph }
+    self.popup = Geom:new { x = px, y = py, w = pw, h = ph }
     self.row = nil
 end
 
@@ -142,16 +141,24 @@ function FilterPopup:paintTo(bb)
     local inner_l, inner_r = p.x + border + self.inset, p.x + p.w - border - self.inset
     if self.header then
         local th = math.floor(face.size * 1.4)
-        Draw.text(bb, self.header:upper(), face, Geom:new{ x = p.x, y = p.y + border + self.header_h - fd(20) - th, w = p.w, h = th })
+        Draw.text(
+            bb,
+            self.header:upper(),
+            face,
+            Geom:new { x = p.x, y = p.y + border + self.header_h - fd(20) - th, w = p.w, h = th }
+        )
         Draw.fill(bb, inner_l, p.y + border + self.header_h - 1, inner_r - inner_l, 1, Theme.BLACK)
     end
     if self.plain then return self:paintMenu(bb) end
     for i, c in ipairs(self.choices) do
         local r = self:itemRect(i)
         if not self.plain then
-            Draw.icon(bb, c.checked and "radiobtn_checked" or "radiobtn",
-                Geom:new{ x = p.x + self.radio_x, y = r.y, w = self.radio_w, h = r.h })
-            local ir = Geom:new{ x = p.x + self.icon_x, y = r.y, w = self.icon_w, h = r.h }
+            Draw.icon(
+                bb,
+                c.checked and "radiobtn_checked" or "radiobtn",
+                Geom:new { x = p.x + self.radio_x, y = r.y, w = self.radio_w, h = r.h }
+            )
+            local ir = Geom:new { x = p.x + self.icon_x, y = r.y, w = self.icon_w, h = r.h }
             if c.swatches then
                 paintSwatches(bb, c.swatches, ir)
             elseif c.icon then
@@ -159,21 +166,37 @@ function FilterPopup:paintTo(bb)
             end
             if c.badge then
                 -- A small colour spot at the icon's top left (the firmware's small_circle)
-                Draw.circle(bb, ir.x + dp(14), r.y + math.floor((r.h - self.icon_w) / 2) + dp(14), dp(7), c.badge)
+                Draw.circle(
+                    bb,
+                    ir.x + dp(14),
+                    r.y + math.floor((r.h - self.icon_w) / 2) + dp(14),
+                    dp(7),
+                    c.badge
+                )
             end
         end
         local right = inner_r
         if c.sublist then
-            Draw.icon(bb, "desktop_arrow_right", Geom:new{ x = right - self.arrow_w, y = r.y, w = self.arrow_w, h = r.h })
+            Draw.icon(
+                bb,
+                "desktop_arrow_right",
+                Geom:new { x = right - self.arrow_w, y = r.y, w = self.arrow_w, h = r.h }
+            )
             right = right - self.arrow_w - dp(12)
         end
         if c.count then
             local count = "(" .. c.count .. ")"
             local cw = Draw.textWidth(count, face)
-            Draw.text(bb, count, face, Geom:new{ x = right - cw, y = r.y, w = cw, h = r.h })
+            Draw.text(bb, count, face, Geom:new { x = right - cw, y = r.y, w = cw, h = r.h })
             right = right - cw - dp(12)
         end
-        Draw.text(bb, c.text, face, Geom:new{ x = p.x + self.text_x, y = r.y, w = right - (p.x + self.text_x), h = r.h }, "left")
+        Draw.text(
+            bb,
+            c.text,
+            face,
+            Geom:new { x = p.x + self.text_x, y = r.y, w = right - (p.x + self.text_x), h = r.h },
+            "left"
+        )
         if i < #self.choices then
             Draw.fill(bb, inner_l, r.y + r.h - 1, inner_r - inner_l, 1, Theme.BLACK)
         end
@@ -194,11 +217,24 @@ function FilterPopup:paintMenu(bb)
         if chosen then
             Draw.roundedRect(bb, block_l, r.y, block_r - block_l, r.h, Theme.BLACK, dp(5.4))
         end
-        Draw.text(bb, c.text, self.face, Geom:new{ x = p.x + self.text_x, y = r.y, w = p.w - 2 * self.text_x, h = r.h },
-            "left", chosen and Theme.WHITE or Theme.BLACK)
-        local next_chosen = self.choices[i + 1] and (self.choices[i + 1].checked or self.pressed == i + 1)
+        Draw.text(
+            bb,
+            c.text,
+            self.face,
+            Geom:new { x = p.x + self.text_x, y = r.y, w = p.w - 2 * self.text_x, h = r.h },
+            "left",
+            chosen and Theme.WHITE or Theme.BLACK
+        )
+        local next_chosen = self.choices[i + 1]
+            and (self.choices[i + 1].checked or self.pressed == i + 1)
         if i < #self.choices and not chosen and not next_chosen then
-            Draw.dottedLine(bb, block_l + dp(5.4), r.y + r.h - 1, block_r - block_l - 2 * dp(5.4), Theme.BLACK)
+            Draw.dottedLine(
+                bb,
+                block_l + dp(5.4),
+                r.y + r.h - 1,
+                block_r - block_l - 2 * dp(5.4),
+                Theme.BLACK
+            )
         end
     end
 end
@@ -208,13 +244,13 @@ function FilterPopup:openSublist(c)
     -- Over the same faded screen: this one's fade handed on, the screen beneath not drawn again
     local fader = self.fader
     self.fader = nil
-    FilterPopup:new{
+    FilterPopup:new({
         fader = fader,
         choices = c.sublist,
         below = self.below,
         on_choose = self.on_choose,
         on_cancel = self.on_cancel,
-    }:show()
+    }):show()
 end
 
 return FilterPopup

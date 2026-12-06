@@ -27,7 +27,7 @@ local Theme = require("pbui/base/theme")
 
 local fd = Theme.fromDesign
 
-local DefSelect = DictPanel:extend{
+local DefSelect = DictPanel:extend {
     name = "pbui_def_select",
     -- { { pos = "Noun", senses = { text, ... } }, ... }, from Gcide.parse
     groups = nil,
@@ -70,7 +70,8 @@ function DefSelect:layoutHeader()
     else
         x = Theme.dp(14)
     end
-    self.title_rect = Geom:new{ x = x, y = self.header.y, w = self.exit_line.x - fd(16) - x, h = self.header.h }
+    self.title_rect =
+        Geom:new { x = x, y = self.header.y, w = self.exit_line.x - fd(16) - x, h = self.header.h }
 end
 
 function DefSelect:paintHeader(bb)
@@ -98,20 +99,28 @@ function DefSelect:renderContent()
     for _, it in ipairs(self.items) do
         if it.pos ~= last_pos then
             if last_pos then y = y + fd(16) end
-            local head = TextBoxWidget:new{ text = it.pos, face = italic, width = cw, fgcolor = GREY }
+            local head =
+                TextBoxWidget:new { text = it.pos, face = italic, width = cw, fgcolor = GREY }
             table.insert(parts, { widget = head, x = 0, y = y })
             y = y + head:getSize().h
             last_pos = it.pos
         end
-        local tb = TextBoxWidget:new{ text = it.text, face = face, width = cw - text_x }
+        local tb = TextBoxWidget:new { text = it.text, face = face, width = cw - text_x }
         local th = tb:getSize().h
         local line_h = tb.line_height_px or face.size
         local h = math.max(th, box.h)
         -- The box against the first line, or centred on a single line
-        local box_y = th > box.h and y + math.max(0, math.floor((line_h - box.h) / 2)) or y + math.floor((h - box.h) / 2)
+        local box_y = th > box.h and y + math.max(0, math.floor((line_h - box.h) / 2))
+            or y + math.floor((h - box.h) / 2)
         table.insert(parts, { widget = tb, x = text_x, y = y + math.floor((h - th) / 2) })
-        table.insert(parts, { icon = it.selected and "marginless_checkbox_square_on" or "marginless_checkbox_square_off",
-                              x = 0, y = box_y, w = box.w, h = box.h })
+        table.insert(parts, {
+            icon = it.selected and "marginless_checkbox_square_on"
+                or "marginless_checkbox_square_off",
+            x = 0,
+            y = box_y,
+            w = box.w,
+            h = box.h,
+        })
         it.y, it.h = y, h
         y = y + h
     end
@@ -122,7 +131,7 @@ function DefSelect:renderContent()
             p.widget:paintTo(bb, p.x, p.y)
             p.widget:free()
         else
-            Draw.icon(bb, p.icon, Geom:new{ x = p.x, y = p.y, w = p.w, h = p.h })
+            Draw.icon(bb, p.icon, Geom:new { x = p.x, y = p.y, w = p.w, h = p.h })
         end
     end
     self.content = bb
@@ -150,7 +159,9 @@ end
 function DefSelect:onButton(b)
     if b.action == "all" then
         local all = self:selectedCount() == #self.items
-        for _, it in ipairs(self.items) do it.selected = not all end
+        for _, it in ipairs(self.items) do
+            it.selected = not all
+        end
         self:refreshAll()
     elseif b.action == "done" then
         local chosen = {}

@@ -26,9 +26,9 @@ back.
 local Blitbuffer = require("ffi/blitbuffer")
 local bit = require("bit")
 local jutil = require("jit.util")
-local vmdef = require("jit.vmdef")
 local logger = require("logger")
 local time = require("ui/time")
+local vmdef = require("jit.vmdef")
 
 local JitGuard = {}
 
@@ -37,11 +37,17 @@ for i = 0, #vmdef.bcnames / 6 - 1 do
     OP[vmdef.bcnames:sub(i * 6 + 1, i * 6 + 6):gsub(" +$", "")] = i
 end
 -- What LuaJIT patches a blacklisted function's head or loop to
-local BLACKLISTED = { [OP.IFUNCF] = true, [OP.IFUNCV] = true, [OP.IFORL] = true, [OP.IITERL] = true, [OP.ILOOP] = true }
+local BLACKLISTED = {
+    [OP.IFUNCF] = true,
+    [OP.IFUNCV] = true,
+    [OP.IFORL] = true,
+    [OP.IITERL] = true,
+    [OP.ILOOP] = true,
+}
 -- A function's head and its loops, in any of their states (plain, compiled, blacklisted)
 local WATCHED_OPS = {}
-for _, base in ipairs({ "FUNCF", "FUNCV", "FORL", "ITERL", "LOOP" }) do
-    for _, prefix in ipairs({ "", "I", "J" }) do
+for _, base in ipairs { "FUNCF", "FUNCV", "FORL", "ITERL", "LOOP" } do
+    for _, prefix in ipairs { "", "I", "J" } do
         local op = OP[prefix .. base]
         if op then WATCHED_OPS[op] = true end
     end
@@ -54,23 +60,37 @@ end
 
 -- One of each buffer type, and one colour of each type: their methods are the helpers.
 -- The buffers are freed by freeSamples.
-local BUFFER_TYPES = { Blitbuffer.TYPE_BB4, Blitbuffer.TYPE_BB8, Blitbuffer.TYPE_BB8A,
-                       Blitbuffer.TYPE_BBRGB16, Blitbuffer.TYPE_BBRGB24, Blitbuffer.TYPE_BBRGB32 }
+local BUFFER_TYPES = {
+    Blitbuffer.TYPE_BB4,
+    Blitbuffer.TYPE_BB8,
+    Blitbuffer.TYPE_BB8A,
+    Blitbuffer.TYPE_BBRGB16,
+    Blitbuffer.TYPE_BBRGB24,
+    Blitbuffer.TYPE_BBRGB32,
+}
 local function samples()
     local values = {}
     for _, t in ipairs(BUFFER_TYPES) do
         values[#values + 1] = Blitbuffer.new(1, 1, t)
     end
-    for _, c in ipairs({ Blitbuffer.Color4L(0), Blitbuffer.Color4U(0), Blitbuffer.Color8(0),
-                         Blitbuffer.Color8A(0, 0), Blitbuffer.ColorRGB16(0),
-                         Blitbuffer.ColorRGB24(0, 0, 0), Blitbuffer.ColorRGB32(0, 0, 0, 0) }) do
+    for _, c in ipairs {
+        Blitbuffer.Color4L(0),
+        Blitbuffer.Color4U(0),
+        Blitbuffer.Color8(0),
+        Blitbuffer.Color8A(0, 0),
+        Blitbuffer.ColorRGB16(0),
+        Blitbuffer.ColorRGB24(0, 0, 0),
+        Blitbuffer.ColorRGB32(0, 0, 0, 0),
+    } do
         values[#values + 1] = c
     end
     return values
 end
 
 local function freeSamples(values)
-    for i = 1, #BUFFER_TYPES do values[i]:free() end
+    for i = 1, #BUFFER_TYPES do
+        values[i]:free()
+    end
 end
 
 local function isBlitbufferFunction(f)
@@ -81,10 +101,27 @@ end
 
 -- The helpers every pixel of a Lua copy or fill goes through, and its pixel loops
 JitGuard.WATCHED = {
-    "getInverse", "getRotation", "getPhysicalCoordinates", "getPixelP", "getPixel", "setPixel",
-    "setPixelBlend", "setPixelMultiply", "blitDefault", "paintRect",
-    "invert", "set", "blend", "mul", "getColorRGB24", "getColorRGB32", "getColor8",
-    "getR", "getG", "getB", "getAlpha",
+    "getInverse",
+    "getRotation",
+    "getPhysicalCoordinates",
+    "getPixelP",
+    "getPixel",
+    "setPixel",
+    "setPixelBlend",
+    "setPixelMultiply",
+    "blitDefault",
+    "paintRect",
+    "invert",
+    "set",
+    "blend",
+    "mul",
+    "getColorRGB24",
+    "getColorRGB32",
+    "getColor8",
+    "getR",
+    "getG",
+    "getB",
+    "getAlpha",
 }
 
 -- Every function defined in ffi/blitbuffer.lua: its methods are in ffi metatypes, out of
@@ -101,7 +138,9 @@ local function allFunctions()
         end
     end
     local names = {}
-    for _, n in ipairs(JitGuard.WATCHED) do names[n] = true end
+    for _, n in ipairs(JitGuard.WATCHED) do
+        names[n] = true
+    end
     local path = package.searchpath("ffi/blitbuffer", package.path)
     if path then
         for line in io.lines(path) do
@@ -113,11 +152,15 @@ local function allFunctions()
     local values = samples()
     for _, v in ipairs(values) do
         for n in pairs(names) do
-            local ok, f = pcall(function() return v[n] end)
+            local ok, f = pcall(function()
+                return v[n]
+            end)
             if ok then add(f) end
         end
     end
-    for _, v in pairs(Blitbuffer) do add(v) end
+    for _, v in pairs(Blitbuffer) do
+        add(v)
+    end
     freeSamples(values)
     all_functions = found
     return found
@@ -132,7 +175,9 @@ local function watchedPlaces()
     local values = samples()
     for _, v in ipairs(values) do
         for _, n in ipairs(JitGuard.WATCHED) do
-            local ok, f = pcall(function() return v[n] end)
+            local ok, f = pcall(function()
+                return v[n]
+            end)
             if ok and isBlitbufferFunction(f) and not seen[f] then
                 seen[f] = true
                 local pcs = {}
@@ -172,7 +217,9 @@ end
 --- compile afresh. Returns how many functions there were.
 function JitGuard.reenable()
     local fns = allFunctions()
-    for _, f in ipairs(fns) do jit.on(f) end
+    for _, f in ipairs(fns) do
+        jit.on(f)
+    end
     jit.flush()
     return #fns
 end
@@ -197,19 +244,26 @@ function JitGuard.check()
         if last_heal and now - last_heal > MAX_GAP then gap = MIN_GAP end
         return false
     end
-    if last_heal and now - last_heal < 2 * gap then
-        gap = math.min(gap * 2, MAX_GAP)
-    end
+    if last_heal and now - last_heal < 2 * gap then gap = math.min(gap * 2, MAX_GAP) end
     last_heal = now
     local n = JitGuard.reenable()
-    logger.warn("pbui: LuaJIT had blacklisted", table.concat(list, ", "),
-        "- re-enabled", n, "blitbuffer functions and flushed; next heal at least", gap, "s on")
+    logger.warn(
+        "pbui: LuaJIT had blacklisted",
+        table.concat(list, ", "),
+        "- re-enabled",
+        n,
+        "blitbuffer functions and flushed; next heal at least",
+        gap,
+        "s on"
+    )
     if JitGuard.NOTIFY then
         local UIManager = require("ui/uimanager")
         UIManager:nextTick(function()
             local InfoMessage = require("ui/widget/infomessage")
-            UIManager:show(InfoMessage:new{
-                text = "pbui JitGuard healed: " .. table.concat(list, ", ") .. "\n" .. os.date("%H:%M:%S"),
+            UIManager:show(InfoMessage:new {
+                text = "pbui JitGuard healed: " .. table.concat(list, ", ") .. "\n" .. os.date(
+                    "%H:%M:%S"
+                ),
                 timeout = 4,
             })
         end)

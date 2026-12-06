@@ -3,7 +3,9 @@
 return function(d)
     local Device = require("device")
     local UIManager = require("ui/uimanager")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     local powerd = Device:getPowerDevice()
 
     d.tap(632, 840)
@@ -37,19 +39,27 @@ return function(d)
             if v < darkest then darkest = v end
         end
     end
-    d.check(darkest >= 120 and darkest <= 135, "beneath is faded once (darkest grey " .. darkest .. ")")
+    d.check(
+        darkest >= 120 and darkest <= 135,
+        "beneath is faded once (darkest grey " .. darkest .. ")"
+    )
 
     if panel.has_frontlight then
         -- The switch turns the light off and on
-        if not powerd:isFrontlightOn() then d.tap(1100, 450); d.wait(0.5) end
+        if not powerd:isFrontlightOn() then
+            d.tap(1100, 450)
+            d.wait(0.5)
+        end
         d.check(powerd:isFrontlightOn(), "the light is on")
         local c = panel.controls[1]
         local x0, x1 = c.slider:ends()
         local y = c.slider.rect.y + c.slider.rect.h / 2
         local lo, hi = panel:range(c.id)
         local function near(v, f, what)
-            d.check(math.abs(v - (lo + f * (hi - lo))) <= (hi - lo) * 0.03,
-                what .. ": brightness " .. v .. ", expected about " .. (lo + f * (hi - lo)))
+            d.check(
+                math.abs(v - (lo + f * (hi - lo))) <= (hi - lo) * 0.03,
+                what .. ": brightness " .. v .. ", expected about " .. (lo + f * (hi - lo))
+            )
         end
 
         -- Dragging the brightness slider changes the light as it goes, and where it's let go
@@ -73,19 +83,27 @@ return function(d)
         d.wait(0.5)
         d.check(not powerd:isFrontlightOn(), "the switch turned the light off")
         d.shot("panel-light-off")
-        d.check(math.abs(c.slider:xAt(panel:fraction(c.id)) - c.slider:xAt(0)) > 10,
-            "the brightness still shows its level while the light's off")
+        d.check(
+            math.abs(c.slider:xAt(panel:fraction(c.id)) - c.slider:xAt(0)) > 10,
+            "the brightness still shows its level while the light's off"
+        )
         local off = powerd:frontlightIntensity()
         d.tap(c.plus.x + 50, c.plus.y + 50)
         d.wait(0.3)
-        d.check(not powerd:isFrontlightOn() and powerd:frontlightIntensity() == off, "plus does nothing while it's off")
+        d.check(
+            not powerd:isFrontlightOn() and powerd:frontlightIntensity() == off,
+            "plus does nothing while it's off"
+        )
         d.tap(1100, 450)
         d.wait(0.5)
         d.check(powerd:isFrontlightOn(), "and on again")
 
         -- Dragging all the way down dims it, but leaves it on and adjustable
         d.pan(x0 + (x1 - x0) * 0.5, y, x0 - 50, y)
-        d.check(powerd:isFrontlightOn(), "the slider's far left leaves the light on (" .. powerd:frontlightIntensity() .. ")")
+        d.check(
+            powerd:isFrontlightOn(),
+            "the slider's far left leaves the light on (" .. powerd:frontlightIntensity() .. ")"
+        )
         d.tap(c.plus.x + 50, c.plus.y + 50)
         d.wait(0.3)
         d.check(powerd:frontlightIntensity() > lo + 1, "and plus still works")
@@ -115,7 +133,10 @@ return function(d)
             d.check(panel:controlEnabled(w), "and the warmth slider works")
             d.tap(w.auto.text.x + w.auto.text.w / 2, w.auto.text.y + w.auto.text.h / 2)
             d.wait(0.5)
-            d.check(aw.activate ~= 0 and aw.control_warmth, "Auto turned auto warmth on (mode " .. aw.activate .. ")")
+            d.check(
+                aw.activate ~= 0 and aw.control_warmth,
+                "Auto turned auto warmth on (mode " .. aw.activate .. ")"
+            )
             d.check(not panel:controlEnabled(w), "and greyed the warmth slider")
             d.shot("panel-auto")
             local warmth = powerd:frontlightWarmth()

@@ -27,8 +27,8 @@ function PageButtons:new(area)
     o.h = PageButtons.height()
     o.w = Theme.dp(82)
     local y = area.y + area.h - o.h
-    o.up = Geom:new{ x = area.x, y = y, w = o.w, h = o.h }
-    o.down = Geom:new{ x = area.x + area.w - o.w, y = y, w = o.w, h = o.h }
+    o.up = Geom:new { x = area.x, y = y, w = o.w, h = o.h }
+    o.down = Geom:new { x = area.x + area.w - o.w, y = y, w = o.w, h = o.h }
     return o
 end
 
@@ -45,8 +45,18 @@ local function paintButton(bb, rect, inner_left, icon, pressed)
     Draw.fill(bb, side_x, rect.y, 1, rect.h, color)
     -- Round the corner where they meet: the square corner cleared outside a quarter circle
     local n = r + 1
-    Draw.corner(bb, inner_left and rect.x or rect.x + rect.w - n, rect.y, r, n, not inner_left, false,
-        color, nil, Theme.WHITE)
+    Draw.corner(
+        bb,
+        inner_left and rect.x or rect.x + rect.w - n,
+        rect.y,
+        r,
+        n,
+        not inner_left,
+        false,
+        color,
+        nil,
+        Theme.WHITE
+    )
     Draw.icon(bb, icon, rect)
 end
 

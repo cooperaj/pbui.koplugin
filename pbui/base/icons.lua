@@ -10,10 +10,10 @@ every model's theme draws them at that density is unchecked.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
-local ffi = require("ffi")
-local InkView = require("pbui/base/inkview")
 local Geom = require("ui/geometry")
 local ImageWidget = require("ui/widget/imagewidget")
+local InkView = require("pbui/base/inkview")
+local ffi = require("ffi")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 
@@ -25,7 +25,9 @@ local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/pbui/base/[^/]*$")
 local png_dir = Theme.device_dir .. "/icons/png"
 
 local function getInkView()
-    return InkView.load("theme icons", [[
+    return InkView.load(
+        "theme icons",
+        [[
         typedef struct pbui_ibitmap_s {
             unsigned short width;
             unsigned short height;
@@ -35,7 +37,9 @@ local function getInkView()
         } pbui_ibitmap;
         pbui_ibitmap *GetResource(const char *name, const pbui_ibitmap *deflt);
         void free(void *ptr);
-    ]], { "GetResource" })
+    ]],
+        { "GetResource" }
+    )
 end
 
 -- An ibitmap as a greyscale blitbuffer, transparent pixels white. setPixel is safe here:
@@ -49,8 +53,15 @@ local function fromIBitmap(bmp)
     local w, h, scanline = bmp.width, bmp.height, bmp.scanline
     local known = depth == 1 or depth == 2 or depth == 4 or depth == 8 or depth == 24 or depth == 32
     local min_scanline = math.floor((w * depth + 7) / 8)
-    if not known or w == 0 or h == 0 or w > 4096 or h > 4096
-            or scanline < min_scanline or scanline > min_scanline + 8 then
+    if
+        not known
+        or w == 0
+        or h == 0
+        or w > 4096
+        or h > 4096
+        or scanline < min_scanline
+        or scanline > min_scanline + 8
+    then
         return nil -- a resource that isn't an image
     end
     local bb = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
@@ -66,14 +77,24 @@ local function fromIBitmap(bmp)
             local grey
             if depth <= 8 then
                 local b = x * depth
-                local value = bit.band(bit.rshift(row[math.floor(b / 8)], 8 - depth - b % 8), bit.lshift(1, depth) - 1)
+                local value = bit.band(
+                    bit.rshift(row[math.floor(b / 8)], 8 - depth - b % 8),
+                    bit.lshift(1, depth) - 1
+                )
                 grey = math.floor(value * 255 / (bit.lshift(1, depth) - 1))
             else
                 local n = depth / 8
                 local r, g, b = row[x * n], row[x * n + 1], row[x * n + 2]
                 grey = math.floor(0.299 * r + 0.587 * g + 0.114 * b + 0.5)
             end
-            if has_mask and bit.band(bit.rshift(mask[mask_scanline * y + math.floor(x / 8)], 7 - x % 8), 1) == 0 then
+            if
+                has_mask
+                and bit.band(
+                        bit.rshift(mask[mask_scanline * y + math.floor(x / 8)], 7 - x % 8),
+                        1
+                    )
+                    == 0
+            then
                 grey = 255
             end
             out_row[x] = grey
@@ -95,13 +116,9 @@ local function load(name)
         end
     end
     local png = png_dir .. "/" .. name .. ".png"
-    if lfs.attributes(png, "mode") == "file" then
-        return { file = png }
-    end
+    if lfs.attributes(png, "mode") == "file" then return { file = png } end
     local svg = plugin_dir .. "/icons/" .. name .. ".svg"
-    if lfs.attributes(svg, "mode") == "file" then
-        return { file = svg, svg = true }
-    end
+    if lfs.attributes(svg, "mode") == "file" then return { file = svg, svg = true } end
     logger.warn("pbui: no icon", name)
     return false
 end
@@ -110,8 +127,11 @@ local widgets = {}
 
 -- Bytes a pixel, for the types turned a byte at a time
 local BYTES = {
-    [Blitbuffer.TYPE_BB8] = 1, [Blitbuffer.TYPE_BB8A] = 2, [Blitbuffer.TYPE_BBRGB16] = 2,
-    [Blitbuffer.TYPE_BBRGB24] = 3, [Blitbuffer.TYPE_BBRGB32] = 4,
+    [Blitbuffer.TYPE_BB8] = 1,
+    [Blitbuffer.TYPE_BB8A] = 2,
+    [Blitbuffer.TYPE_BBRGB16] = 2,
+    [Blitbuffer.TYPE_BBRGB24] = 3,
+    [Blitbuffer.TYPE_BBRGB32] = 4,
 }
 
 --- The icon's size, or w x h (an icon_size square by default) if there's no such icon.
@@ -119,7 +139,7 @@ function Icons.size(name, w, h)
     local icon = Icons.widget(name)
     if icon then return icon:getSize() end
     w = w or Theme.icon_size
-    return Geom:new{ w = w, h = h or w }
+    return Geom:new { w = w, h = h or w }
 end
 
 --- An ImageWidget for the icon, or nil if there's no such icon. Widgets are kept and
@@ -138,7 +158,7 @@ function Icons.widget(name, w, h)
     local scale = Theme.dp_scale / Theme.ICON_DP_SCALE
     local widget
     if icon.image then
-        widget = ImageWidget:new{
+        widget = ImageWidget:new {
             image = icon.image,
             image_disposable = false,
             -- Icons invert with the rest of the screen in night mode, as KOReader's do
@@ -147,7 +167,7 @@ function Icons.widget(name, w, h)
             scale_factor = math.abs(scale - 1) > 0.01 and scale or nil,
         }
     else
-        widget = ImageWidget:new{
+        widget = ImageWidget:new {
             file = icon.file,
             alpha = true,
             original_in_nightmode = false,
@@ -185,7 +205,7 @@ function Icons.invertedWidget(name)
     bb:fill(Blitbuffer.COLOR_WHITE)
     icon:paintTo(bb, 0, 0)
     bb:invertRect(0, 0, size.w, size.h)
-    inverted[name] = ImageWidget:new{
+    inverted[name] = ImageWidget:new {
         image = bb,
         image_disposable = false,
         original_in_nightmode = false,
@@ -217,14 +237,21 @@ function Icons.turnedWidget(name, turn, mirror)
     local src = icon._bb
     local w, h = src:getWidth(), src:getHeight()
     local tw, th = w, h
-    if turn % 2 == 1 then tw, th = h, w end
+    if turn % 2 == 1 then
+        tw, th = h, w
+    end
     local bb = Blitbuffer.new(tw, th, src:getType())
     local function place(x, y)
         local mx = mirror and (w - 1 - x) or x
-        if turn == 0 then return mx, y
-        elseif turn == 1 then return h - 1 - y, mx
-        elseif turn == 2 then return w - 1 - mx, h - 1 - y
-        else return y, w - 1 - mx end
+        if turn == 0 then
+            return mx, y
+        elseif turn == 1 then
+            return h - 1 - y, mx
+        elseif turn == 2 then
+            return w - 1 - mx, h - 1 - y
+        else
+            return y, w - 1 - mx
+        end
     end
     local n = BYTES[src:getType()]
     if n and src:getRotation() == 0 and src:getInverse() == 0 then
@@ -235,7 +262,9 @@ function Icons.turnedWidget(name, turn, mirror)
             for x = 0, w - 1 do
                 local dx, dy = place(x, y)
                 local s, d = sp + y * ss + x * n, dp + dy * ds + dx * n
-                for k = 0, n - 1 do d[k] = s[k] end
+                for k = 0, n - 1 do
+                    d[k] = s[k]
+                end
             end
         end
     else
@@ -246,7 +275,7 @@ function Icons.turnedWidget(name, turn, mirror)
             end
         end
     end
-    transformed[key] = ImageWidget:new{
+    transformed[key] = ImageWidget:new {
         image = bb,
         image_disposable = false,
         alpha = true,

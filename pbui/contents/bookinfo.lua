@@ -28,9 +28,9 @@ local ReadCollection = require("readcollection")
 local RenderImage = require("ui/renderimage")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
+local _ = require("gettext")
 local lfs = require("libs/libkoreader-lfs")
 local util = require("util")
-local _ = require("gettext")
 
 local Book = require("pbui/base/book")
 local Choice = require("pbui/widgets/choice")
@@ -45,7 +45,7 @@ local dp = Theme.dp
 local fd = Theme.fromDesign
 local GREY = Blitbuffer.gray(0x80 / 0xFF)
 
-local BookInfo = ScrollList.into({})
+local BookInfo = ScrollList.into {}
 BookInfo.__index = BookInfo
 
 --- ui; screen is set by the Contents screen.
@@ -92,7 +92,8 @@ end
 
 function BookInfo:isFavorite()
     local file = self.ui.document and self.ui.document.file
-    return file and ReadCollection:isFileInCollection(file, ReadCollection.default_collection_name) or false
+    return file and ReadCollection:isFileInCollection(file, ReadCollection.default_collection_name)
+        or false
 end
 
 function BookInfo:toggleFavorite()
@@ -102,22 +103,27 @@ function BookInfo:toggleFavorite()
         ReadCollection:removeItem(file, name)
     else
         ReadCollection:addItem(file, name)
-        ReadCollection:write({ [name] = true })
+        ReadCollection:write { [name] = true }
     end
 end
 
 -- Text wrapped to a width; freed by BookInfo:free()
 function BookInfo:textBox(text, face, w, opts)
-    local tb = TextBoxWidget:new{
-        text = text ~= "" and text or " ", face = face, width = w,
-        justified = opts and opts.justified, fgcolor = opts and opts.color,
+    local tb = TextBoxWidget:new {
+        text = text ~= "" and text or " ",
+        face = face,
+        width = w,
+        justified = opts and opts.justified,
+        fgcolor = opts and opts.color,
     }
     table.insert(self.boxes, tb)
     return tb
 end
 
 function BookInfo:free()
-    for _, tb in ipairs(self.boxes or {}) do tb:free() end
+    for _, tb in ipairs(self.boxes or {}) do
+        tb:free()
+    end
     self.boxes = {}
     if self.cover_bb then
         self.cover_bb:free()
@@ -137,12 +143,12 @@ function BookInfo:layout(body)
     local y = dp(20)
 
     -- The cover, and the fields beside it
-    self.cover = Geom:new{ x = side, y = y, w = dp(197), h = dp(297) }
+    self.cover = Geom:new { x = side, y = y, w = dp(197), h = dp(297) }
     local fx = side + self.cover.w + dp(15)
     local fw = body.w - side - fx
     local icon = Theme.icon_size
     -- The heart's own image has room around it: its box sits a little left of the fields
-    self.heart = Geom:new{ x = fx - dp(9), y = y - dp(4), w = icon, h = icon }
+    self.heart = Geom:new { x = fx - dp(9), y = y - dp(4), w = icon, h = icon }
     local fy = self.heart.y + self.heart.h + dp(8)
     -- Measured on the capture: bold labels in the body size, values a size smaller
     local label_face, value_face = Theme.face("body", true), Theme.face("body_small")
@@ -154,8 +160,16 @@ function BookInfo:layout(body)
     for _, f in ipairs(fields) do
         local label = self:textBox(f[1], label_face, fw)
         local value = self:textBox(f[2], value_face, fw - (f.link and icon or 0))
-        local block = { kind = "field", x = fx, y = fy, w = fw, label = label, value = value, link = f.link,
-            no_line = f.no_line }
+        local block = {
+            kind = "field",
+            x = fx,
+            y = fy,
+            w = fw,
+            label = label,
+            value = value,
+            link = f.link,
+            no_line = f.no_line,
+        }
         -- KOReader's text boxes are taller than Qt's lines (the space is under the text),
         -- so the gaps here are smaller than the firmware's dp(6) and dp(9) to come out the
         -- same as the capture
@@ -170,15 +184,25 @@ function BookInfo:layout(body)
     y = math.max(self.cover.y + self.cover.h, fy) + dp(18)
 
     -- ADDED, SIZE, FORMAT
-    table.insert(blocks, { kind = "cells", x = side, y = y, w = w, h = dp(82), cells = {
-        { _("Added"), d.added }, { _("Size"), d.size }, { _("Format"), d.format },
-    } })
+    table.insert(blocks, {
+        kind = "cells",
+        x = side,
+        y = y,
+        w = w,
+        h = dp(82),
+        cells = {
+            { _("Added"), d.added },
+            { _("Size"), d.size },
+            { _("Format"), d.format },
+        },
+    })
     y = y + dp(82) + dp(16)
 
     if d.description ~= "" then
         local label = self:textBox(_("Annotation"), label_face, w)
         local value = self:textBox(d.description, Theme.face("body_large"), w, { justified = true })
-        local block = { kind = "field", x = side, y = y, w = w, label = label, value = value, no_line = true }
+        local block =
+            { kind = "field", x = side, y = y, w = w, label = label, value = value, no_line = true }
         block.value_y = y + label:getSize().h
         block.h = block.value_y + value:getSize().h - y
         table.insert(blocks, block)
@@ -187,10 +211,16 @@ function BookInfo:layout(body)
 
     self.content_h = y + dp(26) + fd(105)
     if not self.scroll then
-        self.scroll = DragScroll:new{
-            area = function() return self.body end,
-            height = function() return self.content_h end,
-            redraw = function(mode) self.screen:redraw(self.body, mode) end,
+        self.scroll = DragScroll:new {
+            area = function()
+                return self.body
+            end,
+            height = function()
+                return self.content_h
+            end,
+            redraw = function(mode)
+                self.screen:redraw(self.body, mode)
+            end,
         }
     end
     self.scroll.offset = self.scroll:clamp(self.scroll.offset)
@@ -205,11 +235,18 @@ end
 function BookInfo:coverImage()
     if self.cover_bb == nil then
         self.cover_bb = false
-        local ok, bb = pcall(function() return self.ui.document:getCoverPageImage() end)
+        local ok, bb = pcall(function()
+            return self.ui.document:getCoverPageImage()
+        end)
         if ok and bb then
             local bw, bh = bb:getWidth(), bb:getHeight()
             local scale = math.min(self.cover.w / bw, self.cover.h / bh)
-            self.cover_bb = RenderImage:scaleBlitBuffer(bb, math.floor(bw * scale + 0.5), math.floor(bh * scale + 0.5), true)
+            self.cover_bb = RenderImage:scaleBlitBuffer(
+                bb,
+                math.floor(bw * scale + 0.5),
+                math.floor(bh * scale + 0.5),
+                true
+            )
         end
     end
     return self.cover_bb or nil
@@ -231,12 +268,24 @@ function BookInfo:paintField(bb, b, oy)
         end
         local lines = #(b.value.vertical_string_list or {})
         local icon = Theme.icon_size
-        self.folder = Geom:new{
-            x = self.body.x + b.x + last_w + dp(4), y = vy + math.max(0, lines - 1) * lh + math.floor((lh - icon) / 2),
-            w = icon, h = icon,
+        self.folder = Geom:new {
+            x = self.body.x + b.x + last_w + dp(4),
+            y = vy + math.max(0, lines - 1) * lh + math.floor((lh - icon) / 2),
+            w = icon,
+            h = icon,
         }
-        Draw.icon(bb, "folder_open", Geom:new{ x = self.folder.x - math.floor(icon / 4), y = self.folder.y, w = icon, h = icon })
-        self.path_rect = Geom:new{ x = self.body.x + b.x, y = vy, w = b.w, h = math.max(1, lines) * lh }
+        Draw.icon(
+            bb,
+            "folder_open",
+            Geom:new {
+                x = self.folder.x - math.floor(icon / 4),
+                y = self.folder.y,
+                w = icon,
+                h = icon,
+            }
+        )
+        self.path_rect =
+            Geom:new { x = self.body.x + b.x, y = vy, w = b.w, h = math.max(1, lines) * lh }
     end
     if not b.no_line then
         Draw.dottedLine(bb, self.body.x + b.x, oy + b.line_y, b.w, Theme.BLACK)
@@ -252,13 +301,24 @@ function BookInfo:paintCells(bb, b, oy)
     local lh = Theme.lineHeight("body")
     for i, cell in ipairs(b.cells) do
         local cx = x + (i - 1) * cw
-        if i > 1 then
-            Draw.dottedLineDown(bb, cx, y + dp(13), b.h - 2 * dp(13), Theme.BLACK)
-        end
+        if i > 1 then Draw.dottedLineDown(bb, cx, y + dp(13), b.h - 2 * dp(13), Theme.BLACK) end
         local ty = y + math.floor((b.h - 2 * lh - dp(8)) / 2)
         local tw = cw - 2 * dp(11)
-        Draw.text(bb, cell[1]:upper(), face, Geom:new{ x = cx + dp(11), y = ty, w = tw, h = lh }, "left", GREY)
-        Draw.text(bb, cell[2], face, Geom:new{ x = cx + dp(11), y = ty + lh + dp(8), w = tw, h = lh }, "left")
+        Draw.text(
+            bb,
+            cell[1]:upper(),
+            face,
+            Geom:new { x = cx + dp(11), y = ty, w = tw, h = lh },
+            "left",
+            GREY
+        )
+        Draw.text(
+            bb,
+            cell[2],
+            face,
+            Geom:new { x = cx + dp(11), y = ty + lh + dp(8), w = tw, h = lh },
+            "left"
+        )
     end
 end
 
@@ -266,7 +326,7 @@ function BookInfo:paintButton(bb)
     local b = self.body
     local ph = fd(105)
     local w = dp(384)
-    local rect = Geom:new{ x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - ph, w = w, h = ph }
+    local rect = Geom:new { x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - ph, w = w, h = ph }
     self.button = rect
     local pressed = self.pressed == "action"
     Draw.topRoundedBox(bb, rect, dp(6), Theme.BLACK, pressed and Theme.BLACK or Theme.WHITE)
@@ -277,7 +337,14 @@ function BookInfo:paintButton(bb)
     local tw = Draw.textWidth(text, face)
     local total = tw + dp(8) + aw
     local tx = rect.x + math.floor((rect.w - total) / 2)
-    Draw.text(bb, text, face, Geom:new{ x = tx, y = rect.y, w = tw, h = ph }, "left", pressed and Theme.WHITE or Theme.BLACK)
+    Draw.text(
+        bb,
+        text,
+        face,
+        Geom:new { x = tx, y = rect.y, w = tw, h = ph },
+        "left",
+        pressed and Theme.WHITE or Theme.BLACK
+    )
     if arrow then
         local s = arrow:getSize()
         arrow:paintTo(bb, tx + tw + dp(8), rect.y + math.floor((ph - s.h) / 2))
@@ -303,12 +370,21 @@ function BookInfo:paintTo(bb)
         bb:paintBorder(b.x + c.x, oy + c.y, c.w, c.h, Theme.line, Theme.BLACK)
     end
 
-    local heart = Geom:new{ x = b.x + self.heart.x, y = oy + self.heart.y, w = self.heart.w, h = self.heart.h }
+    local heart = Geom:new {
+        x = b.x + self.heart.x,
+        y = oy + self.heart.y,
+        w = self.heart.w,
+        h = self.heart.h,
+    }
     self.heart_rect = heart
     Draw.icon(bb, self:isFavorite() and "sort_by_favorite_painted" or "sort_by_favorite", heart)
 
     for _, block in ipairs(self.blocks) do
-        if block.kind == "field" then self:paintField(bb, block, oy) else self:paintCells(bb, block, oy) end
+        if block.kind == "field" then
+            self:paintField(bb, block, oy)
+        else
+            self:paintCells(bb, block, oy)
+        end
     end
 
     self:paintPager(bb, self.content_h)
@@ -324,7 +400,7 @@ function BookInfo:chooseAction()
     -- The button unpressed on screen first: the menu fades what's on the screen as it opens
     self.screen:redraw(self.button)
     UIManager:forceRePaint()
-    Choice:new{
+    Choice:new({
         area = self.body,
         choices = { { text = _("Add to Collection"), icon = "book_card_addshelf" } },
         on_choose = function()
@@ -334,14 +410,16 @@ function BookInfo:chooseAction()
             end)
             button.callback()
         end,
-    }:show()
+    }):show()
 end
 
 --- The control under pos (Overlay.control), if any: CHOOSE ACTION or a page button.
 function BookInfo:controlAt(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
     if self.button and pos:intersectWith(self.button) then
-        return Overlay.control(self, "pressed", "action", self.button, function() self:chooseAction() end)
+        return Overlay.control(self, "pressed", "action", self.button, function()
+            self:chooseAction()
+        end)
     end
     return self:pagerAt(pos)
 end
@@ -355,7 +433,10 @@ function BookInfo:onTap(pos)
         screen:redraw(self.heart_rect)
         return
     end
-    if (self.path_rect and pos:intersectWith(self.path_rect)) or (self.folder and pos:intersectWith(self.folder)) then
+    if
+        (self.path_rect and pos:intersectWith(self.path_rect))
+        or (self.folder and pos:intersectWith(self.folder))
+    then
         -- The file in KOReader's file browser, as the firmware's folder opens its library
         -- (as KOReader's own Home does: the reader closed, then the browser on the file)
         local ui, file = self.ui, self.d.file
@@ -364,6 +445,5 @@ function BookInfo:onTap(pos)
         ui:showFileManager(file)
     end
 end
-
 
 return BookInfo

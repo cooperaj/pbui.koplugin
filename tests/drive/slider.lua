@@ -2,13 +2,20 @@
 -- Run at the captures' size, 1264x1680 (the default).
 return function(d)
     local ui = d.reader()
-    local function page() return ui:getCurrentPage() end
+    local function page()
+        return ui:getCurrentPage()
+    end
     local count = ui.document:getPageCount()
     local function near(p, target, what)
-        d.check(math.abs(p - target) <= count * 0.02, what .. ": page " .. p .. ", expected about " .. target)
+        d.check(
+            math.abs(p - target) <= count * 0.02,
+            what .. ": page " .. p .. ", expected about " .. target
+        )
     end
     -- The track runs from x = 100 to 1164 (the pointer's centre at either end)
-    local function xFor(fraction) return 100 + fraction * 1064 end
+    local function xFor(fraction)
+        return 100 + fraction * 1064
+    end
     local y = 1553
 
     d.tap(632, 840)
@@ -36,7 +43,10 @@ return function(d)
     end
     local paints = 0
     local paintTo = menu.paintTo
-    menu.paintTo = function(...) paints = paints + 1; return paintTo(...) end
+    menu.paintTo = function(...)
+        paints = paints + 1
+        return paintTo(...)
+    end
     d.burst(xFor(0.2), y, xFor(0.9), y, 100)
     d.wait(0.3)
     d.check(paints <= 3, "a burst of 100 pans drew the panel " .. paints .. " times")

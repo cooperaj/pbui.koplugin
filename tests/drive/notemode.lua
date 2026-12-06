@@ -8,16 +8,28 @@ return function(d)
     local UIManager = require("ui/uimanager")
     local NoteMode = require("pbui/notes/notemode")
     local _ = require("gettext")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     local function find(name)
         for _, w in ipairs(UIManager._window_stack) do
             if w.widget.name == name then return w.widget end
         end
     end
-    local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
-    local function count() return #ui.annotation.annotations end
-    local function last() return ui.annotation.annotations[count()] end
-    local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
+    local ui = setmetatable({}, {
+        __index = function(_, k)
+            return d.reader()[k]
+        end,
+    })
+    local function count()
+        return #ui.annotation.annotations
+    end
+    local function last()
+        return ui.annotation.annotations[count()]
+    end
+    local function center(r)
+        return r.x + r.w / 2, r.y + r.h / 2
+    end
     G_reader_settings:delSetting("pbui_note_help")
     G_reader_settings:saveSetting("highlight_color", "yellow")
     ui.view.highlight.saved_color = "yellow"
@@ -39,7 +51,10 @@ return function(d)
     local m = NoteMode.state(d.reader())
     d.check(m ~= nil and m.tool == "marker", "Note mode, with the marker")
     local help = top()
-    d.check(help.name == "pbui_note_help" and help.check_rel ~= nil, "its help, with Do not show: " .. tostring(help.name))
+    d.check(
+        help.name == "pbui_note_help" and help.check_rel ~= nil,
+        "its help, with Do not show: " .. tostring(help.name)
+    )
     d.shot("notemode-help")
     -- A tap beside × leaves it open; Do not show; ×
     d.tap(30, 600)
@@ -62,7 +77,10 @@ return function(d)
     G_reader_settings:saveSetting("default_highlight_action", "highlight")
     d.tap(400, 700)
     d.wait(1)
-    d.check(count() == before + 1 and last().color == "yellow", "a word marked: " .. tostring(last() and last().text))
+    d.check(
+        count() == before + 1 and last().color == "yellow",
+        "a word marked: " .. tostring(last() and last().text)
+    )
     d.check(top() == m and not last().text:find(" "), "one word, the mode still on top")
     d.shot("notemode-marked")
     -- However long after the tap, no long-press icon
@@ -75,8 +93,12 @@ return function(d)
     d.wait(0.8)
     local menu2 = top()
     d.check(menu2.name == "pbui_choice" and #menu2.choices == 3, "the mark's menu")
-    d.check(menu2.choices[1].text == _("Edit") and menu2.choices[2].text == _("Comment") and menu2.choices[3].text == _("Clean"),
-        "Edit, Comment, Clean")
+    d.check(
+        menu2.choices[1].text == _("Edit")
+            and menu2.choices[2].text == _("Comment")
+            and menu2.choices[3].text == _("Clean"),
+        "Edit, Comment, Clean"
+    )
     d.shot("notemode-mark-menu")
     d.tap(center(menu2:itemRect(3)))
     d.wait(1)
@@ -87,7 +109,10 @@ return function(d)
     d.tap(center(mb.rect))
     d.wait(1)
     local cd = top()
-    d.check(cd.name == "pbui_color_dialog" and m:markerIcon() == "marker_arrow_up", "the colour popup, the arrow up")
+    d.check(
+        cd.name == "pbui_color_dialog" and m:markerIcon() == "marker_arrow_up",
+        "the colour popup, the arrow up"
+    )
     d.shot("notemode-colors")
     for _, cell in ipairs(cd.cells) do
         if cell.name == "green" then d.tap(center(cell.rect)) end
@@ -119,14 +144,24 @@ return function(d)
     d.wait(1)
     -- Saved again over its new ends, as KOReader's Select mode extends a highlight
     local moved = last()
-    d.check(top() == m and count() == before + 1 and #moved.text > #word, "✓ moved the mark's end: " .. moved.text)
-    d.check(moved.color == item.color and moved.datetime == item.datetime, "its colour and date kept")
+    d.check(
+        top() == m and count() == before + 1 and #moved.text > #word,
+        "✓ moved the mark's end: " .. moved.text
+    )
+    d.check(
+        moved.color == item.color and moved.datetime == item.datetime,
+        "its colour and date kept"
+    )
     item = moved
     -- As KOReader's own updateHighlight: its epubcfi follows, where this KOReader keeps one
     local doc = ui.document
     if doc.getEPubCFIRangeFromXPointers then
-        d.check(cfi ~= nil and item.epubcfi == doc:getEPubCFIRangeFromXPointers(item.pos0, item.pos1) and item.epubcfi ~= cfi,
-            "the epubcfi moved with it: " .. tostring(item.epubcfi))
+        d.check(
+            cfi ~= nil
+                and item.epubcfi == doc:getEPubCFIRangeFromXPointers(item.pos0, item.pos1)
+                and item.epubcfi ~= cfi,
+            "the epubcfi moved with it: " .. tostring(item.epubcfi)
+        )
     end
 
     -- The eraser: a tap on the mark removes it, without asking
@@ -158,7 +193,10 @@ return function(d)
     -- Its menu says View comment
     d.tap(400, 700)
     d.wait(0.8)
-    d.check(top().name == "pbui_choice" and top().choices[2].text == _("View comment"), "View comment for a mark with one")
+    d.check(
+        top().name == "pbui_choice" and top().choices[2].text == _("View comment"),
+        "View comment for a mark with one"
+    )
     -- View comment shows it, DELETE | EDIT (as the margin icon's tap), not the editor
     local vr = top():itemRect(2)
     d.tap(vr.x + 100, vr.y + vr.h / 2)
@@ -167,7 +205,10 @@ return function(d)
     for _, w in ipairs(UIManager._window_stack) do
         if w.widget.name == "pbui_comment_dialog" then view = w.widget end
     end
-    d.check(view and view.state == "View" and view.input:getText() == "A note.", "View comment: the comment shown")
+    d.check(
+        view and view.state == "View" and view.input:getText() == "A note.",
+        "View comment: the comment shown"
+    )
     view:onClose()
     d.wait(0.5)
 
@@ -194,7 +235,10 @@ return function(d)
     local page = d.reader():getCurrentPage()
     d.swipe(1000, 900, 200, 900)
     d.wait(1)
-    d.check(d.reader():getCurrentPage() ~= page and top() == m, "a swipe turned the page, still in the mode")
+    d.check(
+        d.reader():getCurrentPage() ~= page and top() == m,
+        "a swipe turned the page, still in the mode"
+    )
 
     -- Quick page turns: the way back shows at the bottom left, and ↶ goes back
     page = d.reader():getCurrentPage()
@@ -204,11 +248,17 @@ return function(d)
     end
     d.wait(1)
     local jb = d.reader().pbui_jumpback
-    d.check(jb and jb.layout ~= nil and d.reader():getCurrentPage() ~= page, "the way back shows after quick turns")
+    d.check(
+        jb and jb.layout ~= nil and d.reader():getCurrentPage() ~= page,
+        "the way back shows after quick turns"
+    )
     d.shot("notemode-jumpback")
     d.tap(center(jb.layout.back))
     d.wait(1.5)
-    d.check(d.reader():getCurrentPage() == page and top() == m, "↶ went back, still in the mode: " .. d.reader():getCurrentPage())
+    d.check(
+        d.reader():getCurrentPage() == page and top() == m,
+        "↶ went back, still in the mode: " .. d.reader():getCurrentPage()
+    )
 
     -- The notes list: the notes tab, and back
     d.tap(center(m:button("list").rect))
@@ -222,7 +272,10 @@ return function(d)
     -- ? shows the help without Do not show
     d.tap(center(m:button("help").rect))
     d.wait(1)
-    d.check(top().name == "pbui_note_help" and top().check_rel == nil, "? : the help, without Do not show")
+    d.check(
+        top().name == "pbui_note_help" and top().check_rel == nil,
+        "? : the help, without Do not show"
+    )
     top():onClose()
     d.wait(0.5)
 

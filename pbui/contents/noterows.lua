@@ -68,8 +68,12 @@ Text.dated = true
 
 -- The picture between the text and the comment, its height with the space around it; none
 -- for text
-function Text.pictureHeight() return 0 end
-function Text.paintPicture(_, _, _, _, y) return y end
+function Text.pictureHeight()
+    return 0
+end
+function Text.paintPicture(_, _, _, _, y)
+    return y
+end
 
 function Text.height(list, row)
     local m = list.m
@@ -77,14 +81,20 @@ function Text.height(list, row)
     local h = m.header_h
     local layout = row.layout
     if not row.text_box then
-        row.text_box = TextBoxWidget:new{ text = layout.title(row), face = Theme.facePoints(list:mainPt()), width = w }
+        row.text_box = TextBoxWidget:new {
+            text = layout.title(row),
+            face = Theme.facePoints(list:mainPt()),
+            width = w,
+        }
     end
     h = h + layout.pictureHeight(list, row, w)
     h = h + row.text_box:getSize().h
     if Annotations.hasComment(row.item) then
         if not row.note_box then
-            row.note_box = TextBoxWidget:new{
-                text = row.item.note, face = Theme.facePoints(list:mainPt()), width = w - 2 * fd(22.5),
+            row.note_box = TextBoxWidget:new {
+                text = row.item.note,
+                face = Theme.facePoints(list:mainPt()),
+                width = w - 2 * fd(22.5),
             }
         end
         -- dp(5.5) between, the pointer above the box, dp(10) + dp(12) around the text
@@ -104,10 +114,23 @@ function Text.paint(list, bb, row, x0, ry)
         local pointer = Icons.widget("note_comment_pointer")
         local ph = pointer and pointer:getSize().h or 0
         y = y + dp(5.5) + ph
-        local box = Geom:new{ x = x0 + m.type_x, y = y, w = m.col_r - m.type_x, h = row.note_box:getSize().h + dp(22) }
+        local box = Geom:new {
+            x = x0 + m.type_x,
+            y = y,
+            w = m.col_r - m.type_x,
+            h = row.note_box:getSize().h + dp(22),
+        }
         -- Rounded unless it starts above the screen: the C corners take unsigned
         -- coordinates (and it's under the header there anyway)
-        bb:paintBorder(box.x, box.y, box.w, box.h, Theme.line, Theme.BLACK, box.y >= 0 and math.floor(ph / 2) or 0)
+        bb:paintBorder(
+            box.x,
+            box.y,
+            box.w,
+            box.h,
+            Theme.line,
+            Theme.BLACK,
+            box.y >= 0 and math.floor(ph / 2) or 0
+        )
         if pointer then pointer:paintTo(bb, box.x + dp(16), box.y - ph + Theme.line) end
         row.note_box:paintTo(bb, box.x + fd(22.5), box.y + dp(10))
     end
@@ -138,7 +161,12 @@ local function crop(list, row, w)
     local iw, ih = image:getWidth(), image:getHeight()
     local scale = math.min(1, (w - 1) / iw, (list.body.h / 2) / ih)
     if scale < 1 then
-        image = RenderImage:scaleBlitBuffer(image, math.max(1, math.floor(iw * scale)), math.max(1, math.floor(ih * scale)), true)
+        image = RenderImage:scaleBlitBuffer(
+            image,
+            math.max(1, math.floor(iw * scale)),
+            math.max(1, math.floor(ih * scale)),
+            true
+        )
     end
     return image
 end
@@ -186,7 +214,11 @@ local function renderContext(list, c, w)
     -- Spaced as saved now, for notes saved before
     c = DictNote.context(c.before, c.word, c.after)
     local before, word = c.before, c.word
-    local tb = TextBoxWidget:new{ text = before .. word .. c.after, face = Theme.facePoints(list:mainPt()), width = w }
+    local tb = TextBoxWidget:new {
+        text = before .. word .. c.after,
+        face = Theme.facePoints(list:mainPt()),
+        width = w,
+    }
     local h = tb:getSize().h
     local bb = Draw.buffer(w, h, Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
@@ -199,7 +231,9 @@ local function renderContext(list, c, w)
     for i = first, last - 1 do
         local x1, y1 = tb:_getXYForCharPos(i)
         local x2, y2 = tb:_getXYForCharPos(i + 1)
-        if y2 ~= y1 or x2 <= x1 then x2 = x1 + Draw.textWidth(word_chars[i - first + 1] or "", tb.face) end
+        if y2 ~= y1 or x2 <= x1 then
+            x2 = x1 + Draw.textWidth(word_chars[i - first + 1] or "", tb.face)
+        end
         bb:invertRect(x1, y1, math.max(0, math.min(w, x2) - x1), lh)
     end
     tb:free()
@@ -216,7 +250,10 @@ function Dict.height(list, row)
         row.sense_boxes = {}
         for _, s in ipairs(d.senses or {}) do
             local text = s.pos and (s.pos .. "\n" .. s.text) or s.text
-            table.insert(row.sense_boxes, TextBoxWidget:new{ text = text, face = Theme.facePoints(list:mainPt()), width = w })
+            table.insert(
+                row.sense_boxes,
+                TextBoxWidget:new { text = text, face = Theme.facePoints(list:mainPt()), width = w }
+            )
         end
     end
     for _, b in ipairs(row.sense_boxes) do
@@ -235,7 +272,11 @@ function Dict.paint(list, bb, row, x0, ry)
     local y = ry + m.header_h
     for _, box in ipairs(row.sense_boxes) do
         y = y + dp(10)
-        Draw.icon(bb, "note_dictionary", Geom:new{ x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w })
+        Draw.icon(
+            bb,
+            "note_dictionary",
+            Geom:new { x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w }
+        )
         box:paintTo(bb, x0 + text_x, y)
         y = y + box:getSize().h + dp(10)
     end
@@ -243,12 +284,18 @@ function Dict.paint(list, bb, row, x0, ry)
     if not cb then return end
     Draw.fill(bb, x0 + m.type_x - dp(5), y, m.col_r - m.type_x + dp(5), Theme.line, Theme.BLACK)
     y = y + Theme.line + dp(10)
-    Draw.icon(bb, "note_context_quote", Geom:new{ x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w })
+    Draw.icon(
+        bb,
+        "note_context_quote",
+        Geom:new { x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w }
+    )
     Draw.blitFrom(bb, cb, x0 + text_x, y, 0, 0, cb:getWidth(), cb:getHeight())
 end
 
 function Dict.free(row)
-    for _, b in ipairs(row.sense_boxes or {}) do b:free() end
+    for _, b in ipairs(row.sense_boxes or {}) do
+        b:free()
+    end
     row.sense_boxes = nil
     freeAll(row, { "context_bb" })
 end

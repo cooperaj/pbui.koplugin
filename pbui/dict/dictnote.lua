@@ -141,9 +141,7 @@ end
 -- KOReader's note made again from the parts; with neither left, the note is deleted
 local function rebuild(hl, item)
     local d = item.pbui_dict
-    if not d.senses and not d.context then
-        return Annotations.delete(hl, item)
-    end
+    if not d.senses and not d.context then return Annotations.delete(hl, item) end
     d.note = DictNote.text(d.senses, d.context)
     Annotations.setNote(hl, item, d.note)
 end
@@ -176,7 +174,9 @@ function DictNote.setContext(hl, item, text)
     if text and text:match("%S") then
         local word = d.context and d.context.word or DictText.oneLine(item.text)
         local i, j
-        if word ~= "" then i, j = text:find(word, 1, true) end
+        if word ~= "" then
+            i, j = text:find(word, 1, true)
+        end
         if i then
             d.context = DictNote.context(text:sub(1, i - 1), word, text:sub(j + 1))
         else

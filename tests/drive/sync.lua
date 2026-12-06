@@ -3,10 +3,14 @@ return function(d)
     local UIManager = require("ui/uimanager")
     local Sync = require("pbui/device/sync")
     local ui = d.reader()
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
 
     local names = {}
-    for _, p in ipairs(Sync.available(ui)) do table.insert(names, p.id) end
+    for _, p in ipairs(Sync.available(ui)) do
+        table.insert(names, p.id)
+    end
     d.log("sync providers:", table.concat(names, ", "))
     d.check(Sync.canSync(ui), "something to sync here: " .. table.concat(names, ", "))
 
@@ -26,7 +30,9 @@ return function(d)
     d.wait(0.5)
     local panel = top()
     local cell
-    for _, c in ipairs(panel.shortcut_cells) do if c.shortcut.id == "sync" then cell = c end end
+    for _, c in ipairs(panel.shortcut_cells) do
+        if c.shortcut.id == "sync" then cell = c end
+    end
     d.check(cell ~= nil, "the panel has Sync")
     d.tap(cell.icon.x + 50, cell.icon.y + 50)
     d.wait(1)
@@ -34,7 +40,10 @@ return function(d)
     -- Close whatever the network manager may have shown
     for _ = 1, 3 do
         local w = top()
-        if w.name ~= "ReaderUI" and w.onClose then w:onClose() d.wait(0.3) end
+        if w.name ~= "ReaderUI" and w.onClose then
+            w:onClose()
+            d.wait(0.3)
+        end
     end
     for _, p in ipairs(Sync.available(ui)) do
         local handler = p.event().handler

@@ -9,20 +9,35 @@ return function(d)
     local UIManager = require("ui/uimanager")
     local _ = require("gettext")
     local Dictionary = require("pbui/dict/dictionary")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
 
     -- An HTML definition saved as text, a line a block (WikDict's en-fr "previously", from
     -- the device: KOReader's htmlToPlainText alone ran it into one line)
     local wikdict = '\n<div>/<font color="gray">ˈpɹiːvi.əsli</font>/, /<font color="gray">ˈpɹivi.əsli</font>/<br>\n'
         .. '<div><font class="grammar" color="green">adverb</font></div>at an earlier time<ol><li><div>antérieurement'
-        .. '</div></li><li><div>auparavant</div></li><li><div>précédemment</div></li><li><div>autrefois</div></li>'
-        .. '</ol></div>'
+        .. "</div></li><li><div>auparavant</div></li><li><div>précédemment</div></li><li><div>autrefois</div></li>"
+        .. "</ol></div>"
     local text = require("pbui/dict/dicttext").html(wikdict)
-    d.check(text == "/ˈpɹiːvi.əsli/, /ˈpɹivi.əsli/\nadverb\nat an earlier time\n1. antérieurement\n2. auparavant"
-        .. "\n3. précédemment\n4. autrefois", "an HTML definition, a line a block: " .. text)
-    text = require("pbui/dict/dicttext").html("<b>word</b> <i>n.</i><br>one<p>two</p><ul><li>a</li><li>b</li></ul><link rel=x>end")
-    d.check(text == "word n.\none\ntwo\n• a\n• b\nend", "bullets, paragraphs, other tags dropped: " .. text)
-    local ui = setmetatable({}, { __index = function(_, k) return d.reader()[k] end })
+    d.check(
+        text
+            == "/ˈpɹiːvi.əsli/, /ˈpɹivi.əsli/\nadverb\nat an earlier time\n1. antérieurement\n2. auparavant"
+                .. "\n3. précédemment\n4. autrefois",
+        "an HTML definition, a line a block: " .. text
+    )
+    text = require("pbui/dict/dicttext").html(
+        "<b>word</b> <i>n.</i><br>one<p>two</p><ul><li>a</li><li>b</li></ul><link rel=x>end"
+    )
+    d.check(
+        text == "word n.\none\ntwo\n• a\n• b\nend",
+        "bullets, paragraphs, other tags dropped: " .. text
+    )
+    local ui = setmetatable({}, {
+        __index = function(_, k)
+            return d.reader()[k]
+        end,
+    })
     -- The firmware's full experience, so its message and question show
     G_reader_settings:saveSetting("pbui_streamline", false)
 
@@ -36,13 +51,22 @@ return function(d)
     -- Made up, laid out as KOReader's GCIDE is
     local senses = {}
     for i = 1, 6 do
-        senses[i] = "<p><b>" .. i .. ".</b> A building for people to live in, sense " .. i .. ".</p>"
-            .. "<p><i style=\"color: #33f\">A quotation, not a sense.</i> <small>Anon.</small></p>"
+        senses[i] = "<p><b>"
+            .. i
+            .. ".</b> A building for people to live in, sense "
+            .. i
+            .. ".</p>"
+            .. '<p><i style="color: #33f">A quotation, not a sense.</i> <small>Anon.</small></p>'
     end
     local results = {
-        { dict = GCIDE, word = "house", is_html = true, definition =
-            "<p><b style=\"color: #00b\">House</b>, <i style=\"color: #a00\">v. i.</i> To take shelter.</p>"
-            .. "<p><b style=\"color: #00b\">House</b>, <i style=\"color: #a00\">n.</i> [OE. hous.] " .. table.concat(senses) },
+        {
+            dict = GCIDE,
+            word = "house",
+            is_html = true,
+            definition = '<p><b style="color: #00b">House</b>, <i style="color: #a00">v. i.</i> To take shelter.</p>'
+                .. '<p><b style="color: #00b">House</b>, <i style="color: #a00">n.</i> [OE. hous.] '
+                .. table.concat(senses),
+        },
         { dict = "Test Dictionary", word = "house", definition = "A plain definition." },
     }
     ui.dictionary.enabled_dict_names = { GCIDE, "Test Dictionary" }
@@ -93,33 +117,50 @@ return function(d)
     -- Choose dictionary: KOReader's dictionaries; the chosen one the book's preferred
     tapButton("choose")
     local c = top()
-    d.check(c.name == "pbui_choice" and #c.choices == 2 and c.choices[1].checked, "the dictionaries, the one shown ticked")
+    d.check(
+        c.name == "pbui_choice" and #c.choices == 2 and c.choices[1].checked,
+        "the dictionaries, the one shown ticked"
+    )
     d.shot("dictionary-choose")
     tapChoice(c, 2)
     -- No message, as the firmware's: the panel again at once
     d.check(top() == p, "chosen: the panel again, no message")
     d.check(p.index == 2 and p:result().dict == "Test Dictionary", "its definition shown")
-    d.check(ui.dictionary.preferred_dictionaries[1] == "Test Dictionary"
-        and ui.doc_settings:readSetting("preferred_dictionaries")[1] == "Test Dictionary", "the book's preferred dictionary")
+    d.check(
+        ui.dictionary.preferred_dictionaries[1] == "Test Dictionary"
+            and ui.doc_settings:readSetting("preferred_dictionaries")[1] == "Test Dictionary",
+        "the book's preferred dictionary"
+    )
     p:showResult(1)
     d.wait(0.5)
 
     -- ···: font size, Save as a note, More
     tapButton("more")
     c = top()
-    d.check(c.name == "pbui_choice" and #c.choices == 3 and c.choices[2].sublist, "··· menu: " .. #c.choices)
+    d.check(
+        c.name == "pbui_choice" and #c.choices == 3 and c.choices[2].sublist,
+        "··· menu: " .. #c.choices
+    )
     d.shot("dictionary-more")
     tapChoice(c, 2)
     c = top()
-    d.check(c.name == "pbui_choice" and c.title == _("Save as a note") and #c.choices == 4 and c.choices[4].checked,
-        "Save as a note's choices, all ticked")
+    d.check(
+        c.name == "pbui_choice"
+            and c.title == _("Save as a note")
+            and #c.choices == 4
+            and c.choices[4].checked,
+        "Save as a note's choices, all ticked"
+    )
     d.shot("dictionary-note-modes")
     tapChoice(c, 2)
     d.check(Dictionary.noteMode() == "definition", "word and definition chosen")
     tapButton("more")
     tapChoice(top(), 3)
     c = top()
-    d.check(c.title == _("More") and c.plain and c.choices[1].text == _("Wikipedia"), "More: KOReader's extras")
+    d.check(
+        c.title == _("More") and c.plain and c.choices[1].text == _("Wikipedia"),
+        "More: KOReader's extras"
+    )
     d.shot("dictionary-more-extras")
     d.tap(20, 20)
     d.wait(0.5)
@@ -129,7 +170,10 @@ return function(d)
     d.check(top() == p and p.font_mode, "font size over the header")
     local pt = p.font_pt
     tapButton("font_plus")
-    d.check(p.font_pt == math.floor(pt + 0.5) + 1 or p.font_pt == math.floor(pt + 1.5), "bigger: " .. p.font_pt)
+    d.check(
+        p.font_pt == math.floor(pt + 0.5) + 1 or p.font_pt == math.floor(pt + 1.5),
+        "bigger: " .. p.font_pt
+    )
     d.shot("dictionary-font")
     tapButton("font_done")
     d.check(not p.font_mode and button("marker"), "the header back")
@@ -138,8 +182,14 @@ return function(d)
     G_reader_settings:saveSetting("pbui_dict_note", "all")
     tapButton("marker")
     local s = top()
-    d.check(s.name == "pbui_def_select" and #s.items == 7 and s:selectedCount() == 1, "the senses to choose: " .. tostring(s.items and #s.items))
-    d.check(s.items[1].pos == _("Verb") and s.items[2].pos == _("Noun"), "under their parts of speech")
+    d.check(
+        s.name == "pbui_def_select" and #s.items == 7 and s:selectedCount() == 1,
+        "the senses to choose: " .. tostring(s.items and #s.items)
+    )
+    d.check(
+        s.items[1].pos == _("Verb") and s.items[2].pos == _("Noun"),
+        "under their parts of speech"
+    )
     d.shot("dictionary-select")
     -- Tick the second (a noun's first sense)
     local it = s.items[2]
@@ -147,7 +197,9 @@ return function(d)
     d.wait(0.5)
     d.check(s:selectedCount() == 2, "two ticked")
     local done
-    for _, bt in ipairs(s.buttons) do if bt.action == "done" then done = bt end end
+    for _, bt in ipairs(s.buttons) do
+        if bt.action == "done" then done = bt end
+    end
     d.tap(done.rect.x + done.rect.w / 2, done.rect.y + done.rect.h / 2)
     d.wait(1)
     d.check(#ui.annotation.annotations == before + 1, "saved to the notes")
@@ -155,34 +207,59 @@ return function(d)
     for _, a in ipairs(ui.annotation.annotations) do
         if a.pbui_dict then added = a end
     end
-    d.check(added and #added.pbui_dict.senses == 2 and added.note:find("To take shelter", 1, true)
-        and added.note:find("sense 1", 1, true), "the chosen senses in the note")
-    d.check(added and added.pbui_dict.context and added.note:find("“…", 1, true), "and the text around the word")
+    d.check(
+        added
+            and #added.pbui_dict.senses == 2
+            and added.note:find("To take shelter", 1, true)
+            and added.note:find("sense 1", 1, true),
+        "the chosen senses in the note"
+    )
+    d.check(
+        added and added.pbui_dict.context and added.note:find("“…", 1, true),
+        "and the text around the word"
+    )
     -- The firmware's message: done icon, the word in bold, 4 seconds
     local saved = top()
     local bold_word
     for _, w in ipairs(saved.textbox and saved.textbox.words or {}) do
         if w.face ~= saved.textbox.words[1].face then bold_word = (bold_word or "") .. w.text end
     end
-    d.check(saved.name == "pbui_info" and saved.icon == "icon_done" and saved.timeout == 4 and bold_word == p.word,
-        "the message: done, the word in bold: " .. tostring(saved.name) .. " " .. tostring(bold_word))
+    d.check(
+        saved.name == "pbui_info"
+            and saved.icon == "icon_done"
+            and saved.timeout == 4
+            and bold_word == p.word,
+        "the message: done, the word in bold: "
+            .. tostring(saved.name)
+            .. " "
+            .. tostring(bold_word)
+    )
     d.shot("dictionary-saved")
     saved:onClose()
     d.wait(0.3)
-    d.check(top() == p and p.has_note and button("marker").icon == "remove_marker", "the marker now removes it")
+    d.check(
+        top() == p and p.has_note and button("marker").icon == "remove_marker",
+        "the marker now removes it"
+    )
     d.shot("dictionary-has-note")
 
     -- The notes tab shows it as the firmware's
     local Notes = require("pbui/contents/notes")
-    local n = Notes:new{ ui = d.reader() }
+    local n = Notes:new { ui = d.reader() }
     n:collectRows()
     local found
-    for _, row in ipairs(n.rows) do if row.item == added then found = row end end
-    d.check(found and found.layout == require("pbui/contents/noterows").dict, "a dictionary note on the notes tab")
+    for _, row in ipairs(n.rows) do
+        if row.item == added then found = row end
+    end
+    d.check(
+        found and found.layout == require("pbui/contents/noterows").dict,
+        "a dictionary note on the notes tab"
+    )
     -- Open there, with the text around the word long enough that the word is on a later line
     local ctx = added.pbui_dict.context
     local own_before = ctx.before
-    ctx.before = "Death was standing behind a lectern, poring over a map. He looked at Mort as if he wasn't entirely there, then said "
+    ctx.before =
+        "Death was standing behind a lectern, poring over a map. He looked at Mort as if he wasn't entirely there, then said "
     p:onClose()
     d.wait(0.5)
     d.reader().pbui:showContents("notes")
@@ -197,7 +274,10 @@ return function(d)
     end
     list:refresh()
     d.wait(0.5)
-    d.check(found.context_bb and found.context_bb:getHeight() > 2 * list.m.header_h / 2, "the text around the word wraps")
+    d.check(
+        found.context_bb and found.context_bb:getHeight() > 2 * list.m.header_h / 2,
+        "the text around the word wraps"
+    )
     d.shot("dictionary-notes-tab")
     contents:onClose()
     d.wait(0.5)
@@ -205,7 +285,8 @@ return function(d)
     -- While reading: a long press on the saved word, its popup's dictionary: the panel on the
     -- highlight it came from offers to remove its note, as the firmware's
     local Annotations = require("pbui/notes/annotations")
-    local box = Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, added))[1]
+    local box =
+        Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, added))[1]
     d.hold(box.x + box.w / 2, box.y + box.h / 2)
     d.wait(0.5)
     local pop = top()
@@ -213,8 +294,10 @@ return function(d)
     pop.on_action("dictionary")
     d.wait(2)
     local from_popup = top()
-    d.check(from_popup.name == "pbui_dict_panel" and from_popup.has_note and from_popup.note == added,
-        "from its popup: the panel offers to remove its note: " .. tostring(from_popup.name))
+    d.check(
+        from_popup.name == "pbui_dict_panel" and from_popup.has_note and from_popup.note == added,
+        "from its popup: the panel offers to remove its note: " .. tostring(from_popup.name)
+    )
     d.check(ui.highlight.pbui_lookup_item == nil, "taken once")
     from_popup:onClose()
     d.wait(0.5)
@@ -229,7 +312,10 @@ return function(d)
     -- Removing it
     tapButton("marker")
     local confirm = top()
-    d.check(confirm.name == "pbui_confirm" and confirm.cells[2].label == _("OK"), "asked first, CANCEL | OK")
+    d.check(
+        confirm.name == "pbui_confirm" and confirm.cells[2].label == _("OK"),
+        "asked first, CANCEL | OK"
+    )
     d.button(confirm, 2)
     d.check(#ui.annotation.annotations == before and not p.has_note, "note removed")
 
@@ -251,12 +337,19 @@ return function(d)
     -- A plain highlight, its popup's dictionary, the marker: that highlight becomes the
     -- dictionary note, in place, its colour kept (nothing is selected to save)
     ui.highlight.selected_text = { text = added.text, pos0 = added.pos0, pos1 = added.pos1 }
-    local plain = Annotations.saveSelection(ui.highlight, ui.highlight.selected_text, { color = "green", extend = false })
+    local plain = Annotations.saveSelection(
+        ui.highlight,
+        ui.highlight.selected_text,
+        { color = "green", extend = false }
+    )
     UIManager:setDirty("all", "ui")
     d.wait(1)
     local count = #ui.annotation.annotations
     -- (the earlier selection's popup, which closing its panel brings back, out of the way)
-    while top().name == "pbui_selection_popup" do top():onClose() d.wait(0.3) end
+    while top().name == "pbui_selection_popup" do
+        top():onClose()
+        d.wait(0.3)
+    end
     -- Its popup, as a long press on it opens it
     ui.highlight:showHighlightNoteOrDialog(Annotations.indexOf(ui.highlight, plain))
     d.wait(1)
@@ -265,13 +358,21 @@ return function(d)
     pop.on_action("dictionary")
     d.wait(2)
     p = top()
-    d.check(p.name == "pbui_dict_panel" and not p.has_note and p.source == plain, "a plain highlight's panel: the marker to save")
+    d.check(
+        p.name == "pbui_dict_panel" and not p.has_note and p.source == plain,
+        "a plain highlight's panel: the marker to save"
+    )
     G_reader_settings:saveSetting("pbui_dict_note", "word")
     tapButton("marker")
     d.wait(0.5)
-    if top().name == "pbui_info" then top():onClose() d.wait(0.3) end
-    d.check(plain.pbui_dict ~= nil and #ui.annotation.annotations == count and plain.color == "green",
-        "the highlight made the note, in place, still green")
+    if top().name == "pbui_info" then
+        top():onClose()
+        d.wait(0.3)
+    end
+    d.check(
+        plain.pbui_dict ~= nil and #ui.annotation.annotations == count and plain.color == "green",
+        "the highlight made the note, in place, still green"
+    )
     d.check(p.has_note and p.note == plain, "the marker now removes it")
     p:onClose()
     d.wait(0.5)
@@ -280,32 +381,61 @@ return function(d)
     -- A highlight with a comment: it keeps its comment, and the dictionary note is a second
     -- note over the same words (the firmware's: two notes, two margin icons)
     ui.highlight.selected_text = { text = added.text, pos0 = added.pos0, pos1 = added.pos1 }
-    local commented = Annotations.saveSelection(ui.highlight, ui.highlight.selected_text,
-        { color = "yellow", note = "my comment", extend = false })
+    local commented = Annotations.saveSelection(
+        ui.highlight,
+        ui.highlight.selected_text,
+        { color = "yellow", note = "my comment", extend = false }
+    )
     UIManager:setDirty("all", "ui")
     d.wait(1)
     count = #ui.annotation.annotations
-    while top().name == "pbui_selection_popup" do top():onClose() d.wait(0.3) end
+    while top().name == "pbui_selection_popup" do
+        top():onClose()
+        d.wait(0.3)
+    end
     ui.highlight:showHighlightNoteOrDialog(Annotations.indexOf(ui.highlight, commented))
     d.wait(1)
     top().on_action("dictionary")
     d.wait(2)
     p = top()
-    d.check(p.name == "pbui_dict_panel" and not p.has_note and p.source == commented, "a comment's panel: the marker to save")
+    d.check(
+        p.name == "pbui_dict_panel" and not p.has_note and p.source == commented,
+        "a comment's panel: the marker to save"
+    )
     tapButton("marker")
     d.wait(0.5)
-    if top().name == "pbui_info" then top():onClose() d.wait(0.3) end
+    if top().name == "pbui_info" then
+        top():onClose()
+        d.wait(0.3)
+    end
     local dict_note = p.note
-    d.check(#ui.annotation.annotations == count + 1 and commented.note == "my comment" and commented.pbui_dict == nil,
-        "the comment kept, a second note")
-    d.check(dict_note and dict_note ~= commented and dict_note.pbui_dict
-        and dict_note.pos0 == commented.pos0 and dict_note.pos1 == commented.pos1, "the dictionary note over the same words")
+    d.check(
+        #ui.annotation.annotations == count + 1
+            and commented.note == "my comment"
+            and commented.pbui_dict == nil,
+        "the comment kept, a second note"
+    )
+    d.check(
+        dict_note
+            and dict_note ~= commented
+            and dict_note.pbui_dict
+            and dict_note.pos0 == commented.pos0
+            and dict_note.pos1 == commented.pos1,
+        "the dictionary note over the same words"
+    )
     -- A long press on that word: the comment's popup, not the dictionary note's
     UIManager:setDirty("all", "ui")
     d.wait(1)
-    local cbox = Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, commented))[1]
-    local at = Annotations.highlightAtScreen(ui.highlight, { x = cbox.x + cbox.w / 2, y = cbox.y + cbox.h / 2 })
-    d.check(at == Annotations.indexOf(ui.highlight, commented), "where they overlap, the comment comes first")
+    local cbox =
+        Annotations.highlightBoxes(ui.highlight, Annotations.indexOf(ui.highlight, commented))[1]
+    local at = Annotations.highlightAtScreen(
+        ui.highlight,
+        { x = cbox.x + cbox.w / 2, y = cbox.y + cbox.h / 2 }
+    )
+    d.check(
+        at == Annotations.indexOf(ui.highlight, commented),
+        "where they overlap, the comment comes first"
+    )
     p:onClose()
     d.wait(0.5)
     -- Opened again from the comment (as its popup's dictionary does): the marker removes the
@@ -314,29 +444,41 @@ return function(d)
     ui.dictionary:showDict("house", results, boxes)
     d.wait(1)
     p = top()
-    d.check(p.name == "pbui_dict_panel" and p.has_note and p.note == dict_note, "again: the marker removes the dictionary note")
+    d.check(
+        p.name == "pbui_dict_panel" and p.has_note and p.note == dict_note,
+        "again: the marker removes the dictionary note"
+    )
     p:onClose()
     d.wait(0.5)
     G_reader_settings:delSetting("pbui_dict_note")
     Annotations.delete(ui.highlight, dict_note)
     Annotations.delete(ui.highlight, commented)
 
-
     -- A selection over several lines: the header's word on one line
-    local long = "YOU HAVEN'T HEARD OF THE BAY OF MANTE,\nHAVE YOU? he said.\nNo, sir, said Mort.\nFAMOUS SHIPWRECK THERE."
+    local long =
+        "YOU HAVEN'T HEARD OF THE BAY OF MANTE,\nHAVE YOU? he said.\nNo, sir, said Mort.\nFAMOUS SHIPWRECK THERE."
     ui.dictionary:showDict(long, results, boxes)
     d.wait(1)
     p = top()
-    d.check(p.name == "pbui_dict_panel" and p.word == require("pbui/dict/dicttext").oneLine(long), "the header's word on one line")
+    d.check(
+        p.name == "pbui_dict_panel" and p.word == require("pbui/dict/dicttext").oneLine(long),
+        "the header's word on one line"
+    )
     p:onClose()
     d.wait(0.5)
 
     -- A word in the lower half: the panel still at the bottom; and nothing found
-    ui.dictionary:showDict("zzz", { { no_result = true, dict = "", word = "zzz", definition = "" } },
-        { { x = 300, y = 1300, w = 100, h = 50 } })
+    ui.dictionary:showDict(
+        "zzz",
+        { { no_result = true, dict = "", word = "zzz", definition = "" } },
+        { { x = 300, y = 1300, w = 100, h = 50 } }
+    )
     d.wait(1)
     p = top()
-    d.check(p.name == "pbui_dict_panel" and not p.at_top and p.panel.y + p.panel.h == p.dimen.h, "at the bottom for a low word too")
+    d.check(
+        p.name == "pbui_dict_panel" and not p.at_top and p.panel.y + p.panel.h == p.dimen.h,
+        "at the bottom for a low word too"
+    )
     d.check(p:result() == nil, "no results")
     d.shot("dictionary-none")
     tapButton("exit")

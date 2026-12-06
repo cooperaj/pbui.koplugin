@@ -21,7 +21,7 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local DictNotice = CheckDialog:extend{
+local DictNotice = CheckDialog:extend {
     name = "pbui_dict_notice",
 }
 
@@ -31,33 +31,42 @@ function DictNotice:layout(sw, sh)
     local border = dp(4.32)
     self.border = border
     local inner = w - 2 * inset
-    self.message = TextBoxWidget:new{
+    self.message = TextBoxWidget:new {
         text = _("Dictionary mode is on.\nTap a word to look it up."),
-        face = Theme.face("body"), width = inner, alignment = "center",
+        face = Theme.face("body"),
+        width = inner,
+        alignment = "center",
     }
-    self.check_text = TextBoxWidget:new{
+    self.check_text = TextBoxWidget:new {
         text = _("Got it. Do not show this message again"),
-        face = Theme.face("body"), width = inner - dp(3) - Icons.size("checkbox_off").w - dp(4),
+        face = Theme.face("body"),
+        width = inner - dp(3) - Icons.size("checkbox_off").w - dp(4),
     }
     local icon = Icons.size("desktop_app_dictionary")
     local close = Icons.size("close")
     -- Laid out from the dialog's top
     local y = dp(10)
     self.header = { y = y, h = dp(47), inset = inset }
-    self.close_rel = Geom:new{ x = w - inset - close.w, y = y + dp(47) - dp(4) - close.h, w = close.w, h = close.h }
+    self.close_rel = Geom:new {
+        x = w - inset - close.w,
+        y = y + dp(47) - dp(4) - close.h,
+        w = close.w,
+        h = close.h,
+    }
     y = y + dp(47)
     self.line1_y = y
     y = y + 1 + dp(44)
-    self.icon_rel = Geom:new{ x = math.floor((w - icon.w) / 2), y = y, w = icon.w, h = icon.h }
+    self.icon_rel = Geom:new { x = math.floor((w - icon.w) / 2), y = y, w = icon.w, h = icon.h }
     y = y + icon.h + dp(5)
     self.message_y = y
     y = y + self.message:getSize().h + dp(44)
     self.line2_y = y
     y = y + 1 + dp(2)
     local check_h = math.max(dp(54), self.check_text:getSize().h)
-    self.check_rel = Geom:new{ x = inset, y = y, w = inner, h = check_h }
+    self.check_rel = Geom:new { x = inset, y = y, w = inner, h = check_h }
     y = y + check_h + border
-    self.dialog = Geom:new{ x = math.floor((sw - w) / 2), y = math.floor((sh - y) / 2), w = w, h = y }
+    self.dialog =
+        Geom:new { x = math.floor((sw - w) / 2), y = math.floor((sh - y) / 2), w = w, h = y }
 end
 
 function DictNotice:paintTo(bb)
@@ -69,8 +78,18 @@ function DictNotice:paintTo(bb)
     -- The title, at the bottom of its row
     local tf = Theme.face("body", true)
     local th = math.floor(tf.size * 1.4)
-    Draw.text(bb, _("Dictionary mode"), tf, Geom:new{ x = d.x + inset + dp(13), y = d.y + self.header.y + self.header.h - dp(10) - th,
-        w = self.close_rel.x - inset - dp(13), h = th }, "left")
+    Draw.text(
+        bb,
+        _("Dictionary mode"),
+        tf,
+        Geom:new {
+            x = d.x + inset + dp(13),
+            y = d.y + self.header.y + self.header.h - dp(10) - th,
+            w = self.close_rel.x - inset - dp(13),
+            h = th,
+        },
+        "left"
+    )
     self:paintClose(bb)
     Draw.fill(bb, d.x + inset, d.y + self.line1_y, d.w - 2 * inset, 1, Theme.BLACK)
     Draw.icon(bb, "desktop_app_dictionary", self:abs(self.icon_rel))
@@ -78,10 +97,17 @@ function DictNotice:paintTo(bb)
     Draw.fill(bb, d.x + border, d.y + self.line2_y, d.w - 2 * border, 1, Theme.BLACK)
     local r = self.check_rel
     local box = Icons.size("checkbox_off")
-    Draw.icon(bb, self.checked and "checkbox_on" or "checkbox_off",
-        Geom:new{ x = d.x + r.x + dp(3), y = d.y + r.y, w = box.w, h = r.h })
+    Draw.icon(
+        bb,
+        self.checked and "checkbox_on" or "checkbox_off",
+        Geom:new { x = d.x + r.x + dp(3), y = d.y + r.y, w = box.w, h = r.h }
+    )
     local ct = self.check_text
-    ct:paintTo(bb, d.x + r.x + dp(3) + box.w + dp(4), d.y + r.y + math.floor((r.h - ct:getSize().h) / 2))
+    ct:paintTo(
+        bb,
+        d.x + r.x + dp(3) + box.w + dp(4),
+        d.y + r.y + math.floor((r.h - ct:getSize().h) / 2)
+    )
 end
 
 function DictNotice:freeContent()
@@ -93,7 +119,9 @@ function DictNotice:onTap(_, ges)
     local pos = ges.pos
     -- The box (and its text) ticks and unticks
     if pos:intersectWith(self:abs(self.check_rel)) then return self:toggleCheck() end
-    if pos:intersectWith(self.dialog) and not pos:intersectWith(self:abs(self.close_rel)) then return true end
+    if pos:intersectWith(self.dialog) and not pos:intersectWith(self:abs(self.close_rel)) then
+        return true
+    end
     -- × or anywhere outside it closes it
     return self:onClose()
 end

@@ -6,9 +6,15 @@ return function(d)
     local UIManager = require("ui/uimanager")
     local SystemPanel = require("pbui/device/systempanel")
     local _ = require("gettext")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     local opened = 0
-    SystemPanel.stand_in = { OpenControlPanel = function() opened = opened + 1 end }
+    SystemPanel.stand_in = {
+        OpenControlPanel = function()
+            opened = opened + 1
+        end,
+    }
 
     d.tap(632, 840)
     d.wait(0.5)
@@ -16,7 +22,10 @@ return function(d)
     d.check(menu.name == "pbui_menu", "the menu opened")
     d.tap(632, 60) -- the handle in the menu's status bar
     d.wait(0.5)
-    d.check(opened == 1 and top().name ~= "pbui_panel", "the firmware's panel, not the copy: " .. tostring(top().name))
+    d.check(
+        opened == 1 and top().name ~= "pbui_panel",
+        "the firmware's panel, not the copy: " .. tostring(top().name)
+    )
     -- Open, its Suspend isn't a sleep (for the BookOrbit Wi-Fi patch); back in front, it's closed
     local PluginShare = require("pluginshare")
     d.check(PluginShare.pbui_system_panel_open == true, "the panel's marked open")
@@ -32,7 +41,10 @@ return function(d)
     d.check(not require("pbui/base/options").statusBar(), "no status bar over the top of the page")
     d.tap(632, 40) -- KOReader's top zone: the middle half across, the top fifth
     d.wait(1)
-    d.check(top().name == "pbui_settings", "a tap at the top: KOReader's settings: " .. tostring(top().name))
+    d.check(
+        top().name == "pbui_settings",
+        "a tap at the top: KOReader's settings: " .. tostring(top().name)
+    )
     d.shot("systempanel-top-tap")
     -- Its status bar has the handle, to the system panel; no Device settings row (the system
     -- panel's gear is the way there)
@@ -52,10 +64,12 @@ return function(d)
     local menu_module = d.reader().menu
     local activation = menu_module.activation_menu
     menu_module.activation_menu = "swipe"
-    d.check(menu_module:onTapShowMenu({}) == nil, "a tap does nothing when set to swipes")
-    d.check(menu_module:onSwipeShowMenu({ direction = "north" }) == nil, "nor a swipe up")
-    d.check(menu_module:onSwipeShowMenu({ direction = "south" }) and top().name == "pbui_settings",
-        "a swipe down: KOReader's settings")
+    d.check(menu_module:onTapShowMenu {} == nil, "a tap does nothing when set to swipes")
+    d.check(menu_module:onSwipeShowMenu { direction = "north" } == nil, "nor a swipe up")
+    d.check(
+        menu_module:onSwipeShowMenu { direction = "south" } and top().name == "pbui_settings",
+        "a swipe down: KOReader's settings"
+    )
     top():close()
     d.wait(0.5)
     menu_module.activation_menu = activation

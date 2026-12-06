@@ -31,11 +31,15 @@ local A2 = {
 local inkview -- the library, once begin() has loaded it
 local function getInkView()
     -- Checked now, rather than mid-drag, on firmware without them
-    inkview = InkView.load("A2 updates", [[
+    inkview = InkView.load(
+        "A2 updates",
+        [[
         void DynamicUpdateA2(int x, int y, int w, int h);
         void ExitUpdateA2();
         int IsInA2Update();
-    ]], { "DynamicUpdateA2", "ExitUpdateA2", "IsInA2Update" })
+    ]],
+        { "DynamicUpdateA2", "ExitUpdateA2", "IsInA2Update" }
+    )
     return inkview
 end
 

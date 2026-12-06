@@ -2,8 +2,10 @@
 return function(d)
     local UIManager = require("ui/uimanager")
     local SettingsScreen = require("pbui/reader/settingsscreen")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
-    local s = SettingsScreen:new{ ui = d.reader() }
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
+    local s = SettingsScreen:new { ui = d.reader() }
     s:show()
     d.wait(0.5)
 
@@ -22,22 +24,34 @@ return function(d)
             s:openPage(tab)
             d.wait(0.2)
             for _, item in ipairs(s:page().visible) do
-                if not found and (item.sub_item_table or item.sub_item_table_func) and not isChoice(item) then
+                if
+                    not found
+                    and (item.sub_item_table or item.sub_item_table_func)
+                    and not isChoice(item)
+                then
                     s:openPage(item)
                     d.wait(0.2)
                     for _, sub in ipairs(s:page().visible) do
                         if not found and isChoice(sub) then found = sub end
                     end
-                    if not found then s:goToLevel(2) d.wait(0.2) end
+                    if not found then
+                        s:goToLevel(2)
+                        d.wait(0.2)
+                    end
                 end
             end
-            if not found then s:goToLevel(1) d.wait(0.2) end
+            if not found then
+                s:goToLevel(1)
+                d.wait(0.2)
+            end
         end
     end
     d.check(found ~= nil, "a choice row: " .. tostring(found and (found.text or found.text_func())))
 
     local row
-    for _, r in ipairs(s:rowRects()) do if r.item == found then row = r end end
+    for _, r in ipairs(s:rowRects()) do
+        if r.item == found then row = r end
+    end
     d.check(row ~= nil, "it's on screen")
     d.tap(400, row.rect.y + 50)
     d.wait(0.5)
@@ -46,14 +60,19 @@ return function(d)
     d.shot("choice")
 
     local was
-    for i, c in ipairs(choice.choices) do if c.checked then was = i end end
+    for i, c in ipairs(choice.choices) do
+        if c.checked then was = i end
+    end
     local other = was == 1 and 2 or 1
     local r = choice:itemRect(other)
     d.tap(r.x + 100, r.y + 30)
     d.wait(0.5)
     d.check(top().name == "pbui_settings", "choosing closed it")
     local sub = found.sub_item_table_func and found.sub_item_table_func() or found.sub_item_table
-    local function checked(i) local it = sub[i]; return it.checked_func and it.checked_func() or it.checked end
+    local function checked(i)
+        local it = sub[i]
+        return it.checked_func and it.checked_func() or it.checked
+    end
     d.check(checked(other), "the other value is chosen")
 
     -- Put it back

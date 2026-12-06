@@ -11,7 +11,7 @@ return function(d)
     parent:fill(Blitbuffer.COLOR_WHITE)
     local view = parent:viewport(10, 10, 20, 20)
     Draw.dottedLine(view, -6, 25, 40, Blitbuffer.COLOR_BLACK) -- below
-    Draw.dottedLine(view, -6, 5, 40, Blitbuffer.COLOR_BLACK)  -- off both sides
+    Draw.dottedLine(view, -6, 5, 40, Blitbuffer.COLOR_BLACK) -- off both sides
     Draw.pixel(view, 25, 3, Blitbuffer.COLOR_BLACK)
     Draw.pixel(view, -1, 3, Blitbuffer.COLOR_BLACK)
     local stray = 0
@@ -22,11 +22,16 @@ return function(d)
         end
     end
     d.check(stray == 0, "no pixels drawn outside the buffer (" .. stray .. ")")
-    d.check(view:getPixel(0, 5):getColor8().a == 0, "the dotted line inside it, dots where they'd be")
+    d.check(
+        view:getPixel(0, 5):getColor8().a == 0,
+        "the dotted line inside it, dots where they'd be"
+    )
     parent:free()
 
     local UIManager = require("ui/uimanager")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     d.tap(632, 840)
     d.tap(632, 60)
     d.wait(0.5)
@@ -36,7 +41,9 @@ return function(d)
     local s = top()
     d.check(s.name == "pbui_settings", "settings open")
 
-    local function text(item) return item.text_func and item.text_func() or item.text end
+    local function text(item)
+        return item.text_func and item.text_func() or item.text
+    end
     -- The Status bar item, wherever it is under the root's tabs
     local function find(items, wanted, depth)
         for _, item in ipairs(items) do
@@ -55,7 +62,7 @@ return function(d)
     s:openPage(status)
     d.wait(0.5)
     d.shot("settings-statusbar")
-    for _, name in ipairs({ "Status bar items", "Configure items" }) do
+    for _, name in ipairs { "Status bar items", "Configure items" } do
         local item = find(s:page().items, name, 0)
         d.check(item ~= nil, "found " .. name)
         d.log("opening", name)

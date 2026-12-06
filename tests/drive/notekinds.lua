@@ -18,12 +18,23 @@ return function(d)
     local notes = {
         highlight = { drawer = "lighten", text = "word" },
         comment = { drawer = "lighten", text = "word", note = "A comment." },
-        translation = { drawer = "lighten", text = "word", note = "n",
-                        pbui_dict = { senses = { { text = "a sense" } }, context = { before = "", word = "word", after = "" },
-                                      note = "n" } },
+        translation = {
+            drawer = "lighten",
+            text = "word",
+            note = "n",
+            pbui_dict = {
+                senses = { { text = "a sense" } },
+                context = { before = "", word = "word", after = "" },
+                note = "n",
+            },
+        },
         snapshot = { page = word.pos0, pbui_snapshot = { word = word } },
-        snapshot_comment = { drawer = "lighten", text = "word", note = "A comment.",
-                             pbui_snapshot = { word = word, own_anchor = true } },
+        snapshot_comment = {
+            drawer = "lighten",
+            text = "word",
+            note = "A comment.",
+            pbui_snapshot = { word = word, own_anchor = true },
+        },
     }
 
     -- An item's text as the menus show it: without the table's marks and what follows a colon
@@ -45,26 +56,41 @@ return function(d)
     end
     local function items(cell)
         local out = {}
-        for _, t in ipairs(cell.items or {}) do table.insert(out, plain(t)) end
+        for _, t in ipairs(cell.items or {}) do
+            table.insert(out, plain(t))
+        end
         return out
     end
     local function has(list, text)
-        for _, t in ipairs(list) do if t == text then return true end end
+        for _, t in ipairs(list) do
+            if t == text then return true end
+        end
         return false
     end
 
     for id, item in pairs(notes) do
         local cells = doc.cells[id]
         d.check(NoteKinds.of(item) and NoteKinds.of(item).id == id, id .. ": its kind")
-        for _, place in ipairs({ "icon", "row" }) do
+        for _, place in ipairs { "icon", "row" } do
             local got = {}
             if cells[place].items then
-                for _, entry in ipairs(NoteKinds.menu(item, place, true)) do table.insert(got, entry.text) end
+                for _, entry in ipairs(NoteKinds.menu(item, place, true)) do
+                    table.insert(got, entry.text)
+                end
                 table.insert(got, "Delete note")
             end
             local want = items(cells[place])
-            d.check(table.concat(got, "|") == table.concat(want, "|"),
-                id .. " " .. place .. ": " .. table.concat(got, "|") .. " (table: " .. table.concat(want, "|") .. ")")
+            d.check(
+                table.concat(got, "|") == table.concat(want, "|"),
+                id
+                    .. " "
+                    .. place
+                    .. ": "
+                    .. table.concat(got, "|")
+                    .. " (table: "
+                    .. table.concat(want, "|")
+                    .. ")"
+            )
         end
         -- Note mode's mark menu and the popup, for a note that's a mark
         if item.drawer then
@@ -74,10 +100,19 @@ return function(d)
             d.check(has(mark, "Clean"), id .. " mark: Clean")
             d.check(has(items(cells.popup), "Bin"), id .. " popup: the bin")
             local erase = items(cells.eraser)[1]
-            d.check((erase:find("^Asked first") ~= nil) == NoteKinds.hasNote(item), id .. " eraser: " .. erase)
+            d.check(
+                (erase:find("^Asked first") ~= nil) == NoteKinds.hasNote(item),
+                id .. " eraser: " .. erase
+            )
         else
-            d.check(items(cells.eraser)[1] == "Not touched", id .. " eraser: not a mark, not touched")
+            d.check(
+                items(cells.eraser)[1] == "Not touched",
+                id .. " eraser: not a mark, not touched"
+            )
         end
-        d.check(Annotations.hasComment(item) == (item.note ~= nil and id ~= "highlight"), id .. ": hasComment")
+        d.check(
+            Annotations.hasComment(item) == (item.note ~= nil and id ~= "highlight"),
+            id .. ": hasComment"
+        )
     end
 end

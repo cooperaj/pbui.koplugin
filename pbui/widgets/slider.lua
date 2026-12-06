@@ -13,7 +13,6 @@ between them, as the shared controls' GradationScroller: pixelsFromDesign(21) hi
 track's thickness wide.
 ]]
 
-
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Theme = require("pbui/base/theme")
@@ -78,14 +77,20 @@ function Slider:paintTo(bb, fraction, pointer_x, hide_pointer)
         local tick_h = fd(21)
         for i = 1, self.steps - 1 do
             local tx = self:xAt(i / self.steps)
-            Draw.fill(bb, tx - math.floor(thin / 2), cy - math.floor(tick_h / 2), thin, tick_h, color)
+            Draw.fill(
+                bb,
+                tx - math.floor(thin / 2),
+                cy - math.floor(tick_h / 2),
+                thin,
+                tick_h,
+                color
+            )
         end
     end
     if not hide_pointer then
-        local icon = Icons.widget(self.enabled and self.pointer or (self.pointer_disabled or self.pointer))
-        if icon then
-            icon:paintTo(bb, px - math.floor(self.pointer_size.w / 2), r.y)
-        end
+        local icon =
+            Icons.widget(self.enabled and self.pointer or (self.pointer_disabled or self.pointer))
+        if icon then icon:paintTo(bb, px - math.floor(self.pointer_size.w / 2), r.y) end
     end
 end
 

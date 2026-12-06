@@ -5,13 +5,19 @@ return function(d)
     local UIManager = require("ui/uimanager")
     local NetworkMgr = require("ui/network/manager")
     local StatusBar = require("pbui/reader/statusbar")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
 
     StatusBar.watch_seconds = 0.3
     local saved_on, saved_connected = NetworkMgr.isWifiOn, NetworkMgr.isConnected
     local on = false
-    NetworkMgr.isWifiOn = function() return on end
-    NetworkMgr.isConnected = function() return on end
+    NetworkMgr.isWifiOn = function()
+        return on
+    end
+    NetworkMgr.isConnected = function()
+        return on
+    end
 
     -- The settings screen, through the panel
     d.tap(632, 840)
@@ -29,7 +35,9 @@ return function(d)
         if widget == s then
             local region = select(1, ...)
             local _, rect = (type(region) == "function" and region or function() end)()
-            if rect and rect.y == 0 and rect.h == s.status_bar.dimen.h then repaints = repaints + 1 end
+            if rect and rect.y == 0 and rect.h == s.status_bar.dimen.h then
+                repaints = repaints + 1
+            end
         end
         return setDirty(self, widget, ...)
     end

@@ -19,7 +19,6 @@ local Annotations = require("pbui/notes/annotations")
 local CommentDialog = require("pbui/notes/commentdialog")
 local DictNote = require("pbui/dict/dictnote")
 
-
 local NoteDialogs = {}
 
 -- After a change: args.on_done (a list showing the note), with the note as it now is. The
@@ -33,7 +32,9 @@ end
 local function open(hl, state, args)
     args.state = state
     args.colors = Annotations.COLORS
-    args.paint_color = function(name) return hl:getHighlightColor(name, nil, true) end
+    args.paint_color = function(name)
+        return hl:getHighlightColor(name, nil, true)
+    end
     CommentDialog:new(args):show()
 end
 
@@ -65,8 +66,12 @@ function NoteDialogs.editComment(hl, item, comment, args)
         highlighted_text = comment.quote(item),
         color = color,
         -- The dialog saves only a comment with text: an empty one is DELETE's
-        on_save = function(text, chosen) done(args, comment.save(hl, item, text, chosen)) end,
-        on_delete = function() done(args, comment.remove(hl, item)) end,
+        on_save = function(text, chosen)
+            done(args, comment.save(hl, item, text, chosen))
+        end,
+        on_delete = function()
+            done(args, comment.remove(hl, item))
+        end,
     })
 end
 
@@ -74,8 +79,12 @@ end
 function NoteDialogs.viewComment(hl, item, comment, args)
     open(hl, "View", {
         text = item.note or "",
-        on_delete = function() done(args, comment.remove(hl, item)) end,
-        on_edit = function() NoteDialogs.editComment(hl, item, comment, args) end,
+        on_delete = function()
+            done(args, comment.remove(hl, item))
+        end,
+        on_edit = function()
+            NoteDialogs.editComment(hl, item, comment, args)
+        end,
     })
 end
 
@@ -84,8 +93,14 @@ function NoteDialogs.editTranslation(hl, item, args)
     open(hl, "EditTranslation", {
         text = DictNote.translation(item),
         highlighted_text = item.text,
-        on_save = function(text) DictNote.setTranslation(hl, item, text); done(args, item) end,
-        on_delete = function() DictNote.setTranslation(hl, item, nil); done(args, item) end,
+        on_save = function(text)
+            DictNote.setTranslation(hl, item, text)
+            done(args, item)
+        end,
+        on_delete = function()
+            DictNote.setTranslation(hl, item, nil)
+            done(args, item)
+        end,
     })
 end
 
@@ -93,8 +108,13 @@ end
 function NoteDialogs.viewTranslation(hl, item, args)
     open(hl, "ViewTranslation", {
         text = DictNote.translation(item),
-        on_delete = function() DictNote.setTranslation(hl, item, nil); done(args, item) end,
-        on_edit = function() NoteDialogs.editTranslation(hl, item, args) end,
+        on_delete = function()
+            DictNote.setTranslation(hl, item, nil)
+            done(args, item)
+        end,
+        on_edit = function()
+            NoteDialogs.editTranslation(hl, item, args)
+        end,
     })
 end
 
@@ -103,8 +123,14 @@ function NoteDialogs.editContext(hl, item, args)
     open(hl, "EditContext", {
         text = DictNote.contextText(item),
         highlighted_text = item.text,
-        on_save = function(text) DictNote.setContext(hl, item, text); done(args, item) end,
-        on_delete = function() DictNote.setContext(hl, item, nil); done(args, item) end,
+        on_save = function(text)
+            DictNote.setContext(hl, item, text)
+            done(args, item)
+        end,
+        on_delete = function()
+            DictNote.setContext(hl, item, nil)
+            done(args, item)
+        end,
     })
 end
 

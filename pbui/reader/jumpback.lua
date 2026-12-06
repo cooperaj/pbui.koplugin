@@ -39,13 +39,10 @@ local JumpBack = {
     QUICK_GAP = 1.5, -- seconds
 }
 
-
 -- The page a location in KOReader's stack is on
 local function locationPage(ui, loc)
     if not loc then return nil end
-    if ui.rolling then
-        return loc.xpointer and ui.document:getPageFromXPointer(loc.xpointer)
-    end
+    if ui.rolling then return loc.xpointer and ui.document:getPageFromXPointer(loc.xpointer) end
     return loc[1] and loc[1].page
 end
 
@@ -109,8 +106,8 @@ local function layout(text)
     local tw = Draw.textWidth(text, face)
     local y = Screen:getHeight() - dp(5.87) - h
     -- As back_link_container: the icon and the number, dp(15) to spare
-    local back = Geom:new{ x = dp(5.87), y = y, w = math.floor(iw + tw + dp(15) + 0.5), h = h }
-    local close = Geom:new{ x = back.x + back.w + dp(5.87), y = y, w = h, h = h }
+    local back = Geom:new { x = dp(5.87), y = y, w = math.floor(iw + tw + dp(15) + 0.5), h = h }
+    local close = Geom:new { x = back.x + back.w + dp(5.87), y = y, w = h, h = h }
     return { back = back, close = close, text = text, face = face, icon_w = iw }
 end
 
@@ -135,16 +132,35 @@ function JumpBack.paint(ui, bb)
     end
     -- BackFromLink.qml's border_width, in pixels
     local thin = 3
-    for _, r in ipairs({ l.back, l.close }) do
+    for _, r in ipairs { l.back, l.close } do
         Draw.lighten(bb, r.x, r.y, r.w, r.h, 0.6)
     end
     -- ↶ and the page, then the borders over them (the theme's icon may be taller than the
     -- button, with a background of its own)
     local b, c = l.back, l.close
     local wide = state.pressed == "back" and 2 * thin or thin
-    Draw.iconClipped(bb, "up_folder", Geom:new{ x = b.x + dp(4), y = b.y + thin, w = l.icon_w, h = b.h - 2 * thin })
-    Draw.text(bb, l.text, l.face, Geom:new{ x = b.x + dp(4) + l.icon_w + dp(4), y = b.y + thin, w = b.w - (dp(4) + l.icon_w + dp(4)) - thin, h = b.h - 2 * thin }, "left")
-    Draw.iconClipped(bb, state.pressed == "close" and "close_inv" or "close", Geom:new{ x = c.x + thin, y = c.y + thin, w = c.w - 2 * thin, h = c.h - 2 * thin })
+    Draw.iconClipped(
+        bb,
+        "up_folder",
+        Geom:new { x = b.x + dp(4), y = b.y + thin, w = l.icon_w, h = b.h - 2 * thin }
+    )
+    Draw.text(
+        bb,
+        l.text,
+        l.face,
+        Geom:new {
+            x = b.x + dp(4) + l.icon_w + dp(4),
+            y = b.y + thin,
+            w = b.w - (dp(4) + l.icon_w + dp(4)) - thin,
+            h = b.h - 2 * thin,
+        },
+        "left"
+    )
+    Draw.iconClipped(
+        bb,
+        state.pressed == "close" and "close_inv" or "close",
+        Geom:new { x = c.x + thin, y = c.y + thin, w = c.w - 2 * thin, h = c.h - 2 * thin }
+    )
     bb:paintBorder(b.x, b.y, b.w, b.h, wide, Theme.BLACK)
     bb:paintBorder(c.x, c.y, c.w, c.h, thin, Theme.BLACK)
 end
@@ -158,11 +174,14 @@ function JumpBack.onTap(ui, ges)
     local state = ui.pbui_jumpback
     local l = state and state.layout
     if not l then return false end
-    local which = ges.pos:intersectWith(l.back) and "back" or ges.pos:intersectWith(l.close) and "close"
+    local which = ges.pos:intersectWith(l.back) and "back"
+        or ges.pos:intersectWith(l.close) and "close"
     if not which then return false end
     local dialog = ui.view.dialog
     state.pressed = which
-    UIManager:setDirty(dialog, function() return "fast", region(l) end)
+    UIManager:setDirty(dialog, function()
+        return "fast", region(l)
+    end)
     UIManager:forceRePaint()
     UIManager:scheduleIn(0.1, function()
         state.pressed = nil

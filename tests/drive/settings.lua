@@ -1,7 +1,9 @@
 -- KOReader's settings, as the firmware's: from the panel's gear, through a page and back.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     d.tap(632, 840)
     d.tap(632, 60)
     d.wait(0.5)
@@ -10,14 +12,19 @@ return function(d)
     d.wait(0.5)
     local s = top()
     d.check(s.name == "pbui_settings", "the gear opened the settings")
-    d.check(#s:page().visible >= 5, "a row for each of KOReader's menu tabs (" .. #s:page().visible .. ")")
+    d.check(
+        #s:page().visible >= 5,
+        "a row for each of KOReader's menu tabs (" .. #s:page().visible .. ")"
+    )
     d.check(s.status_bar.handle_icon == nil, "no panel handle in the settings' status bar")
     d.shot("settings")
 
     -- Into KOReader's Settings tab, then a page under it
     local rows = s:rowRects()
     local target
-    for _, r in ipairs(rows) do if r.item.text == "Settings" then target = r end end
+    for _, r in ipairs(rows) do
+        if r.item.text == "Settings" then target = r end
+    end
     d.check(target ~= nil, "a Settings row")
     d.tap(400, target.rect.y + 50)
     d.wait(0.5)

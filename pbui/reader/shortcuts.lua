@@ -24,32 +24,56 @@ Shortcuts.all = {
     {
         id = "wifi",
         title = _("Wi-Fi"),
-        icon = "ctrl_panel_wifi", icon_on = "ctrl_panel_wifi_f",
-        available = function() return Device:hasWifiToggle() end,
-        state = function() return require("ui/network/manager"):isWifiOn() end,
-        run = function() UIManager:broadcastEvent(Event:new("ToggleWifi")) end,
+        icon = "ctrl_panel_wifi",
+        icon_on = "ctrl_panel_wifi_f",
+        available = function()
+            return Device:hasWifiToggle()
+        end,
+        state = function()
+            return require("ui/network/manager"):isWifiOn()
+        end,
+        run = function()
+            UIManager:broadcastEvent(Event:new("ToggleWifi"))
+        end,
     },
     {
         id = "night_mode",
         title = _("DARKmode"),
-        icon = "ctrl_panel_night_mode", icon_on = "ctrl_panel_night_mode_f",
-        available = function() return true end,
-        state = function() return G_reader_settings:isTrue("night_mode") end,
-        run = function() UIManager:broadcastEvent(Event:new("ToggleNightMode")) end,
+        icon = "ctrl_panel_night_mode",
+        icon_on = "ctrl_panel_night_mode_f",
+        available = function()
+            return true
+        end,
+        state = function()
+            return G_reader_settings:isTrue("night_mode")
+        end,
+        run = function()
+            UIManager:broadcastEvent(Event:new("ToggleNightMode"))
+        end,
     },
     {
         id = "gsensor",
         title = _("G-Sensor"),
-        icon = "ctrl_panel_auto_rotate", icon_on = "ctrl_panel_auto_rotate_f",
-        available = function() return Device:hasGSensor() end,
-        state = function() return not G_reader_settings:isTrue("input_ignore_gsensor") end,
-        run = function() UIManager:broadcastEvent(Event:new("ToggleGSensor")) end,
+        icon = "ctrl_panel_auto_rotate",
+        icon_on = "ctrl_panel_auto_rotate_f",
+        available = function()
+            return Device:hasGSensor()
+        end,
+        state = function()
+            return not G_reader_settings:isTrue("input_ignore_gsensor")
+        end,
+        run = function()
+            UIManager:broadcastEvent(Event:new("ToggleGSensor"))
+        end,
     },
     {
         id = "search",
         title = _("Search"),
-        icon = "ctrl_panel_search", icon_on = "ctrl_panel_search_f",
-        available = function(ui) return ui.search ~= nil end,
+        icon = "ctrl_panel_search",
+        icon_on = "ctrl_panel_search_f",
+        available = function(ui)
+            return ui.search ~= nil
+        end,
         run = function(ui, panel)
             panel:closeAll()
             ui:handleEvent(Event:new("ShowFulltextSearchInput"))
@@ -58,9 +82,12 @@ Shortcuts.all = {
     {
         id = "sync",
         title = _("Sync"),
-        icon = "ctrl_panel_sync", icon_on = "ctrl_panel_sync_f",
+        icon = "ctrl_panel_sync",
+        icon_on = "ctrl_panel_sync_f",
         -- Every sync KOReader's plugins offer (see sync.lua)
-        available = function(ui) return Sync.canSync(ui) end,
+        available = function(ui)
+            return Sync.canSync(ui)
+        end,
         run = function(ui, panel)
             panel:closeAll()
             Sync.run(ui)

@@ -9,29 +9,42 @@ return function(d)
     local plugin_path = ui.pbui.path
 
     local stub = DataStorage:getPatchesDir() .. "/" .. FirstPaint.stub_name
-    local function exists(p) return lfs.attributes(p, "mode") == "file" end
+    local function exists(p)
+        return lfs.attributes(p, "mode") == "file"
+    end
     local available, flag = FirstPaint.available, FirstPaint.started_flag
     FirstPaint.started_flag = DataStorage:getDataDir() .. "/pbui-test-started"
     os.remove(FirstPaint.started_flag)
     local saved = G_reader_settings:readSetting(FirstPaint.setting)
 
     -- Off a PocketBook: no stub
-    FirstPaint.available = function() return false end
+    FirstPaint.available = function()
+        return false
+    end
     FirstPaint.sync(plugin_path)
     d.check(not exists(stub), "no stub off a PocketBook")
-    FirstPaint.available = function() return true end
+    FirstPaint.available = function()
+        return true
+    end
 
     -- On by default: the stub's written, pointing at the plugin's own file
     G_reader_settings:delSetting(FirstPaint.setting)
     FirstPaint.sync(plugin_path)
     d.check(exists(stub), "stub written while on")
-    local f = io.open(stub) local src = f:read("*a") f:close()
-    d.check(src:find(plugin_path .. "/pbui/device/firstpaint.lua", 1, true), "stub loads the plugin's file")
+    local f = io.open(stub)
+    local src = f:read("*a")
+    f:close()
+    d.check(
+        src:find(plugin_path .. "/pbui/device/firstpaint.lua", 1, true),
+        "stub loads the plugin's file"
+    )
 
     -- The stub at startup: the first forceRePaint skipped, the next one through
     local calls = 0
     local real = UIManager.forceRePaint
-    UIManager.forceRePaint = function() calls = calls + 1 end
+    UIManager.forceRePaint = function()
+        calls = calls + 1
+    end
     local counter = UIManager.forceRePaint
     -- The stub's dofile of the plugin's file gets this copy, with the test's stand-ins
     local real_dofile = dofile

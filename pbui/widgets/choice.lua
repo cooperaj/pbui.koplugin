@@ -46,7 +46,7 @@ local Theme = require("pbui/base/theme")
 local dp = Theme.dp
 local fd = Theme.fromDesign
 
-local Choice = Overlay:extend{
+local Choice = Overlay:extend {
     name = "pbui_choice",
     -- The choices: { text = ..., checked = bool } or { text = ..., icon = name }; with
     -- `callback`, called when it's chosen (else on_choose)
@@ -75,9 +75,9 @@ local Choice = Overlay:extend{
     on_cancel = nil,
 }
 
-local BORDER = 4.32           -- defaultDialogBorderThickness, in dp
-local ITEM_H = 51             -- ttsPopupMenuItemHeight, in dp
-local FADE = 176 / 255        -- black beneath shows as grey 176
+local BORDER = 4.32 -- defaultDialogBorderThickness, in dp
+local ITEM_H = 51 -- ttsPopupMenuItemHeight, in dp
+local FADE = 176 / 255 -- black beneath shows as grey 176
 
 --- How many choices fit on the screen, for deciding between this and a page.
 function Choice.fits(count)
@@ -90,11 +90,11 @@ function Choice:init()
     -- A sublist may be handed its popup's fade (FilterPopup)
     self.fader = self.fader or Fade.new(FADE)
     local w, h = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
+    self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
     -- Not pointing at a row: centred over the whole screen, all of it faded
     if not self.row and not self.area and not self.beside then self.area = self.dimen:copy() end
-    self:listen{ "tap" }
-    self:keys{ Cancel = "Back" }
+    self:listen { "tap" }
+    self:keys { Cancel = "Back" }
 
     local border = dp(BORDER)
     local pad = dp(6.9)
@@ -106,16 +106,28 @@ function Choice:init()
     local text_w = 0
     self.arrow_w = Icons.size("desktop_arrow_right", dp(25)).w
     for _i, c in ipairs(self.choices) do
-        text_w = math.max(text_w, Draw.textWidth(c.text, face) + (c.sublist and dp(12) + self.arrow_w + fd(28) - dp(27) or 0))
+        text_w = math.max(
+            text_w,
+            Draw.textWidth(c.text, face)
+                + (c.sublist and dp(12) + self.arrow_w + fd(28) - dp(27) or 0)
+        )
     end
     local right_pad = dp(27)
     local min_w = self.area and dp(280) or dp(235)
-    if self.fit then right_pad, min_w = dp(57) - border, 0 end
+    if self.fit then
+        right_pad, min_w = dp(57) - border, 0
+    end
     local pw = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
     -- The text_w check below may widen it for a title
     self.title_h = self.title and fd(95) or 0
     if self.title then
-        text_w = math.max(text_w, Draw.textWidth(self.title, Theme.face("body_small", true)) - self.text_x + border + dp(10))
+        text_w = math.max(
+            text_w,
+            Draw.textWidth(self.title, Theme.face("body_small", true))
+                - self.text_x
+                + border
+                + dp(10)
+        )
         pw = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
     end
     local ph = 2 * border + 2 * pad + self.title_h + #self.choices * self.item_h
@@ -126,7 +138,7 @@ function Choice:init()
         local py = c.y + math.floor((c.h - ph) / 2)
         px = math.max(a.x + dp(8), math.min(a.x + a.w - dp(8) - pw, px))
         py = math.max(a.y + dp(8), math.min(a.y + a.h - dp(8) - ph, py))
-        self.popup = Geom:new{ x = px, y = py, w = pw, h = ph }
+        self.popup = Geom:new { x = px, y = py, w = pw, h = ph }
         return
     end
     local margin = dp(2.3)
@@ -136,7 +148,7 @@ function Choice:init()
         local px = math.min(w - margin - pw, b.x + b.w + dp(7.4))
         local center = b.y + math.floor(b.h / 2)
         local py = math.max(margin, math.min(h - margin - ph, center - math.floor(ph / 2)))
-        self.popup = Geom:new{ x = px, y = py, w = pw, h = ph }
+        self.popup = Geom:new { x = px, y = py, w = pw, h = ph }
         self.pointer_y = math.max(py + dp(16), math.min(py + ph - dp(16), center))
         return
     end
@@ -146,7 +158,7 @@ function Choice:init()
     if self.fit then px = math.min(px, math.floor(w / 2)) end
     local center = self.row.y + math.floor(self.row.h / 2)
     local py = math.max(margin, math.min(h - margin - ph, center - math.floor(ph / 2)))
-    self.popup = Geom:new{ x = px, y = py, w = pw, h = ph }
+    self.popup = Geom:new { x = px, y = py, w = pw, h = ph }
     self.pointer_y = math.max(py + dp(16), math.min(py + ph - dp(16), center))
 end
 
@@ -163,7 +175,8 @@ function Choice:layoutCompact(w, h)
     local pw = col_w + 2 * border + 2 * offset
     local n = #self.choices
     local ph = 2 * border + n * self.item_h + (n - 1) * self.gap
-    self.popup = Geom:new{ x = math.floor((w - pw) / 2), y = math.floor((h - ph) / 2), w = pw, h = ph }
+    self.popup =
+        Geom:new { x = math.floor((w - pw) / 2), y = math.floor((h - ph) / 2), w = pw, h = ph }
     -- The rows' column, and the lines between them
     self.column = { x = self.popup.x + border + offset, w = col_w }
     self.line = { x = self.column.x + side - offset, w = col_w - 2 * side + 2 * offset }
@@ -173,12 +186,18 @@ end
 function Choice:itemRect(i)
     local p = self.popup
     if self.compact then
-        return Geom:new{ x = self.column.x, y = p.y + self.border + (i - 1) * (self.item_h + self.gap),
-                         w = self.column.w, h = self.item_h }
+        return Geom:new {
+            x = self.column.x,
+            y = p.y + self.border + (i - 1) * (self.item_h + self.gap),
+            w = self.column.w,
+            h = self.item_h,
+        }
     end
-    return Geom:new{
-        x = p.x + self.border, y = p.y + self.border + self.pad + self.title_h + (i - 1) * self.item_h,
-        w = p.w - 2 * self.border, h = self.item_h,
+    return Geom:new {
+        x = p.x + self.border,
+        y = p.y + self.border + self.pad + self.title_h + (i - 1) * self.item_h,
+        w = p.w - 2 * self.border,
+        h = self.item_h,
     }
 end
 
@@ -192,7 +211,7 @@ function Choice:paintFade(bb)
         self.fader:paint(bb, self.area, nil, self.dimen)
     else
         local r = self.row
-        self.fader:paint(bb, self.dimen, Geom:new{ x = 0, y = r.y, w = self.dimen.w, h = r.h })
+        self.fader:paint(bb, self.dimen, Geom:new { x = 0, y = r.y, w = self.dimen.w, h = r.h })
     end
 end
 
@@ -217,22 +236,50 @@ function Choice:paintTo(bb, x, y)
         local tf = Theme.face("body_small", true)
         local tx = p.x + border + dp(10)
         local th = math.floor(tf.size * 1.4)
-        Draw.text(bb, self.title, tf, Geom:new{ x = tx, y = p.y + border + self.pad + self.title_h - fd(20) - th,
-            w = p.x + p.w - border - dp(10) - tx, h = th }, "left")
+        Draw.text(
+            bb,
+            self.title,
+            tf,
+            Geom:new {
+                x = tx,
+                y = p.y + border + self.pad + self.title_h - fd(20) - th,
+                w = p.x + p.w - border - dp(10) - tx,
+                h = th,
+            },
+            "left"
+        )
     end
     for i, c in ipairs(self.choices) do
         local r = self:itemRect(i)
         if not self.plain then
-            Draw.icon(bb, c.icon or (c.checked and "radiobtn_checked" or "radiobtn"),
-                Geom:new{ x = p.x + self.radio_x - math.floor(radio / 2), y = r.y, w = radio, h = r.h })
+            Draw.icon(
+                bb,
+                c.icon or (c.checked and "radiobtn_checked" or "radiobtn"),
+                Geom:new {
+                    x = p.x + self.radio_x - math.floor(radio / 2),
+                    y = r.y,
+                    w = radio,
+                    h = r.h,
+                }
+            )
         end
         local text_r = p.x + p.w - border - dp(10)
         if c.sublist then
             local ax = p.x + p.w - border - fd(28) - self.arrow_w
-            Draw.icon(bb, "desktop_arrow_right", Geom:new{ x = ax, y = r.y, w = self.arrow_w, h = r.h })
+            Draw.icon(
+                bb,
+                "desktop_arrow_right",
+                Geom:new { x = ax, y = r.y, w = self.arrow_w, h = r.h }
+            )
             text_r = ax - dp(12)
         end
-        Draw.text(bb, c.text, face, Geom:new{ x = p.x + self.text_x, y = r.y, w = text_r - (p.x + self.text_x), h = r.h }, "left")
+        Draw.text(
+            bb,
+            c.text,
+            face,
+            Geom:new { x = p.x + self.text_x, y = r.y, w = text_r - (p.x + self.text_x), h = r.h },
+            "left"
+        )
         if i < #self.choices then
             Draw.fill(bb, r.x + dp(15), r.y + r.h - 1, r.w - 2 * dp(15), 1, Theme.BLACK)
         end
@@ -249,8 +296,14 @@ function Choice:paintCompact(bb)
     for i, c in ipairs(self.choices) do
         local r = self:itemRect(i)
         local size = Icons.size(c.icon)
-        Draw.icon(bb, c.icon, Geom:new{ x = r.x, y = r.y, w = size.w, h = r.h })
-        Draw.text(bb, c.text, face, Geom:new{ x = r.x + size.w, y = r.y, w = r.w - size.w, h = r.h }, "left")
+        Draw.icon(bb, c.icon, Geom:new { x = r.x, y = r.y, w = size.w, h = r.h })
+        Draw.text(
+            bb,
+            c.text,
+            face,
+            Geom:new { x = r.x + size.w, y = r.y, w = r.w - size.w, h = r.h },
+            "left"
+        )
         if i < #self.choices then
             Draw.fill(bb, self.line.x, r.y + r.h, self.line.w, self.gap, Theme.BLACK)
         end
@@ -276,9 +329,13 @@ function Choice:onTap(_, ges)
         local r = self:itemRect(i)
         if pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h then
             self.pressed = i
-            UIManager:setDirty(self, function() return "fast", r end)
+            UIManager:setDirty(self, function()
+                return "fast", r
+            end)
             UIManager:forceRePaint()
-            UIManager:scheduleIn(0.1, function() self:choose(i) end)
+            UIManager:scheduleIn(0.1, function()
+                self:choose(i)
+            end)
             return true
         end
     end
@@ -307,7 +364,7 @@ end
 
 -- A choice's sublist, in the popup's place
 function Choice:openSublist(c)
-    Choice:new{
+    Choice:new({
         choices = c.sublist,
         title = c.text,
         plain = c.plain_sublist,
@@ -316,7 +373,7 @@ function Choice:openSublist(c)
         center = self.popup,
         on_choose = self.on_choose,
         on_cancel = self.on_cancel,
-    }:show()
+    }):show()
 end
 
 function Choice:onCancel()

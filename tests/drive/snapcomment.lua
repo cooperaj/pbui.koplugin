@@ -18,8 +18,12 @@ return function(d)
     G_reader_settings:saveSetting("pbui_note_help", false)
     local m = NoteMode.enter(ui, {})
     d.wait(1)
-    local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function center(r)
+        return r.x + r.w / 2, r.y + r.h / 2
+    end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     local function find(name)
         for i = #UIManager._window_stack, 1, -1 do
             local w = UIManager._window_stack[i].widget
@@ -60,7 +64,10 @@ return function(d)
     d.tap(center(iconOf(snap).frame))
     d.wait(1)
     local p = top()
-    d.check(p.name == "pbui_snap_preview" and p.add_rel ~= nil and p.comment_rel == nil, "the preview, with add comment")
+    d.check(
+        p.name == "pbui_snap_preview" and p.add_rel ~= nil and p.comment_rel == nil,
+        "the preview, with add comment"
+    )
     tapRel(p, p.add_rel)
     local c = find("pbui_comment_dialog")
     d.check(c ~= nil and not c.editing, "the comment dialog, for a new comment")
@@ -73,17 +80,30 @@ return function(d)
     local notes = snapNotes()
     item = notes[1]
     d.check(#notes == 1 and #ui.annotation.annotations == count, "still one note")
-    d.check(item.drawer ~= nil and item.note == "Why the duel starts." and item.color == c.colors[2],
-        "a highlight with its note and colour: " .. tostring(item.color))
-    d.check(item.pbui_snapshot == snap and snap.own_anchor and item.datetime == datetime, "its screenshot and date kept")
-    d.check(item.pos0 == snap.word.pos0 and item.text == snap.word.text, "on its word: " .. tostring(item.text))
+    d.check(
+        item.drawer ~= nil and item.note == "Why the duel starts." and item.color == c.colors[2],
+        "a highlight with its note and colour: " .. tostring(item.color)
+    )
+    d.check(
+        item.pbui_snapshot == snap and snap.own_anchor and item.datetime == datetime,
+        "its screenshot and date kept"
+    )
+    d.check(
+        item.pos0 == snap.word.pos0 and item.text == snap.word.text,
+        "on its word: " .. tostring(item.text)
+    )
     p = find("pbui_snap_preview")
-    d.check(p and p.item == item and p.comment_rel ~= nil and p.add_rel == nil,
-        "the preview again, with the comment and no add comment")
+    d.check(
+        p and p.item == item and p.comment_rel ~= nil and p.add_rel == nil,
+        "the preview again, with the comment and no add comment"
+    )
     d.shot("snapcomment-preview")
     p:onClose()
     d.wait(1)
-    d.check(iconOf(snap) and iconOf(snap).icon == "reader_marks_notes_icons_snapshot_comment", "its icon with the bubble")
+    d.check(
+        iconOf(snap) and iconOf(snap).icon == "reader_marks_notes_icons_snapshot_comment",
+        "its icon with the bubble"
+    )
     d.shot("snapcomment-page")
 
     -- A tap on the comment edits it
@@ -92,7 +112,10 @@ return function(d)
     p = top()
     tapRel(p, p.comment_rel)
     c = find("pbui_comment_dialog")
-    d.check(c ~= nil and c.editing and c.input:getText() == "Why the duel starts.", "its comment to edit")
+    d.check(
+        c ~= nil and c.editing and c.input:getText() == "Why the duel starts.",
+        "its comment to edit"
+    )
     c.input:addChars(" Really.")
     d.wait(0.3)
     tapRel(c, c.right_rel)
@@ -107,12 +130,23 @@ return function(d)
     d.wait(0.8)
     local hold_menu = top()
     local texts = {}
-    for _, ch in ipairs(hold_menu.choices or {}) do table.insert(texts, ch.text) end
+    for _, ch in ipairs(hold_menu.choices or {}) do
+        table.insert(texts, ch.text)
+    end
     local _ = require("gettext")
-    local want = { _("View comment"), _("Edit comment"), _("Delete comment"), _("Edit borders"),
-                   _("View screenshot"), _("Delete screenshot"), _("Delete note") }
-    d.check(hold_menu.name == "pbui_choice" and table.concat(texts, "|") == table.concat(want, "|"),
-        "its menu: " .. table.concat(texts, "|"))
+    local want = {
+        _("View comment"),
+        _("Edit comment"),
+        _("Delete comment"),
+        _("Edit borders"),
+        _("View screenshot"),
+        _("Delete screenshot"),
+        _("Delete note"),
+    }
+    d.check(
+        hold_menu.name == "pbui_choice" and table.concat(texts, "|") == table.concat(want, "|"),
+        "its menu: " .. table.concat(texts, "|")
+    )
     d.shot("snapcomment-menu")
     UIManager:close(hold_menu)
     d.wait(0.5)
@@ -120,10 +154,17 @@ return function(d)
     -- Its highlight moved (as Edit borders does): the anchor follows it
     local w = snap.word
     local moved = Annotations.moveHighlight(ui.highlight, item, {
-        text = item.text, pos0 = w.pos0, pos1 = ui.document:getNextVisibleWordEnd(w.pos1) or w.pos1,
+        text = item.text,
+        pos0 = w.pos0,
+        pos1 = ui.document:getNextVisibleWordEnd(w.pos1) or w.pos1,
     })
-    d.check(moved ~= item and moved.pbui_snapshot == snap and snap.word.pos1 == moved.pos1 and snap.word.box ~= nil,
-        "moved: its anchor the highlight's new ends")
+    d.check(
+        moved ~= item
+            and moved.pbui_snapshot == snap
+            and snap.word.pos1 == moved.pos1
+            and snap.word.box ~= nil,
+        "moved: its anchor the highlight's new ends"
+    )
     item = moved
 
     -- Its word's popup (a long press; a tap on a highlight does nothing of its own), with
@@ -132,7 +173,10 @@ return function(d)
     d.hold(center(box))
     d.wait(1)
     local popup = top()
-    d.check(popup.name == "pbui_selection_popup" and popup.existing and popup.trash ~= nil, "its word's popup, with the bin")
+    d.check(
+        popup.name == "pbui_selection_popup" and popup.existing and popup.trash ~= nil,
+        "its word's popup, with the bin"
+    )
     popup:close()
     d.wait(0.5)
 
@@ -155,12 +199,17 @@ return function(d)
     d.wait(1)
     local menu = top()
     local mtexts = {}
-    for _, ch in ipairs(menu.choices or {}) do table.insert(mtexts, ch.text) end
+    for _, ch in ipairs(menu.choices or {}) do
+        table.insert(mtexts, ch.text)
+    end
     local _ = require("gettext")
     -- As the firmware's: Comment, not View comment, and it starts a new comment
-    d.check(menu.name == "pbui_choice"
-        and table.concat(mtexts, "|") == _("Edit") .. "|" .. _("Comment") .. "|" .. _("Clean"),
-        "its menu: Edit, Comment (no View comment), Clean: " .. table.concat(mtexts, "|"))
+    d.check(
+        menu.name == "pbui_choice"
+            and table.concat(mtexts, "|")
+                == _("Edit") .. "|" .. _("Comment") .. "|" .. _("Clean"),
+        "its menu: Edit, Comment (no View comment), Clean: " .. table.concat(mtexts, "|")
+    )
     local before_n, note_was = #ui.annotation.annotations, item.note
     menu:choose(2)
     d.wait(1)
@@ -174,10 +223,15 @@ return function(d)
     for _, a in ipairs(ui.annotation.annotations) do
         if a.note == "A second note." then second = a end
     end
-    d.check(#ui.annotation.annotations == before_n + 1 and second ~= nil and not second.pbui_snapshot
-        and second.text:find(snap.word.text, 1, true) ~= nil
-        and Annotations.indexOf(ui.highlight, item) ~= nil and item.note == note_was,
-        "a second note over the word; the screenshot's comment kept")
+    d.check(
+        #ui.annotation.annotations == before_n + 1
+            and second ~= nil
+            and not second.pbui_snapshot
+            and second.text:find(snap.word.text, 1, true) ~= nil
+            and Annotations.indexOf(ui.highlight, item) ~= nil
+            and item.note == note_was,
+        "a second note over the word; the screenshot's comment kept"
+    )
     if second then ui.highlight:deleteHighlight(Annotations.indexOf(ui.highlight, second)) end
     d.wait(0.5)
 
@@ -188,9 +242,15 @@ return function(d)
     top():choose(3)
     d.wait(1)
     local cleaned = snapNotes()
-    d.check(#cleaned == 1 and cleaned[1].drawer == nil and cleaned[1].note == nil and cleaned[1].pbui_snapshot == snap
-        and cleaned[1].page == snap.word.pos0 and Annotations.indexOf(ui.highlight, item) == nil,
-        "Clean: a plain screenshot at its word again")
+    d.check(
+        #cleaned == 1
+            and cleaned[1].drawer == nil
+            and cleaned[1].note == nil
+            and cleaned[1].pbui_snapshot == snap
+            and cleaned[1].page == snap.word.pos0
+            and Annotations.indexOf(ui.highlight, item) == nil,
+        "Clean: a plain screenshot at its word again"
+    )
     local lfs = require("libs/libkoreader-lfs")
     d.check(lfs.attributes(snap.file, "mode") == "file", "Clean: its image kept")
     -- Commented again, for what follows
@@ -208,14 +268,22 @@ return function(d)
     tapRel(c, c.left_rel)
     notes = snapNotes()
     item = notes[1]
-    d.check(#notes == 1 and item.drawer == nil and item.note == nil and item.page == snap.word.pos0,
-        "comment deleted: a page bookmark at its word again")
-    d.check(item.pbui_snapshot == snap and not snap.own_anchor and item.datetime == datetime, "its screenshot and date kept")
+    d.check(
+        #notes == 1 and item.drawer == nil and item.note == nil and item.page == snap.word.pos0,
+        "comment deleted: a page bookmark at its word again"
+    )
+    d.check(
+        item.pbui_snapshot == snap and not snap.own_anchor and item.datetime == datetime,
+        "its screenshot and date kept"
+    )
     p = find("pbui_snap_preview")
     d.check(p and p.add_rel ~= nil and p.comment_rel == nil, "the preview again, add comment back")
     p:onClose()
     d.wait(1)
-    d.check(iconOf(snap) and iconOf(snap).icon == "reader_marks_notes_icons_snapshot", "its icon without the bubble")
+    d.check(
+        iconOf(snap) and iconOf(snap).icon == "reader_marks_notes_icons_snapshot",
+        "its icon without the bubble"
+    )
     d.check(not ui.bookmark:isPageBookmarked(), "the page still not bookmarked by it")
 
     -- Tidied away

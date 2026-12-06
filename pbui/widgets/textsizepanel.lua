@@ -14,8 +14,8 @@ local _ = require("gettext")
 
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
-local Overlay = require("pbui/base/overlay")
 local Notes = require("pbui/contents/notes")
+local Overlay = require("pbui/base/overlay")
 local Slider = require("pbui/widgets/slider")
 local Theme = require("pbui/base/theme")
 
@@ -33,7 +33,7 @@ end
 
 local function iconRect(name, x, cy)
     local size = Icons.size(name)
-    return Geom:new{ x = x, y = cy - math.floor(size.h / 2), w = size.w, h = size.h }
+    return Geom:new { x = x, y = cy - math.floor(size.h / 2), w = size.w, h = size.h }
 end
 
 --- Lays the panel out over the screen as it now is.
@@ -47,19 +47,22 @@ function TextSizePanel:layout()
     self.done_rect = done
     -- The slider's row, where the tabs are
     local row_y = screen.header_line_y + Theme.line
-    self.row = Geom:new{ x = 0, y = row_y, w = w, h = screen.tabs_line_y - row_y }
+    self.row = Geom:new { x = 0, y = row_y, w = w, h = screen.tabs_line_y - row_y }
     local rcy = row_y + math.floor(self.row.h / 2)
     self.minus_rect = iconRect("minus", dp(16), rcy)
     local plus = iconRect("plus", 0, rcy)
     plus.x = w - dp(16) - plus.w
     self.plus_rect = plus
-    local slider = Slider:new{
-        pointer = "fw2_slider_icon", dot = fd(10), thin = math.floor(dp(1.6) + 0.5),
-        steps = #Notes.TEXT_SIZES - 1, rect = Geom:new{},
+    local slider = Slider:new {
+        pointer = "fw2_slider_icon",
+        dot = fd(10),
+        thin = math.floor(dp(1.6) + 0.5),
+        steps = #Notes.TEXT_SIZES - 1,
+        rect = Geom:new {},
     }
     local ph = slider.pointer_size.h
     local sx = self.minus_rect.x + self.minus_rect.w
-    slider.rect = Geom:new{ x = sx, y = rcy - math.floor(ph / 2), w = plus.x - sx, h = ph }
+    slider.rect = Geom:new { x = sx, y = rcy - math.floor(ph / 2), w = plus.x - sx, h = ph }
     self.slider = slider
 end
 
@@ -67,7 +70,7 @@ end
 function TextSizePanel:area()
     local screen = self.screen
     local hd = screen.header
-    return Geom:new{ x = 0, y = hd.y, w = screen.dimen.w, h = screen.body.y - hd.y }
+    return Geom:new { x = 0, y = hd.y, w = screen.dimen.w, h = screen.body.y - hd.y }
 end
 
 --- Closes the panel: keep, the size shown is kept; else the kept one comes back.
@@ -99,14 +102,19 @@ function TextSizePanel:paintTo(bb)
     local screen = self.screen
     local w, hd = screen.dimen.w, screen.header
     Draw.fill(bb, 0, hd.y, w, screen.body.y - hd.y, Theme.WHITE)
-    for _i, b in ipairs({ { "close", self.close_rect }, { "done", self.done_rect } }) do
+    for _i, b in ipairs { { "close", self.close_rect }, { "done", self.done_rect } } do
         if self.pressed == b[1] then
             Draw.iconInvertedCircle(bb, b[1], b[2])
         else
             Draw.icon(bb, b[1], b[2])
         end
     end
-    Draw.text(bb, _("Font size"):upper(), Theme.face("body"), Geom:new{ x = 0, y = hd.y, w = w, h = hd.h - Theme.line })
+    Draw.text(
+        bb,
+        _("Font size"):upper(),
+        Theme.face("body"),
+        Geom:new { x = 0, y = hd.y, w = w, h = hd.h - Theme.line }
+    )
     Draw.fill(bb, 0, screen.header_line_y, w, Theme.line, Theme.BLACK)
     Draw.icon(bb, self.pressed == "minus" and "minus_inv" or "minus", self.minus_rect)
     Draw.icon(bb, self.pressed == "plus" and "plus_inv" or "plus", self.plus_rect)
@@ -118,15 +126,32 @@ end
 function TextSizePanel:controlAt(pos)
     local screen = self.screen
     local function step(by, rect)
-        return function() self:trySize(self.list:textSize() + by) screen:redraw(rect) end
+        return function()
+            self:trySize(self.list:textSize() + by)
+            screen:redraw(rect)
+        end
     end
-    for _i, b in ipairs({
-        { "close", self.close_rect, function() self:close(false) end },
-        { "done", self.done_rect, function() self:close(true) end },
+    for _i, b in ipairs {
+        {
+            "close",
+            self.close_rect,
+            function()
+                self:close(false)
+            end,
+        },
+        {
+            "done",
+            self.done_rect,
+            function()
+                self:close(true)
+            end,
+        },
         { "minus", self.minus_rect, step(-1, self.minus_rect) },
         { "plus", self.plus_rect, step(1, self.plus_rect) },
-    }) do
-        if pos:intersectWith(b[2]) then return Overlay.control(self, "pressed", b[1], b[2], b[3]) end
+    } do
+        if pos:intersectWith(b[2]) then
+            return Overlay.control(self, "pressed", b[1], b[2], b[3])
+        end
     end
 end
 

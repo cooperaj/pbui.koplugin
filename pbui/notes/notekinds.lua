@@ -82,14 +82,29 @@ local function deleteComment(hl, item, args)
 end
 
 -- Menu items more than one kind has
-local function editBorders(_, item, args) args.edit_borders(item) end
+local function editBorders(_, item, args)
+    args.edit_borders(item)
+end
 
-local EDIT_COMMENT = { text = _("Edit comment"), icon = "edit_comment", where = BOTH, action = editComment }
-local DELETE_COMMENT = { text = _("Delete comment"), icon = "reader_delete_comment", where = BOTH,
-                         action = deleteComment }
-local VIEW_COMMENT = { text = _("View comment"), icon = "note_comment", where = ICON, action = viewComment }
-local EDIT_BORDERS = { text = _("Edit borders"), icon = "marker", where = ICON, rolling = true, action = editBorders }
-local ADD_COMMENT = { text = _("Add comment"), icon = "comment", where = BOTH, action = editComment }
+local EDIT_COMMENT =
+    { text = _("Edit comment"), icon = "edit_comment", where = BOTH, action = editComment }
+local DELETE_COMMENT = {
+    text = _("Delete comment"),
+    icon = "reader_delete_comment",
+    where = BOTH,
+    action = deleteComment,
+}
+local VIEW_COMMENT =
+    { text = _("View comment"), icon = "note_comment", where = ICON, action = viewComment }
+local EDIT_BORDERS = {
+    text = _("Edit borders"),
+    icon = "marker",
+    where = ICON,
+    rolling = true,
+    action = editBorders,
+}
+local ADD_COMMENT =
+    { text = _("Add comment"), icon = "comment", where = BOTH, action = editComment }
 
 -- Screenshots -------------------------------------------------------------------------------
 
@@ -103,10 +118,17 @@ local function deleteSnapshot(hl, item)
     SnapNote.deleteAll(hl.ui, item)
 end
 
-local VIEW_SCREENSHOT = { text = _("View screenshot"), icon = "camera", where = ICON, action = viewSnapshot }
+local VIEW_SCREENSHOT =
+    { text = _("View screenshot"), icon = "camera", where = ICON, action = viewSnapshot }
 -- The notes tab's (the `notes-snapshot-row-menu` capture): the name the row shows
-local RENAME_SCREENSHOT = { text = _("Rename screenshot"), icon = "rename", where = ROW,
-                            action = function(_, item, args) args.rename(item) end }
+local RENAME_SCREENSHOT = {
+    text = _("Rename screenshot"),
+    icon = "rename",
+    where = ROW,
+    action = function(_, item, args)
+        args.rename(item)
+    end,
+}
 
 -- The kinds ---------------------------------------------------------------------------------
 
@@ -114,7 +136,9 @@ local KINDS = {
     -- A screenshot note with a comment: a highlight on its word
     {
         id = "snapshot_comment",
-        is = function(item) return item.pbui_snapshot ~= nil and item.drawer ~= nil and hasComment(item) end,
+        is = function(item)
+            return item.pbui_snapshot ~= nil and item.drawer ~= nil and hasComment(item)
+        end,
         margin_icon = "reader_marks_notes_icons_snapshot_comment",
         list_icon = "note_screenshot",
         group = "screenshot",
@@ -128,19 +152,34 @@ local KINDS = {
         -- Its comment taken away, the note goes back to a bookmark (snapnote.lua)
         menu = function()
             return {
-                RENAME_SCREENSHOT, VIEW_COMMENT, EDIT_COMMENT, DELETE_COMMENT, EDIT_BORDERS, VIEW_SCREENSHOT,
-                { text = _("Delete screenshot"), icon = "reader_delete_snapshot", where = ICON,
-                  action = function(hl, it, args) done(args, SnapNote.deleteScreenshot(hl.ui, it)) end },
+                RENAME_SCREENSHOT,
+                VIEW_COMMENT,
+                EDIT_COMMENT,
+                DELETE_COMMENT,
+                EDIT_BORDERS,
+                VIEW_SCREENSHOT,
+                {
+                    text = _("Delete screenshot"),
+                    icon = "reader_delete_snapshot",
+                    where = ICON,
+                    action = function(hl, it, args)
+                        done(args, SnapNote.deleteScreenshot(hl.ui, it))
+                    end,
+                },
             }
         end,
         delete = deleteSnapshot,
-        clean = function(hl, item) SnapNote.clean(hl.ui, item) end,
+        clean = function(hl, item)
+            SnapNote.clean(hl.ui, item)
+        end,
         mark_comment = "new",
     },
     -- A screenshot note alone: a page bookmark at its word
     {
         id = "snapshot",
-        is = function(item) return item.pbui_snapshot ~= nil end,
+        is = function(item)
+            return item.pbui_snapshot ~= nil
+        end,
         margin_icon = "reader_marks_notes_icons_snapshot",
         list_icon = "note_screenshot",
         group = "screenshot",
@@ -163,7 +202,9 @@ local KINDS = {
     -- A dictionary note (dictnote.lua): its translation and context, each edited apart
     {
         id = "translation",
-        is = function(item) return item.drawer ~= nil and DictNote.is(item) end,
+        is = function(item)
+            return item.drawer ~= nil and DictNote.is(item)
+        end,
         margin_icon = "reader_marks_notes_icons_translation",
         list_icon = "note_translation",
         group = "dict",
@@ -177,24 +218,38 @@ local KINDS = {
         menu = function(item)
             local d, items = item.pbui_dict, {}
             if d.senses then
-                table.insert(items, { text = _("Edit saved translation"), icon = "edit_dictionary_translation",
-                    where = BOTH, action = NoteDialogs.editTranslation })
+                table.insert(items, {
+                    text = _("Edit saved translation"),
+                    icon = "edit_dictionary_translation",
+                    where = BOTH,
+                    action = NoteDialogs.editTranslation,
+                })
             end
             if d.context then
-                table.insert(items, { text = _("Edit context"), icon = "edit_context", where = BOTH,
-                    action = NoteDialogs.editContext })
-                table.insert(items, { text = _("Delete context"), icon = "delete_context", where = BOTH,
+                table.insert(items, {
+                    text = _("Edit context"),
+                    icon = "edit_context",
+                    where = BOTH,
+                    action = NoteDialogs.editContext,
+                })
+                table.insert(items, {
+                    text = _("Delete context"),
+                    icon = "delete_context",
+                    where = BOTH,
                     action = function(hl, it, args)
                         -- The firmware asks (capture `dict-icon-delete-context`)
-                        PbMessage.question{
+                        PbMessage.question {
                             text = _("Are you sure you want to delete context?"),
-                            no_text = _("Cancel"), yes_text = _("OK"), skippable = true,
+                            no_text = _("Cancel"),
+                            yes_text = _("OK"),
+                            skippable = true,
                             on_yes = function()
                                 DictNote.setContext(hl, it, nil)
                                 done(args, it)
                             end,
                         }
-                    end })
+                    end,
+                })
             end
             return items
         end,
@@ -202,7 +257,9 @@ local KINDS = {
     -- A highlight with a comment (the firmware's comment)
     {
         id = "comment",
-        is = function(item) return item.drawer ~= nil and hasComment(item) end,
+        is = function(item)
+            return item.drawer ~= nil and hasComment(item)
+        end,
         margin_icon = "reader_marks_notes_icons_comment",
         list_icon = "note_comment",
         group = "comment",
@@ -220,12 +277,16 @@ local KINDS = {
     -- menu (`notes-highlight-row-menu`): Add comment
     {
         id = "highlight",
-        is = function(item) return item.drawer ~= nil end,
+        is = function(item)
+            return item.drawer ~= nil
+        end,
         list_icon = "note_highlight",
         group = "highlight",
         edit = editComment,
         comment = Annotations.COMMENT,
-        menu = function() return { ADD_COMMENT } end,
+        menu = function()
+            return { ADD_COMMENT }
+        end,
     },
 }
 
@@ -309,9 +370,11 @@ end
 --- wherever Delete note is), skippable; then NoteKinds.delete and args.on_done (with nil:
 --- the note is gone)
 function NoteKinds.askDelete(hl, item, args)
-    PbMessage.question{
+    PbMessage.question {
         text = _("Delete note, are you sure?"),
-        no_text = _("Cancel"), yes_text = _("OK"), skippable = true,
+        no_text = _("Cancel"),
+        yes_text = _("OK"),
+        skippable = true,
         on_yes = function()
             NoteKinds.delete(hl, item)
             done(args, nil)

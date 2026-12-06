@@ -47,7 +47,12 @@ function SnapFiles.clamp(page_bb, rect)
     local iw, ih = page_bb:getWidth(), page_bb:getHeight()
     local x = math.max(0, math.min(iw - 1, rect.x))
     local y = math.max(0, math.min(ih - 1, rect.y))
-    return { x = x, y = y, w = math.max(1, math.min(iw - x, rect.w)), h = math.max(1, math.min(ih - y, rect.h)) }
+    return {
+        x = x,
+        y = y,
+        w = math.max(1, math.min(iw - x, rect.w)),
+        h = math.max(1, math.min(ih - y, rect.h)),
+    }
 end
 
 --- The full image and the crop of rect (clamped) written from page_bb, for page pageno.
@@ -55,7 +60,11 @@ end
 --- couldn't be written. avoid: a file name not to take (an edit's old one, if made in the
 --- same second).
 function SnapFiles.write(ui, page_bb, rect, pageno, avoid)
-    local stem = ("pbui-note_%s_p%d_%s"):format(bookName(ui), pageno or 0, os.date("%Y-%m-%d_%H%M%S"))
+    local stem = ("pbui-note_%s_p%d_%s"):format(
+        bookName(ui),
+        pageno or 0,
+        os.date("%Y-%m-%d_%H%M%S")
+    )
     local name = stem .. ".png"
     if name == avoid then name = stem .. "_2.png" end
     local dir = screenshotDir(ui)
@@ -86,7 +95,9 @@ function SnapFiles.cropPath(s)
     if not s then return end
     local path = SnapFiles.CACHE_DIR .. "/" .. s.crop
     if lfs.attributes(path, "mode") == "file" then return path end
-    if lfs.attributes(s.file, "mode") ~= "file" or not util.makePath(SnapFiles.CACHE_DIR) then return end
+    if lfs.attributes(s.file, "mode") ~= "file" or not util.makePath(SnapFiles.CACHE_DIR) then
+        return
+    end
     local image = RenderImage:renderImageFile(s.file)
     if not image then return end
     local r = s.rect

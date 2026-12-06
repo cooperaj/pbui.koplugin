@@ -29,10 +29,18 @@ local fd = Theme.fromDesign
 
 local ScrollList = {}
 
-function ScrollList:onPan(ges) self.scroll:onPan(ges) end
-function ScrollList:onPanRelease() self.scroll:onPanRelease() end
-function ScrollList:onSwipe(ges) return self.scroll:onSwipe(ges) end
-function ScrollList:cancel() if self.scroll then self.scroll:cancel() end end
+function ScrollList:onPan(ges)
+    self.scroll:onPan(ges)
+end
+function ScrollList:onPanRelease()
+    self.scroll:onPanRelease()
+end
+function ScrollList:onSwipe(ges)
+    return self.scroll:onSwipe(ges)
+end
+function ScrollList:cancel()
+    if self.scroll then self.scroll:cancel() end
+end
 
 --- The page buttons and the scroll bar, if the content (content_h high) overflows.
 function ScrollList:paintPager(bb, content_h)
@@ -41,7 +49,10 @@ function ScrollList:paintPager(bb, content_h)
     if content_h <= b.h then return end
     self.page_buttons = PageButtons:new(b)
     self.page_buttons:paintTo(bb, self.pressed_page)
-    self.scroll:paintBar(bb, Geom:new{ x = b.x, y = b.y, w = b.w, h = b.h - self.page_buttons.h - dp(2.16) })
+    self.scroll:paintBar(
+        bb,
+        Geom:new { x = b.x, y = b.y, w = b.w, h = b.h - self.page_buttons.h - dp(2.16) }
+    )
 end
 
 --- The page button under pos, if any: a control scrolling a screenful up or down.
@@ -56,7 +67,9 @@ function ScrollList:pagerAt(pos)
     end)
 end
 
-function ScrollList:buttonText() return nil end
+function ScrollList:buttonText()
+    return nil
+end
 
 -- The button between the page buttons (RoundedCornerTextButton): as high as them, a
 -- dp(27) gap each side, its top corners rounded, running off the bottom; its text in
@@ -67,7 +80,7 @@ function ScrollList:buttonRect()
     local b = self.body
     local h = PageButtons.height()
     local w = b.w - 2 * dp(82) - 2 * dp(27)
-    return Geom:new{ x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - h, w = w, h = h }, text
+    return Geom:new { x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - h, w = w, h = h }, text
 end
 
 function ScrollList:paintButton(bb)
@@ -75,7 +88,14 @@ function ScrollList:paintButton(bb)
     if not rect then return end
     local pressed = self.pressed_button
     Draw.topRoundedBox(bb, rect, dp(5.4), Theme.BLACK, pressed and Theme.BLACK or Theme.WHITE)
-    Draw.text(bb, text:upper(), Theme.face("body"), rect, nil, pressed and Theme.WHITE or Theme.BLACK)
+    Draw.text(
+        bb,
+        text:upper(),
+        Theme.face("body"),
+        rect,
+        nil,
+        pressed and Theme.WHITE or Theme.BLACK
+    )
 end
 
 --- The button along the bottom, if pos is on it: a control running action.
@@ -93,15 +113,27 @@ end
 function ScrollList:paintEmpty(bb, header, icon)
     local b = self.body
     local side = fd(140)
-    local tb = TextBoxWidget:new{ text = (header or ""):upper(), face = Theme.face("body"),
-                                  width = b.w - 2 * side, alignment = "center" }
+    local tb = TextBoxWidget:new {
+        text = (header or ""):upper(),
+        face = Theme.face("body"),
+        width = b.w - 2 * side,
+        alignment = "center",
+    }
     local y = math.floor((Device.screen:getHeight() - tb:getSize().h) / 2)
     tb:paintTo(bb, b.x + side, y)
     tb:free()
     if icon then
         local size = Icons.size(icon)
-        Draw.icon(bb, icon, Geom:new{ x = b.x + math.floor((b.w - size.w) / 2), y = y - dp(6.5) - size.h,
-                                      w = size.w, h = size.h })
+        Draw.icon(
+            bb,
+            icon,
+            Geom:new {
+                x = b.x + math.floor((b.w - size.w) / 2),
+                y = y - dp(6.5) - size.h,
+                w = size.w,
+                h = size.h,
+            }
+        )
     end
 end
 

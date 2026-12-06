@@ -27,7 +27,7 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local Sheet = Overlay:extend{
+local Sheet = Overlay:extend {
     press_delay = 0.05,
     name = "pbui_sheet",
     ui = nil,
@@ -42,26 +42,33 @@ local Sheet = Overlay:extend{
 
 function Sheet:init()
     self.current = self.current or 1
-    for _, tab in ipairs(self.tabs) do tab.sheet = self end
-    self:keys{ Close = "Back" }
+    for _, tab in ipairs(self.tabs) do
+        tab.sheet = self
+    end
+    self:keys { Close = "Back" }
     self:layout()
 end
 
 function Sheet:layout()
     local w, h = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
-    self:listen{ "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
+    self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
+    self:listen { "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
 
     local icon = Theme.icon_size
     local top = h - dp(w > h and self.landscape_height or self.height)
-    self.rect = Geom:new{ x = 0, y = top, w = w, h = h - top }
+    self.rect = Geom:new { x = 0, y = top, w = w, h = h - top }
     -- The tabs' row: icon high plus room for the line under the chosen one, which runs
     -- along the bottom of the tab's icon, over the line beneath the row
     local margin = dp(4)
-    self.row = Geom:new{ x = 0, y = top + Theme.line, w = w, h = icon + margin }
+    self.row = Geom:new { x = 0, y = top + Theme.line, w = w, h = icon + margin }
     local tab_y = self.row.y + math.floor(margin / 2)
     self.bottom_line_y = self.row.y + self.row.h - margin + margin % 2
-    self.body = Geom:new{ x = 0, y = self.bottom_line_y + Theme.line, w = w, h = h - self.bottom_line_y - Theme.line }
+    self.body = Geom:new {
+        x = 0,
+        y = self.bottom_line_y + Theme.line,
+        w = w,
+        h = h - self.bottom_line_y - Theme.line,
+    }
 
     -- Each tab is its icon and an offset; the chosen one adds its name (dp(3) after the
     -- icon, which the firmware leaves out of the tab's width)
@@ -73,7 +80,7 @@ function Sheet:layout()
             tab.label_w = Draw.textWidth(tab.label, face)
             tw = tw + tab.label_w
         end
-        tab.button = Geom:new{ x = x, y = tab_y, w = tw, h = icon }
+        tab.button = Geom:new { x = x, y = tab_y, w = tw, h = icon }
         x = x + tw
     end
     self.tabs[self.current]:layout(self.body)
@@ -86,9 +93,15 @@ function Sheet:paintTabs(bb)
     local face = Theme.face("body", true)
     for i, tab in ipairs(self.tabs) do
         local b = tab.button
-        Draw.icon(bb, tab.icon, Geom:new{ x = b.x, y = b.y, w = icon, h = icon })
+        Draw.icon(bb, tab.icon, Geom:new { x = b.x, y = b.y, w = icon, h = icon })
         if i == self.current then
-            Draw.text(bb, tab.label, face, Geom:new{ x = b.x + icon + dp(3), y = b.y, w = tab.label_w, h = icon }, "left")
+            Draw.text(
+                bb,
+                tab.label,
+                face,
+                Geom:new { x = b.x + icon + dp(3), y = b.y, w = tab.label_w, h = icon },
+                "left"
+            )
         end
     end
     -- The lines over the icons' white edges, then the chosen tab's line over them
@@ -173,6 +186,8 @@ Sheet.onSwipe = forward("onSwipe")
 Sheet.onHoldPan = forward("onPan")
 Sheet.onHoldRelease = forward("onPanRelease")
 
-function Sheet:onHold() return true end
+function Sheet:onHold()
+    return true
+end
 
 return Sheet

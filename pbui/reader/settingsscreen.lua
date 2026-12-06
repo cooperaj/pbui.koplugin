@@ -21,8 +21,8 @@ local Geom = require("ui/geometry")
 local InfoMessage = require("ui/widget/infomessage")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
-local logger = require("logger")
 local _ = require("gettext")
+local logger = require("logger")
 local Screen = Device.screen
 
 local Choice = require("pbui/widgets/choice")
@@ -48,7 +48,7 @@ local TABS = {
     ["appbar.menu"] = { title = _("KOReader"), icon = "ci_menu" },
 }
 
-local SettingsScreen = Overlay:extend{
+local SettingsScreen = Overlay:extend {
     name = "pbui_settings",
     ui = nil,
     -- Opens the system panel, given a function closing the settings; without it, no handle
@@ -57,21 +57,26 @@ local SettingsScreen = Overlay:extend{
 
 function SettingsScreen:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
+    self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
     self.covers_fullscreen = true
-    self:listen{ "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
-    self:keys{ Back = "Back", NextPage = "PgFwd", PrevPage = "PgBack" }
+    self:listen { "tap", "hold", "swipe", "pan", "pan_release", "hold_pan", "hold_release" }
+    self:keys { Back = "Back", NextPage = "PgFwd", PrevPage = "PgBack" }
     -- The panel's handle, as the firmware's Settings shows it: the system panel (open_panel),
     -- whose own gear is the way to the device's Settings
-    self.status_bar = StatusBar:new{ width = w, show_handle = self.open_panel ~= nil, owner = self }
+    self.status_bar =
+        StatusBar:new { width = w, show_handle = self.open_panel ~= nil, owner = self }
     self.pages = { self:rootPage() }
     -- What KOReader's menu callbacks are given as their menu, to refresh or close it
     self.touchmenu = self:makeTouchMenu()
     self:layout()
     -- The list follows the finger (see dragscroll.lua); each page keeps its own place
-    self.scroll = DragScroll:new{
-        area = function() return self:listArea() end,
-        height = function() return self:contentHeight() end,
+    self.scroll = DragScroll:new {
+        area = function()
+            return self:listArea()
+        end,
+        height = function()
+            return self:contentHeight()
+        end,
         redraw = function(mode)
             self:page().offset = self.scroll.offset
             self:redraw(self:listArea(), mode)
@@ -101,7 +106,7 @@ function SettingsScreen:layout()
     local w = self.dimen.w
     local header_y = Theme.status_bar_height + Theme.line
     -- The Settings app's header is the shared controls' height, a pixel less than the reader's
-    self.header = Geom:new{ x = 0, y = header_y, w = w, h = Theme.status_bar_height_panel }
+    self.header = Geom:new { x = 0, y = header_y, w = w, h = Theme.status_bar_height_panel }
     self.back_rect = Theme.headerIconRect(fd(18), header_y)
     self.header_line_y = header_y + self.header.h
     self.crumb_h = dp(46) -- with its line; a pixel's gap follows it
@@ -115,7 +120,7 @@ end
 function SettingsScreen:listArea()
     local top = self.header_line_y + 1
     if #self.pages > 1 then top = top + self.crumb_h + 1 end
-    return Geom:new{ x = 0, y = top, w = self.dimen.w, h = self.dimen.h - top }
+    return Geom:new { x = 0, y = top, w = self.dimen.w, h = self.dimen.h - top }
 end
 
 -- Menu items --------------------------------------------------------------------------------
@@ -206,8 +211,12 @@ function SettingsScreen:helpBox(item, has_icons)
     if not box then
         local x = self:textX(has_icons)
         local width = self.dimen.w - RIGHT_MARGIN - switchWidth() - SWITCH_GAP - x
-        box = TextBoxWidget:new{ text = item.pbui_help, face = Theme.face("body_small"), width = width,
-                                 fgcolor = HELP_COLOR }
+        box = TextBoxWidget:new {
+            text = item.pbui_help,
+            face = Theme.face("body_small"),
+            width = width,
+            fgcolor = HELP_COLOR,
+        }
         self.help_boxes[item] = box
     end
     return box
@@ -215,8 +224,12 @@ end
 
 function SettingsScreen:rowHeight(item, has_icons)
     if not item.pbui_help then return self.row_h end
-    local h = HELP_PAD_TOP + Theme.faceLineHeight(Theme.face("body")) + HELP_GAP
-        + self:helpBox(item, has_icons):getSize().h + HELP_PAD_BOTTOM + 1
+    local h = HELP_PAD_TOP
+        + Theme.faceLineHeight(Theme.face("body"))
+        + HELP_GAP
+        + self:helpBox(item, has_icons):getSize().h
+        + HELP_PAD_BOTTOM
+        + 1
     return math.max(self.row_h, h)
 end
 
@@ -259,8 +272,8 @@ function SettingsScreen:paintCrumbs(bb)
         if divider then divider:paintTo(bb, x, y + math.floor((h - divider:getSize().h) / 2)) end
         x = x + divider_w
     end
-    Draw.icon(bb, "pbui_crumb_root", Geom:new{ x = 0, y = y, w = root_w, h = h })
-    table.insert(self.crumbs, { level = 1, rect = Geom:new{ x = 0, y = y, w = root_w, h = h } })
+    Draw.icon(bb, "pbui_crumb_root", Geom:new { x = 0, y = y, w = root_w, h = h })
+    table.insert(self.crumbs, { level = 1, rect = Geom:new { x = 0, y = y, w = root_w, h = h } })
     x = root_w
     addDivider()
     -- Which pages fit, from the current one back
@@ -277,9 +290,12 @@ function SettingsScreen:paintCrumbs(bb)
     for i = first, #self.pages do
         local title = self.pages[i].title
         local tw = math.min(Draw.textWidth(title, face), w - x - pad_l - pad_r - divider_w)
-        local rect = Geom:new{ x = x + pad_l, y = y, w = tw, h = h }
+        local rect = Geom:new { x = x + pad_l, y = y, w = tw, h = h }
         Draw.text(bb, title, face, rect, "left")
-        table.insert(self.crumbs, { level = i, rect = Geom:new{ x = x, y = y, w = tw + pad_l + pad_r, h = h } })
+        table.insert(
+            self.crumbs,
+            { level = i, rect = Geom:new { x = x, y = y, w = tw + pad_l + pad_r, h = h } }
+        )
         x = x + pad_l + tw + pad_r
         addDivider()
     end
@@ -295,7 +311,10 @@ function SettingsScreen:rowRects()
         if y >= area.y + area.h then break end
         local h = (page.tops[i + 1] or page.rows_h) - page.tops[i]
         if y + h > area.y then
-            table.insert(rows, { item = item, index = i, rect = Geom:new{ x = 0, y = y, w = area.w, h = h } })
+            table.insert(
+                rows,
+                { item = item, index = i, rect = Geom:new { x = 0, y = y, w = area.w, h = h } }
+            )
         end
     end
     return rows
@@ -309,7 +328,7 @@ function SettingsScreen:paintRow(bb, row, has_icons)
     local color = enabled and Theme.BLACK or Theme.GREY
     local icon = Theme.icon_size
     if item.pbui_icon then
-        Draw.icon(bb, item.pbui_icon, Geom:new{ x = fd(51), y = r.y, w = icon, h = body_h })
+        Draw.icon(bb, item.pbui_icon, Geom:new { x = fd(51), y = r.y, w = icon, h = body_h })
     end
     local text_x = self:textX(has_icons)
     local right = w - RIGHT_MARGIN
@@ -317,27 +336,44 @@ function SettingsScreen:paintRow(bb, row, has_icons)
     -- On the right: the page's "...", a switch or the value
     local right_w = 0
     if hasPage(item) then
-        right_w = Draw.text(bb, "…", Theme.face("body"), Geom:new{ x = right - dp(40), y = r.y, w = dp(40) + dp(1.8), h = body_h }, "right", color).w
+        right_w = Draw.text(
+            bb,
+            "…",
+            Theme.face("body"),
+            Geom:new { x = right - dp(40), y = r.y, w = dp(40) + dp(1.8), h = body_h },
+            "right",
+            color
+        ).w
     elseif (item.checked_func or item.checked ~= nil) and not item.radio then
-        local name = itemChecked(item) and (enabled and "switch_on" or "switch_on_disabled") or "switch_off"
+        local name = itemChecked(item) and (enabled and "switch_on" or "switch_on_disabled")
+            or "switch_off"
         local sw = Icons.widget(name)
         if sw then
             local s = sw:getSize()
             -- Beside the name, on a row with help under it
             local sw_y = item.pbui_help
-                and r.y + HELP_PAD_TOP + math.floor((Theme.faceLineHeight(Theme.face("body")) - s.h) / 2)
+                    and r.y + HELP_PAD_TOP + math.floor(
+                        (Theme.faceLineHeight(Theme.face("body")) - s.h) / 2
+                    )
                 or r.y + math.floor((body_h - s.h) / 2)
             sw:paintTo(bb, right - s.w, sw_y)
             right_w = s.w
         end
     elseif item.radio then
         local name = itemChecked(item) and "radiobtn_checked" or "radiobtn"
-        Draw.icon(bb, name, Geom:new{ x = right - icon, y = r.y, w = icon, h = body_h })
+        Draw.icon(bb, name, Geom:new { x = right - icon, y = r.y, w = icon, h = body_h })
         right_w = icon
     end
     local value = itemValue(item)
     if value and right_w == 0 then
-        right_w = Draw.text(bb, value, Theme.face("body_small"), Geom:new{ x = text_x, y = r.y, w = right - text_x, h = body_h }, "right", color).w
+        right_w = Draw.text(
+            bb,
+            value,
+            Theme.face("body_small"),
+            Geom:new { x = text_x, y = r.y, w = right - text_x, h = body_h },
+            "right",
+            color
+        ).w
     end
 
     local gap = right_w > 0 and dp(10) or 0
@@ -346,11 +382,25 @@ function SettingsScreen:paintRow(bb, row, has_icons)
         -- The name on top, its help under it
         local line_h = Theme.faceLineHeight(Theme.face("body"))
         local name_y = r.y + HELP_PAD_TOP
-        Draw.text(bb, itemText(item), Theme.face("body"), Geom:new{ x = text_x, y = name_y, w = text_w, h = line_h }, "left", color)
+        Draw.text(
+            bb,
+            itemText(item),
+            Theme.face("body"),
+            Geom:new { x = text_x, y = name_y, w = text_w, h = line_h },
+            "left",
+            color
+        )
         local box = self:helpBox(item, has_icons)
         box:paintTo(bb, text_x, name_y + line_h + HELP_GAP)
     else
-        Draw.text(bb, itemText(item), Theme.face("body"), Geom:new{ x = text_x, y = r.y, w = text_w, h = body_h }, "left", color)
+        Draw.text(
+            bb,
+            itemText(item),
+            Theme.face("body"),
+            Geom:new { x = text_x, y = r.y, w = text_w, h = body_h },
+            "left",
+            color
+        )
     end
 
     local side = dp(25.3)
@@ -375,7 +425,8 @@ function SettingsScreen:paintList(bb)
     if self:contentHeight() > area.h then
         self.page_buttons = PageButtons:new(area)
         self.page_buttons:paintTo(bb, self.pressed_page)
-        local bar_area = Geom:new{ x = area.x, y = area.y, w = area.w, h = area.h - self.page_buttons.h }
+        local bar_area =
+            Geom:new { x = area.x, y = area.y, w = area.w, h = area.h - self.page_buttons.h }
         self.scroll:paintBar(bb, bar_area)
     end
 end
@@ -395,7 +446,9 @@ end
 --- Back to the book.
 function SettingsScreen:close()
     self.scroll:cancel()
-    for _item, box in pairs(self.help_boxes or {}) do box:free() end
+    for _item, box in pairs(self.help_boxes or {}) do
+        box:free()
+    end
     self.help_boxes = nil
     UIManager:close(self, "ui")
 end
@@ -411,7 +464,9 @@ end
 
 function SettingsScreen:goToLevel(level)
     self:switchPage(function()
-        while #self.pages > math.max(1, level) do table.remove(self.pages) end
+        while #self.pages > math.max(1, level) do
+            table.remove(self.pages)
+        end
     end)
     self:redraw()
 end
@@ -421,10 +476,18 @@ function SettingsScreen:makeTouchMenu()
     local settings = self
     return {
         show_parent = self,
-        updateItems = function() settings:redraw() end,
-        closeMenu = function() settings:close() end,
-        backToUpperMenu = function() settings:goToLevel(#settings.pages - 1) end,
-        onClose = function() settings:close() end,
+        updateItems = function()
+            settings:redraw()
+        end,
+        closeMenu = function()
+            settings:close()
+        end,
+        backToUpperMenu = function()
+            settings:goToLevel(#settings.pages - 1)
+        end,
+        onClose = function()
+            settings:close()
+        end,
     }
 end
 
@@ -447,11 +510,21 @@ function SettingsScreen:onTap(_, ges)
     if self.scroll.dragging then return true end
     local pos = ges.pos
     if self.open_panel and pos:intersectWith(self.status_bar:getHandleArea()) then
-        self.open_panel(function() self:close() end)
+        self.open_panel(function()
+            self:close()
+        end)
         return true
     end
     if pos:intersectWith(self.back_rect) then
-        self:pressWith(function(on) self.pressed = on and "back" or nil end, self.back_rect, function() self:close() end)
+        self:pressWith(
+            function(on)
+                self.pressed = on and "back" or nil
+            end,
+            self.back_rect,
+            function()
+                self:close()
+            end
+        )
         return true
     end
     if #self.pages > 1 and self.crumbs then
@@ -467,17 +540,30 @@ function SettingsScreen:onTap(_, ges)
     if self.page_buttons then
         local which = self.page_buttons:hit(pos)
         if which then
-            self:pressWith(function(on) self.pressed_page = on and which or nil end,
+            self:pressWith(
+                function(on)
+                    self.pressed_page = on and which or nil
+                end,
                 which == "up" and self.page_buttons.up or self.page_buttons.down,
-                function() self:scrollPage(which == "up" and -1 or 1) end)
+                function()
+                    self:scrollPage(which == "up" and -1 or 1)
+                end
+            )
             return true
         end
     end
     for _i, row in ipairs(self:rowRects()) do
         if pos:intersectWith(row.rect) and pos.y >= area.y then
             if not itemEnabled(row.item) then return true end
-            self:pressWith(function(on) self.pressed_row = on and row.index or nil end, row.rect,
-                function() self:select(row.item, row.rect) end)
+            self:pressWith(
+                function(on)
+                    self.pressed_row = on and row.index or nil
+                end,
+                row.rect,
+                function()
+                    self:select(row.item, row.rect)
+                end
+            )
             return true
         end
     end
@@ -511,12 +597,16 @@ function SettingsScreen:select(item, row)
                 table.insert(choices, { text = itemText(c), checked = itemChecked(c) })
             end
             -- Redraw the row unpressed first: the popup fades what it finds on screen
-            UIManager:setDirty(self, function() return "ui", row end)
-            Choice:new{
+            UIManager:setDirty(self, function()
+                return "ui", row
+            end)
+            Choice:new({
                 choices = choices,
                 row = row,
-                on_choose = function(i) self:select(items[i]) end,
-            }:show()
+                on_choose = function(i)
+                    self:select(items[i])
+                end,
+            }):show()
             return
         end
         self:openPage(item)
@@ -547,8 +637,9 @@ function SettingsScreen:onHold(_, ges)
                 if item.hold_keep_menu_open == false then self:close() end
                 hold(self.touchmenu, item)
             else
-                local help = item.help_text_func and item.help_text_func(self.touchmenu) or item.help_text
-                if help then UIManager:show(InfoMessage:new{ text = help }) end
+                local help = item.help_text_func and item.help_text_func(self.touchmenu)
+                    or item.help_text
+                if help then UIManager:show(InfoMessage:new { text = help }) end
             end
             return true
         end
@@ -565,16 +656,28 @@ function SettingsScreen:onSwipe(_, ges)
     return true
 end
 
-function SettingsScreen:onPan(_, ges) self.scroll:onPan(ges) return true end
-function SettingsScreen:onPanRelease() self.scroll:onPanRelease() return true end
+function SettingsScreen:onPan(_, ges)
+    self.scroll:onPan(ges)
+    return true
+end
+function SettingsScreen:onPanRelease()
+    self.scroll:onPanRelease()
+    return true
+end
 SettingsScreen.onHoldPan = SettingsScreen.onPan
 function SettingsScreen:onHoldRelease(_, ges)
     if self.scroll.dragging then self.scroll:onPanRelease() end
     return true
 end
 
-function SettingsScreen:onNextPage() self:scrollPage(1) return true end
-function SettingsScreen:onPrevPage() self:scrollPage(-1) return true end
+function SettingsScreen:onNextPage()
+    self:scrollPage(1)
+    return true
+end
+function SettingsScreen:onPrevPage()
+    self:scrollPage(-1)
+    return true
+end
 
 function SettingsScreen:onBack()
     if #self.pages > 1 then

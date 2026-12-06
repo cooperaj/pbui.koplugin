@@ -24,7 +24,7 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local NoteEdit = SelectionPopup:extend{
+local NoteEdit = SelectionPopup:extend {
     name = "pbui_note_edit",
     -- Called with "cancel", "apply" or "comment"
     on_action = nil,
@@ -32,7 +32,7 @@ local NoteEdit = SelectionPopup:extend{
     on_close = nil,
 }
 
-local BORDER = 3        -- defaultBorderWidth (global_values.js), in dp
+local BORDER = 3 -- defaultBorderWidth (global_values.js), in dp
 
 function NoteEdit:init()
     -- Its handles always drag
@@ -75,13 +75,13 @@ function NoteEdit:placePanel()
         py = begin_y - self.points.begin.line_h - ph
     end
     py = math.floor(math.max(0, math.min(sh - ph, py)))
-    self.panel = Geom:new{ x = px, y = py, w = pw, h = ph }
+    self.panel = Geom:new { x = px, y = py, w = pw, h = ph }
     -- No pointer: what the popup's drawing and refreshes take in with it is the panel
     self.pointer = { rect = self.panel }
 end
 
 function NoteEdit:buttonRect(b)
-    return Geom:new{ x = self.panel.x + b.dx, y = self.panel.y + b.dy, w = b.w, h = b.h }
+    return Geom:new { x = self.panel.x + b.dx, y = self.panel.y + b.dy, w = b.w, h = b.h }
 end
 
 function NoteEdit:paintTo(bb)
@@ -107,9 +107,7 @@ function NoteEdit:onTap(_, ges)
     if not pos:intersectWith(self.panel) then return true end
     for _, b in ipairs(self.buttons) do
         local r = self:buttonRect(b)
-        if pos.x >= r.x and pos.x < r.x + r.w then
-            return self:pressAction(b, r, b.action)
-        end
+        if pos.x >= r.x and pos.x < r.x + r.w then return self:pressAction(b, r, b.action) end
     end
     return true
 end

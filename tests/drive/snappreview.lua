@@ -10,8 +10,12 @@ return function(d)
     local SnapFiles = require("pbui/snap/snapfiles")
     local Theme = require("pbui/base/theme")
     local Screen = require("device").screen
-    local function Screen_w() return Screen:getWidth() end
-    local function Screen_h() return Screen:getHeight() end
+    local function Screen_w()
+        return Screen:getWidth()
+    end
+    local function Screen_h()
+        return Screen:getHeight()
+    end
 
     local ui = d.reader()
     ui:handleEvent(Event:new("GotoPage", 12))
@@ -19,8 +23,12 @@ return function(d)
     G_reader_settings:saveSetting("pbui_note_help", false)
     local m = NoteMode.enter(ui, {})
     d.wait(1)
-    local function center(r) return r.x + r.w / 2, r.y + r.h / 2 end
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function center(r)
+        return r.x + r.w / 2, r.y + r.h / 2
+    end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     local function iconFor(item)
         for _, note in ipairs(ui.pbui_note_icons or {}) do
             if note.item == item then return note end
@@ -53,8 +61,14 @@ return function(d)
     local p = top()
     d.check(p.name == "pbui_snap_preview" and p.item == small, "the preview, from note mode")
     local s = small.pbui_snapshot
-    d.check(p.dialog.x == Theme.dp(59) and p.dialog.w == Screen_w() - 2 * Theme.dp(59), "dp(59) in from either side")
-    d.check(p.image and p.image:getWidth() == s.rect.w and p.image:getHeight() == s.rect.h, "the small crop at its size")
+    d.check(
+        p.dialog.x == Theme.dp(59) and p.dialog.w == Screen_w() - 2 * Theme.dp(59),
+        "dp(59) in from either side"
+    )
+    d.check(
+        p.image and p.image:getWidth() == s.rect.w and p.image:getHeight() == s.rect.h,
+        "the small crop at its size"
+    )
     d.shot("snappreview-small")
     -- Its buttons: pressed, nothing closes; nor a tap beside the dialog
     d.tap(10, 10)
@@ -70,7 +84,10 @@ return function(d)
     d.check(c ~= nil, "add comment opens the comment dialog")
     d.tap(center(c:abs(c.left_rel)))
     d.wait(1)
-    d.check(top() == p and small.drawer == nil and small.note == nil, "CANCEL: back to the preview, the note as it was")
+    d.check(
+        top() == p and small.drawer == nil and small.note == nil,
+        "CANCEL: back to the preview, the note as it was"
+    )
     d.tap(center(p:abs(p.close_rel)))
     d.wait(1)
     d.check(top() == m, "× closes it, back to note mode")
@@ -83,12 +100,18 @@ return function(d)
     p = top()
     local t = tall.pbui_snapshot
     local r = p:abs(p.image_rel)
-    d.check(p.name == "pbui_snap_preview" and p.image:getHeight() < t.rect.h, "the tall crop scaled down: "
-        .. p.image:getWidth() .. "x" .. p.image:getHeight())
+    d.check(
+        p.name == "pbui_snap_preview" and p.image:getHeight() < t.rect.h,
+        "the tall crop scaled down: " .. p.image:getWidth() .. "x" .. p.image:getHeight()
+    )
     local ratio_in, ratio_out = t.rect.w / t.rect.h, p.image:getWidth() / p.image:getHeight()
     d.check(math.abs(ratio_in - ratio_out) < 0.02, "its shape kept")
-    d.check(r.y + r.h < p.dialog.y + p.dialog.h and p.dialog.y >= 0 and p.dialog.y + p.dialog.h <= Screen_h(),
-        "within the dialog, on the screen")
+    d.check(
+        r.y + r.h < p.dialog.y + p.dialog.h
+            and p.dialog.y >= 0
+            and p.dialog.y + p.dialog.h <= Screen_h(),
+        "within the dialog, on the screen"
+    )
     d.shot("snappreview-tall")
     p:onClose()
     d.wait(0.5)

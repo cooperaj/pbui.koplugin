@@ -52,13 +52,19 @@ return function(d)
     local start = tab.scroll.offset
     d.drag(400, 1250, 400, 1450)
     d.wait(0.5)
-    d.check(tab.scroll.offset == math.max(0, start - 200), "dragged with the finger: " .. start .. " to " .. tab.scroll.offset)
+    d.check(
+        tab.scroll.offset == math.max(0, start - 200),
+        "dragged with the finger: " .. start .. " to " .. tab.scroll.offset
+    )
     d.release(400, 1450)
     d.wait(0.5)
     local before = tab.scroll.offset
     d.swipe(400, 1300, 400, 1400)
     d.wait(1)
-    d.check(tab.scroll.offset == math.max(0, before - 200), "flicked twice as far: " .. before .. " to " .. tab.scroll.offset)
+    d.check(
+        tab.scroll.offset == math.max(0, before - 200),
+        "flicked twice as far: " .. before .. " to " .. tab.scroll.offset
+    )
     for _ = 1, 5 do
         d.swipe(400, 1250, 400, 1600)
         d.wait(0.5)
@@ -66,7 +72,10 @@ return function(d)
     d.check(tab.scroll.offset == 0, "at the top")
     d.tap(400, 1250)
     d.wait(2)
-    d.check(Options.font(ui) ~= font, "font changed from " .. tostring(font) .. " to " .. tostring(Options.font(ui)))
+    d.check(
+        Options.font(ui) ~= font,
+        "font changed from " .. tostring(font) .. " to " .. tostring(Options.font(ui))
+    )
     d.shot("sheet-font-changed")
 
     -- Display: the pages left on and off again
@@ -85,12 +94,18 @@ return function(d)
     d.release(600, 1300)
     d.wait(1)
     local display = ui.pbui.sheet.tabs[3]
-    d.check(display.scroll.offset == display.scroll:max() and display.scroll:max() > 0, "scrolled to the last row")
+    d.check(
+        display.scroll.offset == display.scroll:max() and display.scroll:max() > 0,
+        "scrolled to the last row"
+    )
     d.shot("sheet-display-scrolled")
 
     -- A tap on the page closes it
     d.tap(632, 500)
     d.wait(1)
-    d.check(Options.weight(ui) == "bold", "still bold: " .. tostring(ui.document.configurable.font_base_weight))
+    d.check(
+        Options.weight(ui) == "bold",
+        "still bold: " .. tostring(ui.document.configurable.font_base_weight)
+    )
     d.shot("sheet-closed")
 end

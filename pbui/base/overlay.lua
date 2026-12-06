@@ -12,7 +12,7 @@ local time = require("ui/time")
 
 local HighlightColor = require("pbui/device/highlightcolor")
 
-local Overlay = InputContainer:extend{
+local Overlay = InputContainer:extend {
     covers_fullscreen = false,
     press_delay = 0.1, -- seconds the pressed look shows before the action
 }
@@ -41,10 +41,10 @@ end
 function Overlay:listen(gestures)
     local events = {}
     for _i, gesture in ipairs(gestures) do
-        events[eventName(gesture)] = { GestureRange:new{ ges = gesture, range = self.dimen } }
+        events[eventName(gesture)] = { GestureRange:new { ges = gesture, range = self.dimen } }
     end
     if self.controlAt then
-        events.Touch = { GestureRange:new{ ges = "touch", range = self.dimen } }
+        events.Touch = { GestureRange:new { ges = "touch", range = self.dimen } }
     end
     self.ges_events = events
 end
@@ -68,7 +68,9 @@ end
 
 --- Redraws rect (by default the overlay's area) with refresh mode (by default "ui").
 function Overlay:redraw(rect, mode)
-    UIManager:setDirty(self, function() return mode or "ui", rect or self:redrawArea() end)
+    UIManager:setDirty(self, function()
+        return mode or "ui", rect or self:redrawArea()
+    end)
 end
 
 -- Controls, pressed on touch ------------------------------------------------------------
@@ -84,7 +86,13 @@ end
 --- A pressable control: rect, the action, and its pressed look as owner[field] = value
 --- while pressed.
 function Overlay.control(owner, field, value, rect, action)
-    return { set = function(on) owner[field] = on and value or nil end, rect = rect, action = action }
+    return {
+        set = function(on)
+            owner[field] = on and value or nil
+        end,
+        rect = rect,
+        action = action,
+    }
 end
 
 --- A control pressed on the tap only, not on touch.
@@ -102,10 +110,14 @@ function Overlay:onTouch(_, ges)
     if not c or c.tap_only then return false end
     local set, rect = c.set, c.rect
     local touched = { set = set, rect = rect, at = time.now() }
-    touched.let_go = function() if self.touched == touched then self:letGoTouch() end end
+    touched.let_go = function()
+        if self.touched == touched then self:letGoTouch() end
+    end
     self.touched = touched
     set(true)
-    UIManager:setDirty(self, function() return "fast", rect end)
+    UIManager:setDirty(self, function()
+        return "fast", rect
+    end)
     UIManager:scheduleIn(TOUCH_LET_GO, touched.let_go)
     return true
 end
@@ -118,7 +130,9 @@ function Overlay:letGoTouch()
     UIManager:unschedule(touched.let_go)
     touched.set(false)
     if UIManager:isWidgetShown(self) then
-        UIManager:setDirty(self, function() return "fast", touched.rect end)
+        UIManager:setDirty(self, function()
+            return "fast", touched.rect
+        end)
     end
 end
 
@@ -146,7 +160,9 @@ function Overlay:pressWith(set, rect, action)
     else
         self:letGoTouch()
         set(true)
-        UIManager:setDirty(self, function() return "fast", rect end)
+        UIManager:setDirty(self, function()
+            return "fast", rect
+        end)
         UIManager:forceRePaint()
     end
     UIManager:scheduleIn(delay, function()

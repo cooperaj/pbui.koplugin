@@ -34,10 +34,14 @@ local SystemNight = {}
 local function getSystem()
     -- Tests give a stand-in for the firmware's functions
     if SystemNight.stand_in then return SystemNight.stand_in end
-    return InkView.load("dark mode", [[
+    return InkView.load(
+        "dark mode",
+        [[
         int hw_is_screen_mode_inverted(void);
         void hw_set_screen_mode_inverted(int);
-    ]], { "hw_is_screen_mode_inverted", "hw_set_screen_mode_inverted" })
+    ]],
+        { "hw_is_screen_mode_inverted", "hw_set_screen_mode_inverted" }
+    )
 end
 
 --- The system's dark mode, or nil where there's none to read
@@ -64,9 +68,7 @@ function SystemNight.follow(ui)
     if dark == nil or dark == G_reader_settings:isTrue("night_mode") then return end
     logger.info("pbui: night mode follows the system's dark mode", dark)
     local listener = ui and ui.devicelistener
-    if listener then
-        listener:onSetNightMode(dark)
-    end
+    if listener then listener:onSetNightMode(dark) end
 end
 
 -- While the system's panel is open over KOReader (systempanel.lua), checked this often, so
@@ -86,7 +88,11 @@ function SystemNight.watch(ui)
     watch = function()
         SystemNight.follow(ui)
         checks = checks - 1
-        if checks > 0 then UIManager:scheduleIn(SystemNight.WATCH_S, watch) else watch = nil end
+        if checks > 0 then
+            UIManager:scheduleIn(SystemNight.WATCH_S, watch)
+        else
+            watch = nil
+        end
     end
     UIManager:scheduleIn(SystemNight.WATCH_S, watch)
 end

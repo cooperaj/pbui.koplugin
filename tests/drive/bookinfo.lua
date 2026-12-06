@@ -1,15 +1,23 @@
 -- The Contents screen's book info tab: the book's details, the heart, scrolling.
 return function(d)
     local UIManager = require("ui/uimanager")
-    local function top() return UIManager._window_stack[#UIManager._window_stack].widget end
+    local function top()
+        return UIManager._window_stack[#UIManager._window_stack].widget
+    end
     d.reader().pbui:showContents("info")
     d.wait(1.5)
     local c = top()
     d.check(c.name == "pbui_contents" and c.current == 4, "book info open")
     local info = c.tabs[4].list
-    d.check(info.d.title == "Romeo and Juliet", "the title from the metadata: " .. tostring(info.d.title))
+    d.check(
+        info.d.title == "Romeo and Juliet",
+        "the title from the metadata: " .. tostring(info.d.title)
+    )
     -- Refreshed dithered while the cover shows (InkView's colour boost on colour devices)
-    d.check(c.dithered == (info:coverImage() ~= nil), "dithered with a cover: " .. tostring(c.dithered))
+    d.check(
+        c.dithered == (info:coverImage() ~= nil),
+        "dithered with a cover: " .. tostring(c.dithered)
+    )
     d.shot("bookinfo")
 
     -- In night mode the cover keeps its own colours, as KOReader's pictures do: on the
@@ -29,17 +37,22 @@ return function(d)
         Screen.bb:setInverse(0)
         for i = 1, 9 do
             for j = 1, 9 do
-                local x, y = math.floor(cover:getWidth() * i / 10), math.floor(cover:getHeight() * j / 10)
+                local x, y =
+                    math.floor(cover:getWidth() * i / 10), math.floor(cover:getHeight() * j / 10)
                 local own = cover:getPixel(x, y):getColor8().a
                 if math.abs(own - 128) > 40 then
                     checked = checked + 1
-                    if math.abs(Screen.bb:getPixel(x0 + x, y0 + y):getColor8().a - own) > 1 then wrong = wrong + 1 end
+                    if math.abs(Screen.bb:getPixel(x0 + x, y0 + y):getColor8().a - own) > 1 then
+                        wrong = wrong + 1
+                    end
                 end
             end
         end
         Screen.bb:setInverse(inv)
-        d.check(inv == 1 and checked > 0 and wrong == 0,
-            ("night mode: the cover's own colours (%d of %d points wrong)"):format(wrong, checked))
+        d.check(
+            inv == 1 and checked > 0 and wrong == 0,
+            ("night mode: the cover's own colours (%d of %d points wrong)"):format(wrong, checked)
+        )
         d.shot("bookinfo-night")
         UIManager:broadcastEvent(Event:new("ToggleNightMode"))
         d.wait(1)
@@ -73,7 +86,10 @@ return function(d)
     local item = top():itemRect(1)
     d.tap(item.x + 100, item.y + item.h / 2)
     d.wait(1.5)
-    d.check(top() ~= c and top().name ~= "pbui_choice", "KOReader's collections open: " .. tostring(top().name or top().title))
+    d.check(
+        top() ~= c and top().name ~= "pbui_choice",
+        "KOReader's collections open: " .. tostring(top().name or top().title)
+    )
     d.shot("bookinfo-collections")
     UIManager:close(top())
     d.wait(0.5)

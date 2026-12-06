@@ -14,8 +14,8 @@ Uses note mode's toPage, bar, page and ui; keeps the drag's points in self.erasi
 
 local UIManager = require("ui/uimanager")
 local T = require("ffi/util").template
-local util = require("util")
 local _ = require("gettext")
+local util = require("util")
 
 local Annotations = require("pbui/notes/annotations")
 local NoteKinds = require("pbui/notes/notekinds")
@@ -67,11 +67,13 @@ function NoteModeErase:erase(points)
     if #notes == 0 then return true end
     local text
     if #notes == 1 then
-        text = T(_('This note contains the comment "%1"'), quote(notes[1].note)) .. " " .. _("Delete comment?")
+        text = T(_('This note contains the comment "%1"'), quote(notes[1].note))
+            .. " "
+            .. _("Delete comment?")
     else
         text = T(_("Delete comments: %1?"), #notes)
     end
-    PbMessage.question{
+    PbMessage.question {
         text = text,
         on_yes = function()
             for _, item in ipairs(notes) do
@@ -82,7 +84,6 @@ function NoteModeErase:erase(points)
     }
     return true
 end
-
 
 --- Gives NoteMode these methods
 function NoteModeErase.into(class)
