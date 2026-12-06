@@ -117,6 +117,17 @@ return function(d)
         "the colour popup, the arrow up"
     )
     d.shot("notemode-colors")
+    -- A cell takes its first pixel and its last, not the one after
+    local Geom = require("ui/geometry")
+    local c1 = cd.cells[1].rect
+    local function takes(x, dy)
+        local t = cd:targetAt(Geom:new { x = x, y = c1.y + dy, w = 0, h = 0 })
+        return t ~= nil
+    end
+    d.check(
+        takes(c1.x, 5) and takes(c1.x + c1.w - 1, 5) and not takes(c1.x - 1, 5),
+        "a colour's first and last pixel in, the one before out"
+    )
     for _, cell in ipairs(cd.cells) do
         if cell.name == "green" then d.tap(center(cell.rect)) end
     end
@@ -143,6 +154,11 @@ return function(d)
     d.wait(1)
     d.check((m.draws or 0) == draws, "the page not drawn again while the handles move")
     local ok = edit.buttons[2]
+    -- Shown pressed on touch; a tap on the panel between buttons or beside it does nothing
+    d.touch(center(edit:buttonRect(ok)))
+    d.check(edit.pressed == ok, "✓ pressed on touch")
+    d.tap(edit.panel.x + 0, edit.panel.y + edit.panel.h / 2)
+    d.check(top() == edit, "a tap on the panel's border does nothing")
     d.tap(center(edit:buttonRect(ok)))
     d.wait(1)
     -- Saved again over its new ends, as KOReader's Select mode extends a highlight

@@ -4,7 +4,9 @@ mode's help): centred over the page faded, with × and the box. What's the same 
 is here; each lays out, paints and takes taps on its own content.
 
 A subclass's layout(sw, sh) sets self.dialog (on the screen) and, relative to it,
-self.close_rel and self.check_rel (or no box); freeContent() frees what layout made.
+self.close_rel and self.check_rel (or no box); freeContent() frees what layout made. Its
+layoutTargets() (after layout) sets self.targets to what a tap takes, as Overlay's do; a
+tap on none of them goes to onTapElse, which here leaves the dialog be.
 ]]
 
 local Device = require("device")
@@ -27,10 +29,42 @@ local CheckDialog = Overlay:extend {
 function CheckDialog:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
-    self:listen { "tap" }
     self:keys { Close = "Back" }
     self.checked = false
     self:layout(sw, sh)
+    self:layoutTargets()
+    self:listen { "tap" }
+end
+
+--- What a tap takes, in the order they're tried (none by default: a subclass's own onTap)
+function CheckDialog:layoutTargets() end
+
+--- A tap on none of the targets does nothing
+function CheckDialog:onTapElse()
+    return true
+end
+
+--- The target for ×, which shows a press; hit, if there is one, is the area that takes the tap
+function CheckDialog:closeTarget(hit)
+    return {
+        id = "close",
+        rect = self:abs(self.close_rel),
+        hit = hit,
+        action = function()
+            self:onClose()
+        end,
+    }
+end
+
+--- The target for the box (and its text): ticks and unticks it, showing no press
+function CheckDialog:checkTarget()
+    return {
+        rect = self:abs(self.check_rel),
+        plain = true,
+        action = function()
+            self:toggleCheck()
+        end,
+    }
 end
 
 --- A rect relative to the dialog, on the screen.

@@ -65,6 +65,17 @@ return function(d)
     end
     local other = was == 1 and 2 or 1
     local r = choice:itemRect(other)
+    -- A row's pixels: its first and last in, the next one out (half open, as a row always was)
+    local Geom = require("ui/geometry")
+    local function at(x, y)
+        local t = choice:targetAt(Geom:new { x = x, y = y, w = 0, h = 0 })
+        return t and t.id
+    end
+    d.check(at(r.x, r.y) == other and at(r.x + r.w - 1, r.y + r.h - 1) == other, "a row's edges")
+    d.check(at(r.x - 1, r.y) == nil and at(r.x + r.w, r.y) == nil, "and the pixels past them")
+    -- Shown pressed as the finger comes down, as before it is lifted
+    d.touch(r.x + 100, r.y + 30)
+    d.check(choice.pressed == other, "touching a row presses it")
     d.tap(r.x + 100, r.y + 30)
     d.wait(0.5)
     d.check(top().name == "pbui_settings", "choosing closed it")

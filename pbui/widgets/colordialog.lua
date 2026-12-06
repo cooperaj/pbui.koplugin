@@ -37,7 +37,6 @@ function ColorDialog:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
     self.dithered = true
-    self:listen { "tap" }
     self:keys { Close = "Back" }
     local border = dp(BORDER)
     self.border = border
@@ -72,6 +71,19 @@ function ColorDialog:init()
             },
         }
     end
+    -- A tap on a colour chooses it
+    self.targets = {}
+    for i, c in ipairs(self.cells) do
+        self.targets[i] = {
+            rect = c.rect,
+            hit = Overlay.halfOpen(c.rect),
+            plain = true,
+            action = function()
+                self:close(c.name)
+            end,
+        }
+    end
+    self:listen { "tap" }
 end
 
 function ColorDialog:region()
@@ -105,14 +117,8 @@ function ColorDialog:onClose()
     return self:close()
 end
 
-function ColorDialog:onTap(_, ges)
-    local pos = ges.pos
-    for _, c in ipairs(self.cells) do
-        local r = c.rect
-        if pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h then
-            return self:close(c.name)
-        end
-    end
+-- Anywhere else closes it
+function ColorDialog:onTapElse()
     return self:close()
 end
 

@@ -74,6 +74,20 @@ return function(d)
         d.tap(r.x + r.w / 2, r.y + r.h / 2)
         d.wait(1)
     end
+    -- Shown pressed as the finger comes down; a cell's pixels in, the next one out
+    local r3 = box.cells[3].rect
+    d.touch(r3.x + r3.w / 2, r3.y + r3.h / 2)
+    d.check(box.pressed == box.cells[3], "a cell pressed on touch")
+    local Geom = require("ui/geometry")
+    local function cellAt(x, y)
+        local t = box:targetAt(Geom:new { x = x, y = y, w = 0, h = 0 })
+        return t and t.id
+    end
+    d.check(
+        cellAt(r3.x + r3.w - 1, r3.y + 5) == box.cells[3]
+            and cellAt(r3.x + r3.w, r3.y + 5) ~= box.cells[3],
+        "a cell's last pixel in, the one after not"
+    )
     -- ▶ and ◀: one match at a time
     local index = m.current
     tapCell(3)

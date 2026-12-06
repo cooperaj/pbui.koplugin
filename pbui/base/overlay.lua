@@ -5,6 +5,7 @@ subclass says so.
 ]]
 
 local Device = require("device")
+local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
@@ -204,6 +205,13 @@ end
 -- read the same list: a screen with targets needs no controlAt or onTap of its own, only
 -- an onTapElse(pos) for what's left (the list's rows, the slider, a tap elsewhere to
 -- close), which they try after the targets.
+
+--- rect as a hit area that takes the pixels the rect covers, edges in at the left and top
+--- and out at the right and bottom (Geom:intersectWith leaves a point's own pixel at the
+--- left and top edges out, so it starts a pixel before the first pixel it takes).
+function Overlay.halfOpen(rect)
+    return Geom:new { x = rect.x - 1, y = rect.y - 1, w = rect.w + 1, h = rect.h + 1 }
+end
 
 --- The first live target whose area holds pos.
 function Overlay:targetAt(pos)

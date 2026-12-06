@@ -78,12 +78,10 @@ function ButtonRow:paint(bb, d, pressed)
     end
 end
 
---- The button at pos (on the screen) in the dialog at d: its number and rect, if any
-function ButtonRow:at(d, pos)
-    for i, c in ipairs(self.cells) do
-        local r = Geom:new { x = d.x + c.rel.x, y = d.y + c.rel.y, w = c.rel.w, h = c.rel.h }
-        if pos:intersectWith(r) then return i, r end
-    end
+--- The i-th button's rect on the screen, in the dialog at d (its box on the screen)
+function ButtonRow:rect(d, i)
+    local r = self.cells[i].rel
+    return Geom:new { x = d.x + r.x, y = d.y + r.y, w = r.w, h = r.h }
 end
 
 function ButtonRow:free()

@@ -80,8 +80,24 @@ function NoteEdit:placePanel()
     self.pointer = { rect = self.panel }
 end
 
--- Its own onTap takes the taps (and shows no press on touch), not the popup's targets
-function NoteEdit:layoutTargets() end
+-- Its three buttons, each answering across its width down the whole panel (laid out again
+-- when the panel is placed again)
+function NoteEdit:layoutTargets()
+    local p = self.panel
+    self.targets = {}
+    for i, b in ipairs(self.buttons) do
+        local r = self:buttonRect(b)
+        self.targets[i] = {
+            id = b,
+            rect = r,
+            hit = Geom:new { x = r.x - 1, y = p.y, w = r.w + 1, h = p.h },
+            action = function()
+                self:close()
+                self.on_action(b.action)
+            end,
+        }
+    end
+end
 
 function NoteEdit:buttonRect(b)
     return Geom:new { x = self.panel.x + b.dx, y = self.panel.y + b.dy, w = b.w, h = b.h }
@@ -103,15 +119,9 @@ function NoteEdit:paintTo(bb)
     end
 end
 
-function NoteEdit:onTap(_, ges)
-    local pos = ges.pos
-    if self:handleUnder(pos) then return true end
-    -- Beside it, the firmware's selection waits for one of the three
-    if not pos:intersectWith(self.panel) then return true end
-    for _, b in ipairs(self.buttons) do
-        local r = self:buttonRect(b)
-        if pos.x >= r.x and pos.x < r.x + r.w then return self:pressAction(b, r, b.action) end
-    end
+-- Beside the panel, or on it between the buttons, the firmware's selection waits for one of
+-- the three
+function NoteEdit:onTapElse()
     return true
 end
 

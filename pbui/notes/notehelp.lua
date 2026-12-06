@@ -156,21 +156,19 @@ function NoteHelp:freeContent()
     end
 end
 
-function NoteHelp:onTap(_, ges)
-    local pos = ges.pos
-    if self.check_rel and pos:intersectWith(self:abs(self.check_rel)) then
-        return self:toggleCheck()
-    end
-    -- × closes it, with room around it as the firmware's button has
+-- The box, then × (shows no press), with room around it as the firmware's button has
+function NoteHelp:layoutTargets()
     local c = self:abs(self.close_rel)
-    if
-        pos:intersectWith(
-            Geom:new { x = c.x - dp(10), y = c.y - dp(10), w = c.w + dp(20), h = c.h + dp(20) }
-        )
-    then
-        return self:onClose()
-    end
-    return true
+    self.targets = {}
+    if self.check_rel then table.insert(self.targets, self:checkTarget()) end
+    table.insert(self.targets, {
+        rect = c,
+        hit = Geom:new { x = c.x - dp(10), y = c.y - dp(10), w = c.w + dp(20), h = c.h + dp(20) },
+        plain = true,
+        action = function()
+            self:onClose()
+        end,
+    })
 end
 
 return NoteHelp

@@ -60,7 +60,17 @@ return function(d)
     d.wait(1)
     d.shot("page-status-bar")
 
-    -- The handle opens the system panel
+    -- The handle opens the system panel; its edge pixels as before, a pixel past them not
+    local Geom = require("ui/geometry")
+    local hit = ui.pbui.page:handleHit()
+    local function inHandle(x, y)
+        return Geom:new({ x = x, y = y, w = 0, h = 0 }):intersectWith(hit)
+    end
+    d.check(
+        inHandle(hit.x + 1, 0) and inHandle(hit.x + hit.w - 1, hit.y + hit.h - 2),
+        "the handle's first and last pixels"
+    )
+    d.check(not inHandle(hit.x, 5) and not inHandle(hit.x + hit.w, 5), "and not the ones beside")
     d.tap(632, 30)
     d.wait(1.5)
     local panel

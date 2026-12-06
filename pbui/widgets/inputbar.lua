@@ -45,7 +45,6 @@ local InputBar = Overlay:extend {
 function InputBar:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
-    self:listen { "tap" }
     self:keys { Close = "Back" }
     self.bar_h = dp(56.55)
     self.thick = dp(1.38)
@@ -74,6 +73,7 @@ function InputBar:init()
     self[1] = self.input
     self.text_x = text_x
     self:place()
+    self:listen { "tap" }
 end
 
 -- While the text is all selected, the first key replaces it (or deletes it)
@@ -113,6 +113,25 @@ function InputBar:place()
     self.icon_rect = self.icon
             and Geom:new { x = 0, y = self.bar.y, w = self.icon_w, h = self.bar_h }
         or nil
+    -- ×, then the icon (Enter, shows no press), as placed
+    self.targets = {
+        {
+            id = true,
+            rect = self.close_rect,
+            action = function()
+                self:onClose()
+            end,
+        },
+    }
+    if self.icon_rect then
+        table.insert(self.targets, {
+            rect = self.icon_rect,
+            plain = true,
+            action = function()
+                self:enter()
+            end,
+        })
+    end
 end
 
 function InputBar:paintTo(bb)
@@ -178,18 +197,9 @@ function InputBar:enter()
     if self.on_enter then self.on_enter(text) end
 end
 
-function InputBar:onTap(_, ges)
-    if ges.pos:intersectWith(self.close_rect) then
-        return self:press(true, self.close_rect, function()
-            self:onClose()
-        end)
-    end
-    if self.icon_rect and ges.pos:intersectWith(self.icon_rect) then
-        self:enter()
-        return true
-    end
-    -- The page above it: leaves it, as the firmware's
-    if ges.pos.y < self.bar.y then return self:onClose() end
+-- The page above it: leaves it, as the firmware's
+function InputBar:onTapElse(pos)
+    if pos.y < self.bar.y then return self:onClose() end
     return true
 end
 

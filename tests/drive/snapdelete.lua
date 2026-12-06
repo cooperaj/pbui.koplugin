@@ -102,6 +102,9 @@ return function(d)
         "its question"
     )
     d.shot("snapdelete-dialog")
+    -- × is shown pressed as the finger comes down
+    d.touch(center(dlg:abs(dlg.close_rel)))
+    d.check(dlg.pressed == "close", "× pressed on touch")
     d.tap(center(dlg:abs(dlg.close_rel)))
     d.wait(1)
     d.check(

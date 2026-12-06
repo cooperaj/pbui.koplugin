@@ -84,21 +84,19 @@ function CommonDialog:freeContent()
     self.row = nil
 end
 
-function CommonDialog:onTap(_, ges)
-    local pos = ges.pos
-    if pos:intersectWith(self:abs(self.close_rel)) then
-        return self:press("close", self:abs(self.close_rel), function()
-            self:onClose()
-        end)
+-- × then the buttons: closed first, then on_choose with the button's number
+function CommonDialog:layoutTargets()
+    self.targets = { self:closeTarget() }
+    for i = 1, #self.cells do
+        table.insert(self.targets, {
+            id = i,
+            rect = self.row:rect(self.dialog, i),
+            action = function()
+                self:onClose()
+                if self.on_choose then self.on_choose(i) end
+            end,
+        })
     end
-    local i, r = self.row:at(self.dialog, pos)
-    if i then
-        return self:press(i, r, function()
-            self:onClose()
-            if self.on_choose then self.on_choose(i) end
-        end)
-    end
-    return true
 end
 
 return CommonDialog

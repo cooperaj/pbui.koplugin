@@ -302,47 +302,35 @@ function SnapPreview:editShot()
     if ui.pbui.state.edit_snapshot then ui.pbui.state.edit_snapshot(item) end
 end
 
-function SnapPreview:onTap(_, ges)
-    local pos = ges.pos
-    local controls = {
-        {
-            "close",
-            self.close_rel,
-            function()
-                self:onClose()
-            end,
-        },
-        {
-            "edit",
-            self.edit_rel,
-            function()
-                self:editShot()
-            end,
-        },
-        {
-            "comment",
-            self.add_rel,
-            function()
+-- ×, Edit screenshot, Add comment (if it has one) and the trash, then the comment (a tap
+-- edits it, shows no press)
+function SnapPreview:layoutTargets()
+    self.targets = {}
+    local function add(id, rel, action)
+        if not rel then return end
+        table.insert(self.targets, { id = id, rect = self:abs(rel), action = action })
+    end
+    add("close", self.close_rel, function()
+        self:onClose()
+    end)
+    add("edit", self.edit_rel, function()
+        self:editShot()
+    end)
+    add("comment", self.add_rel, function()
+        self:editComment()
+    end)
+    add("trash", self.trash_rel, function()
+        self:delete()
+    end)
+    if self.comment_rel then
+        table.insert(self.targets, {
+            rect = self:abs(self.comment_rel),
+            plain = true,
+            action = function()
                 self:editComment()
             end,
-        },
-        {
-            "trash",
-            self.trash_rel,
-            function()
-                self:delete()
-            end,
-        },
-    }
-    for _, c in ipairs(controls) do
-        local rect = c[2] and self:abs(c[2])
-        if rect and pos:intersectWith(rect) then return self:press(c[1], rect, c[3]) end
+        })
     end
-    -- The comment: a tap edits it
-    if self.comment_rel and pos:intersectWith(self:abs(self.comment_rel)) then
-        self:editComment()
-    end
-    return true
 end
 
 --- Opens the preview of a screenshot note.

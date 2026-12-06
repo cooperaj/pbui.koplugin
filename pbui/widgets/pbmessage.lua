@@ -265,14 +265,18 @@ function Ask:choose(i)
     if action then action() end
 end
 
-function Ask:onTap(_, ges)
-    local i, r = self.buttons:at(self.dialog, ges.pos)
-    if i then
-        return self:press(i, r, function()
-            self:choose(i)
-        end)
+-- Cancel, then the action
+function Ask:layoutTargets()
+    self.targets = {}
+    for i = 1, #self.cells do
+        self.targets[i] = {
+            id = i,
+            rect = self.buttons:rect(self.dialog, i),
+            action = function()
+                self:choose(i)
+            end,
+        }
     end
-    return true
 end
 
 function Ask:onCancel()

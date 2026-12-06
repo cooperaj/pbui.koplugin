@@ -115,14 +115,23 @@ function DictNotice:freeContent()
     self.check_text:free()
 end
 
-function DictNotice:onTap(_, ges)
-    local pos = ges.pos
-    -- The box (and its text) ticks and unticks
-    if pos:intersectWith(self:abs(self.check_rel)) then return self:toggleCheck() end
-    if pos:intersectWith(self.dialog) and not pos:intersectWith(self:abs(self.close_rel)) then
-        return true
-    end
-    -- × or anywhere outside it closes it
+-- The box (and its text) ticks and unticks; × (shows no press) closes it
+function DictNotice:layoutTargets()
+    self.targets = {
+        self:checkTarget(),
+        {
+            rect = self:abs(self.close_rel),
+            plain = true,
+            action = function()
+                self:onClose()
+            end,
+        },
+    }
+end
+
+-- Elsewhere in the dialog does nothing; outside it closes it
+function DictNotice:onTapElse(pos)
+    if pos:intersectWith(self.dialog) then return true end
     return self:onClose()
 end
 

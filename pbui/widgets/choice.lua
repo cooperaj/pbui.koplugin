@@ -93,9 +93,30 @@ function Choice:init()
     self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
     -- Not pointing at a row: centred over the whole screen, all of it faded
     if not self.row and not self.area and not self.beside then self.area = self.dimen:copy() end
-    self:listen { "tap" }
     self:keys { Cancel = "Back" }
+    self:layout(w, h)
+    self:layoutTargets()
+    self:listen { "tap" }
+end
 
+-- Each choice, its row pressed (laid out again by a popup that places its rows itself)
+function Choice:layoutTargets()
+    self.targets = {}
+    for i = 1, #self.choices do
+        local r = self:itemRect(i)
+        self.targets[i] = {
+            id = i,
+            rect = r,
+            hit = Overlay.halfOpen(r),
+            action = function()
+                self:choose(i)
+            end,
+        }
+    end
+end
+
+-- The popup's size and place
+function Choice:layout(w, h)
     local border = dp(BORDER)
     local pad = dp(6.9)
     self.border, self.pad, self.item_h = border, pad, dp(ITEM_H)
@@ -323,23 +344,8 @@ function Choice:onClose()
     return true
 end
 
-function Choice:onTap(_, ges)
-    local pos = ges.pos
-    for i = 1, #self.choices do
-        local r = self:itemRect(i)
-        if pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h then
-            self.pressed = i
-            UIManager:setDirty(self, function()
-                return "fast", r
-            end)
-            UIManager:forceRePaint()
-            UIManager:scheduleIn(0.1, function()
-                self:choose(i)
-            end)
-            return true
-        end
-    end
-    -- Anywhere else closes it unchanged
+-- Anywhere else closes it unchanged
+function Choice:onTapElse()
     return self:onCancel()
 end
 

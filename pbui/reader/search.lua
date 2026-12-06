@@ -74,7 +74,6 @@ local SearchBox = Overlay:extend {
 function SearchBox:init()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
-    self:listen { "tap", "hold", "swipe" }
     self:keys { Close = "Back" }
     local border = dp(2)
     local cell_w, cell_h = dp(72), dp(50.7)
@@ -96,6 +95,19 @@ function SearchBox:init()
         }
         x = x + cell_w + 1
     end
+    -- Each cell: redrawn, then its action
+    self.targets = {}
+    for i, c in ipairs(self.cells) do
+        self.targets[i] = {
+            id = c,
+            rect = c.rect,
+            action = function()
+                self:redraw(c.rect)
+                self.on_action(c.action)
+            end,
+        }
+    end
+    self:listen { "tap", "hold", "swipe" }
 end
 
 function SearchBox:paintTo(bb)
@@ -132,16 +144,8 @@ function SearchBox:onClose()
     return true
 end
 
-function SearchBox:onTap(_, ges)
-    for _, c in ipairs(self.cells) do
-        if ges.pos:intersectWith(c.rect) then
-            return self:press(c, c.rect, function()
-                self:redraw(c.rect)
-                self.on_action(c.action)
-            end)
-        end
-    end
-    if ges.pos:intersectWith(self.box) then return true end
+function SearchBox:onTapElse(pos)
+    if pos:intersectWith(self.box) then return true end
     -- Anywhere else leaves the search (its MouseArea's onReleased)
     return self:onClose()
 end

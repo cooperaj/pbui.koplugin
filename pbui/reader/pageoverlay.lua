@@ -29,6 +29,7 @@ local T = require("ffi/util").template
 
 local Draw = require("pbui/base/draw")
 local Options = require("pbui/base/options")
+local Overlay = require("pbui/base/overlay")
 local Patch = require("pbui/base/patch")
 local StatusBar = require("pbui/reader/statusbar")
 local Theme = require("pbui/base/theme")
@@ -213,13 +214,24 @@ function PageOverlay:updateStatusBar()
     end
 end
 
-function PageOverlay:onStatusBarTap(ges)
-    local bar = self.status_bar or StatusBar:new { width = Screen:getWidth() }
-    local handle = bar:getHandleArea()
-    local pos = ges.pos
-    if pos.x >= handle.x and pos.x < handle.x + handle.w and pos.y < handle.y + handle.h then
-        if self.open_panel then self.open_panel() end
+-- The bar's handle as a hit area, from the screen's top down to its bottom (the tap zone
+-- starts there): made once for a screen width, half open (Overlay.halfOpen).
+function PageOverlay:handleHit()
+    local w = Screen:getWidth()
+    if not self.handle_hit or self.handle_hit_width ~= w then
+        local bar = self.status_bar
+        if not bar or bar.width ~= w then bar = StatusBar:new { width = w } end
+        local handle = bar:getHandleArea()
+        self.handle_hit = Overlay.halfOpen(
+            Geom:new { x = handle.x, y = 0, w = handle.w, h = handle.y + handle.h }
+        )
+        self.handle_hit_width = w
     end
+    return self.handle_hit
+end
+
+function PageOverlay:onStatusBarTap(ges)
+    if ges.pos:intersectWith(self:handleHit()) and self.open_panel then self.open_panel() end
     return true
 end
 

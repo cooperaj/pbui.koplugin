@@ -109,6 +109,7 @@ function FilterPopup:init()
     py = math.max(dp(8), math.min(sh - dp(8) - ph, py))
     self.popup = Geom:new { x = px, y = py, w = pw, h = ph }
     self.row = nil
+    self:layoutTargets()
 end
 
 -- Everything faded but the button it opened from
