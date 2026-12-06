@@ -266,7 +266,7 @@ local function replaceFill(ui, hl)
         if hl.select_mode then return original(v, ...) end
     end)
     view:registerViewModule("pbui_selection_marks", {
-        paintTo = function(_, bb)
+        paintTo = function(_self, bb)
             local marks = currentMarks(hl)
             if marks then marks:paintMarks(bb) end
         end,

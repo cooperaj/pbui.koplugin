@@ -89,7 +89,7 @@ return function(d)
 
     -- The notes' header buttons: the sort popup, then the text size panel and its buttons
     local function header(id)
-        for _, b in ipairs(c:headerButtons()) do
+        for _index, b in ipairs(c:headerButtons()) do
             if b.id == id then return b end
         end
     end

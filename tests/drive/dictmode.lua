@@ -11,7 +11,7 @@ return function(d)
         return UIManager._window_stack[#UIManager._window_stack].widget
     end
     local ui = setmetatable({}, {
-        __index = function(_, k)
+        __index = function(_table, k)
             return d.reader()[k]
         end,
     })
@@ -21,7 +21,7 @@ return function(d)
     d.wait(1)
     local looked_up = {}
     local own_lookup = ui.dictionary.onLookupWord
-    ui.dictionary.onLookupWord = function(dict, word, _, boxes)
+    ui.dictionary.onLookupWord = function(dict, word, _is_sane, boxes)
         table.insert(looked_up, word)
         dict:showDict(word, {
             {
@@ -41,7 +41,7 @@ return function(d)
         "the menu: " .. tostring(menu.name)
     )
     local dict_button
-    for _, b in ipairs(menu.bottom_buttons) do
+    for _index, b in ipairs(menu.bottom_buttons) do
         if b.id == "dictionary" then dict_button = b end
     end
     d.tap(dict_button.cell.x + dict_button.cell.w / 2, dict_button.cell.y + dict_button.cell.h / 2)
@@ -95,7 +95,7 @@ return function(d)
     d.check(not ui.highlight.long_hold_reached, "no long-press icon after a tap")
     G_reader_settings:saveSetting("default_highlight_action", own_action)
     local function button(action)
-        for _, b in ipairs(p.buttons) do
+        for _index, b in ipairs(p.buttons) do
             if b.action == action then return b end
         end
     end

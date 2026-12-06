@@ -76,7 +76,7 @@ return function(d)
 
     -- Into a page under it and back: still where it was
     local row
-    for _, r in ipairs(s:rowRects()) do
+    for _index, r in ipairs(s:rowRects()) do
         if
             (r.item.sub_item_table or r.item.sub_item_table_func)
             and r.rect.y > s:listArea().y

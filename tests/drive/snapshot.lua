@@ -110,7 +110,7 @@ return function(d)
     -- ✓: its box on the page as KOReader draws it, the area dropped, the camera chosen
     local got
     local own_apply = m.applySnapshot
-    m.applySnapshot = function(_, area)
+    m.applySnapshot = function(_self, area)
         got = area
     end
     r = a:rect()

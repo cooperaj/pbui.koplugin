@@ -20,7 +20,7 @@ return function(d)
         end
     end
     local ui = setmetatable({}, {
-        __index = function(_, k)
+        __index = function(_table, k)
             return d.reader()[k]
         end,
     })
@@ -184,7 +184,7 @@ return function(d)
         "a long press: the menu beside the icon"
     )
     local texts = {}
-    for _, ch in ipairs(m.choices) do
+    for _index, ch in ipairs(m.choices) do
         table.insert(texts, ch.text)
     end
     d.check(table.concat(texts, "|") == table.concat({
@@ -213,7 +213,7 @@ return function(d)
     local full = DictNote.text({ { text = "a definition" } }, context)
     mark(500, 1200, full)
     local item
-    for _, a in ipairs(ui.annotation.annotations) do
+    for _index, a in ipairs(ui.annotation.annotations) do
         if a.note == full then item = a end
     end
     item.pbui_dict = { senses = { { text = "a definition" } }, context = context, note = full }
@@ -226,7 +226,7 @@ return function(d)
     d.wait(1)
     m = top()
     texts = {}
-    for _, ch in ipairs(m.choices) do
+    for _index, ch in ipairs(m.choices) do
         table.insert(texts, ch.text)
     end
     d.check(table.concat(texts, "|") == table.concat({
@@ -286,7 +286,7 @@ return function(d)
     d.wait(1)
     m = top()
     texts = {}
-    for _, ch in ipairs(m.choices) do
+    for _index, ch in ipairs(m.choices) do
         table.insert(texts, ch.text)
     end
     d.check(

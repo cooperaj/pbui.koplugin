@@ -61,7 +61,7 @@ end
 --- in sight
 function Annotations.screenBoxes(hl, boxes, page)
     local out = {}
-    for _, box in ipairs(boxes or {}) do
+    for _index, box in ipairs(boxes or {}) do
         local r = hl.view:pageToScreenTransform(page, box)
         if r then table.insert(out, r) end
     end
@@ -93,7 +93,7 @@ end
 function Annotations.highlightAt(hl, page_pos)
     local list = hl.ui.annotation.annotations
     local first
-    for _, box in ipairs(hl.view.highlight.visible_boxes or {}) do
+    for _index, box in ipairs(hl.view.highlight.visible_boxes or {}) do
         if inside(page_pos, box.rect) then
             local item = list[box.index]
             if item and not item.pbui_dict and not item.pbui_snapshot then return box.index end
@@ -119,7 +119,7 @@ function Annotations.highlightsAt(hl, points)
     local function at(x, y)
         local page_pos = hl.view:screenToPageTransform { x = x, y = y }
         if not page_pos then return end
-        for _, box in ipairs(hl.view.highlight.visible_boxes or {}) do
+        for _index, box in ipairs(hl.view.highlight.visible_boxes or {}) do
             local item = list[box.index]
             if item and not seen[item] and inside(page_pos, box.rect) then
                 seen[item] = true
@@ -306,10 +306,10 @@ function Annotations.moveHighlight(hl, item, sel)
     hl.selected_text = nil
     local new = new_index and hl.ui.annotation.annotations[new_index]
     if not new then return item end
-    for _, k in ipairs(Annotations.PLUGIN_FIELDS) do
+    for _index, k in ipairs(Annotations.PLUGIN_FIELDS) do
         new[k] = item[k]
     end
-    for _, hook in ipairs(Annotations.MOVED_HOOKS) do
+    for _index, hook in ipairs(Annotations.MOVED_HOOKS) do
         hook(hl, item, new)
     end
     Annotations.changed(hl)

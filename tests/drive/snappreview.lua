@@ -30,7 +30,7 @@ return function(d)
         return UIManager._window_stack[#UIManager._window_stack].widget
     end
     local function iconFor(item)
-        for _, note in ipairs(ui.pbui.state.note_icons or {}) do
+        for _index, note in ipairs(ui.pbui.state.note_icons or {}) do
             if note.item == item then return note end
         end
     end
@@ -39,7 +39,7 @@ return function(d)
         d.pan(x0, y0, x1, y1)
         d.tap(center(m.snapshot:buttonRect("apply")))
         d.wait(1)
-        for _, a in ipairs(ui.annotation.annotations) do
+        for _index, a in ipairs(ui.annotation.annotations) do
             if a.pbui_snapshot and not made[a] then
                 made[a] = true
                 return a
@@ -78,7 +78,7 @@ return function(d)
     d.tap(center(p:abs(p.add_rel)))
     d.wait(1)
     local c
-    for _, w in ipairs(UIManager._window_stack) do
+    for _index, w in ipairs(UIManager._window_stack) do
         if w.widget.name == "pbui_comment_dialog" then c = w.widget end
     end
     d.check(c ~= nil, "add comment opens the comment dialog")

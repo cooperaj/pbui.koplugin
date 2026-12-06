@@ -247,7 +247,7 @@ function Options.fonts(ui)
     local names = cre.getFontFaces()
     if ui.font and ui.font.sortFaceList then names = ui.font:sortFaceList(names) end
     local fonts = {}
-    for _, name in ipairs(names) do
+    for _index, name in ipairs(names) do
         local file, index = cre.getFontFaceFilenameAndFaceIndex(name)
         if not file then
             -- Fonts that only come in italic, as script fonts can

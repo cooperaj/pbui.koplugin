@@ -95,7 +95,7 @@ local EDIT_BORDERS = {
     icon = "marker",
     where = ICON,
     rolling = true,
-    action = function(_, item, args)
+    action = function(_hl, item, args)
         args.edit_borders(item)
     end,
 }
@@ -116,7 +116,7 @@ local RENAME_SCREENSHOT = {
     text = _("Rename screenshot"),
     icon = "rename",
     where = ROW,
-    action = function(_, item, args)
+    action = function(_hl, item, args)
         args.rename(item)
     end,
 }
@@ -288,7 +288,7 @@ local KINDS = {
 --- A note's kind, or nil for a page bookmark
 function NoteKinds.of(item)
     if not item then return nil end
-    for _, kind in ipairs(KINDS) do
+    for _index, kind in ipairs(KINDS) do
         if kind.is(item) then return kind end
     end
 end
@@ -298,7 +298,7 @@ end
 function NoteKinds.menu(item, place, rolling)
     local kind = NoteKinds.of(item)
     local items = {}
-    for _, entry in ipairs(kind and kind.menu(item) or {}) do
+    for _index, entry in ipairs(kind and kind.menu(item) or {}) do
         if entry.where[place] and (rolling or not entry.rolling) then table.insert(items, entry) end
     end
     return items

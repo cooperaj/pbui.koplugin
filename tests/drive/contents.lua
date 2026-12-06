@@ -29,7 +29,7 @@ return function(d)
     c:redraw()
     d.wait(0.5)
     local entries = 0
-    for _ in ipairs(d.reader().toc.toc) do
+    for _index in ipairs(d.reader().toc.toc) do
         entries = entries + 1
     end
     d.check(#list.rows_cache < entries, "some closed: " .. #list.rows_cache .. " of " .. entries)
@@ -67,7 +67,7 @@ return function(d)
     d.tap(button.x + 100, button.y + 50)
     d.wait(1)
     local top_level = 0
-    for _, item in ipairs(d.reader().toc.toc) do
+    for _index, item in ipairs(d.reader().toc.toc) do
         if (item.depth or 1) == 1 then top_level = top_level + 1 end
     end
     d.check(

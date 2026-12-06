@@ -89,7 +89,7 @@ return function(d)
         tab.scroll.offset == math.max(0, before - 200),
         "flicked twice as far: " .. before .. " to " .. tab.scroll.offset
     )
-    for _ = 1, 5 do
+    for _count = 1, 5 do
         d.swipe(400, 1250, 400, 1600)
         d.wait(0.5)
     end

@@ -218,7 +218,7 @@ function DictPanel:layoutHeader()
     table.insert(right, { "more", "more", "more_inv" })
     local x = self.exit_line.x - gap - #right * icon - (#right - 1) * gap
     self.right_x = x
-    for _, r in ipairs(right) do
+    for _index, r in ipairs(right) do
         self:addButton(r[1], r[2], r[3], x)
         x = x + icon + gap
     end
@@ -327,14 +327,14 @@ end
 
 function DictPanel:region()
     local r = self.panel:combine(self.fade)
-    for _, box in ipairs(self.boxes or {}) do
+    for _index, box in ipairs(self.boxes or {}) do
         r = r:combine(Geom:new { x = box.x, y = box.y, w = box.w, h = box.h + self.bar_h })
     end
     return r
 end
 
 function DictPanel:paintButtons(bb)
-    for _, b in ipairs(self.buttons) do
+    for _index, b in ipairs(self.buttons) do
         if self.pressed == b and b.pressed == b.icon then
             Draw.iconInverted(bb, b.icon, b.rect)
         else
@@ -361,7 +361,7 @@ end
 
 function DictPanel:paintTo(bb)
     -- The word, underlined in the text
-    for _, box in ipairs(self.boxes or {}) do
+    for _index, box in ipairs(self.boxes or {}) do
         Draw.fill(bb, box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
     end
     -- The fade over the page beside it: lighter toward the panel (#20FFFFFF to #D0FFFFFF)
@@ -374,7 +374,7 @@ function DictPanel:paintTo(bb)
     end
     local p = self.panel
     Draw.fill(bb, p.x, p.y, p.w, p.h, Theme.WHITE)
-    for _, l in ipairs(self.lines) do
+    for _index, l in ipairs(self.lines) do
         Draw.fill(bb, l.x, l.y, l.w, l.h, Theme.BLACK)
     end
     local e = self.exit_line
@@ -448,9 +448,9 @@ end
 function DictPanel:onBodyTap(pos) end -- luacheck: ignore
 
 -- The tap's gesture is kept for on_page_tap, which takes it whole
-function DictPanel:onTap(_, ges)
+function DictPanel:onTap(args, ges)
     self.tap_ges = ges
-    return Overlay.onTap(self, _, ges)
+    return Overlay.onTap(self, args, ges)
 end
 
 -- What's left after the header's targets: a tap while a drag scrolls, a tap beside the panel
@@ -468,13 +468,13 @@ function DictPanel:onTapElse(pos)
     return true
 end
 
-function DictPanel:onHold(_, ges)
+function DictPanel:onHold(_args, ges)
     -- In dictionary mode a long press does nothing, as the firmware's
     if ges.pos:intersectWith(self.panel) or self.mode then return true end
     return self:onClose()
 end
 
-function DictPanel:onPan(_, ges)
+function DictPanel:onPan(_args, ges)
     if self.font_mode and (ges.start_pos or ges.pos):intersectWith(self.header) then
         self:setFont(
             DictPanel.FONT_MIN
@@ -491,7 +491,7 @@ function DictPanel:onPanRelease()
     return true
 end
 
-function DictPanel:onSwipe(_, ges)
+function DictPanel:onSwipe(_args, ges)
     if self.scroll:onSwipe(ges) then return true end
     if not ges.pos:intersectWith(self.panel) then
         if self.on_page_gesture then

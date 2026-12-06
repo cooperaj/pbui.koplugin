@@ -7,11 +7,12 @@ read_globals = {
     "G_defaults",
 }
 
--- Unused arguments: off for now.
+-- Unused arguments: off for now. Switched on in 7.1: `unused_args = true`
 unused_args = false
--- Switched on in 7.1, with names starting with _ exempt:
--- unused_args = true
--- ignore = { "212/_.*" }
+
+-- A name starting with _ is a value on purpose unused (`_index`, `_args`): exempt from the
+-- unused and used-with-unused-hint warnings (21x) and from loop-variable shadowing (423)
+ignore = { "21./_.*", "423/_.*" }
 
 -- Line length. A translated message stays one literal so gettext extracts it, so a line
 -- holding a long one carries `-- luacheck: ignore 631`

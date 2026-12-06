@@ -8,7 +8,7 @@ return function(d)
         return UIManager._window_stack[#UIManager._window_stack].widget
     end
     local ui = setmetatable({}, {
-        __index = function(_, k)
+        __index = function(_table, k)
             return d.reader()[k]
         end,
     })
@@ -96,7 +96,7 @@ return function(d)
     d.check(count() == before + 1, "highlighted")
     d.check(top().name ~= "pbui_selection_popup", "popup closed")
     local added
-    for _, a in ipairs(ui.annotation.annotations) do
+    for _index, a in ipairs(ui.annotation.annotations) do
         if a.color == "green" and a.drawer then added = a end
     end
     d.check(added ~= nil, "in green")
@@ -129,7 +129,7 @@ return function(d)
     d.wait(1)
     -- Saved again over its new ends, as KOReader's Select mode extends a highlight
     local extended
-    for _, a in ipairs(ui.annotation.annotations) do
+    for _index, a in ipairs(ui.annotation.annotations) do
         if a.color == "blue" and a.drawer then extended = a end
     end
     d.check(
@@ -165,7 +165,7 @@ return function(d)
     local menu = top()
     d.check(menu.name == "pbui_choice" and menu.plain, "the ··· menu, as the firmware's")
     local texts = {}
-    for _, c in ipairs(menu.choices) do
+    for _index, c in ipairs(menu.choices) do
         texts[c.text] = true
     end
     local _ = require("gettext")

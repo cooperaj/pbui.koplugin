@@ -76,7 +76,7 @@ return function(d)
     -- Another font: the spacing recomputed for it, still middle
     local font_was = Options.font(ui)
     local other
-    for _, f in ipairs(Options.fonts(ui)) do
+    for _index, f in ipairs(Options.fonts(ui)) do
         if f.name ~= font_was and not f.name:match("Mono") and not f.name:match("Symbol") then
             other = f.name
             break

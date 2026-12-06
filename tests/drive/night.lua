@@ -17,7 +17,7 @@ return function(d)
     local panel = UIManager._window_stack[#UIManager._window_stack].widget
     local r = panel.header.settings
     local bright = 0
-    for _, p in ipairs {
+    for _index, p in ipairs {
         { r.x + 3, r.y + 3 },
         { r.x + r.w - 4, r.y + 3 },
         { r.x + 3, r.y + r.h - 4 },

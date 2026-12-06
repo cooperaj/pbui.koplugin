@@ -91,7 +91,7 @@ end
 function JumpBack.label(ui, page)
     if ui.rolling and Options.pageLabels(ui) then
         local label
-        for _, entry in ipairs(ui.document:getPageMap() or {}) do
+        for _index, entry in ipairs(ui.document:getPageMap() or {}) do
             if entry.page > page then break end
             label = entry.label
         end
@@ -134,7 +134,7 @@ function JumpBack.paint(ui, bb)
     end
     -- BackFromLink.qml's border_width, in pixels
     local thin = 3
-    for _, r in ipairs { l.back, l.close } do
+    for _index, r in ipairs { l.back, l.close } do
         Draw.lighten(bb, r.x, r.y, r.w, r.h, 0.6)
     end
     -- ↶ and the page, then the borders over them (the theme's icon may be taller than the

@@ -38,7 +38,7 @@ return function(d)
     -- and nothing is left to play out after the release
     local UIManager = require("ui/uimanager")
     local menu
-    for _, win in ipairs(UIManager._window_stack) do
+    for _index, win in ipairs(UIManager._window_stack) do
         if win.widget.name == "pbui_menu" then menu = win.widget end
     end
     local paints = 0

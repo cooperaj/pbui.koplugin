@@ -66,10 +66,10 @@ return function(d)
     local rect = { x = 5, y = 4, w = 17, h = 9 }
     local bad = {}
     local T = Blitbuffer
-    for _, cbb in ipairs { false, true } do
+    for _index, cbb in ipairs { false, true } do
         Blitbuffer:setUseCBB(cbb)
         for tn, t in pairs { RGB24 = T.TYPE_BBRGB24, RGB32 = T.TYPE_BBRGB32 } do
-            for _, rotation in ipairs { 0, 1 } do
+            for _index, rotation in ipairs { 0, 1 } do
                 local day = page(t, 31, 23, rotation)
                 local nb = night(day)
                 local unlit = bytes(nb)
@@ -146,7 +146,7 @@ return function(d)
             refreshFlashUIImp = function()
                 table.insert(calls, "hq")
             end,
-            refreshFastImp = function(_, _, _, _, _, dither)
+            refreshFastImp = function(_fb, _x, _y, _w, _h, dither)
                 table.insert(calls, "fast " .. tostring(dither))
             end,
             panel_has_color = has_2605 and true or nil,

@@ -11,9 +11,9 @@ local TapZones = {}
 --- Joins lists of zone ids, and single ids, into one list.
 function TapZones.ids(...)
     local joined = {}
-    for _, part in ipairs { ... } do
+    for _index, part in ipairs { ... } do
         if type(part) == "table" then
-            for _, id in ipairs(part) do
+            for _index, id in ipairs(part) do
                 table.insert(joined, id)
             end
         else

@@ -208,7 +208,7 @@ local MONTHS = {
     "December",
 }
 function Notes:free()
-    for _, row in ipairs(self.rows or {}) do
+    for _index, row in ipairs(self.rows or {}) do
         if row.layout then row.layout.free(row) end
     end
 end
@@ -265,7 +265,7 @@ end
 
 function Notes:measure()
     local y = 0
-    for _, row in ipairs(self.rows) do
+    for _index, row in ipairs(self.rows) do
         row.y = y
         row.h = self:rowHeight(row)
         y = y + row.h
@@ -305,7 +305,7 @@ end
 -- info's cover: the colour PocketBooks' saturation boost, as the firmware's colours
 function Notes:hasPicture()
     if not inColour() then return false end
-    for _, row in ipairs(self.rows or {}) do
+    for _index, row in ipairs(self.rows or {}) do
         if row.item and (self:barColor(row) or row.layout.picture) then return true end
     end
     return false
@@ -454,7 +454,7 @@ function Notes:paintEmpty(bb)
 end
 
 function Notes:anyClosed()
-    for _, row in ipairs(self.rows) do
+    for _index, row in ipairs(self.rows) do
         if row.item and not self.open[row.item] then return true end
     end
     return false
@@ -518,7 +518,7 @@ function Notes:controlAt(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
     local c = self:buttonAt(pos, function()
         local open = self:anyClosed()
-        for _, row in ipairs(self.rows) do
+        for _index, row in ipairs(self.rows) do
             if row.item then self.open[row.item] = open or nil end
         end
         self:refresh()

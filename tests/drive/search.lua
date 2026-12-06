@@ -9,7 +9,7 @@ return function(d)
         return UIManager._window_stack[#UIManager._window_stack].widget
     end
     local function find(name)
-        for _, w in ipairs(UIManager._window_stack) do
+        for _index, w in ipairs(UIManager._window_stack) do
             if w.widget.name == name then return w.widget end
         end
     end
@@ -24,7 +24,7 @@ return function(d)
     d.wait(1)
     local menu = top()
     local button
-    for _, b in ipairs(menu.top_buttons) do
+    for _index, b in ipairs(menu.top_buttons) do
         if b.id == "search" then button = b end
     end
     d.tap(button.rect.x + button.rect.w / 2, button.rect.y + button.rect.h / 2)
@@ -44,7 +44,7 @@ return function(d)
     local box = find("pbui_search_box")
     d.check(box ~= nil and find("pbui_search_bar") == nil, "the results' box")
     local shown_dialog = false
-    for _, w in ipairs(UIManager._window_stack) do
+    for _index, w in ipairs(UIManager._window_stack) do
         if w.widget == ui.search.search_dialog then shown_dialog = true end
     end
     d.check(not shown_dialog, "KOReader's results dialog kept away")

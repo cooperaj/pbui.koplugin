@@ -84,7 +84,7 @@ local function middleWord(ui, rect)
     table.sort(points, function(a, b)
         return a.d < b.d
     end)
-    for _, p in ipairs(points) do
+    for _index, p in ipairs(points) do
         local pos = view:screenToPageTransform { x = math.floor(p.x), y = math.floor(p.y) }
         if pos then
             local ok, word = pcall(doc.getWordFromPosition, doc, pos)

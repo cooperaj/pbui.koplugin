@@ -19,12 +19,12 @@ return function(d)
 
     -- DARKmode toggles KOReader's night mode
     local night = G_reader_settings:isTrue("night_mode")
-    for _, c in ipairs(panel.shortcut_cells) do
+    for _index, c in ipairs(panel.shortcut_cells) do
         if c.shortcut.id == "night_mode" then d.tap(c.icon.x + 50, c.icon.y + 50) end
     end
     d.wait(0.5)
     d.check(G_reader_settings:isTrue("night_mode") ~= night, "DARKmode toggled night mode")
-    for _, c in ipairs(panel.shortcut_cells) do
+    for _index, c in ipairs(panel.shortcut_cells) do
         if c.shortcut.id == "night_mode" then d.tap(c.icon.x + 50, c.icon.y + 50) end
     end
     d.wait(0.5)

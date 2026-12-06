@@ -170,7 +170,7 @@ function SelectionPopup:layoutMarks()
         begin = { x = first.x, y = first.y + first.h, line_h = first.h },
         ["end"] = { x = last.x + last.w, y = last.y + last.h, line_h = last.h },
     }
-    for _, which in ipairs { "begin", "end" } do
+    for _index, which in ipairs { "begin", "end" } do
         local pt = self.points[which]
         self[which] = self:placeHandle(which, pt.x, pt.y)
     end
@@ -189,10 +189,10 @@ end
 
 -- The marks: a bar under each line, and the handles
 function SelectionPopup:paintMarks(bb)
-    for _, box in ipairs(self.boxes) do
+    for _index, box in ipairs(self.boxes) do
         Draw.fill(bb, box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
     end
-    for _, h in ipairs { self.begin, self["end"] } do
+    for _index, h in ipairs { self.begin, self["end"] } do
         if h.widget then h.widget:paintTo(bb, h.rect.x, h.rect.y) end
     end
 end
@@ -350,7 +350,7 @@ end
 -- What the marks cover, for refreshing
 function SelectionPopup:marksRegion()
     local r = self.begin.rect:combine(self["end"].rect)
-    for _, box in ipairs(self.boxes) do
+    for _index, box in ipairs(self.boxes) do
         r = r:combine(Geom:new { x = box.x, y = box.y, w = box.w, h = box.h + self.bar_h })
     end
     return r
@@ -369,7 +369,7 @@ function SelectionPopup:paintTo(bb, x, y)
     Draw.dialogFrame(bb, p, border)
     -- The line across the middle
     Draw.fill(bb, p.x + border, p.y + math.floor((p.h - 1) / 2), p.w - 2 * border, 1, Theme.BLACK)
-    for _, b in ipairs(self.buttons) do
+    for _index, b in ipairs(self.buttons) do
         local icon = self.pressed == b and b.pressed or b.icon
         local w = Icons.widget(icon)
         if w then w:paintTo(bb, p.x + b.dx, p.y + b.dy) end
@@ -379,7 +379,7 @@ function SelectionPopup:paintTo(bb, x, y)
         local w = Icons.widget(self.pressed == t and t.pressed or t.icon)
         if w then w:paintTo(bb, p.x + t.dx, p.y + t.dy) end
     end
-    for _, c in ipairs(self.cells) do
+    for _index, c in ipairs(self.cells) do
         Draw.swatch(
             bb,
             self:cellRect(c),
@@ -416,13 +416,13 @@ end
 function SelectionPopup:onClose()
     return self:dismiss()
 end
-function SelectionPopup:onHold(_, ges)
+function SelectionPopup:onHold(_args, ges)
     local which = self:handleUnder(ges.pos)
     if which then return self:startDrag(which, ges.pos) end
     return self:dismiss()
 end
 
-function SelectionPopup:onSwipe(_, ges)
+function SelectionPopup:onSwipe(_args, ges)
     if self.drag then return self:endDrag() end
     -- A quick flick of a handle
     local which = self:handleUnder(ges.pos)
@@ -440,7 +440,7 @@ end
 -- (TextSelectionElements.qml's isOnPointer)
 function SelectionPopup:handleUnder(pos)
     if not self.on_drag then return end
-    for _, which in ipairs { "begin", "end" } do
+    for _index, which in ipairs { "begin", "end" } do
         local r = self[which].rect
         if
             pos.x >= r.x - r.w / 2
@@ -517,7 +517,7 @@ function SelectionPopup:endDrag()
     return true
 end
 
-function SelectionPopup:onPan(_, ges)
+function SelectionPopup:onPan(_args, ges)
     if not self.drag then
         local which = self:handleUnder(ges.start_pos or ges.pos)
         if not which then return true end
@@ -526,17 +526,17 @@ function SelectionPopup:onPan(_, ges)
     return self:moveDrag(ges.pos)
 end
 
-function SelectionPopup:onHoldPan(_, ges)
+function SelectionPopup:onHoldPan(_args, ges)
     if not self.drag then return true end
     return self:moveDrag(ges.pos)
 end
 
-function SelectionPopup:onPanRelease(_, ges)
+function SelectionPopup:onPanRelease(_args, ges)
     if self.drag and ges and ges.pos then self:moveDrag(ges.pos) end
     return self:endDrag()
 end
 
-function SelectionPopup:onHoldRelease(_, ges)
+function SelectionPopup:onHoldRelease(_args, ges)
     if self.drag and ges and ges.pos then self:moveDrag(ges.pos) end
     return self:endDrag()
 end
@@ -550,9 +550,9 @@ function SelectionPopup:controlAt(pos)
     return Overlay.controlAt(self, pos)
 end
 
-function SelectionPopup:onTap(_, ges)
+function SelectionPopup:onTap(args, ges)
     if self:handleUnder(ges.pos) then return true end
-    return Overlay.onTap(self, _, ges)
+    return Overlay.onTap(self, args, ges)
 end
 
 -- What's left after the panel's buttons: a tap beside the panel dismisses, on it does nothing

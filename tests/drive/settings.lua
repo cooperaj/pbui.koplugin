@@ -22,7 +22,7 @@ return function(d)
     -- Into KOReader's Settings tab, then a page under it
     local rows = s:rowRects()
     local target
-    for _, r in ipairs(rows) do
+    for _index, r in ipairs(rows) do
         if r.item.text == "Settings" then target = r end
     end
     d.check(target ~= nil, "a Settings row")
@@ -31,7 +31,7 @@ return function(d)
     d.check(#s.pages == 2, "it opened a page")
     d.shot("settings-sub")
     local sub
-    for _, r in ipairs(s:rowRects()) do
+    for _index, r in ipairs(s:rowRects()) do
         if (r.item.sub_item_table or r.item.sub_item_table_func) and not sub then sub = r end
     end
     d.tap(400, sub.rect.y + 50)

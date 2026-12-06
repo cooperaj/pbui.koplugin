@@ -71,7 +71,7 @@ function FilterPopup:init()
         self.icon_x = self.radio_x + radio_w + 1
         self.text_x = self.icon_x
         -- An icon's column only when a choice has one (the sort's don't)
-        for _, c in ipairs(self.choices) do
+        for _index, c in ipairs(self.choices) do
             if c.icon or c.swatches then
                 self.text_x = self.icon_x + icon_w + 1
                 break
@@ -80,7 +80,7 @@ function FilterPopup:init()
     end
     self.icon_w, self.radio_w = icon_w, radio_w
     local content = 0
-    for _, c in ipairs(self.choices) do
+    for _index, c in ipairs(self.choices) do
         local w = Draw.textWidth(c.text, face)
         if c.count then w = w + dp(12) + Draw.textWidth("(" .. c.count .. ")", face) end
         if c.sublist then w = w + dp(12) + self.arrow_w end

@@ -13,17 +13,17 @@ return function(d)
     local function isChoice(item)
         local sub = item.sub_item_table_func and item.sub_item_table_func() or item.sub_item_table
         if not sub or #sub == 0 or #sub > 8 then return false end
-        for _, i in ipairs(sub) do
+        for _index, i in ipairs(sub) do
             if not i.radio or i.sub_item_table or i.sub_item_table_func then return false end
         end
         return true
     end
     local found
-    for _, tab in ipairs(s:page().visible) do
+    for _index, tab in ipairs(s:page().visible) do
         if tab.sub_item_table and not found then
             s:openPage(tab)
             d.wait(0.2)
-            for _, item in ipairs(s:page().visible) do
+            for _index, item in ipairs(s:page().visible) do
                 if
                     not found
                     and (item.sub_item_table or item.sub_item_table_func)
@@ -31,7 +31,7 @@ return function(d)
                 then
                     s:openPage(item)
                     d.wait(0.2)
-                    for _, sub in ipairs(s:page().visible) do
+                    for _index, sub in ipairs(s:page().visible) do
                         if not found and isChoice(sub) then found = sub end
                     end
                     if not found then
@@ -49,7 +49,7 @@ return function(d)
     d.check(found ~= nil, "a choice row: " .. tostring(found and (found.text or found.text_func())))
 
     local row
-    for _, r in ipairs(s:rowRects()) do
+    for _index, r in ipairs(s:rowRects()) do
         if r.item == found then row = r end
     end
     d.check(row ~= nil, "it's on screen")

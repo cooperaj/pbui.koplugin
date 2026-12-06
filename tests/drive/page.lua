@@ -7,7 +7,7 @@ return function(d)
     local Theme = require("pbui/base/theme")
     local UIManager = require("ui/uimanager")
     local ui = setmetatable({}, {
-        __index = function(_, k)
+        __index = function(_table, k)
             return d.reader()[k]
         end,
     })
@@ -74,7 +74,7 @@ return function(d)
     d.tap(632, 30)
     d.wait(1.5)
     local panel
-    for _, w in ipairs(UIManager._window_stack) do
+    for _index, w in ipairs(UIManager._window_stack) do
         if w.widget.name == "pbui_panel" then panel = w.widget end
     end
     d.check(panel ~= nil, "panel open from the status bar")

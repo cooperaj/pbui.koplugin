@@ -93,7 +93,7 @@ end
 function ColorDialog:paintTo(bb)
     local b, border = self.box, self.border
     Draw.dialogFrame(bb, b, border)
-    for _, c in ipairs(self.cells) do
+    for _index, c in ipairs(self.cells) do
         Draw.swatch(bb, c.rect, self.paint_color(c.name), c.name == self.current)
     end
     if self.pointer.widget then

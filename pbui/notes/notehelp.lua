@@ -120,10 +120,10 @@ function NoteHelp:paintTo(bb)
     Draw.dialogFrame(bb, d, border)
     Draw.text(bb, _("Creating notes"), self.title_face, self:abs(self.title_rel), "left")
     self:paintClose(bb)
-    for _, l in ipairs(self.lines) do
+    for _index, l in ipairs(self.lines) do
         Draw.fill(bb, d.x + l.x, d.y + l.y, l.w, 1, Theme.BLACK)
     end
-    for _, row in ipairs(self.rows) do
+    for _index, row in ipairs(self.rows) do
         Draw.icon(bb, row.icon, self:abs(row.icon_rect))
         row.text:paintTo(bb, d.x + row.text_x, d.y + row.text_y)
     end
@@ -151,7 +151,7 @@ function NoteHelp:paintTo(bb)
 end
 
 function NoteHelp:freeContent()
-    for _, row in ipairs(self.rows) do
+    for _index, row in ipairs(self.rows) do
         row.text:free()
     end
 end

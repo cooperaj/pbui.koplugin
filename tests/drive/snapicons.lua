@@ -23,7 +23,7 @@ return function(d)
         return UIManager._window_stack[#UIManager._window_stack].widget
     end
     local function iconFor(item)
-        for _, note in ipairs(ui.pbui.state.note_icons or {}) do
+        for _index, note in ipairs(ui.pbui.state.note_icons or {}) do
             if note.item == item then return note end
         end
     end
@@ -57,7 +57,7 @@ return function(d)
         )
     end)
     local item
-    for _, a in ipairs(ui.annotation.annotations) do
+    for _index, a in ipairs(ui.annotation.annotations) do
         if a.pbui_snapshot then item = a end
     end
     d.check(item ~= nil, "a screenshot note")
@@ -83,7 +83,7 @@ return function(d)
     d.tap(center(m.snapshot:buttonRect("apply")))
     d.wait(1)
     local second
-    for _, a in ipairs(ui.annotation.annotations) do
+    for _index, a in ipairs(ui.annotation.annotations) do
         if a.pbui_snapshot and a ~= item then second = a end
     end
     local i1, i2 = iconFor(item), iconFor(second)
@@ -127,7 +127,7 @@ return function(d)
     d.wait(0.5)
     local menu = top()
     local texts = {}
-    for _, ch in ipairs(menu.choices or {}) do
+    for _index, ch in ipairs(menu.choices or {}) do
         table.insert(texts, ch.text)
     end
     local _ = require("gettext")
@@ -172,7 +172,7 @@ return function(d)
     local tab = Notes:new { ui = ui }
     tab:collectRows()
     local listed = false
-    for _, row in ipairs(tab.rows or {}) do
+    for _index, row in ipairs(tab.rows or {}) do
         if row.item == item then listed = true end
     end
     d.check(listed, "on the notes tab")

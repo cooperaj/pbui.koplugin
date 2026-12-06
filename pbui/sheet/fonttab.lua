@@ -130,7 +130,7 @@ function FontTab:paintList(bb)
     local current = self.chosen or Options.font(self.ui)
     local icon = Theme.icon_size
     local pt = Theme.font_size.body
-    for _, row in ipairs(self:rows()) do
+    for _index, row in ipairs(self:rows()) do
         local r = row.rect
         local f = row.font
         local radio = Geom:new { x = r.x + dp(20), y = r.y, w = icon, h = r.h }
@@ -165,7 +165,7 @@ function FontTab:paintWeights(bb)
         italic = Theme.faceFile(Theme.font_italic, Theme.font_size.body),
         bold = Theme.face("body", true),
     }
-    for _, b in ipairs(self.weights) do
+    for _index, b in ipairs(self.weights) do
         local r = b.rect
         if b.id == weight then
             Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.BLACK)

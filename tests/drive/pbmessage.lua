@@ -179,7 +179,7 @@ return function(d)
     d.wait(0.5)
     local words = m.textbox.words
     local bold_word
-    for _, w in ipairs(words) do
+    for _index, w in ipairs(words) do
         if w.text == "Verona" then bold_word = w end
     end
     d.check(

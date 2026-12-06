@@ -7,7 +7,7 @@ return function(d)
     local NoteMode = require("pbui/notes/notemode")
     local Screen = Device.screen
     local ui = setmetatable({}, {
-        __index = function(_, k)
+        __index = function(_table, k)
             return d.reader()[k]
         end,
     })

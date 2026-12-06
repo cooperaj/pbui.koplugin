@@ -8,7 +8,7 @@ return function(d)
     end
 
     local names = {}
-    for _, p in ipairs(Sync.available(ui)) do
+    for _index, p in ipairs(Sync.available(ui)) do
         table.insert(names, p.id)
     end
     d.log("sync providers:", table.concat(names, ", "))
@@ -30,7 +30,7 @@ return function(d)
     d.wait(0.5)
     local panel = top()
     local cell
-    for _, c in ipairs(panel.shortcut_cells) do
+    for _index, c in ipairs(panel.shortcut_cells) do
         if c.shortcut.id == "sync" then cell = c end
     end
     d.check(cell ~= nil, "the panel has Sync")
@@ -38,14 +38,14 @@ return function(d)
     d.wait(1)
     ui.handleEvent = handleEvent
     -- Close whatever the network manager may have shown
-    for _ = 1, 3 do
+    for _count = 1, 3 do
         local w = top()
         if w.name ~= "ReaderUI" and w.onClose then
             w:onClose()
             d.wait(0.3)
         end
     end
-    for _, p in ipairs(Sync.available(ui)) do
+    for _index, p in ipairs(Sync.available(ui)) do
         local handler = p.event().handler
         d.check(seen[handler], p.id .. " was asked to sync (" .. handler .. ")")
     end

@@ -48,7 +48,7 @@ end
 function NoteModeErase:erase(points)
     local hl = self.ui.highlight
     local notes = {}
-    for _, item in ipairs(Annotations.highlightsAt(hl, points)) do
+    for _index, item in ipairs(Annotations.highlightsAt(hl, points)) do
         if NoteKinds.hasNote(item) then
             table.insert(notes, item)
         else
@@ -71,7 +71,7 @@ function NoteModeErase:erase(points)
     PbMessage.question {
         text = text,
         on_yes = function()
-            for _, item in ipairs(notes) do
+            for _index, item in ipairs(notes) do
                 if Annotations.indexOf(hl, item) then NoteKinds.delete(hl, item) end
             end
             UIManager:setDirty(self.ui, "ui")

@@ -49,8 +49,8 @@ local BLACKLISTED = {
 }
 -- A function's head and its loops, in any of their states (plain, compiled, blacklisted)
 local WATCHED_OPS = {}
-for _, base in ipairs { "FUNCF", "FUNCV", "FORL", "ITERL", "LOOP" } do
-    for _, prefix in ipairs { "", "I", "J" } do
+for _index, base in ipairs { "FUNCF", "FUNCV", "FORL", "ITERL", "LOOP" } do
+    for _index, prefix in ipairs { "", "I", "J" } do
         local op = OP[prefix .. base]
         if op then WATCHED_OPS[op] = true end
     end
@@ -73,10 +73,10 @@ local BUFFER_TYPES = {
 }
 local function samples()
     local values = {}
-    for _, t in ipairs(BUFFER_TYPES) do
+    for _index, t in ipairs(BUFFER_TYPES) do
         values[#values + 1] = Blitbuffer.new(1, 1, t)
     end
-    for _, c in ipairs {
+    for _index, c in ipairs {
         Blitbuffer.Color4L(0),
         Blitbuffer.Color4U(0),
         Blitbuffer.Color8(0),
@@ -141,7 +141,7 @@ local function allFunctions()
         end
     end
     local names = {}
-    for _, n in ipairs(JitGuard.WATCHED) do
+    for _index, n in ipairs(JitGuard.WATCHED) do
         names[n] = true
     end
     local path = package.searchpath("ffi/blitbuffer", package.path)
@@ -153,7 +153,7 @@ local function allFunctions()
         end
     end
     local values = samples()
-    for _, v in ipairs(values) do
+    for _index, v in ipairs(values) do
         for n in pairs(names) do
             local ok, f = pcall(function()
                 return v[n]
@@ -161,7 +161,7 @@ local function allFunctions()
             if ok then add(f) end
         end
     end
-    for _, v in pairs(Blitbuffer) do
+    for _name, v in pairs(Blitbuffer) do
         add(v)
     end
     freeSamples(values)
@@ -176,8 +176,8 @@ local function watchedPlaces()
     watched = {}
     local seen = {}
     local values = samples()
-    for _, v in ipairs(values) do
-        for _, n in ipairs(JitGuard.WATCHED) do
+    for _index, v in ipairs(values) do
+        for _index, n in ipairs(JitGuard.WATCHED) do
             local ok, f = pcall(function()
                 return v[n]
             end)
@@ -204,8 +204,8 @@ end
 --- or nil if none
 function JitGuard.blacklisted()
     local list
-    for _, w in ipairs(watchedPlaces()) do
-        for _, pc in ipairs(w.pcs) do
+    for _index, w in ipairs(watchedPlaces()) do
+        for _index, pc in ipairs(w.pcs) do
             if BLACKLISTED[opAt(w.f, pc)] then
                 list = list or {}
                 list[#list + 1] = w.name
@@ -220,7 +220,7 @@ end
 --- compile afresh. Returns how many functions there were.
 function JitGuard.reenable()
     local fns = allFunctions()
-    for _, f in ipairs(fns) do
+    for _index, f in ipairs(fns) do
         jit.on(f)
     end
     jit.flush()

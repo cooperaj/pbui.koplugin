@@ -41,7 +41,7 @@ local function plain(def)
 end
 
 local p = setmetatable({}, {
-    __index = function(_, k)
+    __index = function(_table, k)
         return plain(en_popup[k])
     end,
 })

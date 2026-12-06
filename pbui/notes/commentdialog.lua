@@ -436,7 +436,7 @@ function CommentDialog:paintTo(bb)
         Draw.roundedRect(bb, track.x, bar_y, track.w, bar_h, Theme.BLACK, math.floor(track.w / 2))
     end
     -- The colours, the chosen one ringed
-    for _, c in ipairs(self.cells or {}) do
+    for _index, c in ipairs(self.cells or {}) do
         Draw.swatch(bb, self:abs(c.rel), self.paint_color(c.name), c.name == self.color)
     end
     if self.more_rel then
@@ -581,7 +581,7 @@ function CommentDialog:onHoldRelease()
 end
 
 -- A drag that starts in the box scrolls the text with the finger, a line at a time
-function CommentDialog:onPan(_, ges)
+function CommentDialog:onPan(_args, ges)
     local tw = self.input.text_widget
     if not (tw and tw.text_widget and tw.text_widget.scrollLines) then return true end
     if not self.panning then

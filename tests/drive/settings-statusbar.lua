@@ -46,11 +46,11 @@ return function(d)
     end
     -- The Status bar item, wherever it is under the root's tabs
     local function find(items, wanted, depth)
-        for _, item in ipairs(items) do
+        for _index, item in ipairs(items) do
             if text(item) == wanted then return item end
         end
         if depth == 0 then return end
-        for _, item in ipairs(items) do
+        for _index, item in ipairs(items) do
             if item.sub_item_table then
                 local found = find(item.sub_item_table, wanted, depth - 1)
                 if found then return found end
@@ -62,7 +62,7 @@ return function(d)
     s:openPage(status)
     d.wait(0.5)
     d.shot("settings-statusbar")
-    for _, name in ipairs { "Status bar items", "Configure items" } do
+    for _index, name in ipairs { "Status bar items", "Configure items" } do
         local item = find(s:page().items, name, 0)
         d.check(item ~= nil, "found " .. name)
         d.log("opening", name)

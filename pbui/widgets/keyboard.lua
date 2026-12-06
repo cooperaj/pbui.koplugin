@@ -342,7 +342,8 @@ local function patchKeyClass(VirtualKey)
         letGo(key)
         return original(key, true, ...)
     end)
-    for _, name in ipairs { "onHoldSelect", "onHoldReleaseKey", "onPanReleaseKey", "onSwipeKey" } do
+    local handlers = { "onHoldSelect", "onHoldReleaseKey", "onPanReleaseKey", "onSwipeKey" }
+    for _index, name in ipairs(handlers) do
         if VirtualKey[name] then
             Patch.wrap(VirtualKey, name, function(original, key, ...)
                 letGo(key)
@@ -367,7 +368,7 @@ local function removeBlankKeys(kb, frame)
     local rows = frame[1] and frame[1][1]
     if not rows then return end
     local r = 0
-    for _, row in ipairs(rows) do
+    for _index, row in ipairs(rows) do
         if row.resetLayout and row[1] and row[1].keyboard then
             r = r + 1
             local last = row[#row]

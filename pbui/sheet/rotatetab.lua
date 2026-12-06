@@ -138,7 +138,7 @@ function RotateTab:paintTo(bb)
     local auto = self.auto and Options.autoRotation()
     local current = self.chosen or Options.rotation()
     local turn = tileTurn()
-    for _, t in ipairs(self.tiles) do
+    for _index, t in ipairs(self.tiles) do
         Draw.icon(bb, self:tileIcon(t.icon, not auto and t.mode == current), t.rect, turn)
     end
     if self.auto_rect then

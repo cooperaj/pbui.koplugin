@@ -45,7 +45,7 @@ return function(d)
         while again do
             again = false
             text = text:gsub("%s+$", "")
-            for _, m in ipairs(MARKS) do
+            for _index, m in ipairs(MARKS) do
                 if text:sub(-#m) == m then
                     text = text:sub(1, -#m - 1)
                     again = true
@@ -56,13 +56,13 @@ return function(d)
     end
     local function items(cell)
         local out = {}
-        for _, t in ipairs(cell.items or {}) do
+        for _index, t in ipairs(cell.items or {}) do
             table.insert(out, plain(t))
         end
         return out
     end
     local function has(list, text)
-        for _, t in ipairs(list) do
+        for _index, t in ipairs(list) do
             if t == text then return true end
         end
         return false
@@ -71,10 +71,10 @@ return function(d)
     for id, item in pairs(notes) do
         local cells = doc.cells[id]
         d.check(NoteKinds.of(item) and NoteKinds.of(item).id == id, id .. ": its kind")
-        for _, place in ipairs { "icon", "row" } do
+        for _index, place in ipairs { "icon", "row" } do
             local got = {}
             if cells[place].items then
-                for _, entry in ipairs(NoteKinds.menu(item, place, true)) do
+                for _index, entry in ipairs(NoteKinds.menu(item, place, true)) do
                     table.insert(got, entry.text)
                 end
                 table.insert(got, "Delete note")

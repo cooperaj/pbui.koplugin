@@ -256,7 +256,7 @@ function Contents:paintTo(bb, x, y)
         )
     end
     -- The tab's buttons: inverted in a black circle while their popup is open
-    for _, b in ipairs(header_buttons) do
+    for _index, b in ipairs(header_buttons) do
         local r = b.rect
         if b.inverted or self.pressed_header == b.id then
             Draw.iconInvertedCircle(bb, b.icon, r)
@@ -294,7 +294,7 @@ function Contents:onClose()
         self.size_panel.list:setTextSize(nil)
         self.size_panel = nil
     end
-    for _, t in ipairs(self.tabs) do
+    for _index, t in ipairs(self.tabs) do
         if t.list then
             t.list:cancel()
             if t.list.free then t.list:free() end
@@ -305,7 +305,7 @@ function Contents:onClose()
 end
 
 function Contents:onSetDimensions()
-    for _, t in ipairs(self.tabs) do
+    for _index, t in ipairs(self.tabs) do
         if t.list then t.list:cancel() end
     end
     self:layout()
@@ -372,7 +372,7 @@ function Contents:onTapElse(pos)
 end
 
 local function forward(method)
-    return function(self, _, ges)
+    return function(self, _args, ges)
         local list = self.tabs[self.current].list
         if list then list[method](list, ges) end
         return true
@@ -393,14 +393,14 @@ end
 Contents.onHoldPan = Contents.onPan
 Contents.onHoldRelease = Contents.onPanRelease
 
-function Contents:onSwipe(_, ges)
+function Contents:onSwipe(_args, ges)
     local list = self.tabs[self.current].list
     if list and list:onSwipe(ges) then return true end
     return true
 end
 
 -- A long press: the tab's, if it has one for it (the notes' row menu)
-function Contents:onHold(_, ges)
+function Contents:onHold(_args, ges)
     local list = self.tabs[self.current].list
     if list and list.onHold then list:onHold(ges.pos) end
     return true
@@ -462,7 +462,7 @@ function Contents:contentsList()
     end
 
     local function anyClosed()
-        for _, e in ipairs(entries) do
+        for _index, e in ipairs(entries) do
             if e.has_children and not expanded[e] then return true end
         end
         return false
@@ -482,7 +482,7 @@ function Contents:contentsList()
         rows = function()
             if not entries then load() end
             local rows = {}
-            for _, e in ipairs(entries) do
+            for _index, e in ipairs(entries) do
                 if visible(e) then table.insert(rows, e) end
             end
             return rows
@@ -558,7 +558,7 @@ function Contents:contentsList()
         button = function()
             if not entries then return nil end
             local nested = false
-            for _, e in ipairs(entries) do
+            for _index, e in ipairs(entries) do
                 if e.has_children then
                     nested = true
                     break
@@ -569,7 +569,7 @@ function Contents:contentsList()
         end,
         press_button = function()
             local open = anyClosed()
-            for _, e in ipairs(entries) do
+            for _index, e in ipairs(entries) do
                 if e.has_children then expanded[e] = open or nil end
             end
             list:refresh()
@@ -603,7 +603,7 @@ function Contents:bookmarksList()
             local rows = {}
             local annotation = ui.annotation
             if not annotation or not ui.bookmark then return rows end
-            for _, item in ipairs(annotation.annotations or {}) do
+            for _index, item in ipairs(annotation.annotations or {}) do
                 -- A screenshot note is a page bookmark to KOReader, but not one here
                 if ui.bookmark.getBookmarkType(item) == "bookmark" and not item.pbui_snapshot then
                     local pageno = item.pageno

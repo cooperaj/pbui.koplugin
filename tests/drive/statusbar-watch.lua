@@ -34,7 +34,7 @@ return function(d)
     UIManager.setDirty = function(self, widget, ...)
         if widget == s then
             local region = select(1, ...)
-            local _, rect = (type(region) == "function" and region or function() end)()
+            local _x, rect = (type(region) == "function" and region or function() end)()
             if rect and rect.y == 0 and rect.h == s.status_bar.dimen.h then
                 repaints = repaints + 1
             end

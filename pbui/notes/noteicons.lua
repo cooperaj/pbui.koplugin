@@ -58,7 +58,7 @@ local function notesShown(ui)
     local boxes = view and view.highlight and view.highlight.visible_boxes
     if not (hl and boxes and ui.annotation) then return {} end
     local notes, seen = {}, {}
-    for _, box in ipairs(boxes) do
+    for _index, box in ipairs(boxes) do
         local index = box.index
         if index and not seen[index] then
             seen[index] = true
@@ -146,7 +146,7 @@ local function stackTops(centres, heights, border)
         end
     end
     local tops = {}
-    for _, g in ipairs(groups) do
+    for _index, g in ipairs(groups) do
         local top = math.floor(g.sum / g.n - g.h / 2 + 0.5)
         for i = g.first, g.last do
             tops[i] = top
@@ -186,7 +186,7 @@ end
 
 --- The note whose icon is at pos on the screen, if any
 function NoteIcons.at(ui, pos)
-    for _, note in ipairs(ui.pbui.state.note_icons or {}) do
+    for _index, note in ipairs(ui.pbui.state.note_icons or {}) do
         if pos:intersectWith(note.frame) then return note end
     end
 end
@@ -284,7 +284,7 @@ function NoteIcons.menu(ui, note, edit_args)
         end,
     }
     local choices = {}
-    for _, entry in ipairs(NoteKinds.menu(item, "icon", ui.rolling)) do
+    for _index, entry in ipairs(NoteKinds.menu(item, "icon", ui.rolling)) do
         table.insert(choices, {
             text = entry.text,
             icon = entry.icon,

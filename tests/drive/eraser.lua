@@ -20,10 +20,10 @@ return function(d)
     d.wait(1)
 
     -- The page's lines, from a selection over most of it
-    local _, boxes = Annotations.textBetween(hl, { x = 150, y = 250 }, { x = 1000, y = 1300 })
+    local _text, boxes = Annotations.textBetween(hl, { x = 150, y = 250 }, { x = 1000, y = 1300 })
     d.check(boxes and #boxes >= 8, "lines on the page: " .. tostring(boxes and #boxes))
     local lines = {}
-    for _, b in ipairs(boxes) do
+    for _index, b in ipairs(boxes) do
         local y = math.floor(b.y + b.h / 2)
         if #lines == 0 or y - lines[#lines] > b.h / 2 then table.insert(lines, y) end
     end
@@ -50,10 +50,10 @@ return function(d)
         local want = { ... }
         if #list ~= #want then return false end
         local set = {}
-        for _, it in ipairs(list) do
+        for _index, it in ipairs(list) do
             set[it] = true
         end
-        for _, it in ipairs(want) do
+        for _index, it in ipairs(want) do
             if not set[it] then return false end
         end
         return true
@@ -89,7 +89,7 @@ return function(d)
     )
     d.check(NoteKinds.hasNote { drawer = "lighten", note = "  " } == false, "a blank comment: none")
 
-    for _, it in ipairs { last, below, inner, phrase } do
+    for _index, it in ipairs { last, below, inner, phrase } do
         Annotations.delete(hl, it)
     end
     UIManager:setDirty(ui, "ui")

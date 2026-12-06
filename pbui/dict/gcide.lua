@@ -100,7 +100,7 @@ function Gcide.parse(result)
             end
             local senses = numbered(rest)
             if senses then
-                for _, s in ipairs(senses) do
+                for _index, s in ipairs(senses) do
                     add(s)
                 end
             else
@@ -110,7 +110,7 @@ function Gcide.parse(result)
                 add(text)
             end
         elseif current and p:match("^%s*<b>%d+%.</b>") then
-            for _, s in ipairs(numbered(p) or {}) do
+            for _index, s in ipairs(numbered(p) or {}) do
                 add(s)
             end
         end
@@ -118,7 +118,7 @@ function Gcide.parse(result)
     end
     -- Parts of speech with no senses found are left out
     local out = {}
-    for _, g in ipairs(groups) do
+    for _index, g in ipairs(groups) do
         if #g.senses > 0 then table.insert(out, g) end
     end
     if #out == 0 then return nil end
@@ -128,7 +128,7 @@ end
 --- How many senses there are in all.
 function Gcide.count(groups)
     local n = 0
-    for _, g in ipairs(groups or {}) do
+    for _index, g in ipairs(groups or {}) do
         n = n + #g.senses
     end
     return n

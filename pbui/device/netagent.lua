@@ -95,7 +95,7 @@ function NetAgent.checkSwitch(callback)
         )
         local callbacks = waiting
         waiting = nil
-        for _, cb in ipairs(callbacks) do
+        for _index, cb in ipairs(callbacks) do
             cb(on)
         end
     end

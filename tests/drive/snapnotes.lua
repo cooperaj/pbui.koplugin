@@ -37,14 +37,14 @@ return function(d)
     d.wait(0.5)
     local b = m:snapBounds()
     local snaps = {}
-    for _, y in ipairs { 200, 700 } do
+    for _index, y in ipairs { 200, 700 } do
         d.pan(b.x + 200, b.y + y, b.x + 800, b.y + y + 250)
         d.tap(center(m.snapshot:buttonRect("apply")))
         d.wait(1)
     end
     NoteMode.exit(ui)
     d.wait(1)
-    for _, a in ipairs(ui.annotation.annotations) do
+    for _index, a in ipairs(ui.annotation.annotations) do
         if a.pbui_snapshot then table.insert(snaps, a) end
     end
     snaps[2] = SnapNote.addComment(ui, snaps[2], "Why it matters.", "green")
@@ -69,7 +69,7 @@ return function(d)
     local bm_rows = c.tabs[2].list.rows and c.tabs[2].list:rows() or {}
     if type(c.tabs[2].list.rows) == "table" then bm_rows = c.tabs[2].list.rows end
     local screenshot_listed = false
-    for _, r in ipairs(bm_rows) do
+    for _index, r in ipairs(bm_rows) do
         if r.item and r.item.pbui_snapshot then screenshot_listed = true end
     end
     d.check(
@@ -86,7 +86,7 @@ return function(d)
     local notes = c.tabs[3].list
     d.check(#notes.rows == 3, "three notes: " .. #notes.rows)
     local row, crow
-    for _, r in ipairs(notes.rows) do
+    for _index, r in ipairs(notes.rows) do
         if r.item == snaps[1] then row = r end
         if r.item == snaps[2] then crow = r end
     end
@@ -111,7 +111,7 @@ return function(d)
     d.wait(1)
     local rmenu = top()
     local texts = {}
-    for _, ch in ipairs(rmenu.choices or {}) do
+    for _index, ch in ipairs(rmenu.choices or {}) do
         table.insert(texts, ch.text)
     end
     d.check(
@@ -138,7 +138,7 @@ return function(d)
     bar:enter()
     d.wait(1)
     d.check(SnapNote.title(snaps[1]) == "Duel", "renamed")
-    for _, r in ipairs(notes.rows) do
+    for _index, r in ipairs(notes.rows) do
         if r.item == snaps[1] then row = r end
         if r.item == snaps[2] then crow = r end
     end
@@ -149,7 +149,7 @@ return function(d)
     d.wait(1)
     local cmenu = top()
     texts = {}
-    for _, ch in ipairs(cmenu.choices or {}) do
+    for _index, ch in ipairs(cmenu.choices or {}) do
         table.insert(texts, ch.text)
     end
     local expected_texts = table.concat(
@@ -183,7 +183,7 @@ return function(d)
 
     -- The filter: Screenshots, with its count and icon
     local function tapButton(id)
-        for _, bt in ipairs(c:headerButtons()) do
+        for _index, bt in ipairs(c:headerButtons()) do
             if bt.id == id then d.tap(center(bt.rect)) end
         end
         d.wait(1)

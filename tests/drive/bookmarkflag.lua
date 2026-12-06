@@ -7,7 +7,7 @@ return function(d)
     local Screen = require("device").screen
     local UIManager = require("ui/uimanager")
     local ui = setmetatable({}, {
-        __index = function(_, k)
+        __index = function(_table, k)
             return d.reader()[k]
         end,
     })

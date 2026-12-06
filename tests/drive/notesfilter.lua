@@ -69,7 +69,7 @@ return function(d)
     )
 
     local function tapButton(id)
-        for _, b in ipairs(c:headerButtons()) do
+        for _index, b in ipairs(c:headerButtons()) do
             if b.id == id then d.tap(b.rect.x + b.rect.w / 2, b.rect.y + b.rect.h / 2) end
         end
         d.wait(1)
@@ -128,7 +128,7 @@ return function(d)
     end
     local function dithered()
         local n = 0
-        for _, v in ipairs(refreshes) do
+        for _index, v in ipairs(refreshes) do
             if v then n = n + 1 end
         end
         refreshes = {}
@@ -182,7 +182,7 @@ return function(d)
     p = tapButton("sort")
     tapChoice(p, _("By chapter"))
     local headings = 0
-    for _, row in ipairs(notes.rows) do
+    for _index, row in ipairs(notes.rows) do
         if row.header then headings = headings + 1 end
     end
     d.check(headings == 2 and notes.rows[1].header == "Act I", "by chapter: two headings")

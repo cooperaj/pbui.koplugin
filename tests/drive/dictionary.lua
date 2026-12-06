@@ -35,7 +35,7 @@ return function(d)
         "bullets, paragraphs, other tags dropped: " .. text
     )
     local ui = setmetatable({}, {
-        __index = function(_, k)
+        __index = function(_table, k)
             return d.reader()[k]
         end,
     })
@@ -100,7 +100,7 @@ return function(d)
     d.check(p.scroll.offset > 0, "scrolled: " .. p.scroll.offset)
 
     local function button(action)
-        for _, bt in ipairs(p.buttons) do
+        for _index, bt in ipairs(p.buttons) do
             if bt.action == action then return bt end
         end
     end
@@ -211,14 +211,14 @@ return function(d)
     d.wait(0.5)
     d.check(s:selectedCount() == 2, "two ticked")
     local done
-    for _, bt in ipairs(s.buttons) do
+    for _index, bt in ipairs(s.buttons) do
         if bt.action == "done" then done = bt end
     end
     d.tap(done.rect.x + done.rect.w / 2, done.rect.y + done.rect.h / 2)
     d.wait(1)
     d.check(#ui.annotation.annotations == before + 1, "saved to the notes")
     local added
-    for _, a in ipairs(ui.annotation.annotations) do
+    for _index, a in ipairs(ui.annotation.annotations) do
         if a.pbui_dict then added = a end
     end
     d.check(
@@ -235,7 +235,7 @@ return function(d)
     -- The firmware's message: done icon, the word in bold, 4 seconds
     local saved = top()
     local bold_word
-    for _, w in ipairs(saved.textbox and saved.textbox.words or {}) do
+    for _index, w in ipairs(saved.textbox and saved.textbox.words or {}) do
         if w.face ~= saved.textbox.words[1].face then bold_word = (bold_word or "") .. w.text end
     end
     d.check(
@@ -262,7 +262,7 @@ return function(d)
     local n = Notes:new { ui = d.reader() }
     n:collectRows()
     local found
-    for _, row in ipairs(n.rows) do
+    for _index, row in ipairs(n.rows) do
         if row.item == added then found = row end
     end
     d.check(
@@ -280,7 +280,7 @@ return function(d)
     d.wait(1)
     local contents = top()
     local list = contents.tabs[3].list
-    for _, row in ipairs(list.rows) do
+    for _index, row in ipairs(list.rows) do
         if row.item == added then
             list.open[row.item] = true
             found = row

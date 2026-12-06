@@ -83,7 +83,7 @@ local font_dirs = {
 -- can't load it for that; systemfonts.lua offers to turn it on.
 Theme.needs_system_fonts = false
 local function findFont(file, fallback)
-    for _, dir in ipairs(font_dirs) do
+    for _index, dir in ipairs(font_dirs) do
         local path = dir .. "/" .. file
         if lfs.attributes(path, "mode") == "file" then
             if Font:getFace(path, 12) then return path end

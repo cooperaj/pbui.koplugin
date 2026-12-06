@@ -16,7 +16,7 @@ return function(d)
     local bb = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BBRGB24)
     local function caller(n)
         local s = 0
-        for _ = 1, n do
+        for _count = 1, n do
             s = s + bb:getInverse()
         end
         return s

@@ -46,7 +46,7 @@ return function(d)
         d.wait(0.6)
     end
     local font
-    for _, b in ipairs(c:headerButtons()) do
+    for _index, b in ipairs(c:headerButtons()) do
         if b.id == "font" then font = b end
     end
     tapRect(font.rect)

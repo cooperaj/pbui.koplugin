@@ -12,12 +12,12 @@ return function(d)
         return UIManager._window_stack[#UIManager._window_stack].widget
     end
     local function find(name)
-        for _, w in ipairs(UIManager._window_stack) do
+        for _index, w in ipairs(UIManager._window_stack) do
             if w.widget.name == name then return w.widget end
         end
     end
     local ui = setmetatable({}, {
-        __index = function(_, k)
+        __index = function(_table, k)
             return d.reader()[k]
         end,
     })
@@ -43,7 +43,7 @@ return function(d)
     d.wait(1)
     local menu = top()
     local note_button
-    for _, b in ipairs(menu.bottom_buttons) do
+    for _index, b in ipairs(menu.bottom_buttons) do
         if b.id == "note" then note_button = b end
     end
     d.tap(center(note_button.cell))
@@ -128,7 +128,7 @@ return function(d)
         takes(c1.x, 5) and takes(c1.x + c1.w - 1, 5) and not takes(c1.x - 1, 5),
         "a colour's first and last pixel in, the one before out"
     )
-    for _, cell in ipairs(cd.cells) do
+    for _index, cell in ipairs(cd.cells) do
         if cell.name == "green" then d.tap(center(cell.rect)) end
     end
     d.wait(0.8)
@@ -221,7 +221,7 @@ return function(d)
     d.tap(vr.x + 100, vr.y + vr.h / 2)
     d.wait(1)
     local view
-    for _, w in ipairs(UIManager._window_stack) do
+    for _index, w in ipairs(UIManager._window_stack) do
         if w.widget.name == "pbui_comment_dialog" then view = w.widget end
     end
     d.check(
@@ -261,7 +261,7 @@ return function(d)
 
     -- Quick page turns: the way back shows at the bottom left, and ↶ goes back
     page = d.reader():getCurrentPage()
-    for _ = 1, 3 do
+    for _count = 1, 3 do
         d.swipe(1000, 900, 200, 900)
         d.wait(0.4)
     end

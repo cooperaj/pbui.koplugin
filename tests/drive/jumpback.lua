@@ -38,7 +38,7 @@ return function(d)
     -- Quick turns: the page they started from
     ui:handleEvent(Event:new("GotoPage", 30))
     d.wait(2)
-    for _ = 1, 3 do
+    for _count = 1, 3 do
         ui:handleEvent(Event:new("GotoViewRel", 1))
         d.wait(0.4)
     end
@@ -65,7 +65,7 @@ return function(d)
     d.check(state().layout == nil and #ui.link.location_stack == 0, "× forgets it")
 
     -- Slow turns: nothing kept
-    for _ = 1, 3 do
+    for _count = 1, 3 do
         ui:handleEvent(Event:new("GotoViewRel", 1))
         d.wait(JumpBack.QUICK_GAP + 0.3)
     end
@@ -135,7 +135,7 @@ return function(d)
     JumpBack.forget(ui, true)
     ui:handleEvent(Event:new("GotoPage", base + 5))
     d.wait(1)
-    for _ = 1, 3 do
+    for _count = 1, 3 do
         ui:handleEvent(Event:new("GotoViewRel", 1))
         d.wait(0.3)
     end

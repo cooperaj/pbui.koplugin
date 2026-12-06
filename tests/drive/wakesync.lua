@@ -188,7 +188,7 @@ return function(d)
     -- a PocketBook only: none of them under Network or Screen any more
     local MenuItems = require("pbui/reader/menuitems")
     local saved = {}
-    for _, setting in ipairs(MenuItems.SETTINGS) do
+    for _index, setting in ipairs(MenuItems.SETTINGS) do
         saved[setting] = setting.available
         if setting.available then
             setting.available = function()
@@ -202,7 +202,7 @@ return function(d)
         setting.available = f
     end
     local texts = {}
-    for _, row in ipairs(items.pbui.sub_item_table) do
+    for _index, row in ipairs(items.pbui.sub_item_table) do
         table.insert(texts, row.text)
     end
     d.check(

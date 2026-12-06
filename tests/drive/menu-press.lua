@@ -14,12 +14,12 @@ return function(d)
     d.wait(1)
     local menu = top()
     local rects = {}
-    for _, b in ipairs(menu.top_buttons) do
+    for _index, b in ipairs(menu.top_buttons) do
         rects[b.id] = b.rect
     end
 
     -- Each of the toolbar's buttons, pressed on touch; a drag off it lets go
-    for _, id in ipairs { "back", "contents", "search", "bookmark" } do
+    for _index, id in ipairs { "back", "contents", "search", "bookmark" } do
         local x, y = centre(rects[id])
         d.touch(x, y)
         d.check(menu.pressed == id, id .. " pressed on touch: " .. tostring(menu.pressed))

@@ -39,8 +39,8 @@ local GREY = Blitbuffer.Color8(0x60)
 
 function DefSelect:init()
     self.items = {}
-    for _, g in ipairs(self.groups) do
-        for _, s in ipairs(g.senses) do
+    for _index, g in ipairs(self.groups) do
+        for _index, s in ipairs(g.senses) do
             table.insert(self.items, { pos = g.pos, text = s, selected = #self.items == 0 })
         end
     end
@@ -49,7 +49,7 @@ end
 
 function DefSelect:selectedCount()
     local n = 0
-    for _, it in ipairs(self.items) do
+    for _index, it in ipairs(self.items) do
         if it.selected then n = n + 1 end
     end
     return n
@@ -96,7 +96,7 @@ function DefSelect:renderContent()
     local parts = {}
     local y = 0
     local last_pos
-    for _, it in ipairs(self.items) do
+    for _index, it in ipairs(self.items) do
         if it.pos ~= last_pos then
             if last_pos then y = y + fd(16) end
             local head =
@@ -126,7 +126,7 @@ function DefSelect:renderContent()
     end
     local bb = Draw.buffer(cw, math.max(1, y), Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
-    for _, p in ipairs(parts) do
+    for _index, p in ipairs(parts) do
         if p.widget then
             p.widget:paintTo(bb, p.x, p.y)
             p.widget:free()
@@ -141,7 +141,7 @@ end
 -- A sense under the tap: ticked or unticked
 function DefSelect:onBodyTap(pos)
     local cy = pos.y - self.body.y - self.pad_v + self.scroll.offset
-    for _, it in ipairs(self.items) do
+    for _index, it in ipairs(self.items) do
         if it.y and cy >= it.y and cy < it.y + it.h then
             it.selected = not it.selected
             self:refreshAll()
@@ -159,13 +159,13 @@ end
 function DefSelect:onButton(b)
     if b.action == "all" then
         local all = self:selectedCount() == #self.items
-        for _, it in ipairs(self.items) do
+        for _index, it in ipairs(self.items) do
             it.selected = not all
         end
         self:refreshAll()
     elseif b.action == "done" then
         local chosen = {}
-        for _, it in ipairs(self.items) do
+        for _index, it in ipairs(self.items) do
             if it.selected then table.insert(chosen, { pos = it.pos, text = it.text }) end
         end
         self:onClose()

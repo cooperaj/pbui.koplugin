@@ -103,7 +103,7 @@ end
 -- How long a press shown on touch waits for its gesture before letting go by itself
 local TOUCH_LET_GO = 3
 
-function Overlay:onTouch(_, ges)
+function Overlay:onTouch(_args, ges)
     self:letGoTouch()
     local c = self:controlAt(ges.pos)
     if not c or c.tap_only then return false end
@@ -248,7 +248,7 @@ function Overlay.withTargets(class)
     return class
 end
 
-function Overlay:onTap(_, ges)
+function Overlay:onTap(_args, ges)
     if self:tapTarget(ges.pos) then return true end
     return self.onTapElse ~= nil and self:onTapElse(ges.pos) or false
 end

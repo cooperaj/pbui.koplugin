@@ -142,7 +142,7 @@ function Snapshot:hit(pos)
     end
     local b, s = self.bounds, self.s
     local px, py = pos.x - b.x, pos.y - b.y
-    for _, c in ipairs(CORNERS) do
+    for _index, c in ipairs(CORNERS) do
         local cx, cy = self[c.x], self[c.y]
         if px >= cx - s and px < cx + s and py >= cy - s and py < cy + s then return c.id end
     end

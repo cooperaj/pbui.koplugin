@@ -16,11 +16,11 @@ return function(d)
 
     -- The backend's own, standing in for the firmware's dialog
     local own = { on = 0, off = 0 }
-    NetworkMgr.turnOnWifi = function(_, cb)
+    NetworkMgr.turnOnWifi = function(_self, cb)
         own.on = own.on + 1
         if cb then cb() end
     end
-    NetworkMgr.turnOffWifi = function(_, cb)
+    NetworkMgr.turnOffWifi = function(_self, cb)
         own.off = own.off + 1
         if cb then cb() end
     end

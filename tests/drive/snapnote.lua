@@ -42,7 +42,7 @@ return function(d)
         d.tap(center(a:buttonRect("apply")))
         d.wait(1)
         local item
-        for _, it in ipairs(annotations()) do
+        for _index, it in ipairs(annotations()) do
             if it.pbui_snapshot and not made[it] then item = it end
         end
         d.check(#annotations() == before + 1 and item ~= nil, "✓ saved a note")
@@ -126,7 +126,7 @@ return function(d)
     d.tap(b.x + 300, b.y + 150)
     d.wait(1)
     local mark = annotations()[#annotations()]
-    for _, a in ipairs(annotations()) do
+    for _index, a in ipairs(annotations()) do
         if a.color == "yellow" and not a.pbui_snapshot then mark = a end
     end
     d.check(#annotations() == marks + 1, "a word marked yellow")

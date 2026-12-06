@@ -243,7 +243,7 @@ end
 
 function PageTab:paintTo(bb)
     local half = math.floor(self.border / 2)
-    for _, b in ipairs(self.buttons) do
+    for _index, b in ipairs(self.buttons) do
         local r = b.rect
         Draw.icon(bb, b.icon, r)
         if self:chosen(b) then bb:paintBorder(r.x, r.y, r.w, r.h, half, Theme.BLACK) end

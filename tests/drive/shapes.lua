@@ -41,7 +41,7 @@ return function(d)
 
     -- Every case, against KOReader's own drawing
     local circles = {}
-    for _, r in ipairs { 1, 2, 3, 4, 5, 7, 9, 12, 18, 25 } do
+    for _index, r in ipairs { 1, 2, 3, 4, 5, 7, 9, 12, 18, 25 } do
         table.insert(circles, { 30, 26, r })
     end
     table.insert(circles, { 2, 3, 9 }) -- off the top left
@@ -62,8 +62,8 @@ return function(d)
     }
     local bad, cases = {}, 0
     for tn, t in pairs(types) do
-        for _, inverse in ipairs { 0, 1 } do
-            for _, rotation in ipairs { 0, 1 } do
+        for _index, inverse in ipairs { 0, 1 } do
+            for _index, rotation in ipairs { 0, 1 } do
                 local function compare(what, ours, theirs)
                     local a, b = pair(t, inverse, rotation)
                     ours(a)
@@ -86,7 +86,7 @@ return function(d)
                     all[n] = c
                 end
                 for cn, c in pairs(all) do
-                    for _, s in ipairs(circles) do
+                    for _index, s in ipairs(circles) do
                         compare(
                             string.format(
                                 "circle %s %d,%d r %d w %s",
@@ -107,7 +107,7 @@ return function(d)
                 end
                 -- KOReader's rounded rect is grey only (paintRect)
                 for cn, c in pairs(greys) do
-                    for _, s in ipairs(rects) do
+                    for _index, s in ipairs(rects) do
                         compare(
                             string.format(
                                 "rect %s %d,%d %dx%d r %s",

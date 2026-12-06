@@ -151,7 +151,7 @@ function SearchBox:onTapElse(pos)
     return self:onClose()
 end
 
-function SearchBox:onHold(_, ges)
+function SearchBox:onHold(_args, ges)
     if ges.pos:intersectWith(self.box) then return true end
     return self:onClose()
 end
@@ -192,7 +192,7 @@ local function paintMatch(ui, bb)
     if not (m and m.current) then return end
     local item = m.results[m.current]
     local boxes = ui.document:getScreenBoxesFromPositions(item.start, item["end"], true)
-    for _, box in ipairs(boxes or {}) do
+    for _index, box in ipairs(boxes or {}) do
         Draw.invertRegion(bb, box.x, box.y, box.w, box.h)
     end
 end
@@ -305,7 +305,7 @@ function Search.install(ui)
     if not rs then return end
 
     -- The toolbar's search: the bar
-    Patch.replace(rs, "onShowFulltextSearchInput", function(_, search_string)
+    Patch.replace(rs, "onShowFulltextSearchInput", function(_self, search_string)
         Search.showBar(ui, search_string)
         return true
     end)
@@ -319,7 +319,7 @@ function Search.install(ui)
 
     -- The match shown, drawn with the page
     ui.view:registerViewModule("pbui_search_match", {
-        paintTo = function(_, bb)
+        paintTo = function(_self, bb)
             paintMatch(ui, bb)
         end,
     })

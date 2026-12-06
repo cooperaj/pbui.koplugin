@@ -9,7 +9,7 @@ return function(d)
     local Search = require("pbui/reader/search")
     local ui = d.reader()
     local function find(name)
-        for _, w in ipairs(UIManager._window_stack) do
+        for _index, w in ipairs(UIManager._window_stack) do
             if w.widget.name == name then return w.widget end
         end
     end
@@ -25,8 +25,8 @@ return function(d)
     d.shot("keyboard")
 
     local function keyBy(label)
-        for _, row in ipairs(kb.layout) do
-            for _, key in ipairs(row) do
+        for _index, row in ipairs(kb.layout) do
+            for _index, key in ipairs(row) do
                 if key.label == label then return key end
             end
         end

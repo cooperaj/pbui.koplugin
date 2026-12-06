@@ -202,7 +202,7 @@ end
 
 --- The buffers the smaller page uses, freed
 function NoteMode:freePage()
-    for _, k in ipairs { "page_buf", "last_buf", "scaled" } do
+    for _index, k in ipairs { "page_buf", "last_buf", "scaled" } do
         if self[k] then self[k]:free() end
         self[k] = nil
     end
@@ -273,14 +273,14 @@ function NoteMode:layout()
         { id = "list", icon = "list_menu", pressed = "list_menu_inv" },
     }
     local widths = 0
-    for _, t in ipairs(tools) do
+    for _index, t in ipairs(tools) do
         t.size = Icons.size(t.icon or "marker_arrow_down")
         widths = widths + t.size.w
     end
     local gap = (self.vline.x - widths - 2 * large) / (#tools - 1)
     local x = large
     self.buttons = {}
-    for _, t in ipairs(tools) do
+    for _index, t in ipairs(tools) do
         t.rect = Geom:new {
             x = math.floor(x),
             y = math.floor((h - t.size.h) / 2),
@@ -354,7 +354,7 @@ function NoteMode:layoutTargets()
 end
 
 function NoteMode:button(id)
-    for _, b in ipairs(self.buttons) do
+    for _index, b in ipairs(self.buttons) do
         if b.id == id then return b end
     end
 end
@@ -364,7 +364,7 @@ function NoteMode:paintTo(bb)
     Draw.fill(bb, bar.x, bar.y, bar.w, bar.h, Theme.WHITE)
     Draw.fill(bb, bar.x, bar.y, bar.w, 1, Theme.BLACK)
     Draw.fill(bb, bar.x, bar.y + bar.h - 1, bar.w, 1, Theme.BLACK)
-    for _, b in ipairs(self.buttons) do
+    for _index, b in ipairs(self.buttons) do
         local icon, pressed = b.icon, b.pressed
         if b.id == "marker" then
             icon, pressed = self:markerIcon()
@@ -601,9 +601,9 @@ function NoteMode:onPageTap(ges)
 end
 
 -- The tap's gesture is kept for what the page takes of it, whole
-function NoteMode:onTap(_, ges)
+function NoteMode:onTap(args, ges)
     self.tap_ges = ges
-    return Overlay.onTap(self, _, ges)
+    return Overlay.onTap(self, args, ges)
 end
 
 -- What's left after the toolbar's buttons: the rest of the toolbar, then the page and the
@@ -624,7 +624,7 @@ end
 
 -- A long press does what a tap does (the firmware's onPressAndHold); with the camera, it
 -- picks up the area or starts one, then follows the finger
-function NoteMode:onHold(_, ges)
+function NoteMode:onHold(_args, ges)
     if ges.pos:intersectWith(self.bar) then return true end
     if self.snapshot then return self:snapPress(ges.pos) end
     if NoteIcons.onHold(self.ui, ges, self:editArgs()) then return true end
@@ -633,17 +633,17 @@ function NoteMode:onHold(_, ges)
     return true
 end
 
-function NoteMode:onHoldPan(_, ges)
+function NoteMode:onHoldPan(_args, ges)
     if self.snapshot and self.snapshot.drag then self:snapMove(ges.pos) end
     return true
 end
 
-function NoteMode:onHoldRelease(_, ges)
+function NoteMode:onHoldRelease(_args, ges)
     if self.snapshot and self.snapshot.drag then self:snapDrop(ges and ges.pos) end
     return true
 end
 
-function NoteMode:onPan(_, ges)
+function NoteMode:onPan(_args, ges)
     if self.tool == "eraser" and not self.snapshot then return self:erasePan(ges) end
     local snap = self.snapshot
     if not (snap and snap.drag) then
@@ -658,14 +658,14 @@ function NoteMode:onPan(_, ges)
     return true
 end
 
-function NoteMode:onPanRelease(_, ges)
+function NoteMode:onPanRelease(_args, ges)
     if self.erasing then return self:eraseLift(ges) end
     if self.snapshot and self.snapshot.drag then self:snapDrop(ges and ges.pos) end
     return true
 end
 
 -- Swipes turn pages, as on the page; with the screenshot area up, a quick drag of it
-function NoteMode:onSwipe(_, ges)
+function NoteMode:onSwipe(_args, ges)
     if ges.pos:intersectWith(self.bar) then return true end
     local snap = self.snapshot
     if snap then

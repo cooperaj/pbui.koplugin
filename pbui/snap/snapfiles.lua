@@ -49,7 +49,7 @@ end
 --- couldn't be written. avoid: a file name not to take (an edit's old one, if made in the
 --- same second).
 function SnapFiles.write(ui, page_bb, rect, pageno, avoid)
-    local _, book_file = util.splitFilePathName(ui.document.file or "book")
+    local _path, book_file = util.splitFilePathName(ui.document.file or "book")
     local book_base = util.splitFileNameSuffix(book_file)
     -- A file name's part from the book's, safe on any file system
     local book = util.getSafeFilename(book_base):gsub("%s+", "_")

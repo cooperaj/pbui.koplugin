@@ -128,7 +128,7 @@ local function chooseDictionary(ui, panel)
     local dict = ui.dictionary
     local current = panel:result() and panel:result().dict
     local choices = {}
-    for _, name in ipairs(dict.enabled_dict_names or {}) do
+    for _index, name in ipairs(dict.enabled_dict_names or {}) do
         table.insert(choices, { text = name, checked = name == current })
     end
     if #choices == 0 then return end
@@ -143,7 +143,7 @@ local function chooseDictionary(ui, panel)
         on_choose = function(i)
             local name = choices[i].text
             local preferred = { name }
-            for _, p in ipairs(dict.preferred_dictionaries or {}) do
+            for _index, p in ipairs(dict.preferred_dictionaries or {}) do
                 if p ~= name then table.insert(preferred, p) end
             end
             dict.preferred_dictionaries = preferred
@@ -163,7 +163,7 @@ local function more(ui, panel)
     local word = panel.word
     local mode = Options.dictNoteMode()
     local note_choices = {}
-    for _, m in ipairs(Dictionary.NOTE_MODES) do
+    for _index, m in ipairs(Dictionary.NOTE_MODES) do
         table.insert(note_choices, {
             text = m[2],
             checked = m[1] == mode,

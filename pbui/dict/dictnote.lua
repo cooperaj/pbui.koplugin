@@ -42,7 +42,7 @@ end
 --- context in quotes; nil with neither
 function DictNote.text(senses, context)
     local parts = {}
-    for _, s in ipairs(senses or {}) do
+    for _index, s in ipairs(senses or {}) do
         table.insert(parts, s.pos and (s.pos .. ": " .. s.text) or s.text)
     end
     if context then
@@ -67,7 +67,7 @@ end
 --- The dictionary note over exactly these words (pos0 to pos1), if there is one
 function DictNote.at(ui, pos0, pos1)
     if not (pos0 and ui.annotation) then return nil end
-    for _, a in ipairs(ui.annotation.annotations) do
+    for _index, a in ipairs(ui.annotation.annotations) do
         if a.pbui_dict and samePos(a.pos0, pos0) and samePos(a.pos1, pos1) then return a end
     end
 end

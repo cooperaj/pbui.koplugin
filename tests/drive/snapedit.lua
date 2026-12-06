@@ -35,18 +35,18 @@ return function(d)
         end
     end
     local function noteOf(snap_file)
-        for _, a in ipairs(ui.annotation.annotations) do
+        for _index, a in ipairs(ui.annotation.annotations) do
             if a.pbui_snapshot and a.pbui_snapshot.file == snap_file then return a end
         end
     end
     local function iconOf(item)
-        for _, note in ipairs(ui.pbui.state.note_icons or {}) do
+        for _index, note in ipairs(ui.pbui.state.note_icons or {}) do
             if note.item == item then return note end
         end
     end
     local function newest()
         local best
-        for _, a in ipairs(ui.annotation.annotations) do
+        for _index, a in ipairs(ui.annotation.annotations) do
             if a.pbui_snapshot and (not best or a.pbui_snapshot.file > best.pbui_snapshot.file) then
                 best = a
             end

@@ -44,7 +44,7 @@ local Sheet = Overlay:extend {
 
 function Sheet:init()
     self.current = self.current or 1
-    for _, tab in ipairs(self.tabs) do
+    for _index, tab in ipairs(self.tabs) do
         tab.sheet = self
     end
     self:keys { Close = "Back" }
@@ -185,7 +185,7 @@ end
 
 -- The tabs, then the chosen tab's controls, then what it takes without a press (a tab's own
 -- plain targets), then the rest
-function Sheet:onTap(_, ges)
+function Sheet:onTap(_args, ges)
     local pos = ges.pos
     if pos:intersectWith(self.rect) and not self:tapTarget(pos) then
         local c = self:controlAt(pos)
@@ -204,7 +204,7 @@ function Sheet:onTapElse(pos)
 end
 
 local function forward(method)
-    return function(self, _, ges)
+    return function(self, _args, ges)
         local tab = self.tabs[self.current]
         if tab[method] then tab[method](tab, ges) end
         return true

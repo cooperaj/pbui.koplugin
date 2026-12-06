@@ -95,7 +95,7 @@ function Parts.new(parts, face, bold_face, width)
     local space = Draw.textWidth(" ", face)
     local x, y, w = 0, 0, 0
     local spaced = false
-    for _, part in ipairs(parts) do
+    for _index, part in ipairs(parts) do
         local f = part.bold and bold_face or face
         for lead, word in part.text:gmatch("(%s*)(%S+)") do
             local gap = (x > 0 and (spaced or lead ~= "")) and space or 0
@@ -119,7 +119,7 @@ function Parts:getSize()
 end
 
 function Parts:paintTo(bb, x, y)
-    for _, word in ipairs(self.words) do
+    for _index, word in ipairs(self.words) do
         local tw = TextWidget:new { text = word.text, face = word.face }
         tw:paintTo(bb, x + word.x, y + word.y)
         tw:free()

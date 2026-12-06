@@ -36,13 +36,13 @@ return function(d)
     end
     local function snapNotes()
         local out = {}
-        for _, a in ipairs(ui.annotation.annotations) do
+        for _index, a in ipairs(ui.annotation.annotations) do
             if a.pbui_snapshot then table.insert(out, a) end
         end
         return out
     end
     local function iconOf(snap)
-        for _, note in ipairs(ui.pbui.state.note_icons or {}) do
+        for _index, note in ipairs(ui.pbui.state.note_icons or {}) do
             if note.item.pbui_snapshot == snap then return note end
         end
     end
@@ -130,7 +130,7 @@ return function(d)
     d.wait(0.8)
     local hold_menu = top()
     local texts = {}
-    for _, ch in ipairs(hold_menu.choices or {}) do
+    for _index, ch in ipairs(hold_menu.choices or {}) do
         table.insert(texts, ch.text)
     end
     local _ = require("gettext")
@@ -199,7 +199,7 @@ return function(d)
     d.wait(1)
     local menu = top()
     local mtexts = {}
-    for _, ch in ipairs(menu.choices or {}) do
+    for _index, ch in ipairs(menu.choices or {}) do
         table.insert(mtexts, ch.text)
     end
     local _ = require("gettext")
@@ -220,7 +220,7 @@ return function(d)
     tapRel(c, c.right_rel)
     d.wait(1)
     local second
-    for _, a in ipairs(ui.annotation.annotations) do
+    for _index, a in ipairs(ui.annotation.annotations) do
         if a.note == "A second note." then second = a end
     end
     d.check(

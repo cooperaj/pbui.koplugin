@@ -43,7 +43,7 @@ local fd = Theme.fromDesign
 local NoteRows = {}
 
 local function freeAll(row, keys)
-    for _, k in ipairs(keys) do
+    for _index, k in ipairs(keys) do
         if row[k] then row[k]:free() end
         row[k] = nil
     end
@@ -71,7 +71,7 @@ Text.dated = true
 function Text.pictureHeight()
     return 0
 end
-function Text.paintPicture(_, _, _, _, y)
+function Text.paintPicture(_list, _bb, _row, _x0, y)
     return y
 end
 
@@ -243,12 +243,12 @@ end
 function Dict.height(list, row)
     local m = list.m
     local d = row.item.pbui_dict
-    local _, text_x = dictColumns(m)
+    local _type_x, text_x = dictColumns(m)
     local w = m.col_r - text_x
     local h = m.header_h
     if not row.sense_boxes then
         row.sense_boxes = {}
-        for _, s in ipairs(d.senses or {}) do
+        for _index, s in ipairs(d.senses or {}) do
             local text = s.pos and (s.pos .. "\n" .. s.text) or s.text
             table.insert(
                 row.sense_boxes,
@@ -256,7 +256,7 @@ function Dict.height(list, row)
             )
         end
     end
-    for _, b in ipairs(row.sense_boxes) do
+    for _index, b in ipairs(row.sense_boxes) do
         h = h + b:getSize().h + 2 * dp(10)
     end
     if d.context then
@@ -270,7 +270,7 @@ function Dict.paint(list, bb, row, x0, ry)
     local m = list.m
     local icon_x, text_x = dictColumns(m)
     local y = ry + m.header_h
-    for _, box in ipairs(row.sense_boxes) do
+    for _index, box in ipairs(row.sense_boxes) do
         y = y + dp(10)
         Draw.icon(
             bb,
@@ -293,7 +293,7 @@ function Dict.paint(list, bb, row, x0, ry)
 end
 
 function Dict.free(row)
-    for _, b in ipairs(row.sense_boxes or {}) do
+    for _index, b in ipairs(row.sense_boxes or {}) do
         b:free()
     end
     row.sense_boxes = nil

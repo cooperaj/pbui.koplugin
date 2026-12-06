@@ -87,7 +87,7 @@ end
 -- blend is a day-mode highlight; everything else the buffer's own
 local function standIn(target)
     return setmetatable({
-        blendRectRGB32 = function(_, x, y, w, h, color)
+        blendRectRGB32 = function(_self, x, y, w, h, color)
             if color and target:getInverse() == 1 then
                 -- KOReader blends the inverse of the highlight's colour
                 local c = color:getColorRGB32()
@@ -96,10 +96,10 @@ local function standIn(target)
             return target:blendRectRGB32(x, y, w, h, color)
         end,
     }, {
-        __index = function(_, k)
+        __index = function(_table, k)
             local v = target[k]
             if type(v) ~= "function" then return v end
-            return function(_, ...)
+            return function(_self, ...)
                 return v(target, ...)
             end
         end,

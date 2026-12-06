@@ -9,12 +9,12 @@ return function(d)
         return UIManager._window_stack[#UIManager._window_stack].widget
     end
     local function find(name)
-        for _, w in ipairs(UIManager._window_stack) do
+        for _index, w in ipairs(UIManager._window_stack) do
             if w.widget.name == name then return w.widget end
         end
     end
     local ui = setmetatable({}, {
-        __index = function(_, k)
+        __index = function(_table, k)
             return d.reader()[k]
         end,
     })
@@ -209,7 +209,7 @@ return function(d)
     d.check(find("pbui_comment_dialog") == nil, "saved and closed")
     d.check(count() == before + 1, "a highlight added")
     local item
-    for _, a in ipairs(ui.annotation.annotations) do
+    for _index, a in ipairs(ui.annotation.annotations) do
         if a.note == "A fine line." then item = a end
     end
     d.check(item and item.color == "blue", "with its note, in blue")

@@ -53,8 +53,8 @@ function DictText.html(html)
             .. "<br>"
     end)
     html = html:gsub("<%s*[lL][iI]%f[^%w][^>]*>", "<br>• ")
-    for _, tag in ipairs(BLOCKS) do
-        for _, t in ipairs { tag, tag:upper() } do
+    for _index, tag in ipairs(BLOCKS) do
+        for _index, t in ipairs { tag, tag:upper() } do
             html = html:gsub("<%s*/?%s*" .. t .. "%f[^%w][^>]*>", "<br>")
         end
     end

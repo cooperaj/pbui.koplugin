@@ -20,7 +20,7 @@ return function(d)
         table.remove(ui.annotation.annotations, i)
     end
     -- Two bookmarks: pages 10 and 30
-    for _, page in ipairs { 10, 30 } do
+    for _index, page in ipairs { 10, 30 } do
         ui:handleEvent(Event:new("GotoPage", page))
         d.wait(0.5)
         ui.bookmark:toggleBookmark()

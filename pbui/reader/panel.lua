@@ -652,7 +652,7 @@ function Panel:setFraction(c, f)
 end
 
 -- Dragging a slider changes the light as it goes, at most every Throttle.INTERVAL
-function Panel:onPan(_, ges)
+function Panel:onPan(_args, ges)
     if not self.dragging then
         local c = self:sliderAt(ges.pos)
         if not (c and self:controlEnabled(c)) then return true end
@@ -684,14 +684,14 @@ function Panel:endDrag(x)
     return true
 end
 
-function Panel:onPanRelease(_, ges)
+function Panel:onPanRelease(_args, ges)
     return self:endDrag(ges.pos.x)
 end
-function Panel:onHoldRelease(_, ges)
+function Panel:onHoldRelease(_args, ges)
     return self:endDrag(ges.pos.x)
 end
 
-function Panel:onSwipe(_, ges)
+function Panel:onSwipe(_args, ges)
     if self.dragging then return self:endDrag((ges.end_pos or ges.pos).x) end
     local c = self:sliderAt(ges.pos)
     if c and self:controlEnabled(c) then

@@ -641,7 +641,7 @@ function SettingsScreen:select(item, row)
     end
 end
 
-function SettingsScreen:onHold(_, ges)
+function SettingsScreen:onHold(_args, ges)
     for _i, row in ipairs(self:rowRects()) do
         if ges.pos:intersectWith(row.rect) and ges.pos.y >= self:listArea().y then
             local item = row.item
@@ -660,7 +660,7 @@ function SettingsScreen:onHold(_, ges)
     return true
 end
 
-function SettingsScreen:onSwipe(_, ges)
+function SettingsScreen:onSwipe(_args, ges)
     if ges.direction == "east" and #self.pages > 1 and not self.scroll.dragging then
         self:goToLevel(#self.pages - 1)
     else
@@ -669,7 +669,7 @@ function SettingsScreen:onSwipe(_, ges)
     return true
 end
 
-function SettingsScreen:onPan(_, ges)
+function SettingsScreen:onPan(_args, ges)
     self.scroll:onPan(ges)
     return true
 end
@@ -678,7 +678,7 @@ function SettingsScreen:onPanRelease()
     return true
 end
 SettingsScreen.onHoldPan = SettingsScreen.onPan
-function SettingsScreen:onHoldRelease(_, ges)
+function SettingsScreen:onHoldRelease(_args, ges)
     if self.scroll.dragging then self.scroll:onPanRelease() end
     return true
 end

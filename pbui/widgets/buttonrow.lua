@@ -58,7 +58,7 @@ function ButtonRow.new(args)
         h = math.max(h, text:getSize().h + dp(8) + line)
         self.cells[i] = { label = label, x = x0, w = x1 - x0, text = text }
     end
-    for _, c in ipairs(self.cells) do
+    for _index, c in ipairs(self.cells) do
         c.rel = Geom:new { x = c.x, y = y + 1, w = c.w, h = h - line }
     end
     self.h = h + 1 - line
@@ -85,7 +85,7 @@ function ButtonRow:rect(d, i)
 end
 
 function ButtonRow:free()
-    for _, c in ipairs(self.cells) do
+    for _index, c in ipairs(self.cells) do
         c.text:free()
     end
 end

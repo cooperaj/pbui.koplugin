@@ -122,7 +122,7 @@ function BookInfo:textBox(text, face, w, opts)
 end
 
 function BookInfo:free()
-    for _, tb in ipairs(self.boxes or {}) do
+    for _index, tb in ipairs(self.boxes or {}) do
         tb:free()
     end
     self.boxes = {}
@@ -158,7 +158,7 @@ function BookInfo:layout(body)
     local fields = { { _("Title"), d.title }, { _("Author"), d.authors } }
     if d.series ~= "" then table.insert(fields, { _("Series"), d.series }) end
     table.insert(fields, { _("File name"), d.path, link = true, no_line = true })
-    for _, f in ipairs(fields) do
+    for _index, f in ipairs(fields) do
         local label = self:textBox(f[1], label_face, fw)
         local value = self:textBox(f[2], value_face, fw - (f.link and icon or 0))
         local block = {
@@ -380,7 +380,7 @@ function BookInfo:paintTo(bb)
     self.heart_rect = heart
     Draw.icon(bb, self:isFavorite() and "sort_by_favorite_painted" or "sort_by_favorite", heart)
 
-    for _, block in ipairs(self.blocks) do
+    for _index, block in ipairs(self.blocks) do
         if block.kind == "field" then
             self:paintField(bb, block, oy)
         else

@@ -126,13 +126,13 @@ function NoteEdit:onTapElse()
 end
 
 -- A long press or swipe away from the handles leaves it be, as a tap does
-function NoteEdit:onHold(_, ges)
+function NoteEdit:onHold(_args, ges)
     local which = self:handleUnder(ges.pos)
     if which then return self:startDrag(which, ges.pos) end
     return true
 end
 
-function NoteEdit:onSwipe(_, ges)
+function NoteEdit:onSwipe(_args, ges)
     if self.drag then return self:endDrag() end
     local which = self:handleUnder(ges.pos)
     if which and ges.end_pos then

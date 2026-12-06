@@ -224,7 +224,7 @@ function Menu:paintTop(bb)
     Draw.fill(bb, 0, hd.line_y, w, Theme.line, Theme.BLACK)
     Draw.fill(bb, 0, hd.body_y, w, hd.body_h, Theme.WHITE)
     Draw.fill(bb, 0, hd.bottom_line_y, w, Theme.line, Theme.BLACK)
-    for _, b in ipairs(self.top_buttons) do
+    for _index, b in ipairs(self.top_buttons) do
         local name = b.icon
         if b.id == "bookmark" and self.bookmarked then name = "bookmark_on" end
         if self.pressed == b.id then
@@ -280,7 +280,7 @@ function Menu:paintBottom(bb)
             )
         end
     else
-        for _, b in ipairs(self.bottom_buttons) do
+        for _index, b in ipairs(self.bottom_buttons) do
             Draw.icon(bb, self.pressed == b.id and b.pressed or b.icon, b.rect)
             local label = Geom:new {
                 x = b.cell.x,
@@ -359,7 +359,7 @@ function Menu:onTapElse(pos)
     return self:onClose()
 end
 
-function Menu:onPan(_, ges)
+function Menu:onPan(_args, ges)
     if not self.drag_page and not self:inSlider(ges.pos) then return true end
     local x = self.slider:clampX(ges.pos.x)
     if x == self.drag_x then return true end
@@ -394,14 +394,14 @@ function Menu:cancelDrag()
     A2.finish()
 end
 
-function Menu:onPanRelease(_, ges)
+function Menu:onPanRelease(_args, ges)
     if self.drag_page then self:endDrag(ges.pos.x) end
     return true
 end
 
 -- A quick drag ends as a swipe (sometimes after some pans), whose pos is where it started;
 -- the page is where it was let go
-function Menu:onSwipe(_, ges)
+function Menu:onSwipe(_args, ges)
     if self.drag_page or self:inSlider(ges.pos) then self:endDrag((ges.end_pos or ges.pos).x) end
     return true
 end
@@ -412,7 +412,7 @@ end
 
 Menu.onHoldPan = Menu.onPan
 
-function Menu:onHoldRelease(_, ges)
+function Menu:onHoldRelease(_args, ges)
     if self.drag_page then self:endDrag(ges.pos.x) end
     return true
 end
