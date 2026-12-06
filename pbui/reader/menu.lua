@@ -70,8 +70,6 @@ function Menu:init()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
 
-    -- A drag that starts with a pause comes as a hold, hold_pans and a hold_release
-    self:listen { "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
     self:keys { Close = "Back" }
 
     self.status_bar = StatusBar:new { width = w, owner = self }
@@ -79,6 +77,8 @@ function Menu:init()
         if self.drag_x then self:drawDrag() end
     end)
     self:layout(w, h)
+    -- A drag that starts with a pause comes as a hold, hold_pans and a hold_release
+    self:listen { "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
     self:readPages()
 end
 
@@ -159,6 +159,42 @@ function Menu:layout(w, h)
                 w = icon,
                 h = icon,
             },
+        })
+    end
+    self:layoutTargets()
+end
+
+-- What a tap or touch takes, in the order they're tried: the status bar's handle, the
+-- toolbar's buttons and title, the panel's buttons (not while the slider is dragged, when
+-- they give way to the page it would go to)
+function Menu:layoutTargets()
+    local function act(id)
+        return function()
+            self:runAction(id)
+        end
+    end
+    self.targets = {
+        -- Its press shows nothing, only redraws the toolbar, so not on touch
+        {
+            rect = self.top_rect,
+            hit = self.status_bar:getHandleArea(),
+            action = act("panel"),
+            tap_only = true,
+        },
+    }
+    for _i, b in ipairs(self.top_buttons) do
+        table.insert(self.targets, { id = b.id, rect = b.rect, action = act(b.id) })
+    end
+    table.insert(self.targets, { id = "title", rect = self.title_rect, action = act("title") })
+    for _i, b in ipairs(self.bottom_buttons) do
+        table.insert(self.targets, {
+            id = b.id,
+            rect = b.rect,
+            hit = b.cell,
+            action = act(b.id),
+            enabled = function()
+                return not self.drag_page
+            end,
         })
     end
 end
@@ -306,32 +342,8 @@ function Menu:inSlider(pos)
     return pos.y >= r.y - dp(10) and pos.y < r.y + r.h + dp(10)
 end
 
--- The toolbar's buttons and title, and the panel's buttons (Overlay:controlAt)
-function Menu:controlAt(pos)
-    local function control(id, rect)
-        return Overlay.control(self, "pressed", id, rect, function()
-            self:runAction(id)
-        end)
-    end
-    for _, b in ipairs(self.top_buttons) do
-        if pos:intersectWith(b.rect) then return control(b.id, b.rect) end
-    end
-    if pos:intersectWith(self.title_rect) then return control("title", self.title_rect) end
-    if self.drag_page then return nil end
-    for _, b in ipairs(self.bottom_buttons) do
-        if pos:intersectWith(b.cell) then return control(b.id, b.rect) end
-    end
-end
-
-function Menu:onTap(_, ges)
-    local pos = ges.pos
-    if pos:intersectWith(self.status_bar:getHandleArea()) then
-        self:press(nil, self.top_rect, function()
-            self:runAction("panel")
-        end)
-        return true
-    end
-    if self:tapControl(pos) then return true end
+-- What's left after the targets
+function Menu:onTapElse(pos)
     if pos:intersectWith(self.top_rect) then return true end
     if self:inSlider(pos) then
         self:goToPage(self:pageAt(pos.x))

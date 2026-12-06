@@ -36,14 +36,15 @@ local function eventName(gesture)
 end
 
 --- Takes the named gestures ("tap", "hold_pan"...) anywhere over self.dimen, each as its
---- event (onTap, onHoldPan...). An overlay with a controlAt also takes "touch", to show
---- a press as the finger comes down.
+--- event (onTap, onHoldPan...). An overlay with targets or a controlAt of its own also
+--- takes "touch", to show a press as the finger comes down. So the targets must be built
+--- before this is called.
 function Overlay:listen(gestures)
     local events = {}
     for _i, gesture in ipairs(gestures) do
         events[eventName(gesture)] = { GestureRange:new { ges = gesture, range = self.dimen } }
     end
-    if self.controlAt then
+    if self.targets or self.controlAt ~= Overlay.controlAt then
         events.Touch = { GestureRange:new { ges = "touch", range = self.dimen } }
     end
     self.ges_events = events
@@ -179,7 +180,7 @@ end
 
 --- Presses the control under pos (controlAt), if any. True if there was one.
 function Overlay:tapControl(pos)
-    local c = self.controlAt and self:controlAt(pos)
+    local c = self:controlAt(pos)
     if not c then return false end
     return self:pressControl(c)
 end
@@ -187,6 +188,55 @@ end
 --- pressWith, the pressed control's id in self.pressed meanwhile.
 function Overlay:press(id, rect, action)
     return self:pressControl(Overlay.control(self, "pressed", id, rect, action))
+end
+
+-- Targets ---------------------------------------------------------------------------------
+-- A screen's tap targets, listed once where it lays out: self.targets, each
+--   { id, rect, action, hit, enabled, plain, tap_only, field }
+-- id and rect are the pressed look (self[field or "pressed"] = id, rect redrawn), action what runs
+-- after it. hit is the area that takes the tap where it isn't the rect (a cell round an
+-- icon; pad it in when it's laid out, not per tap). enabled(), if there is one, says
+-- whether the target is live now; a state that changes between layouts is asked for each
+-- tap, not rebuilt. plain: no pressed look, the action (given pos) runs at once. tap_only:
+-- pressed on the tap, not on touch. Where targets overlap, the first listed takes the tap,
+-- so list them in the order they're tried (Geom:intersectWith takes a point strictly inside
+-- a rect, edges out, so a pixel on two rects' shared edge is in neither). Touch and tap
+-- read the same list: a screen with targets needs no controlAt or onTap of its own, only
+-- an onTapElse(pos) for what's left (the list's rows, the slider, a tap elsewhere to
+-- close), which they try after the targets.
+
+--- The first live target whose area holds pos.
+function Overlay:targetAt(pos)
+    for _i, t in ipairs(self.targets or {}) do
+        if (not t.enabled or t.enabled()) and pos:intersectWith(t.hit or t.rect) then return t end
+    end
+end
+
+--- The control (Overlay.control) for the target under pos that shows a press, for touch
+--- and tap alike.
+function Overlay:controlAt(pos)
+    local t = self:targetAt(pos)
+    if not t or t.plain then return nil end
+    local c = Overlay.control(self, t.field or "pressed", t.id, t.rect, t.action)
+    c.tap_only = t.tap_only
+    return c
+end
+
+--- Takes a tap on a target: its press, then its action, or at once for a plain one.
+--- True if there was a target there.
+function Overlay:tapTarget(pos)
+    local t = self:targetAt(pos)
+    if not t then return false end
+    if t.plain then
+        t.action(pos)
+        return true
+    end
+    return self:pressControl(self:controlAt(pos))
+end
+
+function Overlay:onTap(_, ges)
+    if self:tapTarget(ges.pos) then return true end
+    return self.onTapElse ~= nil and self:onTapElse(ges.pos) or false
 end
 
 -- Night mode draws the screen beneath again in the other colours: a fade kept of it

@@ -51,11 +51,11 @@ function Panel:init()
     self.fader = Fade.new(0x80 / 0xFF)
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
-    self:listen { "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
     self:keys { Close = "Back" }
     self.powerd = Device:getPowerDevice()
     self.shortcuts = Shortcuts.forReader(self.ui)
     self:layout(w)
+    self:listen { "tap", "pan", "pan_release", "swipe", "hold", "hold_pan", "hold_release" }
     self.drag_throttle = Throttle.new(function()
         if self.dragging then self:applyDrag() end
     end)
@@ -171,6 +171,106 @@ function Panel:layout(w)
     self.footer = { rect = Geom:new { x = 0, y = y, w = w, h = footer_h } }
     y = y + footer_h
     self.rect = Geom:new { x = 0, y = 0, w = w, h = y }
+    self:layoutTargets()
+end
+
+-- What a tap takes, in the order they're tried
+function Panel:layoutTargets()
+    local header = self.header
+    local function press(id, rect)
+        return {
+            id = id,
+            rect = rect,
+            action = function()
+                self:runAction(id)
+            end,
+        }
+    end
+    self.targets = { press("settings", header.settings), press("more", header.more) }
+    local function add(t)
+        table.insert(self.targets, t)
+    end
+
+    for _i, c in ipairs(self.shortcut_cells) do
+        add {
+            rect = c.cell,
+            plain = true,
+            action = function()
+                c.shortcut.run(self.ui, self)
+                -- Its state may change at once (night mode) or later (Wi-Fi, which redraws
+                -- when KOReader says it's connected)
+                if c.shortcut.state then
+                    UIManager:nextTick(function()
+                        self:redraw()
+                    end)
+                end
+            end,
+        }
+    end
+
+    if self.has_frontlight then
+        add {
+            rect = self.frontlight.rect,
+            plain = true,
+            action = function()
+                self:toggleLight()
+                UIManager:nextTick(function()
+                    self:redraw()
+                end)
+            end,
+        }
+        for _i, c in ipairs(self.controls) do
+            if c.auto then
+                add {
+                    rect = c.auto.hit,
+                    plain = true,
+                    action = function()
+                        self:toggleAuto(c)
+                    end,
+                }
+            end
+        end
+        -- − and + a step down and up, while the control works
+        local function enabled(c)
+            return function()
+                return self:controlEnabled(c)
+            end
+        end
+        for _i, c in ipairs(self.controls) do
+            for _j, b in ipairs { { c.minus, "_minus", -1 }, { c.plus, "_plus", 1 } } do
+                add {
+                    id = c.id .. b[2],
+                    rect = b[1],
+                    enabled = enabled(c),
+                    action = function()
+                        local lo, hi = self:range(c.id)
+                        local step = math.max(1, (hi - lo) / 100)
+                        self:setValue(c.id, self:value(c.id) + b[3] * step)
+                        self:redraw(c.rect)
+                    end,
+                }
+            end
+        end
+        for _i, c in ipairs(self.controls) do
+            add {
+                rect = c.slider_hit,
+                plain = true,
+                enabled = enabled(c),
+                action = function(pos)
+                    self:setFraction(c, c.slider:fractionAt(pos.x))
+                    self:redraw(c.rect)
+                end,
+            }
+        end
+    end
+
+    add {
+        id = "close",
+        rect = self.footer.rect,
+        action = function()
+            self:onClose()
+        end,
+    }
 end
 
 -- A light control laid out from y on a panel w wide, its icons icon square: a label (and
@@ -207,6 +307,15 @@ function Panel:layoutControl(y, w, icon, id, top_margin, title, icons, pointer)
         slider = slider,
         icons = icons,
         rect = Geom:new { x = 0, y = y, w = w, h = fd(64) + icon },
+        -- The slider is easier to hit than its bar: dp(10) either side, and the buttons' height
+        -- (Geom:intersectWith leaves a point's own pixel at the left and top edges out, so the
+        -- rect starts a pixel before the first pixel it takes)
+        slider_hit = Geom:new {
+            x = slider.rect.x - dp(10) - 1,
+            y = minus.y - 1,
+            w = slider.rect.w + 2 * dp(10) + 1,
+            h = minus.h + 1,
+        },
     }
     -- Its Auto box at the label row's right, then "Auto"
     if Light.hasAuto(id, self.ui) then
@@ -423,97 +532,18 @@ function Panel:onFrontlightStateChanged()
     self:redraw()
 end
 
-function Panel:controlAt(pos)
-    for _i, c in ipairs(self.controls or {}) do
-        local r = c.slider.rect
-        if
-            pos.x >= r.x - dp(10)
-            and pos.x < r.x + r.w + dp(10)
-            and pos.y >= c.minus.y
-            and pos.y < c.minus.y + c.minus.h
-        then
-            return c
-        end
-    end
+-- What's left after the targets
+function Panel:onTapElse(pos)
+    -- Tapping what's faded closes the panel, back to the menu
+    if not pos:intersectWith(self.rect) then return self:onClose() end
+    return true
 end
 
-function Panel:onTap(_, ges)
-    local pos = ges.pos
-    if not pos:intersectWith(self.rect) then
-        -- Tapping what's faded closes the panel, back to the menu
-        return self:onClose()
+-- The brightness or warmth control whose slider is under pos
+function Panel:sliderAt(pos)
+    for _i, c in ipairs(self.controls or {}) do
+        if pos:intersectWith(c.slider_hit) then return c end
     end
-    local header = self.header
-    if pos:intersectWith(header.settings) then
-        self:press("settings", header.settings, function()
-            self:runAction("settings")
-        end)
-        return true
-    end
-    if pos:intersectWith(header.more) then
-        self:press("more", header.more, function()
-            self:runAction("more")
-        end)
-        return true
-    end
-    for _i, c in ipairs(self.shortcut_cells) do
-        if pos:intersectWith(c.cell) then
-            c.shortcut.run(self.ui, self)
-            -- Its state may change at once (night mode) or later (Wi-Fi, which redraws
-            -- when KOReader says it's connected)
-            if c.shortcut.state then
-                UIManager:nextTick(function()
-                    self:redraw()
-                end)
-            end
-            return true
-        end
-    end
-    if self.has_frontlight then
-        local f = self.frontlight
-        if pos:intersectWith(f.rect) then
-            self:toggleLight()
-            UIManager:nextTick(function()
-                self:redraw()
-            end)
-            return true
-        end
-        for _i, c in ipairs(self.controls) do
-            if c.auto and pos:intersectWith(c.auto.hit) then
-                self:toggleAuto(c)
-                return true
-            end
-        end
-        for _i, c in ipairs(self.controls) do
-            if self:controlEnabled(c) then
-                local lo, hi = self:range(c.id)
-                local step = math.max(1, (hi - lo) / 100)
-                -- − and + a step down and up
-                for _j, b in ipairs { { c.minus, "_minus", -1 }, { c.plus, "_plus", 1 } } do
-                    if pos:intersectWith(b[1]) then
-                        self:press(c.id .. b[2], b[1], function()
-                            self:setValue(c.id, self:value(c.id) + b[3] * step)
-                            self:redraw(c.rect)
-                        end)
-                        return true
-                    end
-                end
-            end
-        end
-        local c = self:controlAt(pos)
-        if c and self:controlEnabled(c) then
-            self:setFraction(c, c.slider:fractionAt(pos.x))
-            self:redraw(c.rect)
-            return true
-        end
-    end
-    if pos:intersectWith(self.footer.rect) then
-        self:press("close", self.footer.rect, function()
-            self:onClose()
-        end)
-        return true
-    end
-    return true
 end
 
 -- KOReader won't turn the light on at its lowest brightness (left there by its own
@@ -535,7 +565,7 @@ end
 -- Dragging a slider changes the light as it goes, at most every Throttle.INTERVAL
 function Panel:onPan(_, ges)
     if not self.dragging then
-        local c = self:controlAt(ges.pos)
+        local c = self:sliderAt(ges.pos)
         if not (c and self:controlEnabled(c)) then return true end
         self.dragging = c
     end
@@ -574,7 +604,7 @@ end
 
 function Panel:onSwipe(_, ges)
     if self.dragging then return self:endDrag((ges.end_pos or ges.pos).x) end
-    local c = self:controlAt(ges.pos)
+    local c = self:sliderAt(ges.pos)
     if c and self:controlEnabled(c) then
         self.dragging = c
         return self:endDrag((ges.end_pos or ges.pos).x)

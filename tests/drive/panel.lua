@@ -2,6 +2,7 @@
 -- Run at the captures' size, 1264x1680 (the default).
 return function(d)
     local Device = require("device")
+    local Geom = require("ui/geometry")
     local UIManager = require("ui/uimanager")
     local function top()
         return UIManager._window_stack[#UIManager._window_stack].widget
@@ -78,6 +79,35 @@ return function(d)
         d.tap(c.minus.x + 50, c.minus.y + 50)
         d.wait(0.3)
         d.check(powerd:frontlightIntensity() == before, "minus dims it back")
+
+        -- Touch and tap read the same targets: touched, plus shows pressed, and tapped it runs
+        -- once; the slider takes a tap in its padding, where the bar isn't
+        before = powerd:frontlightIntensity()
+        d.touch(c.plus.x + 50, c.plus.y + 50)
+        d.check(
+            panel.pressed == "brightness_plus",
+            "plus pressed on touch: " .. tostring(panel.pressed)
+        )
+        d.tap(c.plus.x + 50, c.plus.y + 50)
+        d.wait(0.3)
+        d.check(
+            panel.pressed == nil and powerd:frontlightIntensity() > before,
+            "and tapped, it brightened"
+        )
+        d.tap(c.minus.x + 50, c.minus.y + 50)
+        d.wait(0.3)
+        local hit = c.slider_hit
+        d.check(
+            panel:sliderAt(Geom:new { x = hit.x + 1, y = hit.y + 1, w = 0, h = 0 }) == c
+                and panel:sliderAt(Geom:new { x = hit.x + hit.w, y = hit.y + 1, w = 0, h = 0 })
+                    == nil,
+            "the slider's hit area is padded once, at layout"
+        )
+        d.tap(hit.x + 1, hit.y + 1)
+        d.wait(0.3)
+        near(powerd:frontlightIntensity(), 0, "a tap on the padding, left of the bar")
+        d.tap(x0 + (x1 - x0) * 0.7, y)
+        d.wait(0.3)
 
         d.tap(1100, 450)
         d.wait(0.5)
