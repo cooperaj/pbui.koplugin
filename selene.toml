@@ -1,0 +1,14 @@
+std = "lua51+koreader"
+
+[lints]
+# Lints that fire on the current code, each switched on again in the step named.
+multiple_statements = "allow" # switched on in 2.1 (StyLua puts one statement per line)
+unused_variable = "allow" # switched on in 7.1
+mixed_table = "allow" # switched on in 7.1
+# Switched on in 7.1, with `-- selene: allow(incorrect_standard_library_use)` on the three
+# test-harness lines it fires on: drive.lua's io.stderr:write and its `arg` for reader.lua,
+# and firstpaint's `dofile` stub
+incorrect_standard_library_use = "allow"
+# Off for good: selene parses Lua 5.1 strings, so it flags LuaJIT's "\u{XXXX}" escapes,
+# which the keyboard and the "%1\u{00A0}(%2)" titles need
+bad_string_escape = "allow"

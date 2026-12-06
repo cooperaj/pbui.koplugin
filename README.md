@@ -111,9 +111,12 @@ folder that holds this checkout to `extra_plugin_paths` in the emulator's
 points it at the KOReader checkout (default `~/Projects/koreader`).
 
 `scripts/test.sh` runs the emulator tests in `tests/drive/` (several at once, each with its
-own KOReader home under `build/home`) and the linter. While working on one part, name its
-tests to run just those: `scripts/test.sh search comment`. Run them all before committing
-a feature.
+own KOReader home under `build/home`) and then `scripts/lint.sh`. While working on one
+part, name its tests to run just those: `scripts/test.sh search comment`. Run them all
+before committing a feature.
+
+`scripts/lint.sh` runs StyLua 2.6, luacheck 1.2 and selene 0.32 over the plugin and fails
+if one of them is missing. On Arch, `pacman -S stylua selene luacheck` installs them.
 
 `scripts/release.sh 1.0.0 notes.md` tags `main`, builds `pbui.koplugin.zip` from the tag and
 publishes it as a GitHub release with those notes. Use `--build` in place of the notes file

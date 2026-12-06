@@ -76,7 +76,5 @@ for f in "$results"/*; do
     grep -q "^FAIL" "$f" && failed=1
 done
 
-if command -v luacheck > /dev/null; then
-    luacheck --config "$kodir/.luacheckrc" -q main.lua pbui scripts/drive.lua tests || failed=1
-fi
+scripts/lint.sh || failed=1
 exit $failed

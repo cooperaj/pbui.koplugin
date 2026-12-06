@@ -1,0 +1,22 @@
+base: lua51
+name: koreader
+globals:
+  jit:
+    any: true
+  bit:
+    any: true
+  ffi:
+    any: true
+  G_reader_settings:
+    any: true
+  G_defaults:
+    any: true
+  # LuaJIT's 5.2 additions to lua51
+  package.searchpath:
+    args:
+      - type: string
+      - type: string
+      - required: false
+        type: string
+      - required: false
+        type: string
