@@ -3,7 +3,7 @@ What the plugin's scrolling lists share, as the firmware's lists look: given to 
 class by ScrollList.into(class).
 
 A list has self.body (its rect), self.scroll (a DragScroll) and self.screen (the overlay
-it's in, for pressWith and redraw). Then:
+it's in, for pressControl and redraw). Then:
 
 - onPan, onPanRelease, onSwipe and cancel go to the scroll;
 - paintPager(bb, content_h) draws the page buttons and a scroll bar stopping above them, if

@@ -188,8 +188,7 @@ end
 function Sheet:onTap(_args, ges)
     local pos = ges.pos
     if pos:intersectWith(self.rect) and not self:tapTarget(pos) then
-        local c = self:controlAt(pos)
-        if c then return self:pressControl(c) end
+        if self:tapControl(pos) then return true end
         local tab = self.tabs[self.current]
         local t = pos:intersectWith(self.body) and tab.targetAt and tab:targetAt(pos)
         if t and t.plain then t.action(pos) end

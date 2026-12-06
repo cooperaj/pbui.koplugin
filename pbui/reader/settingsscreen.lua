@@ -565,15 +565,9 @@ function SettingsScreen:onTapElse(pos)
     for _i, row in ipairs(self:rowRects()) do
         if pos:intersectWith(row.rect) and pos.y >= area.y then
             if not itemEnabled(row.item) then return true end
-            self:pressWith(
-                function(on)
-                    self.pressed_row = on and row.index or nil
-                end,
-                row.rect,
-                function()
-                    self:select(row.item, row.rect)
-                end
-            )
+            self:pressControl(Overlay.control(self, "pressed_row", row.index, row.rect, function()
+                self:select(row.item, row.rect)
+            end))
             return true
         end
     end

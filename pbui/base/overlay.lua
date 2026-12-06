@@ -76,7 +76,7 @@ end
 -- KOReader only knows a tap once the finger is lifted; the firmware's buttons show the
 -- press as the finger comes down. An overlay that defines controlAt(pos), giving the
 -- control under pos (Overlay.control) or nil, has that control drawn pressed on touch,
--- and tapControl(pos) presses it through pressWith, without drawing the press again. Any
+-- and tapControl(pos) presses it through pressControl, without drawing the press again. Any
 -- other gesture (a drag, a swipe, a hold) lets it go. The overlay's parts (a tab's list,
 -- say) give their controls the same way, for the overlay's controlAt to ask. A list's
 -- rows are tap only (Overlay.tapOnly): a drag to scroll so often starts on one that its
@@ -135,7 +135,7 @@ function Overlay:letGoTouch()
     end
 end
 
--- Whatever comes after the touch ends its press: the tap through pressWith (or, tapping
+-- Whatever comes after the touch ends its press: the tap through pressControl (or, tapping
 -- no control, here), anything else at once
 function Overlay:onGesture(event)
     if self.touched and event.ges ~= "touch" and event.ges ~= "tap" then self:letGoTouch() end
@@ -145,11 +145,12 @@ function Overlay:onGesture(event)
     return handled
 end
 
---- A control's pressed look, then its action: set(true) and rect drawn at once ("fast"),
---- then after press_delay, set(false) and the action, which may take a while. A control
---- already shown pressed since the touch isn't drawn again, and waits only what's left
---- of press_delay.
-function Overlay:pressWith(set, rect, action)
+--- A control's (Overlay.control) pressed look, then its action: set(true) and rect drawn at
+--- once ("fast"), then after press_delay, set(false) and the action, which may take a
+--- while. A control already shown pressed since the touch isn't drawn again, and waits only
+--- what's left of press_delay.
+function Overlay:pressControl(c)
+    local set, rect, action = c.set, c.rect, c.action
     local delay = self.press_delay
     local touched = self.touched
     if touched and touched.rect == rect then
@@ -171,11 +172,6 @@ function Overlay:pressWith(set, rect, action)
     return true
 end
 
---- pressWith for a control (Overlay.control).
-function Overlay:pressControl(c)
-    return self:pressWith(c.set, c.rect, c.action)
-end
-
 --- Presses the control under pos (controlAt), if any. True if there was one.
 function Overlay:tapControl(pos)
     local c = self:controlAt(pos)
@@ -183,7 +179,7 @@ function Overlay:tapControl(pos)
     return self:pressControl(c)
 end
 
---- pressWith, the pressed control's id in self.pressed meanwhile.
+--- pressControl for a control whose id shows in self.pressed meanwhile.
 function Overlay:press(id, rect, action)
     return self:pressControl(Overlay.control(self, "pressed", id, rect, action))
 end
@@ -217,14 +213,19 @@ function Overlay:targetAt(pos)
     end
 end
 
+-- The control (Overlay.control) that shows target t's press
+local function targetControl(self, t)
+    local c = Overlay.control(self, t.field or "pressed", t.id, t.rect, t.action)
+    c.tap_only = t.tap_only
+    return c
+end
+
 --- The control (Overlay.control) for the target under pos that shows a press, for touch
 --- and tap alike.
 function Overlay:controlAt(pos)
     local t = self:targetAt(pos)
     if not t or t.plain then return nil end
-    local c = Overlay.control(self, t.field or "pressed", t.id, t.rect, t.action)
-    c.tap_only = t.tap_only
-    return c
+    return targetControl(self, t)
 end
 
 --- Takes a tap on a target: its press, then its action, or at once for a plain one.
@@ -236,7 +237,7 @@ function Overlay:tapTarget(pos)
         target.action(pos)
         return true
     end
-    return self:pressControl(self:controlAt(pos))
+    return self:pressControl(targetControl(self, target))
 end
 
 --- Gives class (a part of a screen that isn't an Overlay: a tab's list, a panel) the target

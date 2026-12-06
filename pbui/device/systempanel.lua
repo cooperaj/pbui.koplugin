@@ -29,11 +29,6 @@ local function inkview()
     return InkView.load("system panel", "void OpenControlPanel(void);")
 end
 
---- Whether the system's panel can be opened
-function SystemPanel.available()
-    return inkview() and true or false
-end
-
 --- Opens the system's panel over KOReader; false if it can't be
 function SystemPanel.open()
     local library = inkview()

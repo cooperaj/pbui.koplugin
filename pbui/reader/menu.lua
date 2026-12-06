@@ -336,12 +336,6 @@ function Menu:onClose()
     return true
 end
 
-function Menu:refresh(rect, mode)
-    UIManager:setDirty(self, function()
-        return mode or "ui", rect
-    end)
-end
-
 -- The slider is easier to hit than the pointer: its whole row
 function Menu:inSlider(pos)
     local r = self.slider_rect
@@ -386,7 +380,7 @@ end
 -- The panel changes in black and white while it's dragged, as the firmware's does
 function Menu:drawDrag(mode)
     self.bottom_only = true
-    self:refresh(self.bottom_rect, mode or "a2")
+    self:redraw(self.bottom_rect, mode or "a2")
 end
 
 function Menu:endDrag(x)
@@ -429,7 +423,7 @@ function Menu:goToPage(page)
         self.ui:handleEvent(Event:new("GotoPage", page))
     end
     self:readPages()
-    self:refresh(self.bottom_rect)
+    self:redraw(self.bottom_rect)
 end
 
 local EVENTS = {
@@ -474,7 +468,7 @@ function Menu:runAction(id)
     end
     logger.info("pbui: not available yet:", id)
     if self.on_unavailable then self.on_unavailable(id) end
-    self:refresh(self.bottom_rect)
+    self:redraw(self.bottom_rect)
 end
 
 return Menu
