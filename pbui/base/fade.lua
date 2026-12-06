@@ -1,10 +1,6 @@
 --[[--
-What's beneath an overlay, faded once and kept: the firmware's dialogs fade the page under
-them. Lightening the screen again at every paint would fade it further, and is slow; so
-the first paint lightens it and copies it off, and later paints copy that back.
-
-Overlays keep one as self.fader: Overlay frees it when night mode changes, as the screen
-beneath is then drawn again in the other colours.
+What's beneath an overlay, faded once and kept: the firmware's dialogs fade the page under them.
+Detail: SilverBullet Projects/pbui/Structure (Screens and dialogs)
 ]]
 
 local Draw = require("pbui/base/draw")

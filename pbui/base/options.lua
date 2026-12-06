@@ -1,11 +1,7 @@
 --[[--
-The reader's settings the Settings and Rotate sheets show, read from and written to
-KOReader as its own menus do.
-
-The firmware has three line spacings and three margins where KOReader has many. The Page
-tab's buttons set the firmware's, converted to KOReader's units; a book set any other way
-(KOReader's own menus) shows none chosen. Font
-sizes are in points, as the firmware shows them; KOReader's sizes are scaled pixels.
+The reader's settings the Settings and Rotate sheets show, read from and written to KOReader
+as its own menus do.
+Detail: SilverBullet Projects/pbui/Stock reader (Settings and Rotate)
 ]]
 
 local Device = require("device")

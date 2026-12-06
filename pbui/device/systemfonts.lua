@@ -1,9 +1,7 @@
 --[[--
-The firmware's fonts, for its look: KOReader loads them from /ebrmain/fonts only with its
-"Enable system fonts" setting on (the reader menu's Font → Font settings), which is off on
-a new install. Without it the plugin uses KOReader's Noto Sans (theme.lua), and asks, once
-each time KOReader starts, to turn the setting on and restart, as KOReader's own menu item
-does.
+The firmware's fonts, for its look: KOReader loads them only with "Enable system fonts" on, so
+the plugin asks, once each time KOReader starts, to turn it on and restart.
+Detail: SilverBullet Projects/pbui/Device integration (Light and fonts)
 ]]
 
 local ConfirmBox = require("ui/widget/confirmbox")

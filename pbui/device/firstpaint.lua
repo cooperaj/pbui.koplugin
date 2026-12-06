@@ -1,26 +1,7 @@
 --[[--
-Keep the page on screen as KOReader starts, on a PocketBook.
-
-With KOReader's Cover image plugin saving the page being read as the device's power-off
-and boot picture, the page is back on screen moments after the power button, while the
-system and KOReader start behind it. KOReader would take it away: opening the last book,
-it paints "Opening file…" (ReaderUI:showReaderCoroutine's forceRePaint) and, the first
-refresh after a boot clearing the whole screen on a PocketBook, leaves a blank screen
-until the book's laid out. Skipping that one repaint leaves the page up until the book
-shows it again.
-
-That repaint happens before the reader loads its plugins, so the skip is set up by a
-userpatch, which KOReader runs earlier: a few lines (the stub below) that load this file
-from the plugin's folder and call apply(). The plugin writes the stub while the setting's
-on and removes it when it's turned off. Disabled in KOReader's patch management (renamed
-.disabled), it's left alone.
-
-Only on KOReader's first start after a boot, as in Lomig's 2-skip-first-repaint.lua, whose
-flag file it shares so that only one of the two ever skips. Later starts don't clear the
-screen, so the message can show.
-
-At apply() time only KOReader's own modules can be required: the plugin's folder isn't on
-package.path.
+Keeps the Cover image plugin's page on screen as KOReader starts, on a PocketBook, by skipping
+the first "Opening file..." repaint after a boot (set up by a userpatch stub).
+Detail: SilverBullet Projects/pbui/Device integration (Wi-Fi, wake sync and boot page)
 ]]
 
 local DataStorage = require("datastorage")
@@ -96,7 +77,8 @@ function FirstPaint.setEnabled(on, plugin_path)
 end
 
 --- From the stub, at startup: skips UIManager's first forceRePaint, on the first start
---- after a boot. Returns whether it did set that up.
+--- after a boot. Returns whether it did set that up. Only KOReader's own modules can be
+--- required here: the plugin's folder isn't on package.path yet.
 function FirstPaint.apply()
     local disabled = G_reader_settings:readSetting("plugins_disabled")
     local plugin_disabled = type(disabled) == "table" and disabled.pbui

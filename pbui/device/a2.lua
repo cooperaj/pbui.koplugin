@@ -1,21 +1,7 @@
 --[[--
 PocketBook's A2 updates for things that follow the finger: a list being dragged, a slider.
-
-KOReader's "a2" refreshes reach InkView as DynamicUpdate(), its general quick update. The
-firmware's own lists and sliders use A2 proper while they move (its reader calls enterA2 and
-exitA2 around a flick), through InkView's DynamicUpdateA2() and ExitUpdateA2(), which are
-faster still. While a drag is under way, A2.begin() sends KOReader's "a2" refreshes there;
-A2.finish() leaves A2 when it's let go, before the area is drawn properly.
-
 Elsewhere, as in the emulator, it does nothing and "a2" stays KOReader's own.
-
-Device: DynamicUpdateA2 is asynchronous and takes a while to land on the panel (the SDK's
-inkview.h gives 125 ms on the 622), and an update of the same area meanwhile "may lead to
-artefacts". Drags redraw every 50 ms, and calling it that often filled InkView's update
-containers ("mt_push_mtsection_to_current_container: full container" in crash.log), in the
-sessions before the display driver crashed (a kernel oops in eink_is_busy, freezing the
-device). So A2 updates are at least GAP apart: one that comes sooner is merged with any
-other waiting and sent once the last has had its time.
+Detail: SilverBullet Projects/pbui/Drawing and refresh (A2 while dragging)
 ]]
 
 local Device = require("device")
@@ -25,7 +11,7 @@ local time = require("ui/time")
 local Screen = Device.screen
 
 local A2 = {
-    GAP = 0.15, -- seconds between A2 updates
+    GAP = 0.15, -- seconds between A2 updates (faster ones crashed the display driver)
 }
 
 local inkview -- the library, once begin() has loaded it

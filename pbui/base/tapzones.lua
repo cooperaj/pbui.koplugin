@@ -1,9 +1,7 @@
 --[[--
-KOReader's tap zones, by id, as sets the plugin's own zones override.
-
-A zone's `overrides` names the zones it takes a tap from where they overlap. Several of
-the plugin's zones override much the same ones, so each set is named here once and a zone
-lists "these, plus that" (`ids`).
+KOReader's tap zones, by id, as sets the plugin's own zones override: a zone's `overrides`
+names the zones it takes a tap from; each shared set is named here once (`ids`).
+Detail: SilverBullet Projects/pbui/Structure (Base helpers)
 ]]
 
 local TapZones = {}

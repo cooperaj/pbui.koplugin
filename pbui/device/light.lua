@@ -1,36 +1,7 @@
 --[[--
-The frontlight's Auto settings, as the system panel's Auto boxes show them.
-
-On a PocketBook they're the firmware's own: the same flags its control panel sets, so the
-firmware keeps managing the light while KOReader runs (on exit, though, the system panel
-puts its own back: see below).
-KOReader already shares the brightness and warmth with the firmware (its PocketBook powerd
-reads and sets them through InkView), but it knows nothing of the Auto flags, so with them
-on, a change made in KOReader is undone on exit, sometimes far from where it was.
-
-libinkview exports them, though its headers don't (6.10, from its disassembly):
-
-- `int hw_is_frontlight_auto_supported(void)`: 1 if the device has a light sensor, else 2
-  with device.cfg's support_fl_time (brightness by the time of day), else 0.
-- `int hw_is_frontlight_auto(void)`, `int hw_is_frontlight_color_auto(void)`: non-zero
-  when on (the colour one returns its bit, 2).
-- `void hw_set_frontlight_auto_enabled(int)`, `void hw_set_frontlight_color_auto_enabled(int)`:
-  set the flag in the firmware's shared state and tell its daemon (IPC 0x11b).
-- `int hw_is_frontlight_color_supported(void)`: whether the light has a colour (warmth).
-
-They read the shared state InkView maps for its apps (as GetFrontlightEnabled, which
-KOReader calls, does), so they only work inside an InkView app like KOReader.
-
-The firmware treats an app's Auto changes as the app's own: the system panel keeps its own
-Auto settings and puts them back when the app exits (nothing is written to a file), while a
-brightness or warmth set meanwhile is kept (it's saved as FrontLightLastState and
-FrontLightLastColor in global.cfg). So Auto turned off in KOReader and the light lowered
-comes back on exit as Auto on at the lower level, until Auto is toggled in the system
-panel. The firmware's own slideshow (digital_frame.app) does the same; it's left as it is.
-While Auto is on, the firmware's SetFrontlightState only stores a brightness, not applies it.
-
-Elsewhere, or on firmware without them, brightness has no Auto (KOReader has none), and
-warmth's is KOReader's auto warmth plugin.
+The frontlight's Auto settings, as the system panel's Auto boxes show them: the firmware's own
+flags, through libinkview's hw_*frontlight*auto* functions (6.10).
+Detail: SilverBullet Projects/pbui/Device integration (Light and fonts)
 ]]
 
 local InkView = require("pbui/base/inkview")

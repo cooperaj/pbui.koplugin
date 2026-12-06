@@ -1,27 +1,7 @@
 --[[--
-Small drawing helpers shared by the plugin's screens.
-
-Two device pitfalls
--------------------
-Both of these only show on the PocketBook; the emulator draws the same code correctly, so
-its tests can't catch them by looking at the result. Keep to the helpers here.
-
-1. Single pixels must be clipped (Draw.pixel). Blitbuffer's setPixel doesn't check its
-   coordinates. On the device the screen's buffer is InkView's shared memory, so a pixel
-   past its end is a write outside it: KOReader dies with SIGSEGV (SEGV_ACCERR) and no Lua
-   trace. In the emulator the same write lands in ordinary memory and goes unnoticed.
-   It happened with long settings pages: a row scrolled partly off the bottom drew its
-   dotted line below the screen. paintRect and the like clip; only per-pixel drawing
-   needs Draw.pixel (dotted lines, rounded corners). Never call setPixel on the screen's
-   buffer directly. tests/drive/settings-statusbar.lua checks the clipping.
-
-2. Don't invert part of the screen to draw something that stays (Draw.iconInverted).
-   On the device, bb:invertRect on the screen's buffer left the region's last column
-   partly un-inverted, a faint dotted line (seen at the right of the contents' ＋/− on the
-   current chapter's black row). The same call is right in the emulator, on RGB24 too, so
-   it seems to be the device's ARM build. Inverted icons are made once in a small buffer
-   of their own instead (Icons.invertedWidget). invertRect is still used for pressed
-   looks, which are redrawn a moment later, so a stray column doesn't stay on screen.
+Small drawing helpers shared by the plugin's screens. Single pixels go through Draw.pixel and
+inverted icons are made once (Draw.iconInverted): both pitfalls only show on the device.
+Detail: SilverBullet Projects/pbui/Drawing and refresh (Device-only drawing pitfalls)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -231,7 +211,7 @@ end
 --- Draws a theme icon centred in rect with its colours inverted, as the firmware's
 --- image://resource_inv/ provider gives them (not the theme's "_inv" icons, which are the
 --- pressed look). For icons on black, like the current row of a list.
---- Not drawn and then inverted on the screen: see "Two device pitfalls" (2) above.
+--- Not drawn and then inverted on the screen: invertRect leaves a stray column on the device.
 function Draw.iconInverted(bb, name, rect)
     local icon = Icons.invertedWidget(name)
     if not icon then return false end
@@ -241,7 +221,7 @@ end
 
 --- Draws a theme icon inverted inside a black circle filling rect, as the firmware's
 --- image://resource_inv_circle/ provider gives a pressed header button. Inverted in a buffer
---- of its own (see "Two device pitfalls" (2)), and only the circle copied to bb.
+--- of its own (invertRect on the screen leaves a stray column), and only the circle copied to bb.
 function Draw.iconInvertedCircle(bb, name, rect)
     local w, h = rect.w, rect.h
     local tmp = Draw.buffer(w, h, bb)
@@ -302,8 +282,8 @@ function Draw.copyRaw(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
 end
 
 --- A pixel, if it's on bb. Blitbuffer's setPixel doesn't check: on the device the screen's
---- buffer is InkView's shared memory, and a pixel past its end crashes KOReader. See
---- "Two device pitfalls" (1) above; use this for every single pixel drawn on the screen.
+--- buffer is InkView's shared memory, and a pixel past its end crashes KOReader (SIGSEGV).
+--- Use this for every single pixel drawn on the screen, never setPixel.
 function Draw.pixel(bb, x, y, color)
     if x >= 0 and y >= 0 and x < bb:getWidth() and y < bb:getHeight() then
         bb:setPixel(x, y, color)

@@ -1,26 +1,7 @@
 --[[--
-Keeps KOReader's per-pixel drawing compiled: undoes LuaJIT blacklisting the small helpers
-every pixel of a Lua copy or fill goes through.
-
-Where KOReader's C blitter is off (24-bit PocketBooks: canUseCBB = no), copies and fills
-it has no dedicated loop for go a pixel at a time through ffi/blitbuffer.lua's helpers
-(BB:getInverse, getPixel, setPixel, Color:invert, ...). Called often from code that
-isn't compiled, such a helper gets a trace of its own started in it, which can only abort
-("leaving loop in root trace": it returns into its caller's loop), and after enough
-aborts LuaJIT blacklists it. Nothing changes at first, as traces already compiled keep
-running; but after LuaJIT's next flush (on the device, about once a minute, when its code
-area fills) no trace through the helper can be compiled again, so blitDefault's and
-paintRect's pixel loops are blacklisted in turn and run in the interpreter: a full-screen
-copy takes 15 s in day mode, 38 s in night (48 and 261 ms compiled). jit.flush() doesn't
-undo blacklisting; it lasts until KOReader restarts.
-
-JitGuard checks those helpers and loops before the screen is repainted (at most once a
-second). If any is blacklisted, it re-enables every function in ffi/blitbuffer.lua
-(jit.on unpatches the bytecode) and flushes, so they compile afresh, and logs it.
-Re-enabling only the ones found isn't enough: the others still blacklisted get them
-blacklisted again at once. A function LuaJIT keeps blacklisting would mean a flush every
-check, so heals are at least 10 s apart, doubling (to 10 minutes) while it keeps coming
-back.
+Keeps KOReader's per-pixel drawing compiled: undoes LuaJIT blacklisting of the small
+ffi/blitbuffer.lua helpers every pixel of a Lua copy or fill goes through.
+Detail: SilverBullet Projects/pbui/Drawing and refresh (JIT guard)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

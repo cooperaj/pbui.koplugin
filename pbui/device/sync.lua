@@ -1,18 +1,7 @@
 --[[--
-The panel's Sync: every sync KOReader's plugins offer, at once. The firmware's Sync button
-syncs everything the device syncs; here that's whichever of these plugins is loaded, each
-run as its own menu runs it by hand:
-
-- KOReader's progress sync (kosync): push this book's progress
-- BookOrbit: sync this book (its progress and annotations)
-- Reading statistics, when its cloud sync is set up
-- Vocabulary builder, which does nothing unless its cloud sync is set up
-
-Wi-Fi is connected first, once, as each of them would do on its own, so there's at most
-one prompt to turn it on.
-
-Those with their own automatic sync (`auto`) also sync by themselves whenever Wi-Fi
-connects, which the wake sync (wakesync.lua) relies on.
+The panel's Sync: every sync KOReader's plugins offer (kosync, BookOrbit, statistics, vocabulary
+builder), at once, each run as its own menu runs it.
+Detail: SilverBullet Projects/pbui/Device integration (Wi-Fi, wake sync and boot page)
 ]]
 
 local Event = require("ui/event")

@@ -1,10 +1,8 @@
 --[[
-The reader's one active reading mode (ui.pbui.state.mode), if any: note mode or dictionary
-mode, which don't run together. Starting one leaves the other.
-
-A mode is { kind, value, exit }: kind is "note" or "dict", value what the mode's own module
-gives for its state (NoteMode.state, DictMode.state), exit the function that ends it (given
-the ui). The modes pass their own exit when they start, so this needs neither of them.
+The reader's one active reading mode (ui.pbui.state.mode), if any: note or dictionary mode.
+A mode is { kind, value, exit }: kind "note" or "dict", value the mode's own state, exit the
+function that ends it (given the ui). Starting one leaves the other.
+Detail: SilverBullet Projects/pbui/Structure (Base helpers)
 ]]
 
 local ReadingMode = {}

@@ -1,12 +1,7 @@
 --[[--
-Icons from the system theme, by the firmware's names ("back", "search_inv"...).
-
-On the device they come from the theme itself through InkView's GetResource(), as the
-firmware's apps load them. Elsewhere they come from the PNGs in Theme.device_dir (see
-theme.lua). Icons the theme doesn't have are SVGs in the plugin's icons folder.
-
-The theme's bitmaps are drawn at Theme.ICON_DP_SCALE and scaled to the screen's. Whether
-every model's theme draws them at that density is unchecked.
+Icons from the system theme, by the firmware's names ("back", "search_inv"...); the PNGs in
+Theme.device_dir elsewhere, the plugin's own SVGs for what the theme lacks.
+Detail: SilverBullet Projects/pbui/Structure (Theme and icons)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -189,8 +184,9 @@ local inverted = {}
 ---
 --- Made once, in a greyscale buffer of its own, rather than drawn on the screen and then
 --- inverted there: on the device, inverting a region of the screen's buffer left its last
---- column partly un-inverted, a dotted line beside the icon (see draw.lua, "Two device
---- pitfalls", 2). Inverting this small 8-bit buffer is reliable everywhere.
+--- column partly un-inverted, a dotted line beside the icon (seen at the right of the
+--- contents' +/- on the current chapter's black row). Inverting this small 8-bit buffer is
+--- reliable everywhere.
 --- The icon goes on white first: the theme's icons have transparent backgrounds, and
 --- inverted as they are, their black strokes would be lost on the black they're drawn on.
 function Icons.invertedWidget(name)

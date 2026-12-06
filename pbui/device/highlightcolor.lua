@@ -1,39 +1,7 @@
 --[[--
-Coloured highlights as the firmware's reader shows them, day and night.
-
-Night mode. KOReader's night mode on PocketBook is software: the screen's buffer is
-flagged inverted. On a flagged buffer, ReaderView:drawHighlightRect doesn't multiply a
-coloured highlight in (MUL on a black page is black); it blends the colour over the
-inverted page at the lighten factor (0.2 by default): the page shows through faint, the
-text white. The firmware's reader leaves a highlight out of night mode instead: its text
-is black on the full colour, as in day mode, inside the dark page.
-
-So on a flagged buffer, the blend KOReader asks for is done as that: the rect's stored
-bytes inverted back (the day page: black text on white), then multiplied by the colour,
-as KOReader's day-mode multiplyRectRGB. The colour is the one KOReader blends (its
-inverse undone); the lighten factor is left out, as day mode's multiply leaves it out.
-The rest of KOReader's drawHighlightRect (which drawer, the height setting, note marks)
-is its own: this is a stand-in for the buffer it's given, as FastBlit's.
-
-Day mode (and the highlight above). On colour PocketBooks, KOReader v2026.07.2 refreshes
-a page with colour on it (the view's dithered flag: coloured highlights, pictures) with
-InkView's PartialUpdate, the HQ colour waveform (PartialUpdateHQ) only on a flashing
-refresh: highlights come out duller than the firmware's. koreader-base #2605 ("Always use
-HQ update for color content on Pocketbook") refreshes colour with PartialUpdateHQ, and the
-area colour was in until a page-sized refresh without colour. Until the device's KOReader
-has that (its framebuffer gains panel_has_color), the same is done here: a non-flashing
-partial refresh of colour, or over a panel colour was last shown on, goes the way of its
-flashing counterpart (PartialUpdateHQ on that base), the flag kept from the dithered hint
-in place of #2605's pixel scan. And a fast refresh drops the dithered hint, as #2613 does.
-
-The rules, then, for a non-flashing partial refresh on such a PocketBook (installRefresh):
-- HQ when it carries colour, or the panel showed colour there last;
-- plain for an overlay opening over the page (Overlay:showOver, setting plainRefresh): its
-  page beneath only dimmed or faded, its colour refreshed when it closes. Colour of the
-  overlay's own (a menu's swatches) still gets HQ, unless the page is faded under it at
-  once (a dialog: `faded`), where anything coloured in that refresh is the faded page;
-- plain for the whole screen again just after a full refresh with no input since (a book
-  opening repaints twice after its full refresh, which flashed already).
+Coloured highlights as the firmware's reader shows them, day and night: a stand-in for the buffer
+ReaderView:drawHighlightRect is given, and the HQ colour refresh rules (installRefresh).
+Detail: SilverBullet Projects/pbui/Drawing and refresh (Colour highlights)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

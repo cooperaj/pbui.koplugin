@@ -1,27 +1,7 @@
 --[[--
-KOReader's night mode kept the same as the PocketBook's own dark mode (the system panel's
-DARKmode, `screen_mode_inverted` in global.cfg), both ways:
-- when a book opens, and when the device wakes, KOReader takes the system's setting;
-- whenever KOReader's night mode changes (its menu, the plugin's panel, auto warmth's
-  schedule), the system's is set the same, so going back to the system isn't a sudden
-  change.
-
-While the system's panel is open over KOReader, its dark mode is checked a few times a
-second and taken at once (watch), rather than only when KOReader is back in front.
-
-libinkview exports the system's setting, though its headers don't (6.10, from its
-disassembly), as it does the light's Auto flags (light.lua):
-- `int hw_is_screen_mode_inverted(void)`: non-zero when dark, from the shared state InkView
-  maps for its apps;
-- `void hw_set_screen_mode_inverted(int)`: sets it there and tells the firmware's daemon
-  (IPC 0x115), which saves it.
-Like those, they only work inside an InkView app such as KOReader. Elsewhere, or on firmware
-without them, nothing is synced.
-
-KOReader's side goes through its own DeviceListener: every change of night mode ends in
-onToggleNightMode (onSetNightMode and auto warmth go through it), which is wrapped to set
-the system's after it; taking the system's setting calls the reader's onSetNightMode
-directly, not the SetNightMode event, which auto warmth answers with a warning dialog.
+KOReader's night mode kept the same as the PocketBook's own dark mode, both ways (libinkview's
+hw_is_screen_mode_inverted / hw_set_screen_mode_inverted, 6.10).
+Detail: SilverBullet Projects/pbui/Device integration (Dark mode)
 ]]
 
 local DeviceListener = require("device/devicelistener")

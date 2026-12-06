@@ -1,11 +1,7 @@
 --[[--
-Sizes, fonts and colours from PocketBook's own reader.
-
-Sizes are in the firmware's dp: dp(56) is the same physical size on every device. On a
-PocketBook the scale comes from InkView, as the firmware's Qt apps compute it (screen dpi
-x the system's scale factor / 160); elsewhere it's the screen's dpi with a default scale
-factor. A size measured in pixels on a capture is given in dp: its pixels divided by the
-capture's scale.
+Sizes, fonts and colours from PocketBook's own reader, in the firmware's dp (dp(56) is the same
+physical size on every device).
+Detail: SilverBullet Projects/pbui/Structure (Theme and icons)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

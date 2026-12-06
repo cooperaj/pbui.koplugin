@@ -1,32 +1,7 @@
 --[[--
 KOReader's Wi-Fi on a PocketBook, turned on and off through the firmware's network agent
-(netagent.lua) in the background, in place of the backend's own calls
-(frontend/device/pocketbook/device.lua's initNetworkManager):
-
-- its turnOnWifi powers the radio (WiFiPower, a second or two) and calls NetConnect,
-  which opens the firmware's network dialog and blocks while it's up.
-- its turnOffWifi calls NetDisconnect, which holds the UI for seconds.
-
-Only those two are replaced; KOReader's own flow around them (enableWifi, its messages,
-the connectivity check that broadcasts NetworkConnected) runs as it always does.
-
-Turning on:
-- first, whether the system panel's Wi-Fi switch is on (netagent.lua).
-- switch on: the agent joins a known network, polled each second; once linked, KOReader's
-  keep-alive (as its own turnOnWifi starts) and its callback, which checks connectivity.
-- switch off: KOReader's own toggle, pressed by the user, turns it on and connects, as the
-  firmware's apps do when asked to connect. Anything else (a plugin's sync, the
-  beforeWifiAction framework) is left without, quietly.
-- no known network: the user's toggle falls back to the backend's own, the firmware's
-  dialog, to pick one; anything else gives up quietly.
-
-Turning off: the agent drops the connection; the radio goes back to the firmware's idle
-and the switch stays as it was. The link takes a few seconds to drop, and KOReader's
-isWifiOn reads the link, so until it's down (or disconnect_timeout) isWifiOn says off:
-the menu's tick, the panel's tile and the status bar show off from the tap, not on again
-a moment later, inviting a second tap that would turn it back on.
-
-Off in the settings (Tools > PocketBook UI), the backend's own calls run.
+(netagent.lua) in place of the backend's own turnOnWifi / turnOffWifi.
+Detail: SilverBullet Projects/pbui/Device integration (Wi-Fi, wake sync and boot page)
 ]]
 
 local InfoMessage = require("ui/widget/infomessage")

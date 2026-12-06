@@ -1,13 +1,7 @@
 --[[--
 The firmware's InkView library, for functions KOReader's ffi/inkview doesn't declare.
-
-InkView.load(feature, cdef, symbols) declares cdef and checks that each function it
-declares is there (indexing an ffi library looks the name up, so firmware without one
-fails now rather than mid-use). The names are read from cdef: the identifier before the
-"(" of each declaration, outside any struct. symbols, if given, is the list to check
-instead, for a cdef that declares functions the library doesn't have (libc's). It returns
-the library, or false off a PocketBook or when that fails, logged once. The result is kept
-per feature.
+InkView.load(feature, cdef, symbols) returns the library, or false (off a PocketBook, or a
+symbol missing). Detail: SilverBullet Projects/pbui/Structure
 ]]
 
 local Device = require("device")

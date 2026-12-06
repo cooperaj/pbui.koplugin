@@ -1,56 +1,8 @@
 --[[--
-Fast page blits: the book's page copied onto the screen with JIT-compiled loops over the
-raw bytes, but only where KOReader's own copy would go through its generic Lua blitter.
-
-KOReader draws a page into a buffer of its own and copies it onto the screen with
-blitFrom. On 24-bit PocketBooks (an RGB24 screen, RGB32 pages) KOReader turns
-its C blitter off (canUseCBB = no), so that copy is Lua. Where KOReader has no dedicated
-loop for the pair, it ends in BB:blitDefault, one per-pixel loop shared by every such copy
-in the app. That loop is slow (about 45 ms a 1264 x 1680 page in day mode, 53 in night
-mode), and worse, its compiled trace is specialised to the invert flag it first ran with:
-after night mode flips the screen's flag, every page copy runs about five times slower
-(about 250 ms) until LuaJIT next flushes its traces (koreader/koreader#16449).
-
-- KOReader v2026.07.2 has no RGB32 to RGB24 loop: every page copy, day and night, goes
-  through blitDefault.
-- koreader-base #2585 (in nightlies since) adds one for unflagged copies: day mode is
-  KOReader's own, but night mode (the screen flagged, the page not) still goes through
-  blitDefault, and anything else that uses blitDefault in the other state (this plugin's
-  own drawing, say) can still leave it slow.
-
-So FastBlit doesn't decide by version. The first time it sees a kind of copy (types,
-flags, rotation, C blitter on or off), it asks KOReader: it runs KOReader's own blitFrom
-on two tiny buffers of that kind, with a call hook watching for blitDefault, and keeps the
-answer. It copies only when KOReader would have used blitDefault; everything KOReader has
-better code for (its C blitter, its dedicated Lua loops) is left to KOReader.
-
-FastBlit.copy does, between unrotated buffers:
-- the same type, both flagged alike: a memcpy a row;
-- the same type, flagged differently (night mode): each byte inverted (alpha kept);
-- RGB32 or 8-bit grey to RGB24 or RGB32, inverted or not, as KOReader's copy converts
-  (RGB32's alpha dropped, grey to equal r, g, b, RGB24 to RGB32 opaque).
-About 27 ms for a 1264 x 1680 page in day mode, 30 in night mode, with no slowdown after
-night mode flips. Anything else (rotated buffers, 4-bit and 16-bit types, a blit with a
-setter) is left to KOReader's own blitFrom, unchanged.
-
-Two more of the same kind, where KOReader goes a pixel at a time with its C blitter off:
-- a coloured highlight (ReaderView:drawHighlightRect: multiplyRectRGB in day mode,
-  blendRectRGB32 in night mode), through the same stand-in: FastBlit.multiplyRect and
-  FastBlit.blendRect, the same bytes as KOReader's, on unrotated RGB24 and RGB32 buffers;
-- the screen put back after a colour PocketBook's dithered refresh (fb:restoreFromSavedBB,
-  the whole screen whatever the refresh's size, 48 ms in day mode and 261 in night through
-  blitDefault): FastBlit.restore puts the saved bytes back as they were.
-
-The hook is a stand-in for the screen, given to ReaderView's page drawing functions, whose
-blitFrom is FastBlit.copy; everything else it's asked for is the screen's. It's at
-ReaderView, not the document, because crengine's call cache copies a page it already has
-(a redraw after a menu closes, say) straight onto the target, past the document's
-drawCurrentView. KOReader's buffers' methods live in tables local to ffi/blitbuffer.lua
-(ffi.metatype), so blitFrom itself can't be replaced from outside.
-
-Self-contained (ffi, and KOReader's own modules only), to share: as a KOReader user patch,
-copy this file to koreader/patches/2-fast-page-blit.lua; run that way (dofile, no module
-name), it installs itself. From a plugin, require it and call FastBlit.install().
+Fast page blits: JIT-compiled copies onto the screen where KOReader's own copy would go through
+blitDefault. Standalone, as a KOReader user patch: copy it to koreader/patches/2-fast-page-blit.lua
+(it installs itself); from a plugin, require it and call FastBlit.install().
+Detail: SilverBullet Projects/pbui/Drawing and refresh (Page blits)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

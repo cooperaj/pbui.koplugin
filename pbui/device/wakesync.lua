@@ -1,47 +1,7 @@
 --[[--
-Sync on wake, on a PocketBook: a Wi-Fi connection made when the device wakes or a book
-opens, for the sync plugins' own automatic sync (sync.lua's `auto`), and dropped again
-after.
-
-A PocketBook is read as read, sleep, read: a book is rarely closed, so syncs tied to
-closing it rarely run. Syncing as the device goes to sleep doesn't work either: the
-firmware sleeps as the cover closes, mid-connect, and the connect fails. So the sync waits
-for the wake: what the plugins queued at the sleep (KOReader's progress sync and BookOrbit
-both do, with their automatic sync on) goes out then, and they pull what's new.
-
-A book opening (KOReader starting, or a book opened from the library) is the same: with
-Wi-Fi idle the plugins skip their pull as it opens, so without this it would open at this
-device's last position until the next wake. What they queued as a book closed goes out
-too.
-
-On a wake or a book opening with Wi-Fi off:
-- first, whether the system panel's Wi-Fi switch is on: `netagent status`, in the
-  background, read when it's written. The switch off stops the agent (`nagtpid=0`);
-  on, it stays running while the radio idles. Off, or no answer, and the wake is left
-  alone: starting the agent would turn the switch back on.
-- the firmware's network agent joins a known network, all in the background
-  (`netagent net on; netagent connect_silent`, what the silent connect runs), polled each
-  second. Never `netagent wifi on`/`off` nor WiFiPower: those are the system panel's
-  Wi-Fi switch, the user's to set. Nor the firmware's connects on KOReader's side: they can block
-  for half a minute, while the screen keeps the sleep image. Nor its network dialog: a known network
-  or nothing.
-- once connected, KOReader's connectivity check announces it: NetworkConnected, on which
-  those plugins send what they queued and pull, each as its own settings say. Nothing
-  is run by hand, so nothing prompts.
-- once that's quiet (BookOrbit's sync queue empty, and a few seconds for the syncs that
-  give no sign), the agent disconnects, in the background, and the radio goes back to the
-  firmware's idle (driver unloaded, the panel's switch still on). Not KOReader's
-  turnOffWifi: its NetDisconnect holds the UI for seconds, and a userpatch replacing it
-  may switch the panel's Wi-Fi off.
-- going to sleep before then turns it off at once, so it isn't left on all night; so does
-  the book closing (KOReader quitting or restarting closes it too), which would otherwise
-  leave Wi-Fi connected with nothing to turn it off. What the plugins queue as it closes
-  waits on disk for the next session.
-
-Not on the system panel's wake (its Suspend and Resume aren't a sleep, systempanel.lua),
-nor when Wi-Fi is already on or connecting, which is someone else's, nor without a plugin
-whose automatic sync is on. Off in the settings
-(Tools > PocketBook UI), nothing of this runs.
+Sync on wake, on a PocketBook: a Wi-Fi connection made when the device wakes or a book opens,
+for the sync plugins' own automatic sync, and dropped again after.
+Detail: SilverBullet Projects/pbui/Device integration (Wi-Fi, wake sync and boot page)
 ]]
 
 local Event = require("ui/event")

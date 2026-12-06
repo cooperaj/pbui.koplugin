@@ -1,21 +1,7 @@
 --[[--
-The PocketBook firmware's network agent (/ebrmain/bin/netagent), as wake sync
-(wakesync.lua) and the Wi-Fi toggle (wifi.lua) use it. Its commands come from strings(1)
-on the binary; none are documented.
-
-Everything runs in the background and is never waited on: `net on` and `connect_silent`
-can stay running as the resident agent, and `disconnect` can take seconds to unload the
-driver. Their output goes nowhere; `status`'s goes to a file in /tmp (RAM, and out of the
-firmware library's sight), polled until it's written.
-
-The system panel's Wi-Fi switch: off stops the agent (`status` says `nagtpid=0`); on, the
-agent stays running while the radio idles (driver unloaded, eth0 gone, QueryNetwork the
-same as off). `wifi on` and `net on` both start the agent, so both turn the switch on;
-`disconnect` drops the connection and leaves the switch as it is.
-
-The switch is only changed in the panel or a stock app, both of which KOReader comes back
-from through Resume, or by `wifi on`/`net on` here. So its last answer is kept: main.lua
-asks again on each Resume, and the status bar's Wi-Fi icon reads it.
+The PocketBook firmware's network agent (/ebrmain/bin/netagent), as wakesync.lua and wifi.lua
+use it: always in the background, never waited on. Its commands come from strings(1).
+Detail: SilverBullet Projects/pbui/Device integration (Wi-Fi, wake sync and boot page)
 ]]
 
 local Device = require("device")
