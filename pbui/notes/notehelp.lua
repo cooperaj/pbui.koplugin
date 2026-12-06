@@ -19,14 +19,14 @@ local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local _ = require("gettext")
 
-local CheckDialog = require("pbui/widgets/checkdialog")
+local Dialog = require("pbui/widgets/dialog")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local NoteHelp = CheckDialog:extend {
+local NoteHelp = Dialog:extend {
     name = "pbui_note_help",
     -- Shows "Do not show", unticked
     show_checkbox = true,

@@ -133,7 +133,7 @@ end
 -- Margins -------------------------------------------------------------------------------
 
 --- KOReader's unscaled margins { left, top, right, bottom } for a firmware margin preset,
---- as the page shows now. The plugin's own lines' room is added on top (pageoverlay.lua).
+--- as the page shows now. The plugin's own lines' room is added on top (pagelines.lua).
 local function presetMargins(name)
     local variant = (Options.pages() or Options.pagesLeft()) and "pager" or ""
     if Options.statusBar() then variant = variant == "" and "panel" or "pager-panel" end
@@ -277,7 +277,7 @@ function Options.setWeight(ui, name)
     send(ui, "SetFontBaseWeight", name == "bold" and 1 or 0)
 end
 
--- The reading page (drawn by the plugin, see pageoverlay.lua) ----------------------------------
+-- The reading page (drawn by the plugin, see pagelines.lua) ----------------------------------
 -- Global, as the firmware's are
 
 --- The page counter at the bottom, "7 / 194". On by default, as the firmware's.
@@ -376,7 +376,7 @@ function Options.setNoteHelp(on)
     G_reader_settings:saveSetting("pbui_note_help", on)
 end
 
---- The notes list's sort (Notes.SORTS' ids), by page, first to last by default
+--- The notes list's sort (NotesTab.SORTS' ids), by page, first to last by default
 function Options.notesSort()
     return G_reader_settings:readSetting("pbui_notes_sort") or "page_asc"
 end

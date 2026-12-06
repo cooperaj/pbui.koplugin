@@ -4,7 +4,7 @@
 -- back, ✓ keeps it.
 return function(d)
     local UIManager = require("ui/uimanager")
-    require("pbui/contents/notes")
+    require("pbui/contents/notestab")
     local Screen = require("device").screen
     local function top()
         return UIManager._window_stack[#UIManager._window_stack].widget

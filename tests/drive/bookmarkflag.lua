@@ -17,7 +17,7 @@ return function(d)
     end
 
     Options.setStatusBar(false)
-    ui.pbui.page:relayout()
+    ui.pbui.page_lines:relayout()
     d.wait(2)
     if ui.view.dogear_visible then toggle() end
     d.wait(1)
@@ -38,18 +38,18 @@ return function(d)
     d.shot("bookmark-flag")
 
     Options.setStatusBar(true)
-    ui.pbui.page:relayout()
+    ui.pbui.page_lines:relayout()
     d.wait(2)
     UIManager:setDirty(ui.dialog, "full")
     d.wait(1)
     r = ui.view.dogear:getRefreshRegion()
-    d.check(r.y == ui.pbui.page:topHeight(), "flag below the status bar", r)
+    d.check(r.y == ui.pbui.page_lines:topHeight(), "flag below the status bar", r)
     d.shot("bookmark-flag-statusbar")
 
     -- Back as it was
     toggle()
     Options.setStatusBar(false)
-    ui.pbui.page:relayout()
+    ui.pbui.page_lines:relayout()
     d.wait(2)
     d.check(not ui.view.dogear_visible, "bookmark removed")
 end

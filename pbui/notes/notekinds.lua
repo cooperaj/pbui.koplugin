@@ -20,7 +20,7 @@ A kind has:
 - menu(item): its own items in the firmware's menus for a note, as
   `{ text, icon, where, action(hl, item, args) }`: where says which menus show it (ICON,
   the margin icon's long press; ROW, a notes tab row's; BOTH), and every menu then ends
-  with Delete note (NoteIcons.menu, Notes:rowChoices). args: on_done(item) once the note
+  with Delete note (NoteIcons.menu, NotesTab:rowChoices). args: on_done(item) once the note
   has changed (the item as it now is: a list showing it); edit_borders(item) and
   rename(item), what the menu's place does for them. rolling: only in a book KOReader
   lays out itself;
@@ -209,7 +209,7 @@ local KINDS = {
         -- The `dict-note-icon-hold` and `dict-note-icon-hold-full` captures, and the row's
         -- (`notes-dict-row-menu`): no delete for the translation here (that's the view's
         -- DELETE). The row's Edit translated word is left out: it would edit the
-        -- highlighted text (see Notes:rowChoices)
+        -- highlighted text (see NotesTab:rowChoices)
         menu = function(item)
             local dict_entry, items = item.pbui_dict, {}
             if dict_entry.senses then
@@ -263,7 +263,7 @@ local KINDS = {
         comment = Annotations.COMMENT,
         -- The `note-icon-hold` capture (its Add pencil left out: KOReader has no pencil; Add
         -- screenshot to come); the row's: Edit and Delete comment (its Rename quote left
-        -- out, see Notes:rowChoices)
+        -- out, see NotesTab:rowChoices)
         menu = function()
             return { VIEW_COMMENT, EDIT_COMMENT, DELETE_COMMENT, EDIT_BORDERS }
         end,

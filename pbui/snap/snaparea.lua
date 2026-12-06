@@ -32,8 +32,8 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local Snapshot = {}
-Snapshot.__index = Snapshot
+local SnapArea = {}
+SnapArea.__index = SnapArea
 
 local CORNER = 30 -- defaultCornerSize (global_values.js), in dp
 local CORNER_LINE = 4 -- defaultCornerLineThickness, in dp
@@ -43,8 +43,8 @@ local function clamp(v, lo, hi)
 end
 
 --- A new area over bounds (the page's box on the screen), not yet shown.
-function Snapshot.new(bounds)
-    local self = setmetatable({ bounds = bounds }, Snapshot)
+function SnapArea.new(bounds)
+    local self = setmetatable({ bounds = bounds }, SnapArea)
     self.s = dp(CORNER)
     self.t = math.max(1, dp(CORNER_LINE))
     self.min = 2 * self.s
@@ -57,27 +57,27 @@ end
 
 -- The area as drawn, in bounds' coordinates: its corners in order whichever way it was
 -- dragged
-function Snapshot:localRect()
+function SnapArea:localRect()
     local x1, x2 = math.min(self.x1, self.x2), math.max(self.x1, self.x2)
     local y1, y2 = math.min(self.y1, self.y2), math.max(self.y1, self.y2)
     return x1, y1, x2, y2
 end
 
 --- The area on the screen.
-function Snapshot:rect()
+function SnapArea:rect()
     local x1, y1, x2, y2 = self:localRect()
     local bounds = self.bounds
     return Geom:new { x = bounds.x + x1, y = bounds.y + y1, w = x2 - x1, h = y2 - y1 }
 end
 
 -- At least the minimum both ways (AdjustableRegion's greaterThanMinimal)
-function Snapshot:bigEnough()
+function SnapArea:bigEnough()
     local x1, y1, x2, y2 = self:localRect()
     return x2 - x1 >= self.min and y2 - y1 >= self.min
 end
 
 --- What the area covers on the screen, its corners' boxes and × ✓ included: to redraw.
-function Snapshot:extent()
+function SnapArea:extent()
     local rect = self:rect()
     local arm = self.s
     local extent_rect =
@@ -89,7 +89,7 @@ end
 -- Making it ---------------------------------------------------------------------------------
 
 --- Starts the area at pos (on the screen), its other corner dragged from there.
-function Snapshot:start(pos)
+function SnapArea:start(pos)
     local bounds = self.bounds
     self.x1 = clamp(pos.x - bounds.x, 0, bounds.w)
     self.y1 = clamp(pos.y - bounds.y, 0, bounds.h)
@@ -99,7 +99,7 @@ function Snapshot:start(pos)
 end
 
 -- setMinimalScreenshotArea: grown to the minimum, centred on what was dragged, on the page
-function Snapshot:grow()
+function SnapArea:grow()
     local bounds = self.bounds
     local bounds_w, bounds_h = bounds.w, bounds.h
     local x1, y1, x2, y2 = self:localRect()
@@ -120,7 +120,7 @@ end
 
 --- The area set to rect (on the screen), kept on the page and grown to the minimum if it's
 --- less, × ✓ placed: an existing screenshot's area, up again for an edit.
-function Snapshot:setRect(rect)
+function SnapArea:setRect(rect)
     local bounds = self.bounds
     local w, h = math.min(rect.w, bounds.w), math.min(rect.h, bounds.h)
     self.x1 = clamp(rect.x - bounds.x, 0, bounds.w - w)
@@ -142,7 +142,7 @@ local CORNERS = {
 
 --- What's at pos (on the screen): "cancel" or "apply" (× ✓), a corner ("br", "bl",
 --- "tr", "tl"), "inside", or nil.
-function Snapshot:hit(pos)
+function SnapArea:hit(pos)
     local box = self.box
     if box and not self.dragging and pos:intersectWith(box) then
         return pos.x < self.split and "cancel" or "apply"
@@ -165,7 +165,7 @@ function Snapshot:hit(pos)
 end
 
 --- Starts dragging what's at pos ("inside" or a corner, from hit), the box hidden.
-function Snapshot:grab(kind, pos)
+function SnapArea:grab(kind, pos)
     self.drag = {
         kind = kind,
         start = { x = pos.x, y = pos.y },
@@ -178,7 +178,7 @@ function Snapshot:grab(kind, pos)
 end
 
 --- The drag followed to pos (on the screen).
-function Snapshot:move(pos)
+function SnapArea:move(pos)
     local drag = self.drag
     if not drag then return end
     local bounds, min = self.bounds, self.min
@@ -210,7 +210,7 @@ function Snapshot:move(pos)
 end
 
 --- Lets go: the area in order and at least the minimum, × ✓ placed.
-function Snapshot:drop()
+function SnapArea:drop()
     if self.drag and self.drag.kind == "new" then self:grow() end
     self.x1, self.y1, self.x2, self.y2 = self:localRect()
     self.drag = nil
@@ -221,7 +221,7 @@ end
 -- × ✓ ----------------------------------------------------------------------------------------
 
 -- setActionButtonsPosition: the state's name, then the box's place (bounds' coordinates)
-function Snapshot:boxState()
+function SnapArea:boxState()
     local bounds = self.bounds
     local x1, y1, x2, y2 = self.x1, self.y1, self.x2, self.y2
     local w, h = x2 - x1, y2 - y1
@@ -262,7 +262,7 @@ function Snapshot:boxState()
     return "inside"
 end
 
-function Snapshot:placeBox()
+function SnapArea:placeBox()
     local bounds = self.bounds
     local x1, y1, x2, y2 = self.x1, self.y1, self.x2, self.y2
     local box_w, box_h, arm = self.box_w, self.box_h, self.s
@@ -314,7 +314,7 @@ end
 
 --- Draws the area on bb (the screen), and × ✓ unless it's being dragged; pressed
 --- ("cancel" or "apply") shows that one pressed.
-function Snapshot:paint(bb, pressed)
+function SnapArea:paint(bb, pressed)
     local rect = self:rect()
     local arm, thickness = self.s, self.t
     local x2, y2 = rect.x + rect.w, rect.y + rect.h
@@ -350,7 +350,7 @@ function Snapshot:paint(bb, pressed)
 end
 
 --- The rect of × or ✓ on the screen, for its pressed look.
-function Snapshot:buttonRect(which)
+function SnapArea:buttonRect(which)
     local box = self.box
     if which == "cancel" then
         return Geom:new { x = box.x, y = box.y, w = self.split - box.x, h = box.h }
@@ -358,4 +358,4 @@ function Snapshot:buttonRect(which)
     return Geom:new { x = self.split, y = box.y, w = box.x + box.w - self.split, h = box.h }
 end
 
-return Snapshot
+return SnapArea

@@ -258,8 +258,8 @@ return function(d)
     d.shot("dictionary-has-note")
 
     -- The notes tab shows it as the firmware's
-    local Notes = require("pbui/contents/notes")
-    local n = Notes:new { ui = d.reader() }
+    local NotesTab = require("pbui/contents/notestab")
+    local n = NotesTab:new { ui = d.reader() }
     n:collectRows()
     local found
     for _index, row in ipairs(n.rows) do

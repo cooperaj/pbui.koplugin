@@ -4,7 +4,7 @@ left in the chapter and the book's own page numbers, as the firmware's; then one
 plugin's own, for KOReader's status bar.
 
 Layout from the firmware's FullScreenSettingsViewPortrait.qml and SettingsSwitcherLine.qml.
-The firmware's four are drawn by the plugin on the reading page (pageoverlay.lua); the book's page
+The firmware's four are drawn by the plugin on the reading page (pagelines.lua); the book's page
 numbers are its page map, greyed out when it has none. KOReader's status bar (its footer,
 with whatever it's set to show in KOReader's own menu) is off unless turned on here. Five
 rows don't fit, so the list scrolls with the finger and has a scroll bar, as the font list
@@ -27,9 +27,9 @@ local dp = Theme.dp
 local DisplayTab = Overlay.withTargets(ScrollList.into {})
 DisplayTab.__index = DisplayTab
 
-local function rows(ui, page)
+local function rows(ui, page_lines)
     local function relayout()
-        if page then page:relayout() end
+        if page_lines then page_lines:relayout() end
     end
     return {
         {
@@ -83,14 +83,14 @@ local function rows(ui, page)
     }
 end
 
---- page: the reading page (pageoverlay.lua), laid out again when its lines change.
-function DisplayTab:new(ui, page)
+--- page_lines: the reading page (pagelines.lua), laid out again when its lines change.
+function DisplayTab:new(ui, page_lines)
     return setmetatable({
         id = "display",
         icon = "ci_fullscreen_txt",
         label = _("Display"),
         ui = ui,
-        items = rows(ui, page),
+        items = rows(ui, page_lines),
     }, self)
 end
 

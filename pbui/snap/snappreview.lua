@@ -42,8 +42,8 @@ local logger = require("logger")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 
 local Annotations = require("pbui/notes/annotations")
-local CheckDialog = require("pbui/widgets/checkdialog")
 local CommonDialog = require("pbui/widgets/commondialog")
+local Dialog = require("pbui/widgets/dialog")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local NoteDialogs = require("pbui/notes/notedialogs")
@@ -52,7 +52,7 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local SnapPreview = CheckDialog:extend {
+local SnapPreview = Dialog:extend {
     name = "pbui_snap_preview",
     -- The screenshot note
     item = nil,
@@ -63,7 +63,7 @@ local BUTTONS_H = 56 -- defaultButtonsHeight, in dp
 function SnapPreview:init()
     -- The crop may be in colour
     self.dithered = true
-    CheckDialog.init(self)
+    Dialog.init(self)
 end
 
 -- The crop, scaled down to fit w x h (never up); nil if it can't be had

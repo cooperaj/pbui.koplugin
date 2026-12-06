@@ -26,8 +26,8 @@ local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Patch = require("pbui/base/patch")
 local PbMessage = require("pbui/widgets/pbmessage")
+local SnapArea = require("pbui/snap/snaparea")
 local SnapNote = require("pbui/snap/snapnote")
-local Snapshot = require("pbui/snap/snapshot")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
@@ -68,7 +68,7 @@ end
 -- A new area at pos, on the page; a tap's is let go at once, grown to its size
 function NoteModeSnap:snapNew(pos, tapped)
     if not pos:intersectWith(self:snapBounds()) then return end
-    local snap = Snapshot.new(self:snapBounds())
+    local snap = SnapArea.new(self:snapBounds())
     snap:start(pos)
     self.snapshot = snap
     -- The page stays as it is under the area: its last picture again at each move
@@ -239,7 +239,7 @@ function NoteModeSnap:editSnapshot(item)
         rect.x = rect.x + now.x - was.x
         rect.y = rect.y + now.y - was.y
     end
-    local snap = Snapshot.new(self:snapBounds())
+    local snap = SnapArea.new(self:snapBounds())
     snap:setRect(self:toScreen(rect))
     snap.editing = item
     self.snapshot = snap

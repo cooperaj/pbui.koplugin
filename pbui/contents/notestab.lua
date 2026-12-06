@@ -22,7 +22,7 @@ screenshot's crop, a dictionary note's senses and context (noterows.lua, which h
 layouts and their captures).
 
 A long press on a row flashes its pressed frame, then opens the firmware's popup beside it
-(`stock-notes-row-menu`), with the firmware's items for its kind (Notes:rowChoices): Add
+(`stock-notes-row-menu`), with the firmware's items for its kind (NotesTab:rowChoices): Add
 comment, Edit and Delete comment, Rename screenshot, Delete note (a screenshot's files with
 it). Rename quote, Edit translated word and Select Multiple are left out (see rowChoices).
 
@@ -42,7 +42,7 @@ low, its start faded when cut short, a line under it, dp(15) in).
 
 The header's text size (NotesFontSizeSettingsPanel.qml, the `stock-notes-textsize`
 capture): Contents' size panel over the header and tabs, its slider one of five sizes
-(Notes.TEXT_SIZES), the list following it; ✓ keeps it, × goes back.
+(NotesTab.TEXT_SIZES), the list following it; ✓ keeps it, × goes back.
 
 Not yet: the saved senses' own ▶ (each opens and closes on the firmware's).
 ]]
@@ -75,13 +75,13 @@ local fd = Theme.fromDesign
 local MAIN_PT = 8 -- GlobalValues.defaultFontSize: the page, whatever the text size
 local FADE = 44 -- appHeaderFadeSize, in dp
 
-local Notes = ScrollList.into {}
-Notes.__index = Notes
+local NotesTab = ScrollList.into {}
+NotesTab.__index = NotesTab
 
 -- The header's text size (NotesFontSizeSettingsPanel.qml): five sizes, in points from its
 -- design pixels (x 72 / 300), for the text and for the line of an open row. The firmware's
 -- first is its default. Kept between books, as its SynchronizedSettings are.
-Notes.TEXT_SIZES = {
+NotesTab.TEXT_SIZES = {
     { main = 7.2, header = 6.24 },
     { main = 7.68, header = 6.72 },
     { main = 8.16, header = 7.2 },
@@ -89,7 +89,7 @@ Notes.TEXT_SIZES = {
     { main = 11.04, header = 9.6 },
 }
 
-function Notes:new(o)
+function NotesTab:new(o)
     o = setmetatable(o, self)
     o.open = {}
     return o
@@ -99,7 +99,7 @@ end
 
 -- What the filter shows: "all", "highlight", "comment" or "dict"; for highlights, a colour
 -- or nil for all of them
-Notes.SORTS = {
+NotesTab.SORTS = {
     { "page_asc", _("By page: 1-99") },
     { "page_desc", _("By page: 99-1") },
     { "newest", _("Newest first") },
@@ -111,14 +111,14 @@ local function group(row)
     return row.kind.group
 end
 
-function Notes:matches(row)
+function NotesTab:matches(row)
     local f = self.filter or "all"
     if f == "all" then return true end
     if group(row) ~= f then return false end
     return not (f == "highlight" and self.filter_color) or row.item.color == self.filter_color
 end
 
-function Notes:collectRows()
+function NotesTab:collectRows()
     local ui = self.ui
     local all = {}
     if ui.annotation and ui.bookmark then
@@ -188,7 +188,7 @@ function Notes:collectRows()
 end
 
 --- Called when the tab is shown: the filter starts at All Notes, as the firmware's
-function Notes:onShown()
+function NotesTab:onShown()
     self.filter, self.filter_color = "all", nil
 end
 
@@ -207,13 +207,13 @@ local MONTHS = {
     "November",
     "December",
 }
-function Notes:free()
+function NotesTab:free()
     for _index, row in ipairs(self.rows or {}) do
         if row.layout then row.layout.free(row) end
     end
 end
 
-function Notes:metrics()
+function NotesTab:metrics()
     local w = self.body.w
     local col_x = dp(24)
     local col_r = w - dp(24) - fd(26)
@@ -235,13 +235,13 @@ function Notes:metrics()
 end
 
 -- A row's height: its line, and when it's open, what its layout shows under it (noterows.lua)
-function Notes:rowHeight(row)
+function NotesTab:rowHeight(row)
     if row.header then return dp(56) end -- listElementHeight
     if not self.open[row.item] then return self.m.header_h end
     return row.layout.height(self, row)
 end
 
-function Notes:layout(body)
+function NotesTab:layout(body)
     self.body = body
     self:free()
     self:collectRows()
@@ -263,7 +263,7 @@ function Notes:layout(body)
     self.scroll.offset = self.scroll:clamp(self.scroll.offset)
 end
 
-function Notes:measure()
+function NotesTab:measure()
     local y = 0
     for _index, row in ipairs(self.rows) do
         row.y = y
@@ -275,7 +275,7 @@ function Notes:measure()
 end
 
 --- After a row opens or closes, or all do: measured again, the list where it was.
-function Notes:refresh()
+function NotesTab:refresh()
     self:measure()
     self.scroll.offset = self.scroll:clamp(self.scroll.offset)
     self.screen:redraw(self.body)
@@ -295,7 +295,7 @@ local function inColour()
 end
 
 -- A note's colour, or nil
-function Notes:barColor(row)
+function NotesTab:barColor(row)
     -- A screenshot without a comment is no highlight: no colour
     if not row.item.drawer then return end
     return self.ui.highlight and self.ui.highlight:getHighlightColor(row.item.color)
@@ -303,7 +303,7 @@ end
 
 -- Whether a note shows a colour bar, for dithered refreshes (Contents:layout), as Book
 -- info's cover: the colour PocketBooks' saturation boost, as the firmware's colours
-function Notes:hasPicture()
+function NotesTab:hasPicture()
     if not inColour() then return false end
     for _index, row in ipairs(self.rows or {}) do
         if row.item and (self:barColor(row) or row.layout.picture) then return true end
@@ -311,7 +311,7 @@ function Notes:hasPicture()
     return false
 end
 
-function Notes:paintBar(bb, row, x, y, h)
+function NotesTab:paintBar(bb, row, x, y, h)
     if not inColour() then return end
     local color = self:barColor(row)
     if not color then return end
@@ -323,7 +323,7 @@ function Notes:paintBar(bb, row, x, y, h)
 end
 
 -- A chapter's heading (the shared controls' SectionHeader)
-function Notes:paintHeading(bb, row, row_y)
+function NotesTab:paintHeading(bb, row, row_y)
     local body = self.body
     local side = dp(15)
     Draw.fill(bb, body.x, row_y, body.w, row.h, Theme.WHITE)
@@ -345,7 +345,7 @@ function Notes:paintHeading(bb, row, row_y)
     Draw.fill(bb, body.x + side, row_y + row.h - 1, w, 1, Theme.BLACK)
 end
 
-function Notes:paintRow(bb, row, row_y)
+function NotesTab:paintRow(bb, row, row_y)
     if row.header then return self:paintHeading(bb, row, row_y) end
     local metrics, body = self.m, self.body
     local body_x = body.x
@@ -403,7 +403,7 @@ function Notes:paintRow(bb, row, row_y)
     else
         line = row.layout.line(row)
     end
-    local sizes = Notes.TEXT_SIZES[self:textSize()]
+    local sizes = NotesTab.TEXT_SIZES[self:textSize()]
     local lface = Theme.facePoints(open and sizes.header or sizes.main)
     local text_widget = TextWidget:new { text = line, face = lface }
     local size = text_widget:getSize()
@@ -453,28 +453,28 @@ end
 
 -- No notes: the firmware's message; some, but none the filter shows: its message, under
 -- its icon (NotesTab.qml's EmptyText)
-function Notes:paintEmpty(bb)
+function NotesTab:paintEmpty(bb)
     if (self.total or 0) > 0 then
-        local f = Notes.FILTERS[self.filter or "all"]
+        local f = NotesTab.FILTERS[self.filter or "all"]
         return ScrollList.paintEmpty(self, bb, f.empty, f.icon)
     end
     ScrollList.paintEmpty(self, bb, _("There are no notes yet."))
 end
 
-function Notes:anyClosed()
+function NotesTab:anyClosed()
     for _index, row in ipairs(self.rows) do
         if row.item and not self.open[row.item] then return true end
     end
     return false
 end
 
-function Notes:buttonText()
+function NotesTab:buttonText()
     if #self.rows == 0 then return nil end
     return self:anyClosed() and _("Expand all") or _("Collapse all")
 end
 
 -- The first row reaching below y (in the content's coordinates): rows run down in order
-function Notes:firstRowBelow(y)
+function NotesTab:firstRowBelow(y)
     local rows = self.rows
     local lo, hi = 1, #rows + 1
     while lo < hi do
@@ -489,7 +489,7 @@ function Notes:firstRowBelow(y)
 end
 
 -- The row under pos and its rect on the screen, if any
-function Notes:rowAt(pos)
+function NotesTab:rowAt(pos)
     local row = self.rows[self:firstRowBelow(pos.y - self.body.y + self.scroll.offset)]
     if not row then return nil end
     local rect = Geom:new {
@@ -501,7 +501,7 @@ function Notes:rowAt(pos)
     if pos:intersectWith(rect) then return row, rect end
 end
 
-function Notes:paintTo(bb)
+function NotesTab:paintTo(bb)
     local body = self.body
     Draw.fill(bb, body.x, body.y, body.w, body.h, Theme.WHITE)
     if #self.rows == 0 then
@@ -522,7 +522,7 @@ end
 --- The control under pos (Overlay.control), if any: Expand all / Collapse all, a page
 --- button, a note's page (going to it), or the note (opening or closing it); the note's
 --- on the tap only.
-function Notes:controlAt(pos)
+function NotesTab:controlAt(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
     local button = self:buttonAt(pos, function()
         local open = self:anyClosed()
@@ -560,7 +560,7 @@ end
 -- The header's buttons -------------------------------------------------------------------
 
 -- The filter's choices: title, icon in the list, icon in the header, message when empty
-Notes.FILTERS = {
+NotesTab.FILTERS = {
     all = { title = _("All Notes"), icon = "note", header = "empik_filter" },
     highlight = {
         title = _("Highlights"),
@@ -589,7 +589,7 @@ Notes.FILTERS = {
 }
 local FILTER_ORDER = { "all", "highlight", "comment", "screenshot", "dict" }
 
-function Notes:colorOf(name)
+function NotesTab:colorOf(name)
     local hl = self.ui.highlight
     return hl and hl:getHighlightColor(name, nil, true) or Theme.BLACK
 end
@@ -600,19 +600,19 @@ local COLOR_NAMES =
 -- The text size ---------------------------------------------------------------------------
 
 --- The text size's step, 1 to 5: one being tried in the header's panel, else the kept one.
-function Notes:textSize()
+function NotesTab:textSize()
     if self.trying_size then return self.trying_size end
     local i = Options.notesTextSize()
-    return math.max(1, math.min(#Notes.TEXT_SIZES, i))
+    return math.max(1, math.min(#NotesTab.TEXT_SIZES, i))
 end
 
-function Notes:mainPt()
-    return Notes.TEXT_SIZES[self:textSize()].main
+function NotesTab:mainPt()
+    return NotesTab.TEXT_SIZES[self:textSize()].main
 end
 
 --- Shows the list at a step (the panel's slider), the list where it was. keep: kept as the
 --- text size from now on (the panel's ✓); nil step: back to the kept one (its ×).
-function Notes:setTextSize(step, keep)
+function NotesTab:setTextSize(step, keep)
     if keep then
         Options.setNotesTextSize(step)
         self.trying_size = nil
@@ -624,8 +624,8 @@ function Notes:setTextSize(step, keep)
 end
 
 --- The header's buttons: filter, sort, text size
-function Notes:headerButtons()
-    local filter = Notes.FILTERS[self.filter or "all"]
+function NotesTab:headerButtons()
+    local filter = NotesTab.FILTERS[self.filter or "all"]
     return {
         {
             id = "filter",
@@ -640,7 +640,7 @@ function Notes:headerButtons()
     }
 end
 
-function Notes:setFilter(filter, color)
+function NotesTab:setFilter(filter, color)
     self.filter, self.filter_color = filter, color
     self.scroll.offset = 0
     self:layout(self.body)
@@ -649,11 +649,11 @@ end
 
 -- The filter popup's choices, each calling closed() before it filters; highlights by
 -- colour in a sublist on colour screens
-function Notes:filterChoices(closed)
+function NotesTab:filterChoices(closed)
     local choices = {}
     local counts = self.counts or { colors = {} }
     for _i, key in ipairs(FILTER_ORDER) do
-        local filter = Notes.FILTERS[key]
+        local filter = NotesTab.FILTERS[key]
         local choice = {
             text = filter.title,
             icon = filter.icon,
@@ -712,7 +712,7 @@ function Notes:filterChoices(closed)
     return choices
 end
 
-function Notes:onHeaderButton(id, rect)
+function NotesTab:onHeaderButton(id, rect)
     if id ~= "filter" and id ~= "sort" then return end
     local function closed()
         self.popup_open = nil
@@ -730,7 +730,7 @@ function Notes:onHeaderButton(id, rect)
     else
         local choices = {}
         local mode = Options.notesSort()
-        for _i, sort in ipairs(Notes.SORTS) do
+        for _i, sort in ipairs(NotesTab.SORTS) do
             table.insert(choices, {
                 text = sort[2],
                 checked = sort[1] == mode,
@@ -753,7 +753,7 @@ function Notes:onHeaderButton(id, rect)
 end
 
 -- A long press on a row: the firmware's popup beside it, with Delete note
-function Notes:onHold(pos)
+function NotesTab:onHold(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     local row, row_rect = self:rowAt(pos)
     if not row or row.header then return end
@@ -782,7 +782,7 @@ end
 -- - a dictionary note's Edit translated word, for the same reason: the word is the
 --   highlighted text (`notes-dict-row-menu`);
 -- - Select Multiple: KOReader has nothing it could act on.
-function Notes:rowChoices(row)
+function NotesTab:rowChoices(row)
     local item, highlight = row.item, self.ui.highlight
     local args = {
         on_done = function()
@@ -813,13 +813,13 @@ function Notes:rowChoices(row)
 end
 
 -- The list made again from the book's notes, and redrawn
-function Notes:reload()
+function NotesTab:reload()
     self:layout(self.body)
     self.screen:redraw(self.body)
 end
 
 -- Rename screenshot: the firmware's input bar with the name, all selected
-function Notes:rename(row)
+function NotesTab:rename(row)
     local item = row.item
     InputBar.rename {
         text = SnapNote.title(item),
@@ -831,7 +831,7 @@ function Notes:rename(row)
 end
 
 -- Delete note: asked first, as everywhere (NoteKinds.askDelete), then the list without it
-function Notes:delete(row)
+function NotesTab:delete(row)
     NoteKinds.askDelete(self.ui.highlight, row.item, {
         on_done = function()
             self.open[row.item] = nil
@@ -840,7 +840,7 @@ function Notes:delete(row)
     })
 end
 
-function Notes:goTo(row)
+function NotesTab:goTo(row)
     local ui = self.ui
     self.screen:onClose()
     if ui.link then ui.link:addCurrentLocationToStack() end
@@ -849,4 +849,4 @@ function Notes:goTo(row)
     ui.bookmark:gotoBookmark(row.item.page)
 end
 
-return Notes
+return NotesTab

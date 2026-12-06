@@ -40,12 +40,12 @@ local _ = require("gettext")
 local Screen = Device.screen
 
 local Annotations = require("pbui/notes/annotations")
-local Book = require("pbui/base/book")
-local BookInfo = require("pbui/contents/bookinfo")
+local BookInfoTab = require("pbui/contents/bookinfotab")
+local BookTitle = require("pbui/base/booktitle")
 local Choice = require("pbui/widgets/choice")
 local Draw = require("pbui/base/draw")
 local InputBar = require("pbui/widgets/inputbar")
-local Notes = require("pbui/contents/notes")
+local NotesTab = require("pbui/contents/notestab")
 local Overlay = require("pbui/base/overlay")
 local RowList = require("pbui/widgets/rowlist")
 local StatusBar = require("pbui/reader/statusbar")
@@ -83,12 +83,12 @@ function Contents:init()
             title = _("Bookmarks"),
             list = self:bookmarksList(),
         },
-        { id = "notes", icon = "note", title = _("Notes"), list = Notes:new { ui = self.ui } },
+        { id = "notes", icon = "note", title = _("Notes"), list = NotesTab:new { ui = self.ui } },
         {
             id = "info",
             icon = "info",
             title = _("Book info"),
-            list = BookInfo:new { ui = self.ui },
+            list = BookInfoTab:new { ui = self.ui },
         },
     }
     for i, t in ipairs(self.tabs) do
@@ -235,7 +235,7 @@ function Contents:paintTo(bb, x, y)
     local header_rect = self.header
     Draw.fill(bb, 0, header_rect.y, w, self.body.y - header_rect.y, Theme.WHITE)
     Draw.icon(bb, self.pressed_back and "back_inv" or "back", self.back_rect)
-    local title = (self.tabs[self.current].title .. " / " .. Book.title(self.ui)):upper()
+    local title = (self.tabs[self.current].title .. " / " .. BookTitle.of(self.ui)):upper()
     local face = Theme.face("body")
     local left = self.back_rect.x + self.back_rect.w
     local right = w - left

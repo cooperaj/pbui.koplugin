@@ -19,7 +19,7 @@ local Patch = require("pbui/base/patch")
 local Theme = require("pbui/base/theme")
 
 local Flag = Widget:extend {
-    page = nil, -- the plugin's Page, for the status bar's height
+    page_lines = nil, -- the plugin's PageLines, for the status bar's height
 }
 
 function Flag:getSize()
@@ -31,7 +31,7 @@ function Flag:paintTo(bb, x, y)
     local size = icon:getSize()
     self.dimen = Geom:new {
         x = x + Screen:getWidth() - Theme.dp(7) - size.w,
-        y = y + self.page:topHeight(),
+        y = y + self.page_lines:topHeight(),
         w = size.w,
         h = size.h,
     }
@@ -44,9 +44,9 @@ function Flag:free() end
 local BookmarkFlag = {}
 
 --- Puts the flag in KOReader's dog-ear. Without the theme's icon, the dog-ear stays.
-function BookmarkFlag.install(dogear, page)
+function BookmarkFlag.install(dogear, page_lines)
     if not dogear or not Icons.widget("bmk_flag") then return end
-    local flag = Flag:new { page = page }
+    local flag = Flag:new { page_lines = page_lines }
     flag.dimen = Geom:new { x = 0, y = 0, w = 0, h = 0 }
     local function use(d)
         if d[1] and d[1] ~= flag then d[1]:free() end

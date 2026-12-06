@@ -59,7 +59,7 @@ return function(d)
     -- The status bar shown: the panel's margins, still the middle ones
     local top_before = c.t_page_margin
     Options.setStatusBar(true)
-    ui.pbui.page:relayout()
+    ui.pbui.page_lines:relayout()
     d.wait(1.5)
     d.check(
         Options.margins(ui) == "middle" and c.t_page_margin ~= top_before,
@@ -70,7 +70,7 @@ return function(d)
             .. ")"
     )
     Options.setStatusBar(false)
-    ui.pbui.page:relayout()
+    ui.pbui.page_lines:relayout()
     d.wait(1.5)
 
     -- Another font: the spacing recomputed for it, still middle
@@ -105,7 +105,7 @@ return function(d)
     )
     -- ...and the status bar shown then doesn't bring a preset back
     Options.setStatusBar(true)
-    ui.pbui.page:relayout()
+    ui.pbui.page_lines:relayout()
     d.wait(1)
     d.check(
         Options.margins(ui) == nil and c.h_page_margins[1] == 12,

@@ -5,7 +5,7 @@ checked against the reader's capture (`contents-info`).
 
 - The cover on the left, dp(197) x dp(297); beside it, dp(15) on, the favourites heart,
   then Title, Author, Series (only for a book in one) and File name: a bold label over the value (a
-  size smaller), with a dotted line under each (spaced to match the capture; see BookInfo:layout).
+  size smaller), with a dotted line under each (spaced to match the capture; BookInfoTab:layout).
   The file name is underlined, with the theme's folder after it; tapping it shows the file in
   KOReader's file browser.
 - dp(18) on, ADDED, SIZE and FORMAT side by side, dp(82) high, between dotted lines, with
@@ -32,7 +32,7 @@ local _ = require("gettext")
 local lfs = require("libs/libkoreader-lfs")
 local util = require("util")
 
-local Book = require("pbui/base/book")
+local BookTitle = require("pbui/base/booktitle")
 local Choice = require("pbui/widgets/choice")
 local DragScroll = require("pbui/widgets/dragscroll")
 local Draw = require("pbui/base/draw")
@@ -45,17 +45,17 @@ local dp = Theme.dp
 local fd = Theme.fromDesign
 local GREY = Blitbuffer.gray(0x80 / 0xFF)
 
-local BookInfo = Overlay.withTargets(ScrollList.into {})
-BookInfo.__index = BookInfo
+local BookInfoTab = Overlay.withTargets(ScrollList.into {})
+BookInfoTab.__index = BookInfoTab
 
 --- ui; screen is set by the Contents screen.
-function BookInfo:new(o)
+function BookInfoTab:new(o)
     return setmetatable(o, self)
 end
 
 -- The book's details ---------------------------------------------------------------------
 
-function BookInfo:details()
+function BookInfoTab:details()
     local ui = self.ui
     local props = ui.doc_props or {}
     local file = ui.document and ui.document.file or ""
@@ -80,7 +80,7 @@ function BookInfo:details()
     local path = file:gsub("^/mnt/ext1/", "Internal memory/"):gsub("^/mnt/ext2/", "SD card/")
     return {
         file = file,
-        title = Book.title(ui),
+        title = BookTitle.of(ui),
         authors = authors,
         series = series,
         path = path,
@@ -91,13 +91,13 @@ function BookInfo:details()
     }
 end
 
-function BookInfo:isFavorite()
+function BookInfoTab:isFavorite()
     local file = self.ui.document and self.ui.document.file
     return file and ReadCollection:isFileInCollection(file, ReadCollection.default_collection_name)
         or false
 end
 
-function BookInfo:toggleFavorite()
+function BookInfoTab:toggleFavorite()
     local file = self.ui.document.file
     local name = ReadCollection.default_collection_name
     if self:isFavorite() then
@@ -108,8 +108,8 @@ function BookInfo:toggleFavorite()
     end
 end
 
--- Text wrapped to a width; freed by BookInfo:free()
-function BookInfo:textBox(text, face, w, opts)
+-- Text wrapped to a width; freed by BookInfoTab:free()
+function BookInfoTab:textBox(text, face, w, opts)
     local text_box = TextBoxWidget:new {
         text = text ~= "" and text or " ",
         face = face,
@@ -121,7 +121,7 @@ function BookInfo:textBox(text, face, w, opts)
     return text_box
 end
 
-function BookInfo:free()
+function BookInfoTab:free()
     for _index, tb in ipairs(self.boxes or {}) do
         tb:free()
     end
@@ -132,7 +132,7 @@ function BookInfo:free()
     end
 end
 
-function BookInfo:layout(body)
+function BookInfoTab:layout(body)
     self.body = body
     self:free()
     local details = self:details()
@@ -230,12 +230,12 @@ function BookInfo:layout(body)
 end
 
 -- Whether there's a cover, for dithered refreshes (Contents:layout)
-function BookInfo:hasPicture()
+function BookInfoTab:hasPicture()
     return self:coverImage() ~= nil
 end
 
 -- The cover, fitted into its box, made once
-function BookInfo:coverImage()
+function BookInfoTab:coverImage()
     if self.cover_bb == nil then
         self.cover_bb = false
         local ok, bb = pcall(function()
@@ -255,7 +255,7 @@ function BookInfo:coverImage()
     return self.cover_bb or nil
 end
 
-function BookInfo:paintField(bb, block, offset_y)
+function BookInfoTab:paintField(bb, block, offset_y)
     block.label:paintTo(bb, self.body.x + block.x, offset_y + block.y)
     local value_y = offset_y + block.value_y
     block.value:paintTo(bb, self.body.x + block.x, value_y)
@@ -299,7 +299,7 @@ function BookInfo:paintField(bb, block, offset_y)
     end
 end
 
-function BookInfo:paintCells(bb, block, offset_y)
+function BookInfoTab:paintCells(bb, block, offset_y)
     local x, y = self.body.x + block.x, offset_y + block.y
     Draw.dottedLine(bb, x, y, block.w, Theme.BLACK)
     Draw.dottedLine(bb, x, y + block.h - Theme.line, block.w, Theme.BLACK)
@@ -331,7 +331,7 @@ function BookInfo:paintCells(bb, block, offset_y)
     end
 end
 
-function BookInfo:paintButton(bb)
+function BookInfoTab:paintButton(bb)
     local body = self.body
     local button_h = fd(105)
     local w = dp(384)
@@ -365,7 +365,7 @@ function BookInfo:paintButton(bb)
     end
 end
 
-function BookInfo:paintTo(bb)
+function BookInfoTab:paintTo(bb)
     local body = self.body
     Draw.fill(bb, body.x, body.y, body.w, body.h, Theme.WHITE)
     local offset_y = body.y - self.scroll.offset
@@ -417,7 +417,7 @@ end
 -- What a tap takes, as painted (the rects follow the scroll), in the order they're tried:
 -- CHOOSE ACTION, then what shows no press, as the firmware's: the heart and the file name
 -- (its text, then its folder icon). The page buttons come between, in controlAt.
-function BookInfo:layoutTargets()
+function BookInfoTab:layoutTargets()
     local function plain(rect, action)
         return rect and { rect = rect, plain = true, action = action }
     end
@@ -454,7 +454,7 @@ end
 -- CHOOSE ACTION's menu: in the firmware's reader, only Add to Collection. It's KOReader's
 -- collections, through the same "Collections…" its file browser offers, so adding and
 -- removing work as they do there; the heart is redrawn after, favorites being one of them.
-function BookInfo:chooseAction()
+function BookInfoTab:chooseAction()
     local collections = self.ui.collections
     local file = self.d.file
     -- The button unpressed on screen first: the menu fades what's on the screen as it opens
@@ -474,16 +474,16 @@ function BookInfo:chooseAction()
 end
 
 --- The control under pos (Overlay.control), if any: CHOOSE ACTION or a page button.
-function BookInfo:controlAt(pos)
+function BookInfoTab:controlAt(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
     return Overlay.controlAt(self, pos) or self:pagerAt(pos)
 end
 
 -- A tap on what shows no press (the heart, the file name), once controlAt has had its say
-function BookInfo:onTap(pos)
+function BookInfoTab:onTap(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
     local t = self:targetAt(pos)
     if t and t.plain then t.action(pos) end
 end
 
-return BookInfo
+return BookInfoTab

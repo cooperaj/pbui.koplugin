@@ -17,7 +17,7 @@ local Screen = Device.screen
 local Draw = require("pbui/base/draw")
 local Overlay = require("pbui/base/overlay")
 
-local CheckDialog = Overlay:extend {
+local Dialog = Overlay:extend {
     -- Where the fade starts (under a toolbar)
     fade_top = 0,
     -- Called with the box's state each time it's ticked or unticked
@@ -26,7 +26,7 @@ local CheckDialog = Overlay:extend {
     on_close = nil,
 }
 
-function CheckDialog:init()
+function Dialog:init()
     local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
     self:keys { Close = "Back" }
@@ -37,15 +37,15 @@ function CheckDialog:init()
 end
 
 --- What a tap takes, in the order they're tried (none by default: a subclass's own onTap)
-function CheckDialog:layoutTargets() end
+function Dialog:layoutTargets() end
 
 --- A tap on none of the targets does nothing
-function CheckDialog:onTapElse()
+function Dialog:onTapElse()
     return true
 end
 
 --- The target for ×, which shows a press; hit, if there is one, is the area that takes the tap
-function CheckDialog:closeTarget(hit)
+function Dialog:closeTarget(hit)
     return {
         id = "close",
         rect = self:abs(self.close_rel),
@@ -57,7 +57,7 @@ function CheckDialog:closeTarget(hit)
 end
 
 --- The target for the box (and its text): ticks and unticks it, showing no press
-function CheckDialog:checkTarget()
+function Dialog:checkTarget()
     return {
         rect = self:abs(self.check_rel),
         plain = true,
@@ -68,38 +68,38 @@ function CheckDialog:checkTarget()
 end
 
 --- A rect relative to the dialog, on the screen.
-function CheckDialog:abs(r)
+function Dialog:abs(r)
     local d = self.dialog
     return Geom:new { x = d.x + r.x, y = d.y + r.y, w = r.w, h = r.h }
 end
 
-function CheckDialog:show()
+function Dialog:show()
     -- The page faded under it at once: opened plain, whatever colour is in the refresh
     self:showOver { faded = true }
 end
 
 -- The page faded, at the first paint only (later ones are of the dialog's own parts)
-function CheckDialog:paintFade(bb)
+function Dialog:paintFade(bb)
     if self.faded then return end
     Draw.lighten(bb, 0, self.fade_top, self.dimen.w, self.dimen.h - self.fade_top, 0.5)
     self.faded = true
 end
 
-function CheckDialog:paintClose(bb)
+function Dialog:paintClose(bb)
     Draw.icon(bb, self.pressed == "close" and "close_inv" or "close", self:abs(self.close_rel))
 end
 
 --- Ticks or unticks the box, and redraws it.
-function CheckDialog:toggleCheck()
+function Dialog:toggleCheck()
     self.checked = not self.checked
     if self.on_check then self.on_check(self.checked) end
     UIManager:setDirty(self, "ui", self:abs(self.check_rel))
     return true
 end
 
-function CheckDialog:freeContent() end
+function Dialog:freeContent() end
 
-function CheckDialog:onClose()
+function Dialog:onClose()
     if self.closed then return true end
     self.closed = true
     UIManager:close(self, "ui")
@@ -108,4 +108,4 @@ function CheckDialog:onClose()
     return true
 end
 
-return CheckDialog
+return Dialog

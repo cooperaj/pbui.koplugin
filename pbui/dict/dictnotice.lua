@@ -14,14 +14,14 @@ local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local _ = require("gettext")
 
-local CheckDialog = require("pbui/widgets/checkdialog")
+local Dialog = require("pbui/widgets/dialog")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local DictNotice = CheckDialog:extend {
+local DictNotice = Dialog:extend {
     name = "pbui_dict_notice",
 }
 

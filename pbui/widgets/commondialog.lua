@@ -18,14 +18,14 @@ local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 
 local ButtonRow = require("pbui/widgets/buttonrow")
-local CheckDialog = require("pbui/widgets/checkdialog")
+local Dialog = require("pbui/widgets/dialog")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local CommonDialog = CheckDialog:extend {
+local CommonDialog = Dialog:extend {
     name = "pbui_common_dialog",
     title = nil,
     text = nil,

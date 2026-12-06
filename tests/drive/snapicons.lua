@@ -168,8 +168,8 @@ return function(d)
     d.check(iconFor(item) == nil, "none on another page")
 
     -- On the notes tab
-    local Notes = require("pbui/contents/notes")
-    local tab = Notes:new { ui = ui }
+    local NotesTab = require("pbui/contents/notestab")
+    local tab = NotesTab:new { ui = ui }
     tab:collectRows()
     local listed = false
     for _index, row in ipairs(tab.rows or {}) do

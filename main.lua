@@ -34,7 +34,7 @@ local NetAgent = require("pbui/device/netagent")
 local NoteIcons = require("pbui/notes/noteicons")
 local NoteMode = require("pbui/notes/notemode")
 local Options = require("pbui/base/options")
-local PageOverlay = require("pbui/reader/pageoverlay")
+local PageLines = require("pbui/reader/pagelines")
 local PageTab = require("pbui/sheet/pagetab")
 local Panel = require("pbui/reader/panel")
 local Patch = require("pbui/base/patch")
@@ -75,13 +75,13 @@ function PBUI:init()
     self.open_panel = function(close)
         self:showPanel(close)
     end
-    self.page = PageOverlay:new {
+    self.page_lines = PageLines:new {
         ui = self.ui,
         open_panel = self.open_panel,
     }
     if self.ui.view then
-        self.ui.view:registerViewModule("pbui_page", self.page)
-        BookmarkFlag.install(self.ui.view.dogear, self.page)
+        self.ui.view:registerViewModule("pbui_page", self.page_lines)
+        BookmarkFlag.install(self.ui.view.dogear, self.page_lines)
     end
     -- The Contents screen, for note mode however it's entered (its notes list)
     self.state.open_contents = function(tab)
@@ -100,14 +100,14 @@ function PBUI:init()
     -- Before the book is first laid out, which happens once every module has read its
     -- settings: room for the page's lines, and KOReader's status bar hidden unless the
     -- Display tab shows it
-    self.page:hookMargins()
+    self.page_lines:hookMargins()
     -- Coloured highlights as the firmware shows them: day-mode colour in night mode, and the
     -- HQ colour refresh. Before FastBlit, whose stand-in it then gets
     HighlightColor.install()
     Selection.install(self.ui)
     Dictionary.install(self.ui)
     Search.install(self.ui)
-    JumpBack.install(self.ui, self.page)
+    JumpBack.install(self.ui, self.page_lines)
     Keyboard.install()
     FastBlit.install()
     -- KOReader's per-pixel drawing kept compiled: undoes LuaJIT blacklisting its helpers
@@ -292,7 +292,7 @@ function PBUI:onReaderReady()
     self:registerZones()
     -- Once every plugin is in, the Gestures plugin among them
     LightGestures.install(self.ui)
-    self.page:applyStatusBarSetting()
+    self.page_lines:applyStatusBarSetting()
     -- A book opening, as a wake: its progress pulled, what was queued sent (wakesync.lua)
     WakeSync.onBookOpen(self.ui)
     -- The firmware's fonts need KOReader's system fonts setting: offered once a start
@@ -303,7 +303,7 @@ function PBUI:onCloseDocument()
     WakeSync.onCloseDocument()
     NoteMode.exit(self.ui)
     A2.finish()
-    self.page:free()
+    self.page_lines:free()
 end
 
 -- Never asleep in A2 (see a2.lua), nor with a wake sync's Wi-Fi on
@@ -328,18 +328,18 @@ end
 function PBUI:checkWifiSwitch()
     if not NetAgent.available() then return end
     NetAgent.checkSwitch(function()
-        self.page:repaintStatusBar()
+        self.page_lines:repaintStatusBar()
     end)
 end
 
 -- The status bar's Wi-Fi icon follows them. Logged (debug) as some don't come from KOReader
 function PBUI:onNetworkConnected()
     logger.dbg("pbui: network connected")
-    self.page:repaintStatusBar()
+    self.page_lines:repaintStatusBar()
 end
 function PBUI:onNetworkDisconnected()
     logger.dbg("pbui: network disconnected")
-    self.page:repaintStatusBar()
+    self.page_lines:repaintStatusBar()
 end
 
 function PBUI:onSetDimensions()
@@ -349,7 +349,7 @@ function PBUI:onSetDimensions()
         self.menu = nil
     end
     self:registerZones()
-    self.page:applyStatusBarSetting()
+    self.page_lines:applyStatusBarSetting()
     -- The margin presets are in parts of the screen's width
     Options.refreshPresets(self.ui)
     -- The Rotate sheet stays open as the screen turns
@@ -413,7 +413,8 @@ function PBUI:showSheet(kind)
     if kind == "rotate" then
         tabs = { RotateTab:new(self.ui) }
     else
-        tabs = { PageTab:new(self.ui), FontTab:new(self.ui), DisplayTab:new(self.ui, self.page) }
+        tabs =
+            { PageTab:new(self.ui), FontTab:new(self.ui), DisplayTab:new(self.ui, self.page_lines) }
     end
     self.sheet = Sheet:new {
         ui = self.ui,

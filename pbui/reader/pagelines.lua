@@ -37,11 +37,11 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
-local PageOverlay = {}
-PageOverlay.__index = PageOverlay
+local PageLines = {}
+PageLines.__index = PageLines
 
 --- ui: the ReaderUI. open_panel: opens the system panel.
-function PageOverlay:new(o)
+function PageLines:new(o)
     o = setmetatable(o, self)
     o.tickClock = function()
         o:onClockTick()
@@ -51,18 +51,18 @@ end
 
 -- Sizes ---------------------------------------------------------------------------------
 
-function PageOverlay:topHeight()
+function PageLines:topHeight()
     if not Options.statusBar() then return 0 end
     return Theme.status_bar_height + Theme.line
 end
 
-function PageOverlay:bottomHeight()
+function PageLines:bottomHeight()
     if not (Options.pages() or Options.pagesLeft()) then return 0 end
     return Theme.pager_height
 end
 
 -- KOReader's footer, when it's shown, keeps the very bottom
-function PageOverlay:koreaderFooterHeight()
+function PageLines:koreaderFooterHeight()
     local view = self.ui.view
     if view and view.footer_visible and view.footer then return view.footer:getHeight() end
     return 0
@@ -71,7 +71,7 @@ end
 -- The margins ---------------------------------------------------------------------------
 
 --- From now on, the book's margins leave room for the lines. Once, before it's laid out.
-function PageOverlay:hookMargins()
+function PageLines:hookMargins()
     local doc = self.ui.document
     if not self.ui.rolling or not doc or not doc.setPageMargins then return end
     self.hooked = true
@@ -81,7 +81,7 @@ function PageOverlay:hookMargins()
 end
 
 --- After a Display switch: the book laid out again for the lines, and redrawn.
-function PageOverlay:relayout()
+function PageLines:relayout()
     self:applyStatusBarSetting()
     -- The margin presets depend on these lines: one in effect is set again, which lays
     -- the book out itself
@@ -94,7 +94,7 @@ function PageOverlay:relayout()
 end
 
 -- The counter, and its total: the book's own page numbers when it has them and they're on
-function PageOverlay:counter()
+function PageLines:counter()
     local ui = self.ui
     if Options.pageLabels(ui) then
         local label = ui.pagemap:getCurrentPageLabel(true)
@@ -104,7 +104,7 @@ function PageOverlay:counter()
     return tostring(ui:getCurrentPage()), tostring(ui.document:getPageCount())
 end
 
-function PageOverlay:pagesLeftText()
+function PageLines:pagesLeftText()
     local ui = self.ui
     local page = ui:getCurrentPage()
     local left = ui.toc and ui.toc:getChapterPagesLeft(page)
@@ -128,7 +128,7 @@ local function textAt(bb, text, face, center_x, bottom, align)
     return size
 end
 
-function PageOverlay:paintPager(bb, x, y, w, h)
+function PageLines:paintPager(bb, x, y, w, h)
     local pages, left = Options.pages(), Options.pagesLeft()
     if not (pages or left) then return end
     local strip_h = Theme.pager_height
@@ -161,7 +161,7 @@ function PageOverlay:paintPager(bb, x, y, w, h)
     end
 end
 
-function PageOverlay:paintTo(bb, x, y)
+function PageLines:paintTo(bb, x, y)
     local w, h = Screen:getWidth(), Screen:getHeight()
     if Options.statusBar() then
         if not self.status_bar or self.status_bar.width ~= w then
@@ -174,12 +174,12 @@ end
 
 -- The status bar's taps and clock -------------------------------------------------------
 
-function PageOverlay:statusBarRect()
+function PageLines:statusBarRect()
     return Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = self:topHeight() }
 end
 
 --- Registers or removes the bar's tap zone and clock to match the setting.
-function PageOverlay:applyStatusBarSetting()
+function PageLines:applyStatusBarSetting()
     local ui = self.ui
     if Options.statusBar() then
         local h = self:topHeight()
@@ -215,7 +215,7 @@ end
 
 -- The bar's handle as a hit area, from the screen's top down to its bottom (the tap zone
 -- starts there): made once for a screen width, half open (Overlay.halfOpen).
-function PageOverlay:handleHit()
+function PageLines:handleHit()
     local w = Screen:getWidth()
     if not self.handle_hit or self.handle_hit_width ~= w then
         local bar = self.status_bar
@@ -229,25 +229,25 @@ function PageOverlay:handleHit()
     return self.handle_hit
 end
 
-function PageOverlay:onStatusBarTap(ges)
+function PageLines:onStatusBarTap(ges)
     if ges.pos:intersectWith(self:handleHit()) and self.open_panel then self.open_panel() end
     return true
 end
 
 -- At the start of the next minute
-function PageOverlay:scheduleClock()
+function PageLines:scheduleClock()
     UIManager:unschedule(self.tickClock)
     local now = os.time()
     UIManager:scheduleIn(60 - now % 60 + 0.5, self.tickClock)
 end
 
-function PageOverlay:onClockTick()
+function PageLines:onClockTick()
     self:repaintStatusBar()
     self:scheduleClock()
 end
 
 --- Repaints the status bar alone (the clock, the Wi-Fi icon)
-function PageOverlay:repaintStatusBar()
+function PageLines:repaintStatusBar()
     if not Options.statusBar() then return end
     local view = self.ui.view
     if view and view.dialog then
@@ -257,8 +257,8 @@ function PageOverlay:repaintStatusBar()
     end
 end
 
-function PageOverlay:free()
+function PageLines:free()
     UIManager:unschedule(self.tickClock)
 end
 
-return PageOverlay
+return PageLines

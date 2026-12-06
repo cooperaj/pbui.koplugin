@@ -18,7 +18,7 @@ A layout has line(row), the text on the row's line, and dated, true for the note
 there instead while the row is open; height(list, row), the row's
 height open (the line's included); paint(list, bb, row, x, y), what's under the line, the
 row at (x, y); free(row), what it made for the row; and picture, true if the row shows an
-image (the list's dithered refreshes, Notes:hasPicture). `list` is the Notes list: its
+image (the list's dithered refreshes, NotesTab:hasPicture). `list` is the Notes list: its
 metrics (list.m), text size (list:mainPt()) and body.
 ]]
 

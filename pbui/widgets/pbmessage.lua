@@ -67,7 +67,7 @@ local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 
 local ButtonRow = require("pbui/widgets/buttonrow")
-local CheckDialog = require("pbui/widgets/checkdialog")
+local Dialog = require("pbui/widgets/dialog")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Options = require("pbui/base/options")
@@ -130,7 +130,7 @@ function Parts:free() end
 
 -- What they all are: the fade, the box at the bottom, the icon and the text --------------
 
-local Message = CheckDialog:extend {
+local Message = Dialog:extend {
     text = nil,
     parts = nil,
     icon = "icon_question",
@@ -200,7 +200,7 @@ local Timed = Message:extend {
 }
 
 function Timed:init()
-    CheckDialog.init(self)
+    Dialog.init(self)
     self.autohide = function()
         self:onClose()
     end
@@ -219,7 +219,7 @@ end
 
 function Timed:onClose()
     UIManager:unschedule(self.autohide)
-    return CheckDialog.onClose(self)
+    return Dialog.onClose(self)
 end
 
 -- Two buttons along the bottom: cancel on the left, the action on the right --------------
@@ -229,7 +229,7 @@ local Ask = Message:extend {
 }
 
 function Ask:init()
-    CheckDialog.init(self)
+    Dialog.init(self)
     self:keys { Cancel = "Back" }
 end
 

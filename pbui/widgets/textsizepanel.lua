@@ -14,7 +14,7 @@ local _ = require("gettext")
 
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
-local Notes = require("pbui/contents/notes")
+local NotesTab = require("pbui/contents/notestab")
 local Overlay = require("pbui/base/overlay")
 local Slider = require("pbui/widgets/slider")
 local Theme = require("pbui/base/theme")
@@ -57,7 +57,7 @@ function TextSizePanel:layout()
         pointer = "fw2_slider_icon",
         dot = fd(10),
         thin = math.floor(dp(1.6) + 0.5),
-        steps = #Notes.TEXT_SIZES - 1,
+        steps = #NotesTab.TEXT_SIZES - 1,
         rect = Geom:new {},
     }
     local ph = slider.pointer_size.h
@@ -122,7 +122,7 @@ function TextSizePanel:stepAt(x)
 end
 
 function TextSizePanel:trySize(step)
-    step = math.max(1, math.min(#Notes.TEXT_SIZES, step))
+    step = math.max(1, math.min(#NotesTab.TEXT_SIZES, step))
     if step == self.list:textSize() then return end
     self.list:setTextSize(step)
     self.screen:redraw(self.row)

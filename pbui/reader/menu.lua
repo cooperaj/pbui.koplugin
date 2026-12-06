@@ -19,7 +19,7 @@ local logger = require("logger")
 local Screen = Device.screen
 
 local A2 = require("pbui/device/a2")
-local Book = require("pbui/base/book")
+local BookTitle = require("pbui/base/booktitle")
 local Draw = require("pbui/base/draw")
 local Overlay = require("pbui/base/overlay")
 local Slider = require("pbui/widgets/slider")
@@ -233,7 +233,7 @@ function Menu:paintTop(bb)
         end
         Draw.icon(bb, name, button.rect)
     end
-    local title = Book.title(self.ui)
+    local title = BookTitle.of(self.ui)
     local tr = self.title_rect
     Draw.text(bb, title, Theme.face("body"), tr)
     -- Pressed, the firmware's TextButton: white on black across the toolbar's height

@@ -20,7 +20,7 @@ return function(d)
         return r.x + r.w / 2, r.y + r.h / 2
     end
     local function Notes_empty(n)
-        return require("pbui/contents/notes").FILTERS[n.filter].empty
+        return require("pbui/contents/notestab").FILTERS[n.filter].empty
     end
     local ui = d.reader()
     for i = #ui.annotation.annotations, 1, -1 do
