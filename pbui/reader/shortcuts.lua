@@ -17,6 +17,7 @@ local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 
+local NetworkMgr = require("ui/network/manager")
 local Sync = require("pbui/device/sync")
 
 local Shortcuts = {}
@@ -31,7 +32,7 @@ Shortcuts.all = {
             return Device:hasWifiToggle()
         end,
         state = function()
-            return require("ui/network/manager"):isWifiOn()
+            return NetworkMgr:isWifiOn()
         end,
         run = function()
             UIManager:broadcastEvent(Event:new("ToggleWifi"))

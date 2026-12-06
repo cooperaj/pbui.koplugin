@@ -28,6 +28,7 @@ local time = require("ui/time")
 local Screen = Device.screen
 
 local Draw = require("pbui/base/draw")
+local Event = require("ui/event")
 local Icons = require("pbui/base/icons")
 local Options = require("pbui/base/options")
 local Patch = require("pbui/base/patch")
@@ -189,7 +190,7 @@ function JumpBack.onTap(ui, ges)
         if which == "back" then
             local place = state.anchor
             JumpBack.forget(ui)
-            if place then ui:handleEvent(require("ui/event"):new("RestoreBookLocation", place)) end
+            if place then ui:handleEvent(Event:new("RestoreBookLocation", place)) end
         else
             JumpBack.forget(ui, true)
         end

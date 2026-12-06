@@ -14,6 +14,7 @@ local Font = require("ui/font")
 local Geom = require("ui/geometry")
 local InkView = require("pbui/base/inkview")
 local Screen = Device.screen
+local TextWidget = require("ui/widget/textwidget")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 
@@ -140,7 +141,6 @@ local line_heights = {}
 function Theme.faceLineHeight(face)
     local h = line_heights[face]
     if not h then
-        local TextWidget = require("ui/widget/textwidget")
         local tw = TextWidget:new { text = "Ag", face = face }
         h = tw:getSize().h
         tw:free()

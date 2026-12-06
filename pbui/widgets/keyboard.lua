@@ -63,8 +63,11 @@ local GLOBE, ENTER, SYM, SPACE = "🌐", "⮠", "⌥", "_"
 -- The firmware's key to its second symbols page (keyboard_en.lua)
 local SYMBOLS2 = "=\\<"
 
+local InputText = require("ui/widget/inputtext")
 local KeyboardEn = require("pbui/widgets/keyboarden")
+local Language = require("ui/language")
 local Patch = require("pbui/base/patch")
+local VirtualKeyboard = require("ui/widget/virtualkeyboard")
 -- Where KOReader requires its layouts from: the firmware's English is put there, under a
 -- name of its own, for keyboards to load in place of KOReader's
 local STOCK_EN = "pbui_en_keyboard"
@@ -138,7 +141,6 @@ local function look(key)
     elseif label == SYM and kb.symbolmode_keys[label] ~= nil then
         return { text = kb.symbolmode and "ABC" or "?123", face = Theme.face("body") }
     elseif label == SPACE and key.key == " " then
-        local Language = require("ui/language")
         local name =
             Language:getLanguageName(G_reader_settings:readSetting("keyboard_layout") or "en")
         return { text = name, face = Theme.face("body"), color = SPACE_TEXT }
@@ -401,7 +403,6 @@ local function anyPressed(kb)
 end
 
 function Keyboard.install()
-    local VirtualKeyboard = require("ui/widget/virtualkeyboard")
     -- Done already (addKeys is the last to be wrapped, below): its class is no longer
     -- found in the wrapper, as it was in KOReader's own
     if Patch.original(VirtualKeyboard, "addKeys") then return end
@@ -413,7 +414,6 @@ function Keyboard.install()
     patchKeyClass(VirtualKey)
 
     -- The text, as it's typed, refreshed fast; its first drawing is the dialog's own
-    local InputText = require("ui/widget/inputtext")
     Patch.wrap(InputText, "initTextBox", function(original, it, ...)
         if it._frame and it.keyboard and it.keyboard.pbui_styled then
             return asFast(original, it, ...)

@@ -18,6 +18,8 @@ local Contents = require("pbui/contents/contents")
 local DictMode = require("pbui/dict/dictmode")
 local Dictionary = require("pbui/dict/dictionary")
 local DisplayTab = require("pbui/sheet/displaytab")
+local DocSettings = require("docsettings")
+local Event = require("ui/event")
 local FastBlit = require("pbui/device/fastblit")
 local FirstPaint = require("pbui/device/firstpaint")
 local FontTab = require("pbui/sheet/fonttab")
@@ -274,7 +276,7 @@ end
 -- rendering, the page drawn cut off against the new margins until they changed again.
 function PBUI:onReadSettings(config)
     local doc = self.ui.document
-    local opened_before = doc and doc.file and require("docsettings"):hasSidecarFile(doc.file)
+    local opened_before = doc and doc.file and DocSettings:hasSidecarFile(doc.file)
     self:startPresets(config, opened_before)
 end
 
@@ -303,7 +305,7 @@ function PBUI:takeMenuGestures()
     Patch.replace(menu, "onSwipeShowMenu", function(m, ges)
         if m.activation_menu == "tap" or ges.direction ~= "south" then return end
         open()
-        ui:handleEvent(require("ui/event"):new("HandledAsSwipe")) -- cancel any pan scroll made
+        ui:handleEvent(Event:new("HandledAsSwipe")) -- cancel any pan scroll made
         return true
     end)
 end

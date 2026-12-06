@@ -34,6 +34,7 @@ local _ = require("gettext")
 
 local Draw = require("pbui/base/draw")
 local InputBar = require("pbui/widgets/inputbar")
+local Notification = require("ui/widget/notification")
 local Overlay = require("pbui/base/overlay")
 local Patch = require("pbui/base/patch")
 local Theme = require("pbui/base/theme")
@@ -229,7 +230,6 @@ local function stepMatch(ui, step)
     local m = ui.pbui.state.search
     local index = m.current + step
     if index < 1 or index > #m.results then
-        local Notification = require("ui/widget/notification")
         UIManager:show(Notification:new {
             text = step < 0 and _("No results on preceding pages")
                 or _("No results on following pages"),

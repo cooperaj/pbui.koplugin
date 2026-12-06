@@ -20,6 +20,10 @@ asks again on each Resume, and the status bar's Wi-Fi icon reads it.
 
 local Device = require("device")
 local UIManager = require("ui/uimanager")
+local bit = require("bit")
+local ffi = require("ffi")
+local lfs = require("libs/libkoreader-lfs")
+local logger = require("logger")
 local time = require("ui/time")
 
 local NetAgent = {
@@ -43,7 +47,7 @@ function NetAgent.available()
     if available == nil then
         available = Device:isPocketBook()
             and Device:hasWifiToggle()
-            and require("libs/libkoreader-lfs").attributes(PATH, "mode") == "file"
+            and lfs.attributes(PATH, "mode") == "file"
     end
     return available
 end
@@ -85,7 +89,7 @@ function NetAgent.checkSwitch(callback)
             return
         end
         if on ~= nil then known = on end
-        require("logger").dbg(
+        logger.dbg(
             "pbui: netagent: the panel's Wi-Fi is",
             on == nil and "unknown (no answer)" or on and "on" or "off"
         )
@@ -111,8 +115,9 @@ end
 
 --- Connected
 function NetAgent.linked()
-    local C = require("ffi").C
-    return require("bit").band(require("ffi/inkview").QueryNetwork(), C.NET_CONNECTED) ~= 0
+    local C = ffi.C
+    -- Device-only: ffi/inkview is the PocketBook firmware's library, not in the emulator
+    return bit.band(require("ffi/inkview").QueryNetwork(), C.NET_CONNECTED) ~= 0
 end
 
 --- Drops the connection; the radio goes back to the firmware's idle, the switch as it was

@@ -23,6 +23,10 @@ At apply() time only KOReader's own modules can be required: the plugin's folder
 package.path.
 ]]
 
+local DataStorage = require("datastorage")
+local Device = require("device")
+local UIManager = require("ui/uimanager")
+local _ = require("gettext")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 
@@ -35,7 +39,7 @@ local FirstPaint = {
 
 --- Whether this device has it (tests replace it)
 function FirstPaint.available()
-    return require("device"):isPocketBook()
+    return Device:isPocketBook()
 end
 
 function FirstPaint.enabled()
@@ -48,7 +52,7 @@ local function pluginDisabled()
 end
 
 local function stubPath()
-    return require("datastorage"):getPatchesDir() .. "/" .. FirstPaint.stub_name
+    return DataStorage:getPatchesDir() .. "/" .. FirstPaint.stub_name
 end
 
 local function stubSource(plugin_path)
@@ -86,7 +90,7 @@ function FirstPaint.sync(plugin_path)
     if lfs.attributes(path .. ".disabled", "mode") then return end -- patch management's
     local source = stubSource(plugin_path)
     if readFile(path) == source then return end
-    local dir = require("datastorage"):getPatchesDir()
+    local dir = DataStorage:getPatchesDir()
     if lfs.attributes(dir, "mode") ~= "directory" then lfs.mkdir(dir) end
     local f = io.open(path, "w")
     if not f then
@@ -119,7 +123,6 @@ function FirstPaint.apply()
         f:close()
     end
 
-    local UIManager = require("ui/uimanager")
     local orig = UIManager.forceRePaint
     local skipped = false
     local function skipFirst(...)
@@ -136,7 +139,6 @@ end
 --- The setting, for pbui's settings list (menuitems.lua: Tools > PocketBook UI);
 --- plugin_path: the plugin's folder, for the stub
 function FirstPaint.setting(plugin_path)
-    local _ = require("gettext")
     return {
         id = "keep_boot_page",
         text = _("Keep the page on screen as KOReader starts"),

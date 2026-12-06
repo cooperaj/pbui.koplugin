@@ -16,6 +16,7 @@ connects, which the wake sync (wakesync.lua) relies on.
 ]]
 
 local Event = require("ui/event")
+local NetworkMgr = require("ui/network/manager")
 
 local Sync = {}
 
@@ -98,7 +99,6 @@ end
 function Sync.run(ui)
     local providers = Sync.available(ui)
     if #providers == 0 then return end
-    local NetworkMgr = require("ui/network/manager")
     NetworkMgr:runWhenConnected(function()
         for _i, p in ipairs(providers) do
             ui:handleEvent(p.event())

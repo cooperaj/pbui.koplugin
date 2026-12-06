@@ -43,6 +43,7 @@ local Options = require("pbui/base/options")
 local Patch = require("pbui/base/patch")
 local PbMessage = require("pbui/widgets/pbmessage")
 local Selection = require("pbui/notes/selection")
+local Translator = require("ui/translator")
 
 local Dictionary = {}
 
@@ -182,7 +183,7 @@ local function more(ui, panel)
         {
             text = _("Translate"),
             callback = function()
-                require("ui/translator"):showTranslation(word, true)
+                Translator:showTranslation(word, true)
             end,
         },
         {

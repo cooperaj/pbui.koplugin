@@ -38,6 +38,7 @@ local _ = require("gettext")
 
 local Annotations = require("pbui/notes/annotations")
 local Choice = require("pbui/widgets/choice")
+local Device = require("device")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local NoteEdit = require("pbui/notes/noteedit")
@@ -207,7 +208,7 @@ end
 -- The icon pressed, then, on the next tick, drawn back and the action: the dialog or menu
 -- it opens refreshes the screen, the icon unpressed with it
 local function press(note, action)
-    local bb = require("device").screen.bb
+    local bb = Device.screen.bb
     local r = note.inner
     -- What's there kept, to put back exactly (the icons are partly transparent)
     local kept = Draw.buffer(r.w, r.h, bb)

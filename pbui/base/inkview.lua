@@ -8,6 +8,7 @@ once. The result is kept per feature.
 ]]
 
 local Device = require("device")
+local ffi = require("ffi")
 local logger = require("logger")
 
 local InkView = {}
@@ -20,7 +21,7 @@ function InkView.load(feature, cdef, symbols)
     lib = false
     if Device:isPocketBook() then
         local ok, res = pcall(function()
-            local ffi = require("ffi")
+            -- Device-only: ffi/inkview is the PocketBook firmware's library, not in the emulator
             local iv = require("ffi/inkview")
             ffi.cdef(cdef)
             for _i, name in ipairs(symbols) do

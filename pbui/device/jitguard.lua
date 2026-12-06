@@ -24,7 +24,9 @@ back.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local InfoMessage = require("ui/widget/infomessage")
 local Patch = require("pbui/base/patch")
+local UIManager = require("ui/uimanager")
 local bit = require("bit")
 local jutil = require("jit.util")
 local logger = require("logger")
@@ -258,9 +260,7 @@ function JitGuard.check()
         "s on"
     )
     if JitGuard.NOTIFY then
-        local UIManager = require("ui/uimanager")
         UIManager:nextTick(function()
-            local InfoMessage = require("ui/widget/infomessage")
             UIManager:show(InfoMessage:new {
                 text = "pbui JitGuard healed: " .. table.concat(list, ", ") .. "\n" .. os.date(
                     "%H:%M:%S"
@@ -274,7 +274,6 @@ end
 
 --- Checks before each repaint that has something to paint or refresh, once
 function JitGuard.install()
-    local UIManager = require("ui/uimanager")
     Patch.wrap(UIManager, "_repaint", function(original, um, ...)
         if next(um._dirty) or um._refresh_stack[1] then JitGuard.check() end
         return original(um, ...)

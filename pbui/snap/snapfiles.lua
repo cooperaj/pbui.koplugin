@@ -17,6 +17,7 @@ file name, rect = the area in the image's pixels, ... }.
 local DataStorage = require("datastorage")
 local Device = require("device")
 local RenderImage = require("ui/renderimage")
+local Screenshoter = require("ui/widget/screenshoter")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local util = require("util")
@@ -34,7 +35,7 @@ end
 
 local function screenshotDir(ui)
     if ui.screenshot then return ui.screenshot:getScreenshotDir() end
-    return require("ui/widget/screenshoter").default_dir
+    return Screenshoter.default_dir
 end
 
 -- Written as KOReader's screenshots are (fb:shot)

@@ -24,6 +24,7 @@ the system's after it; taking the system's setting calls the reader's onSetNight
 directly, not the SetNightMode event, which auto warmth answers with a warning dialog.
 ]]
 
+local DeviceListener = require("device/devicelistener")
 local InkView = require("pbui/base/inkview")
 local Patch = require("pbui/base/patch")
 local UIManager = require("ui/uimanager")
@@ -108,7 +109,6 @@ end
 --- Wraps KOReader's night mode changes (once), and takes the system's setting
 function SystemNight.install(ui)
     if not getSystem() then return end
-    local DeviceListener = require("device/devicelistener")
     Patch.wrap(DeviceListener, "onToggleNightMode", function(original, ...)
         local r = original(...)
         tellSystem()

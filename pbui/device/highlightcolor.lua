@@ -37,7 +37,10 @@ The rules, then, for a non-flashing partial refresh on such a PocketBook (instal
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local Device = require("device")
 local Patch = require("pbui/base/patch")
+local ReaderView = require("apps/reader/modules/readerview")
+local UIManager = require("ui/uimanager")
 local bit = require("bit")
 local ffi = require("ffi")
 
@@ -111,7 +114,6 @@ end
 --- ReaderView:drawHighlightRect given the stand-in. A stand-in itself may be given
 --- (FastBlit's): it's wrapped the same, its methods reached through it.
 local function installView()
-    local ReaderView = require("apps/reader/modules/readerview")
     Patch.wrap(ReaderView, "drawHighlightRect", function(original, view, bb, ...)
         return original(view, standIn(bb), ...)
     end)
@@ -125,7 +127,7 @@ function HighlightColor.needsHQ(screen)
             and screen.device:hasColorScreen()
             and screen.refreshFlashPartialImp ~= nil
             and screen.panel_has_color == nil
-            and require("device"):isPocketBook()
+            and Device:isPocketBook()
             and true
         or false
 end
@@ -163,7 +165,6 @@ function HighlightColor.installRefresh(screen)
             fresh = true
             return original(fb, ...)
         end)
-        local UIManager = require("ui/uimanager")
         Patch.wrap(UIManager, "handleInputEvent", function(original, um, ...)
             fresh = false
             return original(um, ...)
@@ -238,7 +239,7 @@ end
 function HighlightColor.install()
     installPalette()
     installView()
-    HighlightColor.installRefresh(require("device").screen)
+    HighlightColor.installRefresh(Device.screen)
 end
 
 return HighlightColor

@@ -13,7 +13,9 @@ local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 
+local CreDocument = require("document/credocument")
 local Theme = require("pbui/base/theme")
+local freetype = require("ffi/freetype")
 
 local Options = {}
 
@@ -87,12 +89,12 @@ local function lineHeightPerSize(ui)
     if heights[name] == nil then
         heights[name] = false
         local ok, ratio = pcall(function()
-            local cre = require("document/credocument"):engineInit()
+            local cre = CreDocument:engineInit()
             local file, index = cre.getFontFaceFilenameAndFaceIndex(name)
             if not file then
                 file, index = cre.getFontFaceFilenameAndFaceIndex(name, nil, true)
             end
-            local size = require("ffi/freetype").newFaceSize(file, 1000, index)
+            local size = freetype.newFaceSize(file, 1000, index)
             local h = size:getHeightAndAscender()
             size:done()
             return h / 1000
@@ -241,7 +243,7 @@ end
 
 --- The fonts KOReader can use, sorted as its menu sorts them: { name, file, index }.
 function Options.fonts(ui)
-    local cre = require("document/credocument"):engineInit()
+    local cre = CreDocument:engineInit()
     local names = cre.getFontFaces()
     if ui.font and ui.font.sortFaceList then names = ui.font:sortFaceList(names) end
     local fonts = {}

@@ -22,6 +22,8 @@ local Widget = require("ui/widget/widget")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Light = require("pbui/device/light")
+local NetAgent = require("pbui/device/netagent")
+local NetworkMgr = require("ui/network/manager")
 local Theme = require("pbui/base/theme")
 
 local StatusBar = Widget:extend {
@@ -64,12 +66,10 @@ end
 -- (the radio idles until something connects) is the outlined icon
 local function wifiIcon()
     if not Device:hasWifiToggle() then return nil end
-    local NetworkMgr = require("ui/network/manager")
     if NetworkMgr:isWifiOn() then
         -- KOReader doesn't know the signal strength, so connected shows full bars
         return NetworkMgr:isConnected() and "wifi_4" or "wifi_0"
     end
-    local NetAgent = require("pbui/device/netagent")
     if NetAgent.available() and NetAgent.switchKnown() then return "wifi_sleep" end
 end
 

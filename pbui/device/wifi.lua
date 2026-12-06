@@ -31,12 +31,15 @@ Off in the settings (Tools > PocketBook UI), the backend's own calls run.
 
 local InfoMessage = require("ui/widget/infomessage")
 local NetAgent = require("pbui/device/netagent")
+local NetworkMgr = require("ui/network/manager")
 local Options = require("pbui/base/options")
 local Patch = require("pbui/base/patch")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
+local dbg = require("dbg")
 local logger = require("logger")
 local time = require("ui/time")
+local userpatch = require("userpatch")
 
 local Wifi = {
     -- Seconds
@@ -52,7 +55,7 @@ end
 -- Who asked, for the debug log: the first frame outside KOReader's network code and this
 -- file. Not looked for unless KOReader's debug logging is on.
 local function caller()
-    if not require("dbg").is_on then return "" end
+    if not dbg.is_on then return "" end
     for level = 3, 30 do
         local info = debug.getinfo(level, "Sl")
         if not info then break end
@@ -73,10 +76,9 @@ local attempt -- the connection under way: a table, replaced or cleared to cance
 --- Puts these in place of the backend's own, once (each reader's init calls it)
 function Wifi.install()
     if not Wifi.available() then return end
-    local NetworkMgr = require("ui/network/manager")
     -- The backend's keep-alive, a local of its initNetworkManager: the same closure its
     -- turnOnWifi schedules, so its own unscheduling still finds it
-    local keepAlive = require("userpatch").getUpValue(NetworkMgr.turnOnWifi, "keepWifiAlive")
+    local keepAlive = userpatch.getUpValue(NetworkMgr.turnOnWifi, "keepWifiAlive")
     local leave_switch -- while aborting with the switch off: nothing to disconnect
     local dropping -- while the link drops after turning off: when to stop waiting
 

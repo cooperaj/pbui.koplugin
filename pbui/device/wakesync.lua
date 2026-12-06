@@ -46,9 +46,11 @@ whose automatic sync is on. Off in the settings
 
 local Event = require("ui/event")
 local NetAgent = require("pbui/device/netagent")
+local NetworkMgr = require("ui/network/manager")
 local Options = require("pbui/base/options")
 local Sync = require("pbui/device/sync")
 local UIManager = require("ui/uimanager")
+local _ = require("gettext")
 local logger = require("logger")
 local time = require("ui/time")
 
@@ -63,7 +65,6 @@ local WakeSync = {
 --- The firmware and KOReader's network, as this uses them; tests replace any of these
 --- through WakeSync.stand_in.
 local function real()
-    local NetworkMgr = require("ui/network/manager")
     return {
         available = NetAgent.available,
         checkSwitch = NetAgent.checkSwitch,
@@ -237,7 +238,6 @@ end
 
 --- The setting, for pbui's settings list (menuitems.lua: Tools > PocketBook UI)
 function WakeSync.setting()
-    local _ = require("gettext")
     return {
         id = "wake_sync",
         text = _("Sync when the device wakes or a book opens"),

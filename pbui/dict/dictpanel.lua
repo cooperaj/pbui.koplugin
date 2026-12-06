@@ -33,6 +33,7 @@ local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 local _ = require("gettext")
 
+local DictQuickLookup = require("ui/widget/dictquicklookup")
 local DragScroll = require("pbui/widgets/dragscroll")
 local Draw = require("pbui/base/draw")
 local Options = require("pbui/base/options")
@@ -296,7 +297,6 @@ function DictPanel:renderContent()
     elseif r.is_html then
         local tall = 20 * self.body.h
         widget = HtmlBoxWidget:new { dimen = Geom:new { w = cw, h = tall } }
-        local DictQuickLookup = require("ui/widget/dictquicklookup")
         local css = DictQuickLookup.getHtmlDictionaryCss { css = r.css }
         widget:setContent(
             r.definition,
