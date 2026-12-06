@@ -326,9 +326,8 @@ function Choice:paintTo(bb, x, y)
                 Theme.BLACK
             )
         end
-        -- Only while pressed, redrawn a moment later (draw.lua, "Two device pitfalls", 2)
         if self.pressed == i then
-            bb:invertRect(row_rect.x, row_rect.y, row_rect.w, row_rect.h - 1)
+            Draw.pressedInverted(bb, row_rect.x, row_rect.y, row_rect.w, row_rect.h - 1)
         end
     end
 end
@@ -361,7 +360,9 @@ function Choice:paintCompact(bb)
         if i < #self.choices then
             Draw.fill(bb, self.line.x, row_rect.y + row_rect.h, self.line.w, self.gap, Theme.BLACK)
         end
-        if self.pressed == i then bb:invertRect(row_rect.x, row_rect.y, row_rect.w, row_rect.h) end
+        if self.pressed == i then
+            Draw.pressedInverted(bb, row_rect.x, row_rect.y, row_rect.w, row_rect.h)
+        end
     end
 end
 

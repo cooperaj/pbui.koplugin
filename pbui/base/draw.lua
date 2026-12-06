@@ -197,6 +197,14 @@ local function regionBuffer(w, h, like)
     return region:viewport(0, 0, w, h)
 end
 
+--- Inverts the rect of a control that's pressed, on the screen itself. Only for a look the
+--- caller redraws a moment later: bb:invertRect can leave the rect's last column partly
+--- un-inverted on the device (pitfall 2 above), which a redraw clears. What stays on the
+--- screen is inverted by Draw.invertRegion or Draw.iconInverted instead.
+function Draw.pressedInverted(bb, x, y, w, h)
+    bb:invertRect(x, y, w, h)
+end
+
 --- Inverts a region of bb: in a buffer of its own, as pitfall (2) above says, and copied
 --- back.
 function Draw.invertRegion(bb, x, y, w, h)

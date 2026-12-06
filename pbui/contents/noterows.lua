@@ -208,8 +208,7 @@ local function dictColumns(m)
     return icon_x, icon_x + m.icon_w + fd(28)
 end
 
--- The text around the word, wrapped, into a buffer of its own with the word inverted (not
--- on the screen's: draw.lua, "Two device pitfalls", 2)
+-- The text around the word, wrapped, into a buffer of its own with the word inverted
 local function renderContext(list, context, w)
     -- Spaced as saved now, for notes saved before
     context = DictNote.context(context.before, context.word, context.after)

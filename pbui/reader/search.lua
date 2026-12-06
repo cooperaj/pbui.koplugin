@@ -189,8 +189,7 @@ end
 
 -- Reflowing books: the matches, stepped through one by one ------------------------------
 
--- The match shown, white on black. Inverted in a buffer of its own, not on the screen's
--- (draw.lua, "Two device pitfalls", 2)
+-- The match shown, white on black
 local function paintMatch(ui, bb)
     local search_state = ui.pbui.state.search
     if not (search_state and search_state.current) then return end

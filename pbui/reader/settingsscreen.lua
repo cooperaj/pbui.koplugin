@@ -459,10 +459,7 @@ function SettingsScreen:paintRow(bb, row, has_icons)
     local side = dp(25.3)
     Draw.dottedLine(bb, side, row_rect.y + body_h, w - 2 * side, Theme.BLACK)
 
-    if self.pressed_row == row.index then
-        -- Only while pressed, redrawn a moment later (draw.lua, "Two device pitfalls", 2)
-        bb:invertRect(0, row_rect.y, w, body_h)
-    end
+    if self.pressed_row == row.index then Draw.pressedInverted(bb, 0, row_rect.y, w, body_h) end
 end
 
 function SettingsScreen:paintList(bb)

@@ -99,7 +99,7 @@ local function sizes(rows)
 end
 
 -- A box with all four corners rounded: filled, then a 1 px outline. Corners pixel by
--- pixel through Draw.pixel (draw.lua, "Two device pitfalls", 1).
+-- pixel through Draw.pixel.
 local function roundedBox(bb, x, y, w, h, radius, color, fill)
     Draw.fill(bb, x + radius, y, w - 2 * radius, h, fill)
     Draw.fill(bb, x, y + radius, radius, h - 2 * radius, fill)

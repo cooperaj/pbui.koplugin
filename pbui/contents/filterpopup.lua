@@ -235,9 +235,8 @@ function FilterPopup:paintTo(bb)
         if i < #self.choices then
             Draw.fill(bb, inner_l, row_rect.y + row_rect.h - 1, inner_r - inner_l, 1, Theme.BLACK)
         end
-        -- Only while pressed, redrawn a moment later (draw.lua, "Two device pitfalls", 2)
         if self.pressed == i then
-            bb:invertRect(row_rect.x, row_rect.y, row_rect.w, row_rect.h - 1)
+            Draw.pressedInverted(bb, row_rect.x, row_rect.y, row_rect.w, row_rect.h - 1)
         end
     end
 end
