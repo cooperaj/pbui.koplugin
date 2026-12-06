@@ -45,7 +45,7 @@ local dp = Theme.dp
 local fd = Theme.fromDesign
 local GREY = Blitbuffer.gray(0x80 / 0xFF)
 
-local BookInfo = ScrollList.into {}
+local BookInfo = Overlay.withTargets(ScrollList.into {})
 BookInfo.__index = BookInfo
 
 --- ui; screen is set by the Contents screen.
@@ -389,6 +389,44 @@ function BookInfo:paintTo(bb)
 
     self:paintPager(bb, self.content_h)
     self:paintButton(bb)
+    self:layoutTargets()
+end
+
+-- What a tap takes, as painted (the rects follow the scroll), in the order they're tried:
+-- CHOOSE ACTION, then what shows no press, as the firmware's: the heart and the file name
+-- (its text, then its folder icon). The page buttons come between, in controlAt.
+function BookInfo:layoutTargets()
+    local function plain(rect, action)
+        return rect and { rect = rect, plain = true, action = action }
+    end
+    local targets = {}
+    local function add(t)
+        table.insert(targets, t)
+    end
+    if self.button then
+        add {
+            id = "action",
+            rect = self.button,
+            action = function()
+                self:chooseAction()
+            end,
+        }
+    end
+    add(plain(self.heart_rect, function()
+        self:toggleFavorite()
+        self.screen:redraw(self.heart_rect)
+    end))
+    -- The file in KOReader's file browser, as the firmware's folder opens its library
+    -- (as KOReader's own Home does: the reader closed, then the browser on the file)
+    local function openFile()
+        local screen, ui, file = self.screen, self.ui, self.d.file
+        screen:onClose()
+        ui:onClose()
+        ui:showFileManager(file)
+    end
+    add(plain(self.path_rect, openFile))
+    add(plain(self.folder, openFile))
+    self.targets = targets
 end
 
 -- CHOOSE ACTION's menu: in the firmware's reader, only Add to Collection. It's KOReader's
@@ -416,34 +454,14 @@ end
 --- The control under pos (Overlay.control), if any: CHOOSE ACTION or a page button.
 function BookInfo:controlAt(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
-    if self.button and pos:intersectWith(self.button) then
-        return Overlay.control(self, "pressed", "action", self.button, function()
-            self:chooseAction()
-        end)
-    end
-    return self:pagerAt(pos)
+    return Overlay.controlAt(self, pos) or self:pagerAt(pos)
 end
 
--- A tap on what shows no press, as the firmware's: the heart and the file name
+-- A tap on what shows no press (the heart, the file name), once controlAt has had its say
 function BookInfo:onTap(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
-    local screen = self.screen
-    if self.heart_rect and pos:intersectWith(self.heart_rect) then
-        self:toggleFavorite()
-        screen:redraw(self.heart_rect)
-        return
-    end
-    if
-        (self.path_rect and pos:intersectWith(self.path_rect))
-        or (self.folder and pos:intersectWith(self.folder))
-    then
-        -- The file in KOReader's file browser, as the firmware's folder opens its library
-        -- (as KOReader's own Home does: the reader closed, then the browser on the file)
-        local ui, file = self.ui, self.d.file
-        screen:onClose()
-        ui:onClose()
-        ui:showFileManager(file)
-    end
+    local t = self:targetAt(pos)
+    if t and t.plain then t.action(pos) end
 end
 
 return BookInfo

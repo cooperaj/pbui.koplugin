@@ -22,7 +22,7 @@ local Theme = require("pbui/base/theme")
 local dp = Theme.dp
 local fd = Theme.fromDesign
 
-local TextSizePanel = {}
+local TextSizePanel = Overlay.withTargets {}
 TextSizePanel.__index = TextSizePanel
 
 function TextSizePanel:new(o)
@@ -64,6 +64,36 @@ function TextSizePanel:layout()
     local sx = self.minus_rect.x + self.minus_rect.w
     slider.rect = Geom:new { x = sx, y = rcy - math.floor(ph / 2), w = plus.x - sx, h = ph }
     self.slider = slider
+    self:layoutTargets()
+end
+
+-- The buttons (the screen asks for them through controlAt): close, done, minus, plus
+function TextSizePanel:layoutTargets()
+    local screen = self.screen
+    local function step(by, rect)
+        return function()
+            self:trySize(self.list:textSize() + by)
+            screen:redraw(rect)
+        end
+    end
+    self.targets = {
+        {
+            id = "close",
+            rect = self.close_rect,
+            action = function()
+                self:close(false)
+            end,
+        },
+        {
+            id = "done",
+            rect = self.done_rect,
+            action = function()
+                self:close(true)
+            end,
+        },
+        { id = "minus", rect = self.minus_rect, action = step(-1, self.minus_rect) },
+        { id = "plus", rect = self.plus_rect, action = step(1, self.plus_rect) },
+    }
 end
 
 --- What the panel covers: the header and the tabs.
@@ -122,40 +152,7 @@ function TextSizePanel:paintTo(bb)
     Draw.fill(bb, 0, screen.tabs_line_y, w, Theme.line, Theme.BLACK)
 end
 
---- The button under pos (Overlay.control), if any: close, done, minus, plus.
-function TextSizePanel:controlAt(pos)
-    local screen = self.screen
-    local function step(by, rect)
-        return function()
-            self:trySize(self.list:textSize() + by)
-            screen:redraw(rect)
-        end
-    end
-    for _i, b in ipairs {
-        {
-            "close",
-            self.close_rect,
-            function()
-                self:close(false)
-            end,
-        },
-        {
-            "done",
-            self.done_rect,
-            function()
-                self:close(true)
-            end,
-        },
-        { "minus", self.minus_rect, step(-1, self.minus_rect) },
-        { "plus", self.plus_rect, step(1, self.plus_rect) },
-    } do
-        if pos:intersectWith(b[2]) then
-            return Overlay.control(self, "pressed", b[1], b[2], b[3])
-        end
-    end
-end
-
---- A tap anywhere over the panel but its buttons (controlAt). Returns true if it took it.
+--- A tap anywhere over the panel but its buttons (its targets). Returns true if it took it.
 function TextSizePanel:onTap(pos)
     if pos:intersectWith(self.row) then
         self:trySize(self:stepAt(pos.x))

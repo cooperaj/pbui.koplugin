@@ -234,6 +234,15 @@ function Overlay:tapTarget(pos)
     return self:pressControl(self:controlAt(pos))
 end
 
+--- Gives class (a part of a screen that isn't an Overlay: a tab's list, a panel) the target
+--- lookups, so it too can list self.targets and have the screen ask it for its controls.
+--- The screen presses them (pressControl); a part's own controlAt may be written over it.
+function Overlay.withTargets(class)
+    class.targetAt = class.targetAt or Overlay.targetAt
+    class.controlAt = class.controlAt or Overlay.controlAt
+    return class
+end
+
 function Overlay:onTap(_, ges)
     if self:tapTarget(ges.pos) then return true end
     return self.onTapElse ~= nil and self:onTapElse(ges.pos) or false

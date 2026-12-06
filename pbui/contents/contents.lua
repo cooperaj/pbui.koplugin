@@ -104,7 +104,6 @@ end
 function Contents:layout()
     local w, h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
-    self:listen { "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
     if self.status_bar.width ~= w then
         self.status_bar = StatusBar:new { width = w, owner = self }
     end
@@ -137,6 +136,63 @@ function Contents:layout()
     -- brightness boost the firmware gives covers, without which they look washed out.
     self.dithered = (list and list.hasPicture and list:hasPicture()) or nil
     if self.size_panel then self.size_panel:layout() end
+    self:layoutTargets()
+    self:listen { "tap", "hold", "pan", "pan_release", "swipe", "hold_pan", "hold_release" }
+end
+
+-- What a tap takes, in the order they're tried: the status bar's handle, the back chevron,
+-- the tab's header buttons, then the tabs. Laid out again with each tab (choose), as the
+-- buttons are the tab's. While the size panel is open over the header and the tabs it takes
+-- every tap there, so the back, the buttons and the tabs give way to it; its own buttons and
+-- the list's controls come after (controlAt). The tabs show no press, as the firmware's
+-- (TabButton.qml).
+function Contents:layoutTargets()
+    local function no_panel()
+        return not self.size_panel
+    end
+    self.targets = {
+        {
+            rect = self.status_bar:getHandleArea(),
+            plain = true,
+            action = function()
+                if self.open_panel then
+                    self.open_panel(function()
+                        self:onClose()
+                    end)
+                end
+            end,
+        },
+        {
+            id = true,
+            rect = self.back_rect,
+            field = "pressed_back",
+            enabled = no_panel,
+            action = function()
+                self:onClose()
+            end,
+        },
+    }
+    for _i, b in ipairs(self:headerButtons()) do
+        table.insert(self.targets, {
+            id = b.id,
+            rect = b.rect,
+            field = "pressed_header",
+            enabled = no_panel,
+            action = function()
+                self:headerButton(b)
+            end,
+        })
+    end
+    for i, t in ipairs(self.tabs) do
+        table.insert(self.targets, {
+            rect = t.rect,
+            plain = true,
+            enabled = no_panel,
+            action = function()
+                self:choose(i)
+            end,
+        })
+    end
 end
 
 --- Opens the notes' text size panel over the header for a list with textSize() and
@@ -291,48 +347,25 @@ function Contents:headerButton(b)
 end
 
 -- The pressable controls (Overlay:controlAt): the size panel's while it's open over the
--- header, the back chevron, the tab's header buttons, then the tab's list's. The tabs
--- themselves show no press, as the firmware's (TabButton.qml)
+-- header, then the targets' (the back chevron, the tab's header buttons), then the tab's
+-- list's
 function Contents:controlAt(pos)
     local panel = self.size_panel
     if panel then
         local c = panel:controlAt(pos)
         if c or pos:intersectWith(panel:area()) then return c end
     end
-    if pos:intersectWith(self.back_rect) then
-        return Overlay.control(self, "pressed_back", true, self.back_rect, function()
-            self:onClose()
-        end)
-    end
-    for _, b in ipairs(self:headerButtons()) do
-        if pos:intersectWith(b.rect) then
-            return Overlay.control(self, "pressed_header", b.id, b.rect, function()
-                self:headerButton(b)
-            end)
-        end
-    end
+    local c = Overlay.controlAt(self, pos)
+    if c then return c end
     local list = self.tabs[self.current].list
     return list and list.controlAt and list:controlAt(pos) or nil
 end
 
-function Contents:onTap(_, ges)
-    local pos = ges.pos
-    if pos:intersectWith(self.status_bar:getHandleArea()) then
-        if self.open_panel then
-            self.open_panel(function()
-                self:onClose()
-            end)
-        end
-        return true
-    end
+-- What's left after the targets: the size panel's buttons and the list's controls, the size
+-- panel's slider (which takes the rest of its area), the list's own taps. A tap anywhere is taken
+function Contents:onTapElse(pos)
     if self:tapControl(pos) then return true end
     if self.size_panel and self.size_panel:onTap(pos) then return true end
-    for i, t in ipairs(self.tabs) do
-        if pos:intersectWith(t.rect) then
-            self:choose(i)
-            return true
-        end
-    end
     local list = self.tabs[self.current].list
     if list and list.onTap then list:onTap(pos) end
     return true
