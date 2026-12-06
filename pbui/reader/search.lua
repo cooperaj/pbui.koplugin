@@ -73,38 +73,38 @@ local SearchBox = Overlay:extend {
 }
 
 function SearchBox:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
+    self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
     self:keys { Close = "Back" }
     local border = dp(2)
     local cell_w, cell_h = dp(72), dp(50.7)
     local w = 3 * cell_w + 2 + 2 * border
     local h = cell_h + 2 * border
     self.border = border
-    self.box = Geom:new { x = sw - dp(21) - w, y = sh - dp(5) - h, w = w, h = h }
+    self.box = Geom:new { x = screen_w - dp(21) - w, y = screen_h - dp(5) - h, w = w, h = h }
     self.cells = {}
     local x = self.box.x + border
-    for i, b in ipairs {
+    for i, button in ipairs {
         { "prev", "btn_arrow_left" },
         { "again", "search" },
         { "next", "btn_arrow_right" },
     } do
         self.cells[i] = {
-            action = b[1],
-            icon = b[2],
+            action = button[1],
+            icon = button[2],
             rect = Geom:new { x = x, y = self.box.y + border, w = cell_w, h = cell_h },
         }
         x = x + cell_w + 1
     end
     -- Each cell: redrawn, then its action
     self.targets = {}
-    for i, c in ipairs(self.cells) do
+    for i, cell in ipairs(self.cells) do
         self.targets[i] = {
-            id = c,
-            rect = c.rect,
+            id = cell,
+            rect = cell.rect,
             action = function()
-                self:redraw(c.rect)
-                self.on_action(c.action)
+                self:redraw(cell.rect)
+                self.on_action(cell.action)
             end,
         }
     end
@@ -112,15 +112,15 @@ function SearchBox:init()
 end
 
 function SearchBox:paintTo(bb)
-    local b = self.box
-    Draw.dialogFrame(bb, b, self.border, dp(3.2) + self.border)
-    for i, c in ipairs(self.cells) do
-        if i > 1 then Draw.fill(bb, c.rect.x - 1, c.rect.y, 1, c.rect.h, Theme.BLACK) end
-        if self.pressed == c then
-            Draw.fill(bb, c.rect.x, c.rect.y, c.rect.w, c.rect.h, Theme.BLACK)
-            Draw.iconInverted(bb, c.icon, c.rect)
+    local box = self.box
+    Draw.dialogFrame(bb, box, self.border, dp(3.2) + self.border)
+    for i, cell in ipairs(self.cells) do
+        if i > 1 then Draw.fill(bb, cell.rect.x - 1, cell.rect.y, 1, cell.rect.h, Theme.BLACK) end
+        if self.pressed == cell then
+            Draw.fill(bb, cell.rect.x, cell.rect.y, cell.rect.w, cell.rect.h, Theme.BLACK)
+            Draw.iconInverted(bb, cell.icon, cell.rect)
         else
-            Draw.icon(bb, c.icon, c.rect)
+            Draw.icon(bb, cell.icon, cell.rect)
         end
     end
 end
@@ -166,10 +166,14 @@ end
 
 -- KOReader's results dialog's previous and next buttons (ReaderSearch:onShowSearchDialog
 -- builds them in this order, reversed for a mirrored layout)
-local function dialogButtons(rs)
-    local row = rs.search_dialog and rs.search_dialog.buttons and rs.search_dialog.buttons[1]
+local function dialogButtons(reader_search)
+    local row = reader_search.search_dialog
+        and reader_search.search_dialog.buttons
+        and reader_search.search_dialog.buttons[1]
     if not row or #row < 7 then return nil end
-    if rs.ui.view:shouldInvertBiDiLayoutMirroring() then return row[7].callback, row[2].callback end
+    if reader_search.ui.view:shouldInvertBiDiLayoutMirroring() then
+        return row[7].callback, row[2].callback
+    end
     return row[2].callback, row[7].callback
 end
 
@@ -188,9 +192,9 @@ end
 -- The match shown, white on black. Inverted in a buffer of its own, not on the screen's
 -- (draw.lua, "Two device pitfalls", 2)
 local function paintMatch(ui, bb)
-    local m = ui.pbui.state.search
-    if not (m and m.current) then return end
-    local item = m.results[m.current]
+    local search_state = ui.pbui.state.search
+    if not (search_state and search_state.current) then return end
+    local item = search_state.results[search_state.current]
     local boxes = ui.document:getScreenBoxesFromPositions(item.start, item["end"], true)
     for _index, box in ipairs(boxes or {}) do
         Draw.invertRegion(bb, box.x, box.y, box.w, box.h)
@@ -218,18 +222,18 @@ local function showBox(ui, text, prev, next, on_close)
 end
 
 local function goToMatch(ui, index, first)
-    local m = ui.pbui.state.search
-    local item = m.results[index]
-    m.current = index
+    local search_state = ui.pbui.state.search
+    local item = search_state.results[index]
+    search_state.current = index
     if first then ui.link:addCurrentLocationToStack() end
     ui.rolling:onGotoXPointer(item.start)
     UIManager:setDirty(ui.dialog, "ui")
 end
 
 local function stepMatch(ui, step)
-    local m = ui.pbui.state.search
-    local index = m.current + step
-    if index < 1 or index > #m.results then
+    local search_state = ui.pbui.state.search
+    local index = search_state.current + step
+    if index < 1 or index > #search_state.results then
         UIManager:show(Notification:new {
             text = step < 0 and _("No results on preceding pages")
                 or _("No results on following pages"),
@@ -241,7 +245,7 @@ end
 
 -- All the matches, then the first on the page or after it
 local function findAll(ui, text)
-    local rs = ui.search
+    local reader_search = ui.search
     local doc = ui.document
     local info = InfoMessage:new { text = _("Searching…") }
     UIManager:show(info)
@@ -250,9 +254,9 @@ local function findAll(ui, text)
         text,
         true,
         0,
-        rs.findall_max_hits or 5000,
+        reader_search.findall_max_hits or 5000,
         false,
-        rs.current_search_type.flags
+        reader_search.current_search_type.flags
     )
     UIManager:close(info)
     if not (results and results[1]) then
@@ -285,33 +289,34 @@ end
 
 --- Searches forward from the page, as KOReader's search dialog's forward does
 function Search.find(ui, text)
-    local rs = ui.search
-    rs.ui.doc_settings:saveSetting("fulltext_search_last_search_text", text)
-    rs.last_search_text = text
-    rs.start_page = ui.paging and rs.view.state.page or ui.document:getXPointer()
-    rs.case_insensitive = true
-    rs.whole_words = false
-    rs.current_search_type = rs.default_search_type
-    rs.last_search_hash = nil
+    local reader_search = ui.search
+    reader_search.ui.doc_settings:saveSetting("fulltext_search_last_search_text", text)
+    reader_search.last_search_text = text
+    reader_search.start_page = ui.paging and reader_search.view.state.page
+        or ui.document:getXPointer()
+    reader_search.case_insensitive = true
+    reader_search.whole_words = false
+    reader_search.current_search_type = reader_search.default_search_type
+    reader_search.last_search_hash = nil
     if ui.rolling then
         findAll(ui, text)
     else
-        rs:onShowSearchDialog(text, 0, rs.current_search_type, true)
+        reader_search:onShowSearchDialog(text, 0, reader_search.current_search_type, true)
     end
 end
 
 function Search.install(ui)
-    local rs = ui.search
-    if not rs then return end
+    local reader_search = ui.search
+    if not reader_search then return end
 
     -- The toolbar's search: the bar
-    Patch.replace(rs, "onShowFulltextSearchInput", function(_self, search_string)
+    Patch.replace(reader_search, "onShowFulltextSearchInput", function(_self, search_string)
         Search.showBar(ui, search_string)
         return true
     end)
 
     -- The highlight menu's Search: the same
-    Patch.wrap(rs, "searchText", function(original, s, text)
+    Patch.wrap(reader_search, "searchText", function(original, s, text)
         if not ui.rolling then return original(s, text) end
         ui.highlight:clear()
         Search.find(ui, text)
@@ -325,27 +330,27 @@ function Search.install(ui)
     })
 
     -- KOReader's results dialog (PDFs): kept from showing, the box in its place
-    Patch.wrap(rs, "onShowSearchDialog", function(original, s, text, ...)
+    Patch.wrap(reader_search, "onShowSearchDialog", function(original, instance, text, ...)
         local real_show = UIManager.show
         local held
-        UIManager.show = function(um, widget, ...)
-            if widget ~= nil and widget == s.search_dialog then
+        UIManager.show = function(manager, widget, ...)
+            if widget ~= nil and widget == instance.search_dialog then
                 held = widget
                 return
             end
-            return real_show(um, widget, ...)
+            return real_show(manager, widget, ...)
         end
-        local ok, err = pcall(original, s, text, ...)
+        local ok, err = pcall(original, instance, text, ...)
         UIManager.show = real_show
         if not ok then error(err) end
         if not held then return true end -- shown later (a slow search): KOReader's own
-        local prev, next = dialogButtons(s)
+        local prev, next = dialogButtons(instance)
         if not (prev and next) then
             real_show(UIManager, held)
             return true
         end
         showBox(ui, text, prev, next, function()
-            s:restorePageView()
+            instance:restorePageView()
         end)
         return true
     end)

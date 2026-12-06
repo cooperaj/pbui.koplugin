@@ -103,11 +103,11 @@ end
 function Choice:layoutTargets()
     self.targets = {}
     for i = 1, #self.choices do
-        local r = self:itemRect(i)
+        local row_rect = self:itemRect(i)
         self.targets[i] = {
             id = i,
-            rect = r,
-            hit = Overlay.halfOpen(r),
+            rect = row_rect,
+            hit = Overlay.halfOpen(row_rect),
             action = function()
                 self:choose(i)
             end,
@@ -126,11 +126,11 @@ function Choice:layout(w, h)
     local face = Theme.face("body")
     local text_w = 0
     self.arrow_w = Icons.size("desktop_arrow_right", dp(25)).w
-    for _i, c in ipairs(self.choices) do
+    for _i, choice in ipairs(self.choices) do
         text_w = math.max(
             text_w,
-            Draw.textWidth(c.text, face)
-                + (c.sublist and dp(12) + self.arrow_w + fd(28) - dp(27) or 0)
+            Draw.textWidth(choice.text, face)
+                + (choice.sublist and dp(12) + self.arrow_w + fd(28) - dp(27) or 0)
         )
     end
     local right_pad = dp(27)
@@ -138,7 +138,7 @@ function Choice:layout(w, h)
     if self.fit then
         right_pad, min_w = dp(57) - border, 0
     end
-    local pw = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
+    local popup_w = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
     -- The text_w check below may widen it for a title
     self.title_h = self.title and fd(95) or 0
     if self.title then
@@ -149,38 +149,40 @@ function Choice:layout(w, h)
                 + border
                 + dp(10)
         )
-        pw = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
+        popup_w = math.min(w - dp(30), math.max(min_w, self.text_x + text_w + right_pad + border))
     end
-    local ph = 2 * border + 2 * pad + self.title_h + #self.choices * self.item_h
+    local popup_h = 2 * border + 2 * pad + self.title_h + #self.choices * self.item_h
     if self.area then
-        local a = self.area
-        local c = self.center or a
-        local px = c.x + math.floor((c.w - pw) / 2)
-        local py = c.y + math.floor((c.h - ph) / 2)
-        px = math.max(a.x + dp(8), math.min(a.x + a.w - dp(8) - pw, px))
-        py = math.max(a.y + dp(8), math.min(a.y + a.h - dp(8) - ph, py))
-        self.popup = Geom:new { x = px, y = py, w = pw, h = ph }
+        local area = self.area
+        local center_rect = self.center or area
+        local popup_x = center_rect.x + math.floor((center_rect.w - popup_w) / 2)
+        local popup_y = center_rect.y + math.floor((center_rect.h - popup_h) / 2)
+        popup_x = math.max(area.x + dp(8), math.min(area.x + area.w - dp(8) - popup_w, popup_x))
+        popup_y = math.max(area.y + dp(8), math.min(area.y + area.h - dp(8) - popup_h, popup_y))
+        self.popup = Geom:new { x = popup_x, y = popup_y, w = popup_w, h = popup_h }
         return
     end
     local margin = dp(2.3)
     if self.beside then
         -- Its pointer's tip at the rect's right edge
-        local b = self.beside
-        local px = math.min(w - margin - pw, b.x + b.w + dp(7.4))
-        local center = b.y + math.floor(b.h / 2)
-        local py = math.max(margin, math.min(h - margin - ph, center - math.floor(ph / 2)))
-        self.popup = Geom:new { x = px, y = py, w = pw, h = ph }
-        self.pointer_y = math.max(py + dp(16), math.min(py + ph - dp(16), center))
+        local beside = self.beside
+        local popup_x = math.min(w - margin - popup_w, beside.x + beside.w + dp(7.4))
+        local center = beside.y + math.floor(beside.h / 2)
+        local popup_y =
+            math.max(margin, math.min(h - margin - popup_h, center - math.floor(popup_h / 2)))
+        self.popup = Geom:new { x = popup_x, y = popup_y, w = popup_w, h = popup_h }
+        self.pointer_y = math.max(popup_y + dp(16), math.min(popup_y + popup_h - dp(16), center))
         return
     end
     -- Beside the row at the screen's right, centred on it, kept on screen; a fitted one
     -- from the screen's middle (the `bookmarks-tab-hold` capture)
-    local px = w - dp(5) - pw
-    if self.fit then px = math.min(px, math.floor(w / 2)) end
+    local popup_x = w - dp(5) - popup_w
+    if self.fit then popup_x = math.min(popup_x, math.floor(w / 2)) end
     local center = self.row.y + math.floor(self.row.h / 2)
-    local py = math.max(margin, math.min(h - margin - ph, center - math.floor(ph / 2)))
-    self.popup = Geom:new { x = px, y = py, w = pw, h = ph }
-    self.pointer_y = math.max(py + dp(16), math.min(py + ph - dp(16), center))
+    local popup_y =
+        math.max(margin, math.min(h - margin - popup_h, center - math.floor(popup_h / 2)))
+    self.popup = Geom:new { x = popup_x, y = popup_y, w = popup_w, h = popup_h }
+    self.pointer_y = math.max(popup_y + dp(16), math.min(popup_y + popup_h - dp(16), center))
 end
 
 -- Note mode's mark menu's size and place (see the header)
@@ -189,15 +191,19 @@ function Choice:layoutCompact(w, h)
     local border, offset, side = self.border, dp(7), dp(13)
     self.item_h, self.pad, self.title_h, self.gap = dp(57), 0, 0, dp(1)
     local content = 0
-    for _i, c in ipairs(self.choices) do
-        content = math.max(content, Icons.size(c.icon).w + Draw.textWidth(c.text, face))
+    for _i, choice in ipairs(self.choices) do
+        content = math.max(content, Icons.size(choice.icon).w + Draw.textWidth(choice.text, face))
     end
     local col_w = content + 2 * side
-    local pw = col_w + 2 * border + 2 * offset
-    local n = #self.choices
-    local ph = 2 * border + n * self.item_h + (n - 1) * self.gap
-    self.popup =
-        Geom:new { x = math.floor((w - pw) / 2), y = math.floor((h - ph) / 2), w = pw, h = ph }
+    local popup_w = col_w + 2 * border + 2 * offset
+    local choice_count = #self.choices
+    local popup_h = 2 * border + choice_count * self.item_h + (choice_count - 1) * self.gap
+    self.popup = Geom:new {
+        x = math.floor((w - popup_w) / 2),
+        y = math.floor((h - popup_h) / 2),
+        w = popup_w,
+        h = popup_h,
+    }
     -- The rows' column, and the lines between them
     self.column = { x = self.popup.x + border + offset, w = col_w }
     self.line = { x = self.column.x + side - offset, w = col_w - 2 * side + 2 * offset }
@@ -205,19 +211,19 @@ function Choice:layoutCompact(w, h)
 end
 
 function Choice:itemRect(i)
-    local p = self.popup
+    local popup = self.popup
     if self.compact then
         return Geom:new {
             x = self.column.x,
-            y = p.y + self.border + (i - 1) * (self.item_h + self.gap),
+            y = popup.y + self.border + (i - 1) * (self.item_h + self.gap),
             w = self.column.w,
             h = self.item_h,
         }
     end
     return Geom:new {
-        x = p.x + self.border,
-        y = p.y + self.border + self.pad + self.title_h + (i - 1) * self.item_h,
-        w = p.w - 2 * self.border,
+        x = popup.x + self.border,
+        y = popup.y + self.border + self.pad + self.title_h + (i - 1) * self.item_h,
+        w = popup.w - 2 * self.border,
         h = self.item_h,
     }
 end
@@ -231,81 +237,99 @@ function Choice:paintFade(bb)
     elseif self.area then
         self.fader:paint(bb, self.area, nil, self.dimen)
     else
-        local r = self.row
-        self.fader:paint(bb, self.dimen, Geom:new { x = 0, y = r.y, w = self.dimen.w, h = r.h })
+        local row_rect = self.row
+        self.fader:paint(
+            bb,
+            self.dimen,
+            Geom:new { x = 0, y = row_rect.y, w = self.dimen.w, h = row_rect.h }
+        )
     end
 end
 
 function Choice:paintTo(bb, x, y)
     if self.compact then return self:paintCompact(bb) end
     self:paintFade(bb)
-    local p = self.popup
+    local popup = self.popup
     local border = self.border
-    Draw.dialogFrame(bb, p, border)
+    Draw.dialogFrame(bb, popup, border)
     -- The pointer: a notch out of the left edge at the row
     if self.pointer_y then
         local tip = dp(7.4)
         local half = dp(7.4)
         for i = 0, tip do
             local span = math.floor(half * (tip - i) / tip)
-            Draw.fill(bb, p.x - i, self.pointer_y - span, 1, 2 * span + 1, Theme.BLACK)
+            Draw.fill(bb, popup.x - i, self.pointer_y - span, 1, 2 * span + 1, Theme.BLACK)
         end
     end
     local face = Theme.face("body")
     local radio = Theme.icon_size
     if self.title then
-        local tf = Theme.face("body_small", true)
-        local tx = p.x + border + dp(10)
-        local th = math.floor(tf.size * 1.4)
+        local title_face = Theme.face("body_small", true)
+        local text_x = popup.x + border + dp(10)
+        local line_h = math.floor(title_face.size * 1.4)
         Draw.text(
             bb,
             self.title,
-            tf,
+            title_face,
             Geom:new {
-                x = tx,
-                y = p.y + border + self.pad + self.title_h - fd(20) - th,
-                w = p.x + p.w - border - dp(10) - tx,
-                h = th,
+                x = text_x,
+                y = popup.y + border + self.pad + self.title_h - fd(20) - line_h,
+                w = popup.x + popup.w - border - dp(10) - text_x,
+                h = line_h,
             },
             "left"
         )
     end
-    for i, c in ipairs(self.choices) do
-        local r = self:itemRect(i)
+    for i, choice in ipairs(self.choices) do
+        local row_rect = self:itemRect(i)
         if not self.plain then
             Draw.icon(
                 bb,
-                c.icon or (c.checked and "radiobtn_checked" or "radiobtn"),
+                choice.icon or (choice.checked and "radiobtn_checked" or "radiobtn"),
                 Geom:new {
-                    x = p.x + self.radio_x - math.floor(radio / 2),
-                    y = r.y,
+                    x = popup.x + self.radio_x - math.floor(radio / 2),
+                    y = row_rect.y,
                     w = radio,
-                    h = r.h,
+                    h = row_rect.h,
                 }
             )
         end
-        local text_r = p.x + p.w - border - dp(10)
-        if c.sublist then
-            local ax = p.x + p.w - border - fd(28) - self.arrow_w
+        local text_r = popup.x + popup.w - border - dp(10)
+        if choice.sublist then
+            local arrow_x = popup.x + popup.w - border - fd(28) - self.arrow_w
             Draw.icon(
                 bb,
                 "desktop_arrow_right",
-                Geom:new { x = ax, y = r.y, w = self.arrow_w, h = r.h }
+                Geom:new { x = arrow_x, y = row_rect.y, w = self.arrow_w, h = row_rect.h }
             )
-            text_r = ax - dp(12)
+            text_r = arrow_x - dp(12)
         end
         Draw.text(
             bb,
-            c.text,
+            choice.text,
             face,
-            Geom:new { x = p.x + self.text_x, y = r.y, w = text_r - (p.x + self.text_x), h = r.h },
+            Geom:new {
+                x = popup.x + self.text_x,
+                y = row_rect.y,
+                w = text_r - (popup.x + self.text_x),
+                h = row_rect.h,
+            },
             "left"
         )
         if i < #self.choices then
-            Draw.fill(bb, r.x + dp(15), r.y + r.h - 1, r.w - 2 * dp(15), 1, Theme.BLACK)
+            Draw.fill(
+                bb,
+                row_rect.x + dp(15),
+                row_rect.y + row_rect.h - 1,
+                row_rect.w - 2 * dp(15),
+                1,
+                Theme.BLACK
+            )
         end
         -- Only while pressed, redrawn a moment later (draw.lua, "Two device pitfalls", 2)
-        if self.pressed == i then bb:invertRect(r.x, r.y, r.w, r.h - 1) end
+        if self.pressed == i then
+            bb:invertRect(row_rect.x, row_rect.y, row_rect.w, row_rect.h - 1)
+        end
     end
 end
 
@@ -314,21 +338,30 @@ end
 function Choice:paintCompact(bb)
     Draw.dialogFrame(bb, self.popup, self.border)
     local face = Theme.face("body")
-    for i, c in ipairs(self.choices) do
-        local r = self:itemRect(i)
-        local size = Icons.size(c.icon)
-        Draw.icon(bb, c.icon, Geom:new { x = r.x, y = r.y, w = size.w, h = r.h })
+    for i, choice in ipairs(self.choices) do
+        local row_rect = self:itemRect(i)
+        local size = Icons.size(choice.icon)
+        Draw.icon(
+            bb,
+            choice.icon,
+            Geom:new { x = row_rect.x, y = row_rect.y, w = size.w, h = row_rect.h }
+        )
         Draw.text(
             bb,
-            c.text,
+            choice.text,
             face,
-            Geom:new { x = r.x + size.w, y = r.y, w = r.w - size.w, h = r.h },
+            Geom:new {
+                x = row_rect.x + size.w,
+                y = row_rect.y,
+                w = row_rect.w - size.w,
+                h = row_rect.h,
+            },
             "left"
         )
         if i < #self.choices then
-            Draw.fill(bb, self.line.x, r.y + r.h, self.line.w, self.gap, Theme.BLACK)
+            Draw.fill(bb, self.line.x, row_rect.y + row_rect.h, self.line.w, self.gap, Theme.BLACK)
         end
-        if self.pressed == i then bb:invertRect(r.x, r.y, r.w, r.h) end
+        if self.pressed == i then bb:invertRect(row_rect.x, row_rect.y, row_rect.w, row_rect.h) end
     end
 end
 
@@ -352,28 +385,28 @@ end
 --- The i-th choice taken, as a tap on it takes it once it has shown pressed: its sublist
 --- opened, or the popup closed and its callback (or on_choose) called
 function Choice:choose(i)
-    local c = self.choices[i]
-    if c.sublist then
+    local choice = self.choices[i]
+    if choice.sublist then
         -- Shown before this closes, so a popup covering the screen keeps what's beneath
         -- from being drawn again in between
-        self:openSublist(c)
+        self:openSublist(choice)
         self:onClose()
         return
     end
     self:onClose()
-    if c.callback then
-        c.callback()
+    if choice.callback then
+        choice.callback()
     elseif self.on_choose then
         self.on_choose(i)
     end
 end
 
 -- A choice's sublist, in the popup's place
-function Choice:openSublist(c)
+function Choice:openSublist(choice)
     Choice:new({
-        choices = c.sublist,
-        title = c.text,
-        plain = c.plain_sublist,
+        choices = choice.sublist,
+        title = choice.text,
+        plain = choice.plain_sublist,
         row = self.row,
         area = self.area,
         center = self.popup,

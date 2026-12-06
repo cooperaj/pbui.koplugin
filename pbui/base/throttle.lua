@@ -13,13 +13,13 @@ Throttle.__index = Throttle
 
 --- Runs fn at most every interval (by default INTERVAL), when poked.
 function Throttle.new(fn, interval)
-    local t =
+    local throttle =
         setmetatable({ interval = interval or Throttle.INTERVAL, scheduled = false }, Throttle)
-    t.run = function()
-        t.scheduled = false
+    throttle.run = function()
+        throttle.scheduled = false
         fn()
     end
-    return t
+    return throttle
 end
 
 --- fn soon, unless it's already waiting.

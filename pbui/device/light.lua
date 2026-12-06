@@ -72,19 +72,19 @@ end
 
 --- Whether the control ("brightness" or "warmth") has an Auto box.
 function Light.hasAuto(id, ui)
-    local iv = getSystem()
-    if iv then
-        if id == "brightness" then return iv.hw_is_frontlight_auto_supported() ~= 0 end
-        return iv.hw_is_frontlight_color_supported() ~= 0
+    local system = getSystem()
+    if system then
+        if id == "brightness" then return system.hw_is_frontlight_auto_supported() ~= 0 end
+        return system.hw_is_frontlight_color_supported() ~= 0
     end
     return id == "warmth" and autowarmth(ui) ~= nil
 end
 
 function Light.isAuto(id, ui)
-    local iv = getSystem()
-    if iv then
-        if id == "brightness" then return iv.hw_is_frontlight_auto() ~= 0 end
-        return iv.hw_is_frontlight_color_auto() ~= 0
+    local system = getSystem()
+    if system then
+        if id == "brightness" then return system.hw_is_frontlight_auto() ~= 0 end
+        return system.hw_is_frontlight_color_auto() ~= 0
     end
     local aw = id == "warmth" and autowarmth(ui)
     return aw and aw.activate ~= AUTOWARMTH_OFF and aw.control_warmth and true or false
@@ -94,49 +94,53 @@ end
 --- own bar decides it (6.11's iv_update_panel): brightness on Auto by the time of day. Auto
 --- by a light sensor, or warmth's, keeps the plain lamp.
 function Light.isStatusAuto()
-    local iv = getSystem()
-    return iv
-            and iv.hw_is_frontlight_auto_supported() == AUTO_BY_TIME
-            and iv.hw_is_frontlight_auto() ~= 0
+    local system = getSystem()
+    return system
+            and system.hw_is_frontlight_auto_supported() == AUTO_BY_TIME
+            and system.hw_is_frontlight_auto() ~= 0
         or false
 end
 
 -- KOReader's auto warmth set to stop managing the warmth: it keeps managing night mode if
 -- it does that too, else it's turned off, its mode kept for turning it on again
 local function yieldAutowarmth(ui)
-    local aw = autowarmth(ui)
-    if not (aw and aw.activate ~= AUTOWARMTH_OFF and aw.control_warmth) then return end
-    if aw.control_nightmode then
-        aw.control_warmth = false
+    local auto_warmth = autowarmth(ui)
+    if
+        not (auto_warmth and auto_warmth.activate ~= AUTOWARMTH_OFF and auto_warmth.control_warmth)
+    then
+        return
+    end
+    if auto_warmth.control_nightmode then
+        auto_warmth.control_warmth = false
         G_reader_settings:makeFalse("autowarmth_control_warmth")
-        aw:scheduleMidnightUpdate()
+        auto_warmth:scheduleMidnightUpdate()
     else
-        Options.setAutowarmthMode(aw.activate)
-        aw:onAutoWarmthMode(AUTOWARMTH_OFF)
+        Options.setAutowarmthMode(auto_warmth.activate)
+        auto_warmth:onAutoWarmthMode(AUTOWARMTH_OFF)
     end
 end
 
-function Light.setAuto(id, on, ui)
-    local iv = getSystem()
-    if iv then
+function Light.setAuto(id, enabled, ui)
+    local system = getSystem()
+    if system then
         if id == "brightness" then
-            iv.hw_set_frontlight_auto_enabled(on and 1 or 0)
+            system.hw_set_frontlight_auto_enabled(enabled and 1 or 0)
         else
-            if on then yieldAutowarmth(ui) end
-            iv.hw_set_frontlight_color_auto_enabled(on and 1 or 0)
+            if enabled then yieldAutowarmth(ui) end
+            system.hw_set_frontlight_color_auto_enabled(enabled and 1 or 0)
         end
         return
     end
-    local aw = id == "warmth" and autowarmth(ui)
-    if not aw then return end
-    if on then
-        aw.control_warmth = true
+    local auto_warmth = id == "warmth" and autowarmth(ui)
+    if not auto_warmth then return end
+    if enabled then
+        auto_warmth.control_warmth = true
         G_reader_settings:makeTrue("autowarmth_control_warmth")
-        if aw.activate == AUTOWARMTH_OFF then
+        if auto_warmth.activate == AUTOWARMTH_OFF then
             -- The mode it was last turned off from, as it doesn't keep one of its own
-            aw:onAutoWarmthMode(Options.autowarmthMode())
+            auto_warmth:onAutoWarmthMode(Options.autowarmthMode())
         else
-            aw:scheduleMidnightUpdate()
+            auto_warmth:scheduleMidnightUpdate()
         end
     else
         yieldAutowarmth(ui)

@@ -52,24 +52,24 @@ local u8p = ffi.typeof("uint8_t *")
 local div255 = FastBlit.div255 -- as KOReader's (ffi/blitbuffer.lua)
 
 --- The stored bytes of bb's rect (x, y, w, h, as drawn: rotation applied) inverted, then
---- multiplied by r, g, b: a day-mode coloured highlight inside a night-mode (flagged)
+--- multiplied by red, green, blue: a day-mode coloured highlight inside a night-mode (flagged)
 --- buffer. RGB32's alpha kept.
-local function dayRect(bb, x, y, w, h, r, g, b)
+local function dayRect(bb, x, y, w, h, red, green, blue)
     x, y, w, h = bb:getBoundedRect(x, y, w, h)
     if w <= 0 or h <= 0 then return end
-    local t = bb:getType()
-    if (t == RGB24 or t == RGB32) and not bb:canUseCbb() then
+    local bb_type = bb:getType()
+    if (bb_type == RGB24 or bb_type == RGB32) and not bb:canUseCbb() then
         -- Each pixel on its own, so the physical rect does whatever the rotation
-        local px, py, pw, ph = bb:getPhysicalRect(x, y, w, h)
-        local bytes = t == RGB32 and 4 or 3
+        local phys_x, phys_y, phys_w, phys_h = bb:getPhysicalRect(x, y, w, h)
+        local bytes = bb_type == RGB32 and 4 or 3
         local stride = tonumber(bb.stride)
-        local p = ffi.cast(u8p, bb.data) + py * stride + px * bytes
-        for row = 0, ph - 1 do
-            local d = p + row * stride
-            for i = 0, (pw - 1) * bytes, bytes do
-                d[i] = div255((255 - d[i]) * r)
-                d[i + 1] = div255((255 - d[i + 1]) * g)
-                d[i + 2] = div255((255 - d[i + 2]) * b)
+        local pixels = ffi.cast(u8p, bb.data) + phys_y * stride + phys_x * bytes
+        for row = 0, phys_h - 1 do
+            local d = pixels + row * stride
+            for i = 0, (phys_w - 1) * bytes, bytes do
+                d[i] = div255((255 - d[i]) * red)
+                d[i + 1] = div255((255 - d[i + 1]) * green)
+                d[i + 2] = div255((255 - d[i + 2]) * blue)
             end
         end
         return
@@ -79,7 +79,7 @@ local function dayRect(bb, x, y, w, h, r, g, b)
     local inverse = bb:getInverse()
     bb:setInverse(0)
     bb:invertRect(x, y, w, h)
-    bb:multiplyRectRGB(x, y, w, h, Blitbuffer.ColorRGB24(r, g, b))
+    bb:multiplyRectRGB(x, y, w, h, Blitbuffer.ColorRGB24(red, green, blue))
     bb:setInverse(inverse)
 end
 
@@ -96,8 +96,8 @@ local function standIn(target)
             return target:blendRectRGB32(x, y, w, h, color)
         end,
     }, {
-        __index = function(_table, k)
-            local v = target[k]
+        __index = function(_table, key)
+            local v = target[key]
             if type(v) ~= "function" then return v end
             return function(_self, ...)
                 return v(target, ...)
@@ -158,7 +158,7 @@ function HighlightColor.installRefresh(screen)
         end)
     end
     for name, hq_name in pairs(HQ_OF) do
-        local hq = screen[hq_name]
+        local hq_original = screen[hq_name]
         Patch.wrap(screen, name, function(original, fb, x, y, w, h, dither)
             local color = dither and true or false
             local use_hq = color or panel_color
@@ -190,7 +190,7 @@ function HighlightColor.installRefresh(screen)
             elseif color then
                 panel_color = true
             end
-            if use_hq then return hq(fb, x, y, w, h, dither) end
+            if use_hq then return hq_original(fb, x, y, w, h, dither) end
             return original(fb, x, y, w, h, dither)
         end)
     end

@@ -54,11 +54,11 @@ end
 
 -- The system's dark mode set as KOReader's night mode is now
 local function tellSystem()
-    local iv = getSystem()
-    if not iv then return end
+    local library = getSystem()
+    if not library then return end
     local night = G_reader_settings:isTrue("night_mode")
-    if (iv.hw_is_screen_mode_inverted() ~= 0) ~= night then
-        iv.hw_set_screen_mode_inverted(night and 1 or 0)
+    if (library.hw_is_screen_mode_inverted() ~= 0) ~= night then
+        library.hw_set_screen_mode_inverted(night and 1 or 0)
         logger.info("pbui: system dark mode set", night)
     end
 end

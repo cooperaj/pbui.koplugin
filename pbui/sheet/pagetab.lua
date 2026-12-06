@@ -46,7 +46,7 @@ function PageTab:layout(body)
     border = border + border % 2
     self.border = border
     local icon = Icons.size("bp_line_large")
-    local bw, bh = icon.w + border, icon.h + border
+    local button_w, button_h = icon.w + border, icon.h + border
 
     -- Hyphenations, against the right edge
     local switch = Icons.size("switch_on")
@@ -55,26 +55,26 @@ function PageTab:layout(body)
     local text_w = math.min(dp(180), Draw.textWidth(self.hyph_text, face))
     local gap = math.floor(dp(17) / 2)
     local buttons_y = body.y + dp(53)
-    local cy = buttons_y + math.floor(bh / 2)
+    local center_y = buttons_y + math.floor(button_h / 2)
     self.switch_rect = Geom:new {
         x = w - dp(20) - switch.w,
-        y = cy - math.floor(switch.h / 2),
+        y = center_y - math.floor(switch.h / 2),
         w = switch.w,
         h = switch.h,
     }
     self.hyph_text_rect =
-        Geom:new { x = self.switch_rect.x - gap - text_w, y = buttons_y, w = text_w, h = bh }
+        Geom:new { x = self.switch_rect.x - gap - text_w, y = buttons_y, w = text_w, h = button_h }
     self.hyph_rect = Geom:new {
         x = self.hyph_text_rect.x,
         y = buttons_y,
         w = self.switch_rect.x + self.switch_rect.w - self.hyph_text_rect.x,
-        h = bh,
+        h = button_h,
     }
 
     -- The buttons share what's left, up to dp(10) between them
     local left = dp(15)
     local group_gap = dp(24)
-    local spare = self.hyph_rect.x - 6 * bw - left - group_gap
+    local spare = self.hyph_rect.x - 6 * button_w - left - group_gap
     local spacing = math.max(0, math.min(dp(10), math.floor(spare / 4 + 0.5)))
     if spare < 0 then
         left = math.floor(left / 2)
@@ -87,9 +87,9 @@ function PageTab:layout(body)
             kind = "spacing",
             value = name,
             icon = "bp_line_" .. name,
-            rect = Geom:new { x = x, y = buttons_y, w = bw, h = bh },
+            rect = Geom:new { x = x, y = buttons_y, w = button_w, h = button_h },
         })
-        x = x + bw + (i < 3 and spacing or 0)
+        x = x + button_w + (i < 3 and spacing or 0)
     end
     x = x + group_gap
     for i, name in ipairs(MARGINS) do
@@ -97,9 +97,9 @@ function PageTab:layout(body)
             kind = "margins",
             value = name,
             icon = "bp_padding_" .. name,
-            rect = Geom:new { x = x, y = buttons_y, w = bw, h = bh },
+            rect = Geom:new { x = x, y = buttons_y, w = button_w, h = button_h },
         })
-        x = x + bw + (i < 3 and spacing or 0)
+        x = x + button_w + (i < 3 and spacing or 0)
     end
 
     -- The font size along the bottom: −, the slider, + and the size
@@ -112,13 +112,13 @@ function PageTab:layout(body)
     self.plus_rect = Geom:new { x = self.points_rect.x - step.w, y = row_y, w = step.w, h = step.h }
     self.slider =
         Slider:new { pointer = "fw2_slider_icon", dot = dp(4), thin = 1, rect = Geom:new {} }
-    local ph = self.slider.pointer_size.h
-    local sx = self.minus_rect.x + self.minus_rect.w + dp(5)
+    local pointer_h = self.slider.pointer_size.h
+    local slider_x = self.minus_rect.x + self.minus_rect.w + dp(5)
     self.slider.rect = Geom:new {
-        x = sx,
-        y = row_y + math.floor((step.h - ph) / 2),
-        w = self.plus_rect.x - dp(5) - sx,
-        h = ph,
+        x = slider_x,
+        y = row_y + math.floor((step.h - pointer_h) / 2),
+        w = self.plus_rect.x - dp(5) - slider_x,
+        h = pointer_h,
     }
     -- The slider's row is easier to hit than its pointer (Geom:intersectWith leaves a point's
     -- own pixel at the left and top edges out, so the rect starts a pixel before the first
@@ -138,21 +138,22 @@ end
 -- it shows as self.pending, and nothing else is taken.
 function PageTab:layoutTargets()
     self.targets = {}
-    for _i, b in ipairs(self.buttons) do
+    for _i, button in ipairs(self.buttons) do
         -- The spacing buttons' row runs from the left edge to the Hyphenations switch
-        local row = Geom:new { x = 0, y = b.rect.y, w = self.hyph_rect.x, h = b.rect.h }
+        local row = Geom:new { x = 0, y = button.rect.y, w = self.hyph_rect.x, h = button.rect.h }
         table.insert(self.targets, {
-            id = b,
+            id = button,
             field = "look",
             rect = row,
-            hit = b.rect,
+            hit = button.rect,
             enabled = function()
-                return not self.pending and not self:selected(b)
+                return not self.pending and not self:selected(button)
             end,
             action = function()
-                local set = b.kind == "spacing" and Options.setLineSpacing or Options.setMargins
-                self:apply(b.kind, b.value, row, function()
-                    set(self.ui, b.value)
+                local set = button.kind == "spacing" and Options.setLineSpacing
+                    or Options.setMargins
+                self:apply(button.kind, button.value, row, function()
+                    set(self.ui, button.value)
                 end)
             end,
         })
@@ -171,13 +172,13 @@ function PageTab:layoutTargets()
             end)
         end,
     })
-    for _i, b in ipairs { { "minus", self.minus_rect, -1 }, { "plus", self.plus_rect, 1 } } do
+    for _i, button in ipairs { { "minus", self.minus_rect, -1 }, { "plus", self.plus_rect, 1 } } do
         table.insert(self.targets, {
-            id = b[1],
+            id = button[1],
             rect = self.size_row,
-            hit = b[2],
+            hit = button[2],
             action = function()
-                local pt = Options.fontPoints(self.ui) + b[3]
+                local pt = Options.fontPoints(self.ui) + button[3]
                 if pt >= Options.MIN_POINTS and pt <= Options.MAX_POINTS then
                     Options.setFontPoints(self.ui, pt)
                 end
@@ -231,8 +232,8 @@ function PageTab:points()
 end
 
 function PageTab:paintSize(bb)
-    local r = self.size_row
-    Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.WHITE)
+    local size_row = self.size_row
+    Draw.fill(bb, size_row.x, size_row.y, size_row.w, size_row.h, Theme.WHITE)
     Draw.icon(bb, self.pressed == "minus" and "minus_inv" or "minus", self.minus_rect)
     Draw.icon(bb, self.pressed == "plus" and "plus_inv" or "plus", self.plus_rect)
     local pt = self:points()
@@ -262,16 +263,16 @@ function PageTab:pointsAt(x)
     return math.floor(Options.MIN_POINTS + f * (Options.MAX_POINTS - Options.MIN_POINTS) + 0.5)
 end
 
-function PageTab:setPoints(pt)
-    pt = math.max(Options.MIN_POINTS, math.min(Options.MAX_POINTS, pt))
-    if pt == Options.fontPoints(self.ui) then
+function PageTab:setPoints(points)
+    points = math.max(Options.MIN_POINTS, math.min(Options.MAX_POINTS, points))
+    if points == Options.fontPoints(self.ui) then
         self.sheet:redraw(self.size_row)
         return
     end
-    self.drag_points = pt
+    self.drag_points = points
     self.sheet:press(nil, self.size_row, function()
         self.drag_points = nil
-        Options.setFontPoints(self.ui, pt)
+        Options.setFontPoints(self.ui, points)
         self.sheet:redraw(self.size_row)
     end)
 end

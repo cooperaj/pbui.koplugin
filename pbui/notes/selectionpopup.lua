@@ -61,8 +61,8 @@ local BORDER = 4.32 -- defaultDialogBorderThickness, in dp
 local BAR = 3.68 -- the bar under the selection
 
 function SelectionPopup:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
+    self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
     -- The colour circles get InkView's colour boost (see Contents:layout)
     self.dithered = true
     self:keys { Close = "Back" }
@@ -78,11 +78,11 @@ end
 -- controlAt and onTap (where it is changes as it's dragged). Laid out again when the panel
 -- is placed again.
 function SelectionPopup:layoutTargets()
-    local p = self.panel
-    local function target(c, rect, hit, ...)
+    local panel = self.panel
+    local function target(control, rect, hit, ...)
         local args = { ... }
         return {
-            id = c,
+            id = control,
             rect = rect,
             hit = hit,
             action = function()
@@ -95,17 +95,20 @@ function SelectionPopup:layoutTargets()
     local function add(t)
         table.insert(self.targets, t)
     end
-    for i, b in ipairs(self.buttons) do
-        local x0 = i == 1 and p.x
-            or p.x + math.floor((self.buttons[i - 1].dx + self.buttons[i - 1].size + b.dx) / 2)
-        local nb = self.buttons[i + 1]
-        local x1 = nb and p.x + math.floor((b.dx + b.size + nb.dx) / 2) or p.x + p.w
+    for i, button in ipairs(self.buttons) do
+        local x0 = i == 1 and panel.x
+            or panel.x
+                + math.floor((self.buttons[i - 1].dx + self.buttons[i - 1].size + button.dx) / 2)
+        local next_button = self.buttons[i + 1]
+        local x1 = next_button
+                and panel.x + math.floor((button.dx + button.size + next_button.dx) / 2)
+            or panel.x + panel.w
         add(
             target(
-                b,
-                self:buttonRect(b),
-                Geom:new { x = x0, y = p.y, w = x1 - x0, h = math.floor(p.h / 2) },
-                b.action
+                button,
+                self:buttonRect(button),
+                Geom:new { x = x0, y = panel.y, w = x1 - x0, h = math.floor(panel.h / 2) },
+                button.action
             )
         )
     end
@@ -115,7 +118,7 @@ function SelectionPopup:layoutTargets()
     end
     if self.trash then
         local t = self.trash
-        local r = Geom:new { x = p.x + t.dx, y = p.y + t.dy, w = t.size, h = t.size }
+        local r = Geom:new { x = panel.x + t.dx, y = panel.y + t.dy, w = t.size, h = t.size }
         add(target(t, r, nil, "delete"))
     end
 end
@@ -130,17 +133,19 @@ local HANDLE_STATES = {
     BottomRight = { turn = 0, mirror = false },
 }
 
-local function handleAt(px, py, state)
-    local s = HANDLE_STATES[state]
-    local widget = Icons.turnedWidget("social_highlighter_first", s.turn, s.mirror)
+local function handleAt(point_x, point_y, state)
+    local handle_state = HANDLE_STATES[state]
+    local widget =
+        Icons.turnedWidget("social_highlighter_first", handle_state.turn, handle_state.mirror)
     local size = widget and widget:getSize() or { w = dp(24), h = dp(39) }
     local x, y
-    if s.mirror == (s.turn == 2) then -- TopRight, BottomRight: to the point's left
-        x = px - size.w
+    -- TopRight, BottomRight: to the point's left
+    if handle_state.mirror == (handle_state.turn == 2) then
+        x = point_x - size.w
     else
-        x = px
+        x = point_x
     end
-    y = s.turn == 2 and py or py - size.h
+    y = handle_state.turn == 2 and point_y or point_y - size.h
     return {
         widget = widget,
         state = state,
@@ -149,17 +154,21 @@ local function handleAt(px, py, state)
 end
 
 -- A handle at its point, facing as SelectionElements' setHighlighterBegin/End would have it
-function SelectionPopup:placeHandle(which, px, py)
-    local sw, sh = self.dimen.w, self.dimen.h
-    local hs = Icons.size("social_highlighter_first", dp(24), dp(39))
-    local hw, hh = hs.w, hs.h
-    local low = py >= sh - 2 * hh
+function SelectionPopup:placeHandle(which, point_x, point_y)
+    local screen_w, screen_h = self.dimen.w, self.dimen.h
+    local handle_size = Icons.size("social_highlighter_first", dp(24), dp(39))
+    local handle_w, handle_h = handle_size.w, handle_size.h
+    local low = point_y >= screen_h - 2 * handle_h
     if which == "begin" then
-        if px < hw then return handleAt(px, py, low and "BottomLeft" or "TopLeft") end
-        return handleAt(px, py, low and "BottomRight" or "TopRight")
+        if point_x < handle_w then
+            return handleAt(point_x, point_y, low and "BottomLeft" or "TopLeft")
+        end
+        return handleAt(point_x, point_y, low and "BottomRight" or "TopRight")
     end
-    if px > sw - hw then return handleAt(px, py, low and "BottomRight" or "TopRight") end
-    return handleAt(px, py, low and "BottomLeft" or "TopLeft")
+    if point_x > screen_w - handle_w then
+        return handleAt(point_x, point_y, low and "BottomRight" or "TopRight")
+    end
+    return handleAt(point_x, point_y, low and "BottomLeft" or "TopLeft")
 end
 
 function SelectionPopup:layoutMarks()
@@ -179,12 +188,12 @@ end
 
 --- The marks alone, for a selection being made (no panel): see selection.lua
 function SelectionPopup.marks(boxes)
-    local m = setmetatable({
+    local popup = setmetatable({
         boxes = boxes,
         dimen = Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
     }, { __index = SelectionPopup })
-    m:layoutMarks()
-    return m
+    popup:layoutMarks()
+    return popup
 end
 
 -- The marks: a bar under each line, and the handles
@@ -202,8 +211,8 @@ end
 function SelectionPopup:layoutPanel()
     local border = dp(BORDER)
     self.border = border
-    local ph = dp(163)
-    ph = ph + ph % 2
+    local panel_h = dp(163)
+    panel_h = panel_h + panel_h % 2
     local icon = Theme.icon_size
     self.buttons = {
         {
@@ -219,32 +228,32 @@ function SelectionPopup:layoutPanel()
             pressed = "desktop_app_dictionary_f",
         },
     }
-    local n = #self.buttons
+    local button_count = #self.buttons
     local side_margin = dp(21.33)
-    local btns_w = n * icon
-    local top_w = btns_w + side_margin * (n + 1)
+    local btns_w = button_count * icon
+    local top_w = btns_w + side_margin * (button_count + 1)
     -- The palette (ColorPalette.qml): cells around each circle
-    local btn = dp(50.13)
-    local cell_w, cell_h = btn + 2 * dp(10.66), btn + 2 * dp(8.53)
+    local button_size = dp(50.13)
+    local cell_w, cell_h = button_size + 2 * dp(10.66), button_size + 2 * dp(8.53)
     local pal_w = #self.colors * cell_w
     local gap = dp(10.66)
     -- The bin, for a highlight that may be deleted from here
     local has_trash = self.existing and self.deletable ~= false
     local bottom_w = pal_w + (has_trash and icon + gap or 0)
-    local pw = (top_w > bottom_w and top_w or bottom_w + 3 * gap) + 2 * border
-    pw = math.min(pw, self.dimen.w - 2 * dp(8))
-    self.pw, self.ph = pw, ph
+    local panel_w = (top_w > bottom_w and top_w or bottom_w + 3 * gap) + 2 * border
+    panel_w = math.min(panel_w, self.dimen.w - 2 * dp(8))
+    self.pw, self.ph = panel_w, panel_h
     -- Offsets inside the panel
-    local btn_margin = (pw - btns_w - 2 * border) / (n + 1)
-    local top_margin = math.floor((ph / 2 + border - icon) / 2)
+    local btn_margin = (panel_w - btns_w - 2 * border) / (button_count + 1)
+    local top_margin = math.floor((panel_h / 2 + border - icon) / 2)
     for i, b in ipairs(self.buttons) do
         b.dx = math.floor(border + i * btn_margin + (i - 1) * icon)
         b.dy = top_margin
         b.size = icon
     end
-    local part_margin = (pw - bottom_w - 2 * border) / (2 + (has_trash and 1 or 0))
+    local part_margin = (panel_w - bottom_w - 2 * border) / (2 + (has_trash and 1 or 0))
     local pal_x = math.floor(part_margin + border)
-    local pal_y = ph - math.floor((ph / 2 + border - cell_h) / 2) - cell_h
+    local pal_y = panel_h - math.floor((panel_h / 2 + border - cell_h) / 2) - cell_h
     self.cells = {}
     for i, name in ipairs(self.colors) do
         self.cells[i] = {
@@ -271,9 +280,9 @@ end
 -- Where the panel goes (TextSelectionElements.qml's setSelectionPanel, TextSelectionView.qml's
 -- centerChanged)
 function SelectionPopup:placePanel()
-    local sw, sh = self.dimen.w, self.dimen.h
-    local ph, pw = self.ph, self.pw
-    local b, e = self.begin.rect, self["end"].rect
+    local screen_w, screen_h = self.dimen.w, self.dimen.h
+    local panel_h, panel_w = self.ph, self.pw
+    local begin_rect, end_rect = self.begin.rect, self["end"].rect
     local line_h = self.line_h
     -- The pointer below the panel reaches its length less the border past the panel's
     -- bottom: the panel goes that much higher, so its tip ends at the word's top, as on the
@@ -282,58 +291,59 @@ function SelectionPopup:placePanel()
     local base = Icons.size("context_menu_pointer", dp(12), dp(17))
     local reach = base.w - self.border
     local state, centered = "Bottom", false
-    local center_y = b.y
-    local y_shift = -ph - line_h - reach
-    if center_y < ph + line_h + reach then
+    local center_y = begin_rect.y
+    local y_shift = -panel_h - line_h - reach
+    if center_y < panel_h + line_h + reach then
         state = "Top"
-        y_shift = e.h + dp(10.67)
-        center_y = e.y
-        if center_y > sh - 4 * ph / 3 - line_h then
-            state, y_shift, centered = "Bottom", -ph, true
-            center_y = (b.y + e.y) / 2
+        y_shift = end_rect.h + dp(10.67)
+        center_y = end_rect.y
+        if center_y > screen_h - 4 * panel_h / 3 - line_h then
+            state, y_shift, centered = "Bottom", -panel_h, true
+            center_y = (begin_rect.y + end_rect.y) / 2
         end
-    elseif center_y > sh - ph - line_h then
-        center_y = (b.y + e.y) / 2
+    elseif center_y > screen_h - panel_h - line_h then
+        center_y = (begin_rect.y + end_rect.y) / 2
     end
     center_y = math.floor(center_y)
     center_y = center_y + center_y % 2
-    local center_x = (b.x + b.w + e.x) / 2
-    if b.y ~= e.y then
+    local center_x = (begin_rect.x + begin_rect.w + end_rect.x) / 2
+    if begin_rect.y ~= end_rect.y then
         if state == "Top" then
-            center_x = e.x / 2
+            center_x = end_rect.x / 2
         elseif centered then
-            center_x = sw / 2
+            center_x = screen_w / 2
         else
-            center_x = (sw + b.x + b.w) / 2
+            center_x = (screen_w + begin_rect.x + begin_rect.w) / 2
         end
     end
-    local panel_cx = math.max(pw / 2 + dp(8), math.min(sw - pw / 2 - dp(8), center_x))
-    local px = math.floor(panel_cx - pw / 2)
-    local py = math.max(0, math.min(sh - ph, center_y + y_shift))
-    self.panel = Geom:new { x = px, y = py, w = pw, h = ph }
+    local panel_cx =
+        math.max(panel_w / 2 + dp(8), math.min(screen_w - panel_w / 2 - dp(8), center_x))
+    local panel_x = math.floor(panel_cx - panel_w / 2)
+    local panel_y = math.max(0, math.min(screen_h - panel_h, center_y + y_shift))
+    self.panel = Geom:new { x = panel_x, y = panel_y, w = panel_w, h = panel_h }
     self.state = state
     -- The pointer: context_menu_pointer turned to point down (or up), placed as the QML's
     -- rotation about a corner leaves it
-    local nose_cx = math.max(dp(36), math.min(pw - dp(36), center_x - px))
-    local iw, ih = base.w, base.h
+    local nose_cx = math.max(dp(36), math.min(panel_w - dp(36), center_x - panel_x))
+    local base_w, base_h = base.w, base.h
     if state == "Bottom" then
         self.pointer = {
             widget = Icons.turnedWidget("context_menu_pointer", 3),
             rect = Geom:new {
-                x = px + math.floor(nose_cx - ih / 2 - (ih - iw)),
-                y = py + ph - self.border,
-                w = ih,
-                h = iw,
+                x = panel_x + math.floor(nose_cx - base_h / 2 - (base_h - base_w)),
+                y = panel_y + panel_h - self.border,
+                w = base_h,
+                h = base_w,
             },
         }
     else
         self.pointer = {
             widget = Icons.turnedWidget("context_menu_pointer", 1),
             rect = Geom:new {
-                x = px + math.floor(nose_cx - 3 * ih / 2),
-                y = py - iw + self.border,
-                w = ih,
-                h = iw,
+                x = panel_x + math.floor(nose_cx - 3 * base_h / 2),
+                y = panel_y - base_w + self.border,
+                w = base_h,
+                h = base_w,
             },
         }
     end
@@ -365,26 +375,33 @@ function SelectionPopup:paintTo(bb, x, y)
     self:paintMarks(bb)
     -- The panel, unless a handle is being dragged: the dialogs' border and corners
     if self.drag then return end
-    local p, border = self.panel, self.border
-    Draw.dialogFrame(bb, p, border)
+    local panel, border = self.panel, self.border
+    Draw.dialogFrame(bb, panel, border)
     -- The line across the middle
-    Draw.fill(bb, p.x + border, p.y + math.floor((p.h - 1) / 2), p.w - 2 * border, 1, Theme.BLACK)
+    Draw.fill(
+        bb,
+        panel.x + border,
+        panel.y + math.floor((panel.h - 1) / 2),
+        panel.w - 2 * border,
+        1,
+        Theme.BLACK
+    )
     for _index, b in ipairs(self.buttons) do
         local icon = self.pressed == b and b.pressed or b.icon
         local w = Icons.widget(icon)
-        if w then w:paintTo(bb, p.x + b.dx, p.y + b.dy) end
+        if w then w:paintTo(bb, panel.x + b.dx, panel.y + b.dy) end
     end
     if self.trash then
         local t = self.trash
         local w = Icons.widget(self.pressed == t and t.pressed or t.icon)
-        if w then w:paintTo(bb, p.x + t.dx, p.y + t.dy) end
+        if w then w:paintTo(bb, panel.x + t.dx, panel.y + t.dy) end
     end
-    for _index, c in ipairs(self.cells) do
+    for _index, cell in ipairs(self.cells) do
         Draw.swatch(
             bb,
-            self:cellRect(c),
-            self.paint_color(c.name),
-            c.name == self.current_color or self.pressed == c
+            self:cellRect(cell),
+            self.paint_color(cell.name),
+            cell.name == self.current_color or self.pressed == cell
         )
     end
     -- The pointer, over the border
@@ -441,12 +458,12 @@ end
 function SelectionPopup:handleUnder(pos)
     if not self.on_drag then return end
     for _index, which in ipairs { "begin", "end" } do
-        local r = self[which].rect
+        local handle_rect = self[which].rect
         if
-            pos.x >= r.x - r.w / 2
-            and pos.x <= r.x + 3 * r.w / 2
-            and pos.y >= r.y - r.h / 2
-            and pos.y <= r.y + 3 * r.h / 2
+            pos.x >= handle_rect.x - handle_rect.w / 2
+            and pos.x <= handle_rect.x + 3 * handle_rect.w / 2
+            and pos.y >= handle_rect.y - handle_rect.h / 2
+            and pos.y <= handle_rect.y + 3 * handle_rect.h / 2
         then
             return which
         end
@@ -461,12 +478,12 @@ end
 
 function SelectionPopup:startDrag(which, pos)
     local other = which == "begin" and "end" or "begin"
-    local o = self.points[other]
+    local other_point = self.points[other]
     self.drag = {
         which = which,
         start = { x = pos.x, y = pos.y },
         point = self.points[which],
-        fixed = textPoint(other, o.x, o.y, o.line_h),
+        fixed = textPoint(other, other_point.x, other_point.y, other_point.line_h),
     }
     -- The panel goes at once; then A2 while the handle moves
     local panel = self.panel:combine(self.pointer.rect)
@@ -479,20 +496,20 @@ function SelectionPopup:startDrag(which, pos)
 end
 
 function SelectionPopup:moveDrag(pos)
-    local d = self.drag
-    if not d then return true end
-    local px = d.point.x + pos.x - d.start.x
-    local py = d.point.y + pos.y - d.start.y
-    local moving = textPoint(d.which, px, py, d.point.line_h)
-    local p0, p1 = moving, d.fixed
-    if d.which == "end" then
-        p0, p1 = d.fixed, moving
+    local drag = self.drag
+    if not drag then return true end
+    local point_x = drag.point.x + pos.x - drag.start.x
+    local point_y = drag.point.y + pos.y - drag.start.y
+    local moving = textPoint(drag.which, point_x, point_y, drag.point.line_h)
+    local start_point, end_point = moving, drag.fixed
+    if drag.which == "end" then
+        start_point, end_point = drag.fixed, moving
     end
     local before = self:marksRegion()
-    local boxes = self.on_drag(p0, p1)
+    local boxes = self.on_drag(start_point, end_point)
     if boxes and #boxes > 0 then self.boxes = boxes end
     -- The handle follows the finger; the other stays at its end
-    self[d.which] = self:placeHandle(d.which, px, py)
+    self[drag.which] = self:placeHandle(drag.which, point_x, point_y)
     local after = self:marksRegion()
     UIManager:setDirty("all", function()
         return "a2", before:combine(after)

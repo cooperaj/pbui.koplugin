@@ -33,7 +33,7 @@ function PageButtons:new(area)
 end
 
 local function paintButton(bb, rect, inner_left, icon, pressed)
-    local r = Theme.dp(5.4)
+    local radius = Theme.dp(5.4)
     -- Half white over what's beneath (black shows as 128 grey), then the lines
     Draw.lighten(bb, rect.x, rect.y, rect.w, rect.h, 0x80 / 0xFF)
     -- The pressed look is redrawn a moment later, so inverting the screen here is fine
@@ -44,13 +44,13 @@ local function paintButton(bb, rect, inner_left, icon, pressed)
     local side_x = inner_left and rect.x or rect.x + rect.w - 1
     Draw.fill(bb, side_x, rect.y, 1, rect.h, color)
     -- Round the corner where they meet: the square corner cleared outside a quarter circle
-    local n = r + 1
+    local size = radius + 1
     Draw.corner(
         bb,
-        inner_left and rect.x or rect.x + rect.w - n,
+        inner_left and rect.x or rect.x + rect.w - size,
         rect.y,
-        r,
-        n,
+        radius,
+        size,
         not inner_left,
         false,
         color,

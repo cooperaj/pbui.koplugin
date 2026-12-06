@@ -44,11 +44,11 @@ function DictText.html(html)
     -- The source's own line breaks are spaces, as in any HTML
     html = html:gsub("%s*\n%s*", " ")
     html = html:gsub("<%s*[oO][lL]%f[^%w][^>]*>(.-)<%s*/%s*[oO][lL]%s*>", function(list)
-        local n = 0
+        local count = 0
         return "<br>"
             .. list:gsub("<%s*[lL][iI]%f[^%w][^>]*>", function()
-                n = n + 1
-                return "<br>" .. n .. ". "
+                count = count + 1
+                return "<br>" .. count .. ". "
             end)
             .. "<br>"
     end)

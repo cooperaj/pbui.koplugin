@@ -54,10 +54,10 @@ end
 
 -- The status asked for: the switch, or nil while it isn't written yet
 local function readStatus()
-    local f = io.open(STATUS, "r")
-    if not f then return nil end
-    local text = f:read("*a")
-    f:close()
+    local file = io.open(STATUS, "r")
+    if not file then return nil end
+    local text = file:read("*a")
+    file:close()
     local pid = text:match("nagtpid=(%d+)")
     if not pid or not text:find("wifiready=") then return nil end -- still writing
     return pid ~= "0"
@@ -83,20 +83,20 @@ function NetAgent.checkSwitch(callback)
     run({ "status" }, STATUS)
     local started = time.now()
     local function tick()
-        local on = readStatus()
-        if on == nil and time.to_s(time.now() - started) < NetAgent.switch_timeout then
+        local wifi_on = readStatus()
+        if wifi_on == nil and time.to_s(time.now() - started) < NetAgent.switch_timeout then
             UIManager:scheduleIn(0.2, tick)
             return
         end
-        if on ~= nil then known = on end
+        if wifi_on ~= nil then known = wifi_on end
         logger.dbg(
             "pbui: netagent: the panel's Wi-Fi is",
-            on == nil and "unknown (no answer)" or on and "on" or "off"
+            wifi_on == nil and "unknown (no answer)" or wifi_on and "on" or "off"
         )
         local callbacks = waiting
         waiting = nil
         for _index, cb in ipairs(callbacks) do
-            cb(on)
+            cb(wifi_on)
         end
     end
     UIManager:scheduleIn(0.2, tick)

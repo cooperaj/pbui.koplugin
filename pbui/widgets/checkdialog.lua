@@ -27,11 +27,11 @@ local CheckDialog = Overlay:extend {
 }
 
 function CheckDialog:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
+    self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
     self:keys { Close = "Back" }
     self.checked = false
-    self:layout(sw, sh)
+    self:layout(screen_w, screen_h)
     self:layoutTargets()
     self:listen { "tap" }
 end

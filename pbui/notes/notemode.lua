@@ -98,14 +98,14 @@ function NoteMode.enter(ui, args)
     args = args or {}
     local current = NoteMode.state(ui)
     if current then return current end
-    local m =
+    local note_mode =
         NoteMode:new { ui = ui, open_contents = args.open_contents or ui.pbui.state.open_contents }
     -- Leaves dictionary mode, if it's on
-    ReadingMode.start(ui, "note", m, NoteMode.exit)
+    ReadingMode.start(ui, "note", note_mode, NoteMode.exit)
     hookView(ui)
-    m:show()
-    if not args.quiet and Options.noteHelp() then m:showHelp() end
-    return m
+    note_mode:show()
+    if not args.quiet and Options.noteHelp() then note_mode:showHelp() end
+    return note_mode
 end
 
 function NoteMode.exit(ui)
@@ -114,8 +114,8 @@ function NoteMode.exit(ui)
 end
 
 function NoteMode:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
+    self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
     -- The marker's colour dot gets InkView's colour boost
     self.dithered = true
     self.tool = "marker"
@@ -158,9 +158,9 @@ local function reuseOrNew(buf, like)
     return Draw.buffer(like:getWidth(), like:getHeight(), like)
 end
 
-function NoteMode:paintPage(own, v, bb, x, y)
-    local sw, sh = bb:getWidth(), bb:getHeight()
-    local p = self.page
+function NoteMode:paintPage(own, view, bb, x, y)
+    local screen_w, screen_h = bb:getWidth(), bb:getHeight()
+    local page = self.page
     local buf, scaled = self.last_buf, self.scaled
     -- Frozen (Edit's handles up: the page doesn't change under them), the last picture
     -- again, rather than drawing and scaling the page at every move of a handle
@@ -177,23 +177,28 @@ function NoteMode:paintPage(own, v, bb, x, y)
         -- (in night mode its highlight colours allow for the inversion); copies between
         -- the two are then of the raw pixels
         buf:setInverse(bb:getInverse())
-        Draw.fill(buf, 0, 0, sw, sh, Theme.WHITE)
-        own(v, buf, 0, 0)
+        Draw.fill(buf, 0, 0, screen_w, screen_h, Theme.WHITE)
+        own(view, buf, 0, 0)
         self.draws = (self.draws or 0) + 1
         -- Most repaints don't change the page (a menu or dialog closing over it): the last
         -- scaled picture, if it's the same, saves scaling it again
         if not (scaled and sameShape(last, buf) and samePixels(buf, last)) then
             if scaled then scaled:free() end
-            scaled = RenderImage:scaleBlitBuffer(buf:viewport(0, 0, sw, p.area_h), p.w, p.h, false)
+            scaled = RenderImage:scaleBlitBuffer(
+                buf:viewport(0, 0, screen_w, page.area_h),
+                page.w,
+                page.h,
+                false
+            )
             self.scaled = scaled
             self.scales = (self.scales or 0) + 1
         end
     end
     -- Beside the smaller page, the page's background; then the page, and the counter's strip
-    Draw.fill(bb, x, y + p.y, p.x, p.h, Theme.WHITE)
-    Draw.fill(bb, x + p.x + p.w, y + p.y, sw - p.x - p.w, p.h, Theme.WHITE)
-    Draw.copyRaw(bb, scaled, x + p.x, y + p.y, 0, 0, p.w, p.h)
-    Draw.copyRaw(bb, buf, x, y + p.area_h, 0, p.area_h, sw, sh - p.area_h)
+    Draw.fill(bb, x, y + page.y, page.x, page.h, Theme.WHITE)
+    Draw.fill(bb, x + page.x + page.w, y + page.y, screen_w - page.x - page.w, page.h, Theme.WHITE)
+    Draw.copyRaw(bb, scaled, x + page.x, y + page.y, 0, 0, page.w, page.h)
+    Draw.copyRaw(bb, buf, x, y + page.area_h, 0, page.area_h, screen_w, screen_h - page.area_h)
     -- The notes' icons at the screen's edge, not made smaller (noteicons.lua)
     NoteIcons.paint(self.ui, bb, x, y, function(b)
         return self:toScreen(b)
@@ -210,10 +215,10 @@ end
 
 --- A point on the screen to where it is on the page as KOReader draws it
 function NoteMode:toPage(pos)
-    local p = self.page
+    local page = self.page
     return Geom:new {
-        x = math.floor((pos.x - p.x) / p.scale + 0.5),
-        y = math.floor((pos.y - p.y) / p.scale + 0.5),
+        x = math.floor((pos.x - page.x) / page.scale + 0.5),
+        y = math.floor((pos.y - page.y) / page.scale + 0.5),
         w = 0,
         h = 0,
     }
@@ -230,12 +235,12 @@ end
 
 -- A gesture at the same place on the page as KOReader draws it
 function NoteMode:pageGesture(ges)
-    local g = {}
+    local ges_copy = {}
     for k, val in pairs(ges) do
-        g[k] = val
+        ges_copy[k] = val
     end
-    g.pos = self:toPage(ges.pos)
-    return g
+    ges_copy.pos = self:toPage(ges.pos)
+    return ges_copy
 end
 
 -- The toolbar ----------------------------------------------------------------------------
@@ -247,15 +252,15 @@ function NoteMode:markerIcon()
 end
 
 function NoteMode:layout()
-    local sw, sh = self.dimen.w, self.dimen.h
-    local portrait = sw < sh
+    local screen_w, screen_h = self.dimen.w, self.dimen.h
+    local portrait = screen_w < screen_h
     local h = dp(57)
-    self.bar = Geom:new { x = 0, y = 0, w = sw, h = h }
+    self.bar = Geom:new { x = 0, y = 0, w = screen_w, h = h }
     local small = portrait and dp(10.66) or dp(32)
     local large = portrait and dp(21.33) or dp(44.8)
     -- From the right: ×, ?, the line
     local close_w, help_w = dp(34), dp(50.13)
-    local close = Geom:new { x = sw - small - close_w, y = 0, w = close_w, h = h }
+    local close = Geom:new { x = screen_w - small - close_w, y = 0, w = close_w, h = h }
     local help = Geom:new {
         x = close.x - (portrait and dp(15.46) or dp(25.06)) - help_w,
         y = 0,
@@ -280,15 +285,15 @@ function NoteMode:layout()
     local gap = (self.vline.x - widths - 2 * large) / (#tools - 1)
     local x = large
     self.buttons = {}
-    for _index, t in ipairs(tools) do
-        t.rect = Geom:new {
+    for _index, tool in ipairs(tools) do
+        tool.rect = Geom:new {
             x = math.floor(x),
-            y = math.floor((h - t.size.h) / 2),
-            w = t.size.w,
-            h = t.size.h,
+            y = math.floor((h - tool.size.h) / 2),
+            w = tool.size.w,
+            h = tool.size.h,
         }
-        x = x + t.size.w + gap
-        table.insert(self.buttons, t)
+        x = x + tool.size.w + gap
+        table.insert(self.buttons, tool)
     end
     table.insert(self.buttons, { id = "help", icon = "help", pressed = "help_inv", rect = help })
     table.insert(
@@ -296,14 +301,14 @@ function NoteMode:layout()
         { id = "close", icon = "close", pressed = "close_inv", rect = close }
     )
     -- The page, smaller, under it (PageDecorator.qml's scale_value)
-    local area_h = sh - Theme.pager_height - dp(19)
+    local area_h = screen_h - Theme.pager_height - dp(19)
     local scale = 1 - h / area_h
     self.page = {
         scale = scale,
         area_h = area_h,
-        x = math.floor((sw - sw * scale) / 2),
+        x = math.floor((screen_w - screen_w * scale) / 2),
         y = h,
-        w = math.floor(sw * scale),
+        w = math.floor(screen_w * scale),
         h = area_h - h,
     }
     self.select_w = portrait and dp(67.2) or dp(84.26)
@@ -333,17 +338,22 @@ function NoteMode:layoutTargets()
     }
     local bar, pad = self.bar, dp(8)
     self.targets = {}
-    for _i, b in ipairs(self.buttons) do
-        local r = b.rect
-        local run = actions[b.id] or function()
-            self:choose(b.id)
+    for _i, button in ipairs(self.buttons) do
+        local button_rect = button.rect
+        local run = actions[button.id] or function()
+            self:choose(button.id)
         end
         table.insert(self.targets, {
-            id = b,
-            rect = r,
+            id = button,
+            rect = button_rect,
             -- (Geom:intersectWith leaves a point's own pixel at the left edge out, so the
             -- rect starts a pixel before the first pixel it takes)
-            hit = Geom:new { x = r.x - pad - 1, y = bar.y, w = r.w + 2 * pad + 1, h = bar.h },
+            hit = Geom:new {
+                x = button_rect.x - pad - 1,
+                y = bar.y,
+                w = button_rect.w + 2 * pad + 1,
+                h = bar.h,
+            },
             -- The pressed look, drawn fast, then the action
             action = function()
                 self:refreshBar("fast")
@@ -364,35 +374,35 @@ function NoteMode:paintTo(bb)
     Draw.fill(bb, bar.x, bar.y, bar.w, bar.h, Theme.WHITE)
     Draw.fill(bb, bar.x, bar.y, bar.w, 1, Theme.BLACK)
     Draw.fill(bb, bar.x, bar.y + bar.h - 1, bar.w, 1, Theme.BLACK)
-    for _index, b in ipairs(self.buttons) do
-        local icon, pressed = b.icon, b.pressed
-        if b.id == "marker" then
+    for _index, button in ipairs(self.buttons) do
+        local icon, pressed = button.icon, button.pressed
+        if button.id == "marker" then
             icon, pressed = self:markerIcon()
         end
-        Draw.icon(bb, self.pressed == b and pressed or icon, b.rect)
+        Draw.icon(bb, self.pressed == button and pressed or icon, button.rect)
     end
-    local v = self.vline
-    Draw.fill(bb, v.x, v.y, v.w, v.h, Theme.BLACK)
+    local vertical_line = self.vline
+    Draw.fill(bb, vertical_line.x, vertical_line.y, vertical_line.w, vertical_line.h, Theme.BLACK)
     -- The marker's colour
     if Device:hasColorScreen() then
-        local m = self:button("marker").rect
-        local d = dp(16)
-        local r = math.floor(d / 2)
-        local hl = self.ui.highlight
-        local color = hl and hl.view.highlight.saved_color or "yellow"
+        local marker_rect = self:button("marker").rect
+        local diameter = dp(16)
+        local radius = math.floor(diameter / 2)
+        local highlight = self.ui.highlight
+        local color = highlight and highlight.view.highlight.saved_color or "yellow"
         Draw.circle(
             bb,
-            m.x + dp(11.73) + r,
-            m.y + dp(7.46) + r,
-            r,
-            hl and hl:getHighlightColor(color, nil, true) or Theme.GREY
+            marker_rect.x + dp(11.73) + radius,
+            marker_rect.y + dp(7.46) + radius,
+            radius,
+            highlight and highlight:getHighlightColor(color, nil, true) or Theme.GREY
         )
     end
     -- The chosen tool's bar, over the bottom line
-    local t = self:button(self.tool).rect
+    local tool_rect = self:button(self.tool).rect
     Draw.fill(
         bb,
-        t.x + math.floor((t.w - self.select_w) / 2),
+        tool_rect.x + math.floor((tool_rect.w - self.select_w) / 2),
         bar.y + bar.h - self.select_h + dp(1),
         self.select_w,
         self.select_h,
@@ -466,18 +476,18 @@ function NoteMode:showHelp()
 end
 
 function NoteMode:chooseColor()
-    local hl = self.ui.highlight
-    if not hl then return end
+    local highlight = self.ui.highlight
+    if not highlight then return end
     self.color_dialog = ColorDialog:new {
         anchor = self:button("marker").rect,
         colors = Annotations.COLORS,
-        current = hl.view.highlight.saved_color,
+        current = highlight.view.highlight.saved_color,
         paint_color = function(name)
-            return hl:getHighlightColor(name, nil, true)
+            return highlight:getHighlightColor(name, nil, true)
         end,
         on_close = function(color)
             self.color_dialog = nil
-            if color then Annotations.rememberColor(hl, color) end
+            if color then Annotations.rememberColor(highlight, color) end
             self:refreshBar()
         end,
     }
@@ -490,37 +500,41 @@ end
 -- A word selected at a point (on the page as KOReader draws it), as KOReader's long press
 -- selects one; false if there's none. KOReader's refresh is for where it would be at full
 -- size, so the whole page is refreshed.
-local function selectWord(hl, ges)
-    local held = hl:onHold(nil, ges)
+local function selectWord(highlight, ges)
+    local held = highlight:onHold(nil, ges)
     -- The hold starts KOReader's long-press timer, which would show its long-press icon a
     -- moment later: note mode's taps have no long press, and its release never reaches
     -- KOReader to stop it
-    hl:_resetHoldTimer(true)
-    if held and hl.selected_text and hl.selected_text.pos0 then
-        UIManager:setDirty(hl.dialog, "ui")
+    highlight:_resetHoldTimer(true)
+    if held and highlight.selected_text and highlight.selected_text.pos0 then
+        UIManager:setDirty(highlight.dialog, "ui")
         return true
     end
-    hl:clear()
+    highlight:clear()
     return false
 end
 
 function NoteMode:markWord(ges)
-    local hl = self.ui.highlight
-    if not selectWord(hl, ges) then return end
-    Annotations.saveSelection(hl, hl.selected_text, { color = hl.view.highlight.saved_color })
+    local highlight = self.ui.highlight
+    if not selectWord(highlight, ges) then return end
+    Annotations.saveSelection(
+        highlight,
+        highlight.selected_text,
+        { color = highlight.view.highlight.saved_color }
+    )
 end
 
 function NoteMode:commentWord(ges)
-    local hl = self.ui.highlight
-    if not selectWord(hl, ges) then return end
-    NoteDialogs.newComment(hl, hl.selected_text, {
-        color = hl.view.highlight.saved_color,
+    local highlight = self.ui.highlight
+    if not selectWord(highlight, ges) then return end
+    NoteDialogs.newComment(highlight, highlight.selected_text, {
+        color = highlight.view.highlight.saved_color,
         on_saved = function()
             self:refreshBar()
         end,
         on_cancel = function()
-            hl:clear()
-            UIManager:setDirty(hl.dialog, "ui")
+            highlight:clear()
+            UIManager:setDirty(highlight.dialog, "ui")
         end,
     })
 end
@@ -552,7 +566,7 @@ end
 --- (NotesModeMenu.qml), its own items rather than a kind's menu, each done as the note's
 --- kind does it (notekinds.lua)
 function NoteMode:markMenu(index)
-    local hl = self.ui.highlight
+    local highlight = self.ui.highlight
     local item = self.ui.annotation.annotations[index]
     if not item then return end
     local choices = {}
@@ -572,26 +586,26 @@ function NoteMode:markMenu(index)
             self:refreshBar()
         end,
         on_cancel = function()
-            UIManager:setDirty(hl.dialog, "ui")
+            UIManager:setDirty(highlight.dialog, "ui")
         end,
     }
     add(NoteKinds.markViews(item) and _("View comment") or _("Comment"), "comment", function()
-        NoteKinds.markComment(hl, item, args)
+        NoteKinds.markComment(highlight, item, args)
     end)
     add(_("Clean"), "eraser", function()
-        NoteKinds.clean(hl, item)
+        NoteKinds.clean(highlight, item)
     end)
     -- The firmware's own compact menu, centred on the screen (NotesModeMenu.qml)
     Choice:new({ choices = choices, compact = true }):show()
 end
 
 function NoteMode:onPageTap(ges)
-    local hl = self.ui.highlight
+    local highlight = self.ui.highlight
     -- Only the page: not its counter's strip below
-    if not hl or ges.pos.y >= self.page.area_h then return end
+    if not highlight or ges.pos.y >= self.page.area_h then return end
     ges = self:pageGesture(ges)
     if self.tool == "eraser" then return self:erase { ges.pos } end
-    local index = Annotations.highlightAtScreen(hl, ges.pos)
+    local index = Annotations.highlightAtScreen(highlight, ges.pos)
     if index then return self:markMenu(index) end
     if self.tool == "marker" then
         self:markWord(ges)

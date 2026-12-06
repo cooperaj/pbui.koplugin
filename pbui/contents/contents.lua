@@ -172,20 +172,20 @@ function Contents:layoutTargets()
             end,
         },
     }
-    for _i, b in ipairs(self:headerButtons()) do
+    for _i, button in ipairs(self:headerButtons()) do
         table.insert(self.targets, {
-            id = b.id,
-            rect = b.rect,
+            id = button.id,
+            rect = button.rect,
             field = "pressed_header",
             enabled = no_panel,
             action = function()
-                self:headerButton(b)
+                self:headerButton(button)
             end,
         })
     end
-    for i, t in ipairs(self.tabs) do
+    for i, tab in ipairs(self.tabs) do
         table.insert(self.targets, {
-            rect = t.rect,
+            rect = tab.rect,
             plain = true,
             enabled = no_panel,
             action = function()
@@ -211,16 +211,16 @@ function Contents:headerButtons()
     local icon = Theme.icon_size
     local header_rect = self.header
     local buttons = list:headerButtons()
-    local bx = self.dimen.w - fd(20)
+    local button_x = self.dimen.w - fd(20)
     for i = #buttons, 1, -1 do
-        bx = bx - icon
+        button_x = button_x - icon
         buttons[i].rect = Geom:new {
-            x = bx,
+            x = button_x,
             y = header_rect.y + math.floor((header_rect.h - icon) / 2),
             w = icon,
             h = icon,
         }
-        bx = bx - fd(12)
+        button_x = button_x - fd(12)
     end
     return buttons
 end
@@ -241,10 +241,10 @@ function Contents:paintTo(bb, x, y)
     local right = w - left
     local header_buttons = self:headerButtons()
     if header_buttons[1] then right = header_buttons[1].rect.x - fd(12) end
-    local tw = Draw.textWidth(title, face)
-    local cx = math.floor(w / 2)
+    local title_w = Draw.textWidth(title, face)
+    local center_x = math.floor(w / 2)
     local header_h = header_rect.h - Theme.line
-    if tw <= 2 * math.min(cx - left, right - cx) then
+    if title_w <= 2 * math.min(center_x - left, right - center_x) then
         Draw.text(bb, title, face, Geom:new { x = 0, y = header_rect.y, w = w, h = header_h })
     else
         Draw.text(
@@ -256,29 +256,44 @@ function Contents:paintTo(bb, x, y)
         )
     end
     -- The tab's buttons: inverted in a black circle while their popup is open
-    for _index, b in ipairs(header_buttons) do
-        local r = b.rect
-        if b.inverted or self.pressed_header == b.id then
-            Draw.iconInvertedCircle(bb, b.icon, r)
+    for _index, button in ipairs(header_buttons) do
+        local rect = button.rect
+        if button.inverted or self.pressed_header == button.id then
+            Draw.iconInvertedCircle(bb, button.icon, rect)
         else
-            Draw.icon(bb, b.icon, r)
+            Draw.icon(bb, button.icon, rect)
         end
-        if b.badge then
+        if button.badge then
             -- A colour's spot at the icon's top left (the firmware's small_circle)
-            Draw.circle(bb, r.x + dp(14), r.y + dp(14), dp(7), b.badge)
+            Draw.circle(bb, rect.x + dp(14), rect.y + dp(14), dp(7), button.badge)
         end
     end
     Draw.fill(bb, 0, self.header_line_y, w, Theme.line, Theme.BLACK)
 
-    for i, t in ipairs(self.tabs) do
-        Draw.icon(bb, t.icon, t.rect)
+    for i, tab in ipairs(self.tabs) do
+        Draw.icon(bb, tab.icon, tab.rect)
         if i == self.current then
             -- dp(2.13) of a line twice as thick with rounded ends: rounded on top only
-            local lh = dp(4 * 0.53333)
+            local thickness = dp(4 * 0.53333)
             local inner = dp(8 * 0.53333)
-            local ly = t.rect.y + t.rect.h - 1 - lh
-            Draw.roundedRect(bb, t.rect.x, ly, t.rect.w, inner, Theme.BLACK, math.floor(inner / 2))
-            Draw.fill(bb, t.rect.x, ly + lh, t.rect.w, inner - lh + 1, Theme.WHITE)
+            local line_y = tab.rect.y + tab.rect.h - 1 - thickness
+            Draw.roundedRect(
+                bb,
+                tab.rect.x,
+                line_y,
+                tab.rect.w,
+                inner,
+                Theme.BLACK,
+                math.floor(inner / 2)
+            )
+            Draw.fill(
+                bb,
+                tab.rect.x,
+                line_y + thickness,
+                tab.rect.w,
+                inner - thickness + 1,
+                Theme.WHITE
+            )
         end
     end
     Draw.fill(bb, 0, self.tabs_line_y, w, Theme.line, Theme.BLACK)
@@ -337,12 +352,12 @@ function Contents:choose(i)
 end
 
 -- A header button of the tab's: the font size opens the size panel, the rest are the tab's
-function Contents:headerButton(b)
+function Contents:headerButton(button)
     local list = self.tabs[self.current].list
-    if b.id == "font" and list and list.setTextSize then
+    if button.id == "font" and list and list.setTextSize then
         self:openSizePanel(list)
     elseif list and list.onHeaderButton then
-        list:onHeaderButton(b.id, b.rect)
+        list:onHeaderButton(button.id, button.rect)
     end
 end
 
@@ -431,17 +446,17 @@ function Contents:contentsList()
         local parents = {}
         for i, item in ipairs(toc.toc or {}) do
             local depth = item.depth or 1
-            local e = {
+            local entry = {
                 index = i,
                 title = item.title,
                 page = item.page,
                 xpointer = item.xpointer,
                 depth = depth,
             }
-            parents[depth] = e
-            e.parent = depth > 1 and parents[depth - 1] or nil
-            if e.parent then e.parent.has_children = true end
-            entries[i] = e
+            parents[depth] = entry
+            entry.parent = depth > 1 and parents[depth - 1] or nil
+            if entry.parent then entry.parent.has_children = true end
+            entries[i] = entry
         end
         current = #entries > 0 and toc:getTocIndexByPage(ui:getCurrentPage()) or nil
         expanded = {}
@@ -452,11 +467,11 @@ function Contents:contentsList()
         end
     end
 
-    local function visible(e)
-        local p = e.parent
-        while p do
-            if not expanded[p] then return false end
-            p = p.parent
+    local function visible(entry)
+        local parent = entry.parent
+        while parent do
+            if not expanded[parent] then return false end
+            parent = parent.parent
         end
         return true
     end
@@ -468,13 +483,13 @@ function Contents:contentsList()
         return false
     end
 
-    local function iconRect(row, r)
+    local function iconRect(row, row_rect)
         local icon = Theme.icon_size
         return Geom:new {
             x = dp(SIDE) + dp(10) + (row.depth - 1) * dp(INDENT),
-            y = r.y,
+            y = row_rect.y,
             w = icon,
-            h = r.h - Theme.line,
+            h = row_rect.h - Theme.line,
         }
     end
 
@@ -499,50 +514,52 @@ function Contents:contentsList()
             if row.has_children and pos.x < icon.x + icon.w then return "icon" end
             return "row"
         end,
-        paintRow = function(bb, row, r, pressed)
+        paintRow = function(bb, row, row_rect, pressed)
             local side = dp(SIDE)
             local is_current = current ~= nil and row.index == current
-            if is_current then Draw.fill(bb, side, r.y, r.w - 2 * side, r.h, Theme.BLACK) end
-            local body_h = r.h - Theme.line
+            if is_current then
+                Draw.fill(bb, side, row_rect.y, row_rect.w - 2 * side, row_rect.h, Theme.BLACK)
+            end
+            local body_h = row_rect.h - Theme.line
             if row.has_children then
                 local name = (expanded[row] and "minus" or "plus")
                     .. (pressed == "icon" and "_inv" or "")
                 if is_current then
-                    Draw.iconInverted(bb, name, iconRect(row, r))
+                    Draw.iconInverted(bb, name, iconRect(row, row_rect))
                 else
-                    Draw.icon(bb, name, iconRect(row, r))
+                    Draw.icon(bb, name, iconRect(row, row_rect))
                 end
             end
             local text_x = side + side + dp(10) + dp(50) + (row.depth - 1) * dp(INDENT) + dp(8)
-            local page_right = r.w - side - side - dp(24)
+            local page_right = row_rect.w - side - side - dp(24)
             local page = tostring(row.page or "")
             if ui.pagemap and ui.pagemap:wantsPageLabels() and row.xpointer then
                 page = ui.pagemap:getXPointerPageLabel(row.xpointer, true) or page
             end
-            local pw = Draw.textWidth(page, Theme.face("body"))
+            local page_w = Draw.textWidth(page, Theme.face("body"))
             rowText(
                 bb,
                 page,
-                Geom:new { x = page_right - pw, y = r.y, w = pw, h = body_h },
+                Geom:new { x = page_right - page_w, y = row_rect.y, w = page_w, h = body_h },
                 "right",
                 is_current
             )
-            local title_w = page_right - pw - dp(8) - text_x
+            local title_w = page_right - page_w - dp(8) - text_x
             rowText(
                 bb,
                 row.title or "",
-                Geom:new { x = text_x, y = r.y, w = title_w, h = body_h },
+                Geom:new { x = text_x, y = row_rect.y, w = title_w, h = body_h },
                 "left",
                 is_current
             )
             if pressed == "row" then
-                local t = FRAME
+                local frame = FRAME
                 bb:paintBorder(
                     side,
-                    r.y,
-                    r.w - 2 * side,
+                    row_rect.y,
+                    row_rect.w - 2 * side,
                     body_h,
-                    t,
+                    frame,
                     is_current and Theme.WHITE or Theme.BLACK
                 )
             end
@@ -622,30 +639,35 @@ function Contents:bookmarksList()
         end,
         -- The firmware's message (the `bookmarks-tab-empty` capture)
         empty = { header = _("There are no bookmarks yet.") },
-        paintRow = function(bb, row, r, pressed)
+        paintRow = function(bb, row, row_rect, pressed)
             local side = dp(SIDE)
             local icon = Theme.icon_size
-            local body_h = r.h - Theme.line
-            local icon_rect = Geom:new { x = side + dp(10), y = r.y, w = icon, h = body_h }
+            local body_h = row_rect.h - Theme.line
+            local icon_rect = Geom:new { x = side + dp(10), y = row_rect.y, w = icon, h = body_h }
             Draw.icon(bb, "bookmark_on", icon_rect)
             local page = tostring(row.label or row.pageno or "")
-            local page_right = r.w - side - dp(24)
-            local pw = Draw.textWidth(page, Theme.face("body"))
+            local page_right = row_rect.w - side - dp(24)
+            local page_w = Draw.textWidth(page, Theme.face("body"))
             rowText(
                 bb,
                 page,
-                Geom:new { x = page_right - pw, y = r.y, w = pw, h = body_h },
+                Geom:new { x = page_right - page_w, y = row_rect.y, w = page_w, h = body_h },
                 "right"
             )
-            local tx = icon_rect.x + icon + dp(8)
+            local text_x = icon_rect.x + icon + dp(8)
             rowText(
                 bb,
                 bookmarkName(row.item),
-                Geom:new { x = tx, y = r.y, w = page_right - pw - dp(8) - tx, h = body_h },
+                Geom:new {
+                    x = text_x,
+                    y = row_rect.y,
+                    w = page_right - page_w - dp(8) - text_x,
+                    h = body_h,
+                },
                 "left"
             )
             if pressed then
-                bb:paintBorder(side, r.y, r.w - 2 * side, body_h, FRAME, Theme.BLACK)
+                bb:paintBorder(side, row_rect.y, row_rect.w - 2 * side, body_h, FRAME, Theme.BLACK)
             end
         end,
         -- A long press (the `bookmarks-tab-hold` capture): the firmware's text menu beside

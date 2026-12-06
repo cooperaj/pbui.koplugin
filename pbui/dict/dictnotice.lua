@@ -25,8 +25,8 @@ local DictNotice = CheckDialog:extend {
     name = "pbui_dict_notice",
 }
 
-function DictNotice:layout(sw, sh)
-    local w = math.min(sw - dp(30), dp(400))
+function DictNotice:layout(screen_w, screen_h)
+    local w = math.min(screen_w - dp(30), dp(400))
     local inset = dp(10)
     local border = dp(4.32)
     self.border = border
@@ -65,48 +65,57 @@ function DictNotice:layout(sw, sh)
     local check_h = math.max(dp(54), self.check_text:getSize().h)
     self.check_rel = Geom:new { x = inset, y = y, w = inner, h = check_h }
     y = y + check_h + border
-    self.dialog =
-        Geom:new { x = math.floor((sw - w) / 2), y = math.floor((sh - y) / 2), w = w, h = y }
+    self.dialog = Geom:new {
+        x = math.floor((screen_w - w) / 2),
+        y = math.floor((screen_h - y) / 2),
+        w = w,
+        h = y,
+    }
 end
 
 function DictNotice:paintTo(bb)
     self:paintFade(bb)
-    local d = self.dialog
+    local dialog = self.dialog
     local border = self.border
-    Draw.dialogFrame(bb, d, border)
+    Draw.dialogFrame(bb, dialog, border)
     local inset = self.header.inset
     -- The title, at the bottom of its row
-    local tf = Theme.face("body", true)
-    local th = math.floor(tf.size * 1.4)
+    local title_face = Theme.face("body", true)
+    local line_h = math.floor(title_face.size * 1.4)
     Draw.text(
         bb,
         _("Dictionary mode"),
-        tf,
+        title_face,
         Geom:new {
-            x = d.x + inset + dp(13),
-            y = d.y + self.header.y + self.header.h - dp(10) - th,
+            x = dialog.x + inset + dp(13),
+            y = dialog.y + self.header.y + self.header.h - dp(10) - line_h,
             w = self.close_rel.x - inset - dp(13),
-            h = th,
+            h = line_h,
         },
         "left"
     )
     self:paintClose(bb)
-    Draw.fill(bb, d.x + inset, d.y + self.line1_y, d.w - 2 * inset, 1, Theme.BLACK)
+    Draw.fill(bb, dialog.x + inset, dialog.y + self.line1_y, dialog.w - 2 * inset, 1, Theme.BLACK)
     Draw.icon(bb, "desktop_app_dictionary", self:abs(self.icon_rel))
-    self.message:paintTo(bb, d.x + inset, d.y + self.message_y)
-    Draw.fill(bb, d.x + border, d.y + self.line2_y, d.w - 2 * border, 1, Theme.BLACK)
-    local r = self.check_rel
+    self.message:paintTo(bb, dialog.x + inset, dialog.y + self.message_y)
+    Draw.fill(bb, dialog.x + border, dialog.y + self.line2_y, dialog.w - 2 * border, 1, Theme.BLACK)
+    local check_rect = self.check_rel
     local box = Icons.size("checkbox_off")
     Draw.icon(
         bb,
         self.checked and "checkbox_on" or "checkbox_off",
-        Geom:new { x = d.x + r.x + dp(3), y = d.y + r.y, w = box.w, h = r.h }
+        Geom:new {
+            x = dialog.x + check_rect.x + dp(3),
+            y = dialog.y + check_rect.y,
+            w = box.w,
+            h = check_rect.h,
+        }
     )
-    local ct = self.check_text
-    ct:paintTo(
+    local check_text = self.check_text
+    check_text:paintTo(
         bb,
-        d.x + r.x + dp(3) + box.w + dp(4),
-        d.y + r.y + math.floor((r.h - ct:getSize().h) / 2)
+        dialog.x + check_rect.x + dp(3) + box.w + dp(4),
+        dialog.y + check_rect.y + math.floor((check_rect.h - check_text:getSize().h) / 2)
     )
 end
 

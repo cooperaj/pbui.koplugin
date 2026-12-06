@@ -114,17 +114,17 @@ end
 
 -- Text whose bottom sits at bottom, centred on cx. Qt's bottom-aligned text sits dp(2.3)
 -- lower than KOReader's text box, as in the menu's page number.
-local function textAt(bb, text, face, cx, bottom, align)
-    local tw = TextWidget:new { text = text, face = face }
-    local size = tw:getSize()
-    local x = cx - math.floor(size.w / 2)
+local function textAt(bb, text, face, center_x, bottom, align)
+    local text_widget = TextWidget:new { text = text, face = face }
+    local size = text_widget:getSize()
+    local x = center_x - math.floor(size.w / 2)
     if align == "right" then
-        x = cx - size.w
+        x = center_x - size.w
     elseif align == "left" then
-        x = cx
+        x = center_x
     end
-    tw:paintTo(bb, x, bottom - size.h + dp(2.3))
-    tw:free()
+    text_widget:paintTo(bb, x, bottom - size.h + dp(2.3))
+    text_widget:free()
     return size
 end
 
@@ -135,7 +135,7 @@ function PageOverlay:paintPager(bb, x, y, w, h)
     local bottom = y + h - self:koreaderFooterHeight()
     local strip_y = bottom - strip_h
     Draw.fill(bb, x, strip_y, w, strip_h, Theme.WHITE)
-    local cx = x + math.floor(w / 2)
+    local center_x = x + math.floor(w / 2)
 
     local counter_face = Theme.face("body_small")
     local left_face = Theme.facePoints(7)
@@ -145,10 +145,10 @@ function PageOverlay:paintPager(bb, x, y, w, h)
             or strip_y + math.floor((strip_h + line_h) / 2)
         -- " / " in the middle, the page before it and the total after it
         local current, total = self:counter()
-        local sep = textAt(bb, " / ", counter_face, cx, counter_bottom)
+        local sep = textAt(bb, " / ", counter_face, center_x, counter_bottom)
         local half = math.floor(sep.w / 2)
-        textAt(bb, current, counter_face, cx - half, counter_bottom, "right")
-        textAt(bb, total, counter_face, cx + sep.w - half, counter_bottom, "left")
+        textAt(bb, current, counter_face, center_x - half, counter_bottom, "right")
+        textAt(bb, total, counter_face, center_x + sep.w - half, counter_bottom, "left")
     end
     if left then
         local left_bottom
@@ -157,7 +157,7 @@ function PageOverlay:paintPager(bb, x, y, w, h)
         else
             left_bottom = strip_y + math.floor((strip_h + Theme.faceLineHeight(left_face)) / 2)
         end
-        textAt(bb, self:pagesLeftText(), left_face, cx, left_bottom)
+        textAt(bb, self:pagesLeftText(), left_face, center_x, left_bottom)
     end
 end
 

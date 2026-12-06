@@ -43,13 +43,13 @@ local InputBar = Overlay:extend {
 }
 
 function InputBar:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
+    self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
     self:keys { Close = "Back" }
     self.bar_h = dp(56.55)
     self.thick = dp(1.38)
     self.close_w = dp(50.11)
-    self.box_w = sw - self.close_w
+    self.box_w = screen_w - self.close_w
     self.icon_w = self.icon and dp(52.87) or 0
     local text_x = self.icon and dp(69.89) or dp(17)
     self.selected = self.select_all and (self.text or "") ~= ""
@@ -98,17 +98,21 @@ function InputBar:selectable()
 end
 
 function InputBar:place()
-    local kb = self.input:getKeyboardDimen()
-    local kb_top = (kb and kb.h > 0) and (self.dimen.h - kb.h) or self.dimen.h
+    local keyboard = self.input:getKeyboardDimen()
+    local kb_top = (keyboard and keyboard.h > 0) and (self.dimen.h - keyboard.h) or self.dimen.h
     -- The bar's last row is the keyboard's black top line, as the firmware's
     -- (`stock-keyboard`)
-    local overlap = (kb and kb.h > 0) and 1 or 0
+    local overlap = (keyboard and keyboard.h > 0) and 1 or 0
     self.bar =
         Geom:new { x = 0, y = kb_top - self.bar_h + overlap, w = self.dimen.w, h = self.bar_h }
-    local ih = self.input:getSize().h
-    self.input_pos = { x = self.text_x, y = self.bar.y + math.floor((self.bar_h - ih) / 2) }
-    self.input.dimen =
-        Geom:new { x = self.input_pos.x, y = self.input_pos.y, w = self.input:getSize().w, h = ih }
+    local input_h = self.input:getSize().h
+    self.input_pos = { x = self.text_x, y = self.bar.y + math.floor((self.bar_h - input_h) / 2) }
+    self.input.dimen = Geom:new {
+        x = self.input_pos.x,
+        y = self.input_pos.y,
+        w = self.input:getSize().w,
+        h = input_h,
+    }
     self.close_rect = Geom:new { x = self.box_w, y = self.bar.y, w = self.close_w, h = self.bar_h }
     self.icon_rect = self.icon
             and Geom:new { x = 0, y = self.bar.y, w = self.icon_w, h = self.bar_h }
@@ -139,34 +143,38 @@ function InputBar:paintTo(bb)
         Draw.lighten(bb, 0, 0, self.dimen.w, self.bar.y, 0.5)
         self.faded = true
     end
-    local b, t = self.bar, self.thick
-    Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
+    local bar, thickness = self.bar, self.thick
+    Draw.fill(bb, bar.x, bar.y, bar.w, bar.h, Theme.WHITE)
     -- The box: the icon and a line, if any; the text
-    bb:paintBorder(b.x, b.y, self.box_w, b.h, t, Theme.BLACK)
+    bb:paintBorder(bar.x, bar.y, self.box_w, bar.h, thickness, Theme.BLACK)
     if self.icon then
-        Draw.icon(bb, self.icon, Geom:new { x = b.x + t, y = b.y, w = self.icon_w - t, h = b.h })
-        Draw.fill(bb, b.x + self.icon_w, b.y + t, 1, b.h - 2 * t, Theme.BLACK)
+        Draw.icon(
+            bb,
+            self.icon,
+            Geom:new { x = bar.x + thickness, y = bar.y, w = self.icon_w - thickness, h = bar.h }
+        )
+        Draw.fill(bb, bar.x + self.icon_w, bar.y + thickness, 1, bar.h - 2 * thickness, Theme.BLACK)
     end
     self.input:paintTo(bb, self.input_pos.x, self.input_pos.y)
     -- All of it selected: white on black, as far as the text goes
     if self.selected then
         local w = Draw.textWidth(self.input:getText() or "", Theme.face("body_large", self.bold))
-        local ih = self.input:getSize().h
+        local input_h = self.input:getSize().h
         Draw.invertRegion(
             bb,
             self.input_pos.x,
             self.input_pos.y,
             math.min(w, self.input:getSize().w),
-            ih
+            input_h
         )
     end
     -- ×, in a cell with a thin border
-    local c = self.close_rect
+    local close_rect = self.close_rect
     -- (its lines level with the box's outer edges, `stock-keyboard`)
-    Draw.fill(bb, c.x, c.y, c.w, 1, Theme.BLACK)
-    Draw.fill(bb, c.x, c.y + c.h - 1, c.w, 1, Theme.BLACK)
-    Draw.fill(bb, c.x + c.w - 1, c.y, 1, c.h, Theme.BLACK)
-    Draw.icon(bb, self.pressed and "close_inv" or "close", c)
+    Draw.fill(bb, close_rect.x, close_rect.y, close_rect.w, 1, Theme.BLACK)
+    Draw.fill(bb, close_rect.x, close_rect.y + close_rect.h - 1, close_rect.w, 1, Theme.BLACK)
+    Draw.fill(bb, close_rect.x + close_rect.w - 1, close_rect.y, 1, close_rect.h, Theme.BLACK)
+    Draw.icon(bb, self.pressed and "close_inv" or "close", close_rect)
 end
 
 function InputBar:show()

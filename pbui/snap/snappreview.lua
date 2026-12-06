@@ -90,12 +90,12 @@ local function loadCrop(item, max_w, max_h)
     return image
 end
 
-function SnapPreview:layout(sw, sh)
-    local landscape = sw > sh
+function SnapPreview:layout(screen_w, screen_h)
+    local landscape = screen_w > screen_h
     local margin = landscape and dp(44) or dp(59)
     local border = dp(4.32)
     self.border = border
-    local w = sw - 2 * margin
+    local w = screen_w - 2 * margin
     -- The content's margins are from the frame's outer edge (the border is drawn inside it)
     local col_x = dp(19)
     local col_w = w - 2 * col_x
@@ -128,11 +128,11 @@ function SnapPreview:layout(sw, sh)
         + 1
         + buttons_h
         + (self.has_comment and dp(19) + comment_h or 0)
-    local max_h = sh - 2 * margin - fixed - border
+    local max_h = screen_h - 2 * margin - fixed - border
     local max_w = col_w - 2 * dp(11) - 1
     self.image = loadCrop(self.item, max_w, max_h)
-    local iw = self.image and self.image:getWidth() or max_w
-    local ih = self.image and self.image:getHeight() or dp(54)
+    local image_w = self.image and self.image:getWidth() or max_w
+    local image_h = self.image and self.image:getHeight() or dp(54)
     -- Laid out from the dialog's top
     local y = border + dp(18)
     self.title_rel =
@@ -146,10 +146,10 @@ function SnapPreview:layout(sw, sh)
     y = y + dp(30)
     self.line1 = { x = col_x, y = y, w = col_w }
     y = y + 1 + dp(19)
-    local ix = (landscape and not self.has_comment) and math.floor((w - iw - 1) / 2)
+    local image_x = (landscape and not self.has_comment) and math.floor((w - image_w - 1) / 2)
         or col_x + dp(11)
-    self.image_rel = Geom:new { x = ix, y = y, w = iw, h = ih }
-    y = y + ih + 1
+    self.image_rel = Geom:new { x = image_x, y = y, w = image_w, h = image_h }
+    y = y + image_h + 1
     if self.has_comment then
         y = y + dp(19)
         self.comment_rel =
@@ -189,35 +189,48 @@ function SnapPreview:layout(sw, sh)
             Geom:new { x = self.trash_rel.x - comment.w, y = y, w = comment.w, h = buttons_h }
     end
     y = y + buttons_h + border
-    self.dialog = Geom:new { x = margin, y = math.floor((sh - y) / 2), w = w, h = y }
+    self.dialog = Geom:new { x = margin, y = math.floor((screen_h - y) / 2), w = w, h = y }
 end
 
 function SnapPreview:paintTo(bb)
     self:paintFade(bb)
-    local d = self.dialog
+    local dialog = self.dialog
     local border = self.border
-    Draw.dialogFrame(bb, d, border)
+    Draw.dialogFrame(bb, dialog, border)
     Draw.text(bb, _("Screenshot"), Theme.face("body", true), self:abs(self.title_rel), "left")
     self:paintClose(bb)
-    local l1 = self.line1
-    Draw.fill(bb, d.x + l1.x, d.y + l1.y, l1.w, 1, Theme.BLACK)
+    local first_line = self.line1
+    Draw.fill(bb, dialog.x + first_line.x, dialog.y + first_line.y, first_line.w, 1, Theme.BLACK)
     -- The crop, framed: the frame a pixel beyond its right and bottom, as the firmware's
-    local r = self:abs(self.image_rel)
-    if self.image then Draw.blitFrom(bb, self.image, r.x, r.y, 0, 0, r.w, r.h) end
-    bb:paintBorder(r.x, r.y, r.w + 1, r.h + 1, 1, Theme.BLACK)
+    local image_rect = self:abs(self.image_rel)
+    if self.image then
+        Draw.blitFrom(bb, self.image, image_rect.x, image_rect.y, 0, 0, image_rect.w, image_rect.h)
+    end
+    bb:paintBorder(image_rect.x, image_rect.y, image_rect.w + 1, image_rect.h + 1, 1, Theme.BLACK)
     -- The comment in its box, the pointer over the box's top line
     if self.comment_rel then
-        local c = self:abs(self.comment_rel)
-        bb:paintBorder(c.x, c.y, c.w, c.h, 1, Theme.BLACK)
+        local comment_rect = self:abs(self.comment_rel)
+        bb:paintBorder(
+            comment_rect.x,
+            comment_rect.y,
+            comment_rect.w,
+            comment_rect.h,
+            1,
+            Theme.BLACK
+        )
         local pointer = Icons.size("note_comment_pointer")
-        local pr =
-            Geom:new { x = c.x + dp(16), y = c.y - pointer.h + 1, w = pointer.w, h = pointer.h }
-        Draw.fill(bb, pr.x, c.y, pr.w, 1, Theme.WHITE)
-        Draw.iconInk(bb, "note_comment_pointer", pr)
+        local pointer_rect = Geom:new {
+            x = comment_rect.x + dp(16),
+            y = comment_rect.y - pointer.h + 1,
+            w = pointer.w,
+            h = pointer.h,
+        }
+        Draw.fill(bb, pointer_rect.x, comment_rect.y, pointer_rect.w, 1, Theme.WHITE)
+        Draw.iconInk(bb, "note_comment_pointer", pointer_rect)
         local t = self.comment_text
-        t:paintTo(bb, c.x + 1 + dp(11), c.y + 1 + dp(11))
+        t:paintTo(bb, comment_rect.x + 1 + dp(11), comment_rect.y + 1 + dp(11))
     end
-    Draw.fill(bb, d.x + border, d.y + self.line2_y, d.w - 2 * border, 1, Theme.BLACK)
+    Draw.fill(bb, dialog.x + border, dialog.y + self.line2_y, dialog.w - 2 * border, 1, Theme.BLACK)
     -- The buttons
     Draw.icon(bb, "reader_preview_edit_snapshot", self:abs(self.edit_icon_rel))
     Draw.text(bb, self.edit_text, Theme.face("body"), self:abs(self.edit_text_rel), "left")

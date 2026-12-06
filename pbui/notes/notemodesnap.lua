@@ -160,12 +160,17 @@ function NoteModeSnap:snapTap(pos)
         end)
     elseif what == "apply" then
         return self:press("snap_apply", snap:buttonRect("apply"), function()
-            local r = snap:rect()
-            local p0 = self:toPage(r)
-            local p1 = self:toPage(Geom:new { x = r.x + r.w, y = r.y + r.h })
+            local rect = snap:rect()
+            local top_left = self:toPage(rect)
+            local bottom_right = self:toPage(Geom:new { x = rect.x + rect.w, y = rect.y + rect.h })
             -- Saved from the page as it is under the area, before it's drawn again; its
             -- margin icon (noteicons.lua) drawn with the page, at the screen's edge
-            local area = Geom:new { x = p0.x, y = p0.y, w = p1.x - p0.x, h = p1.y - p0.y }
+            local area = Geom:new {
+                x = top_left.x,
+                y = top_left.y,
+                w = bottom_right.x - top_left.x,
+                h = bottom_right.y - top_left.y,
+            }
             local saved
             if snap.editing then
                 saved = self:applyEdit(snap.editing, area)
@@ -194,9 +199,9 @@ function NoteModeSnap:dayPage()
     local view = self.ui.view
     local paint = Patch.original(view, "paintTo", "note_mode")
     if not paint then return end
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    local buf = Draw.buffer(sw, sh, Screen.bb)
-    Draw.fill(buf, 0, 0, sw, sh, Theme.WHITE)
+    local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
+    local buf = Draw.buffer(screen_w, screen_h, Screen.bb)
+    Draw.fill(buf, 0, 0, screen_w, screen_h, Theme.WHITE)
     local night = Screen.night_mode
     Screen.night_mode = false
     local ok, err = pcall(paint, view, buf, 0, 0)
@@ -218,13 +223,18 @@ end
 --- Edit screenshot: the camera chosen and the note's area up again where it was on the
 --- page, moved by as much as its word has if the text has reflowed since.
 function NoteModeSnap:editSnapshot(item)
-    local s = item and item.pbui_snapshot
-    if not s then return end
+    local snapshot = item and item.pbui_snapshot
+    if not snapshot then return end
     self:choose("camera")
-    local r = s.rect
-    local rect = Geom:new { x = r.x, y = r.y, w = r.w, h = r.h }
-    local was = s.word and s.word.box
-    local now = was and SnapNote.wordBox(self.ui, s.word)
+    local snapshot_rect = snapshot.rect
+    local rect = Geom:new {
+        x = snapshot_rect.x,
+        y = snapshot_rect.y,
+        w = snapshot_rect.w,
+        h = snapshot_rect.h,
+    }
+    local was = snapshot.word and snapshot.word.box
+    local now = was and SnapNote.wordBox(self.ui, snapshot.word)
     if now then
         rect.x = rect.x + now.x - was.x
         rect.y = rect.y + now.y - was.y

@@ -36,11 +36,11 @@ end
 
 --- Opens the system's panel over KOReader; false if it can't be
 function SystemPanel.open()
-    local l = inkview()
-    if not l then return false end
+    local library = inkview()
+    if not library then return false end
     logger.info("pbui: opening the system panel")
     PluginShare.pbui_system_panel_open = true
-    l.OpenControlPanel()
+    library.OpenControlPanel()
     return true
 end
 

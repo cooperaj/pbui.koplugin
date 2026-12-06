@@ -110,15 +110,15 @@ end
 
 -- Text wrapped to a width; freed by BookInfo:free()
 function BookInfo:textBox(text, face, w, opts)
-    local tb = TextBoxWidget:new {
+    local text_box = TextBoxWidget:new {
         text = text ~= "" and text or " ",
         face = face,
         width = w,
         justified = opts and opts.justified,
         fgcolor = opts and opts.color,
     }
-    table.insert(self.boxes, tb)
-    return tb
+    table.insert(self.boxes, text_box)
+    return text_box
 end
 
 function BookInfo:free()
@@ -135,8 +135,8 @@ end
 function BookInfo:layout(body)
     self.body = body
     self:free()
-    local d = self:details()
-    self.d = d
+    local details = self:details()
+    self.d = details
     local side = dp(26)
     local w = body.w - 2 * side
     local blocks = {}
@@ -145,44 +145,45 @@ function BookInfo:layout(body)
 
     -- The cover, and the fields beside it
     self.cover = Geom:new { x = side, y = y, w = dp(197), h = dp(297) }
-    local fx = side + self.cover.w + dp(15)
-    local fw = body.w - side - fx
+    local field_x = side + self.cover.w + dp(15)
+    local field_w = body.w - side - field_x
     local icon = Theme.icon_size
     -- The heart's own image has room around it: its box sits a little left of the fields
-    self.heart = Geom:new { x = fx - dp(9), y = y - dp(4), w = icon, h = icon }
-    local fy = self.heart.y + self.heart.h + dp(8)
+    self.heart = Geom:new { x = field_x - dp(9), y = y - dp(4), w = icon, h = icon }
+    local field_y = self.heart.y + self.heart.h + dp(8)
     -- Measured on the capture: bold labels in the body size, values a size smaller
     local label_face, value_face = Theme.face("body", true), Theme.face("body_small")
     -- As on the captures: Author even when empty or there are several, Series only when
     -- the book is in one
-    local fields = { { _("Title"), d.title }, { _("Author"), d.authors } }
-    if d.series ~= "" then table.insert(fields, { _("Series"), d.series }) end
-    table.insert(fields, { _("File name"), d.path, link = true, no_line = true })
-    for _index, f in ipairs(fields) do
-        local label = self:textBox(f[1], label_face, fw)
-        local value = self:textBox(f[2], value_face, fw - (f.link and icon or 0))
+    local fields = { { _("Title"), details.title }, { _("Author"), details.authors } }
+    if details.series ~= "" then table.insert(fields, { _("Series"), details.series }) end
+    table.insert(fields, { _("File name"), details.path, link = true, no_line = true })
+    for _index, field in ipairs(fields) do
+        local label = self:textBox(field[1], label_face, field_w)
+        local value = self:textBox(field[2], value_face, field_w - (field.link and icon or 0))
         local block = {
             kind = "field",
-            x = fx,
-            y = fy,
-            w = fw,
+            x = field_x,
+            y = field_y,
+            w = field_w,
             label = label,
             value = value,
-            link = f.link,
-            no_line = f.no_line,
+            link = field.link,
+            no_line = field.no_line,
         }
         -- KOReader's text boxes are taller than Qt's lines (the space is under the text),
         -- so the gaps here are smaller than the firmware's dp(6) and dp(9) to come out the
         -- same as the capture
-        block.value_y = fy + label:getSize().h
-        local value_h = f[2] ~= "" and value:getSize().h or value.line_height_px
+        block.value_y = field_y + label:getSize().h
+        local value_h = field[2] ~= "" and value:getSize().h or value.line_height_px
         block.line_y = block.value_y + value_h + dp(3)
-        block.h = f.no_line and (block.value_y + value_h - fy) or (block.line_y + dp(14) - fy)
+        block.h = field.no_line and (block.value_y + value_h - field_y)
+            or (block.line_y + dp(14) - field_y)
         table.insert(blocks, block)
-        fy = fy + block.h
+        field_y = field_y + block.h
     end
     -- The row of boxes dp(18) under the cover, or the file name
-    y = math.max(self.cover.y + self.cover.h, fy) + dp(18)
+    y = math.max(self.cover.y + self.cover.h, field_y) + dp(18)
 
     -- ADDED, SIZE, FORMAT
     table.insert(blocks, {
@@ -192,16 +193,17 @@ function BookInfo:layout(body)
         w = w,
         h = dp(82),
         cells = {
-            { _("Added"), d.added },
-            { _("Size"), d.size },
-            { _("Format"), d.format },
+            { _("Added"), details.added },
+            { _("Size"), details.size },
+            { _("Format"), details.format },
         },
     })
     y = y + dp(82) + dp(16)
 
-    if d.description ~= "" then
+    if details.description ~= "" then
         local label = self:textBox(_("Annotation"), label_face, w)
-        local value = self:textBox(d.description, Theme.face("body_large"), w, { justified = true })
+        local value =
+            self:textBox(details.description, Theme.face("body_large"), w, { justified = true })
         local block =
             { kind = "field", x = side, y = y, w = w, label = label, value = value, no_line = true }
         block.value_y = y + label:getSize().h
@@ -240,12 +242,12 @@ function BookInfo:coverImage()
             return self.ui.document:getCoverPageImage()
         end)
         if ok and bb then
-            local bw, bh = bb:getWidth(), bb:getHeight()
-            local scale = math.min(self.cover.w / bw, self.cover.h / bh)
+            local source_w, source_h = bb:getWidth(), bb:getHeight()
+            local scale = math.min(self.cover.w / source_w, self.cover.h / source_h)
             self.cover_bb = RenderImage:scaleBlitBuffer(
                 bb,
-                math.floor(bw * scale + 0.5),
-                math.floor(bh * scale + 0.5),
+                math.floor(source_w * scale + 0.5),
+                math.floor(source_h * scale + 0.5),
                 true
             )
         end
@@ -253,25 +255,25 @@ function BookInfo:coverImage()
     return self.cover_bb or nil
 end
 
-function BookInfo:paintField(bb, b, oy)
-    b.label:paintTo(bb, self.body.x + b.x, oy + b.y)
-    local vy = oy + b.value_y
-    b.value:paintTo(bb, self.body.x + b.x, vy)
-    if b.link then
+function BookInfo:paintField(bb, block, offset_y)
+    block.label:paintTo(bb, self.body.x + block.x, offset_y + block.y)
+    local value_y = offset_y + block.value_y
+    block.value:paintTo(bb, self.body.x + block.x, value_y)
+    if block.link then
         -- Underlined, line by line, then the folder after the last line
-        local lh = b.value.line_height_px
+        local line_h = block.value.line_height_px
         local last_w = 0
-        for i, line in ipairs(b.value.vertical_string_list or {}) do
+        for i, line in ipairs(block.value.vertical_string_list or {}) do
             local lw = line.width or 0
-            local uy = vy + i * lh - math.max(1, math.floor(lh / 8))
-            Draw.fill(bb, self.body.x + b.x, uy, lw, Theme.line, Theme.BLACK)
+            local uy = value_y + i * line_h - math.max(1, math.floor(line_h / 8))
+            Draw.fill(bb, self.body.x + block.x, uy, lw, Theme.line, Theme.BLACK)
             last_w = lw
         end
-        local lines = #(b.value.vertical_string_list or {})
+        local lines = #(block.value.vertical_string_list or {})
         local icon = Theme.icon_size
         self.folder = Geom:new {
-            x = self.body.x + b.x + last_w + dp(4),
-            y = vy + math.max(0, lines - 1) * lh + math.floor((lh - icon) / 2),
+            x = self.body.x + block.x + last_w + dp(4),
+            y = value_y + math.max(0, lines - 1) * line_h + math.floor((line_h - icon) / 2),
             w = icon,
             h = icon,
         }
@@ -285,31 +287,37 @@ function BookInfo:paintField(bb, b, oy)
                 h = icon,
             }
         )
-        self.path_rect =
-            Geom:new { x = self.body.x + b.x, y = vy, w = b.w, h = math.max(1, lines) * lh }
+        self.path_rect = Geom:new {
+            x = self.body.x + block.x,
+            y = value_y,
+            w = block.w,
+            h = math.max(1, lines) * line_h,
+        }
     end
-    if not b.no_line then
-        Draw.dottedLine(bb, self.body.x + b.x, oy + b.line_y, b.w, Theme.BLACK)
+    if not block.no_line then
+        Draw.dottedLine(bb, self.body.x + block.x, offset_y + block.line_y, block.w, Theme.BLACK)
     end
 end
 
-function BookInfo:paintCells(bb, b, oy)
-    local x, y = self.body.x + b.x, oy + b.y
-    Draw.dottedLine(bb, x, y, b.w, Theme.BLACK)
-    Draw.dottedLine(bb, x, y + b.h - Theme.line, b.w, Theme.BLACK)
-    local cw = math.floor(b.w / #b.cells)
+function BookInfo:paintCells(bb, block, offset_y)
+    local x, y = self.body.x + block.x, offset_y + block.y
+    Draw.dottedLine(bb, x, y, block.w, Theme.BLACK)
+    Draw.dottedLine(bb, x, y + block.h - Theme.line, block.w, Theme.BLACK)
+    local cell_w = math.floor(block.w / #block.cells)
     local face = Theme.face("body")
-    local lh = Theme.lineHeight("body")
-    for i, cell in ipairs(b.cells) do
-        local cx = x + (i - 1) * cw
-        if i > 1 then Draw.dottedLineDown(bb, cx, y + dp(13), b.h - 2 * dp(13), Theme.BLACK) end
-        local ty = y + math.floor((b.h - 2 * lh - dp(8)) / 2)
-        local tw = cw - 2 * dp(11)
+    local line_h = Theme.lineHeight("body")
+    for i, cell in ipairs(block.cells) do
+        local cell_x = x + (i - 1) * cell_w
+        if i > 1 then
+            Draw.dottedLineDown(bb, cell_x, y + dp(13), block.h - 2 * dp(13), Theme.BLACK)
+        end
+        local text_y = y + math.floor((block.h - 2 * line_h - dp(8)) / 2)
+        local text_w = cell_w - 2 * dp(11)
         Draw.text(
             bb,
             cell[1]:upper(),
             face,
-            Geom:new { x = cx + dp(11), y = ty, w = tw, h = lh },
+            Geom:new { x = cell_x + dp(11), y = text_y, w = text_w, h = line_h },
             "left",
             GREY
         )
@@ -317,63 +325,76 @@ function BookInfo:paintCells(bb, b, oy)
             bb,
             cell[2],
             face,
-            Geom:new { x = cx + dp(11), y = ty + lh + dp(8), w = tw, h = lh },
+            Geom:new { x = cell_x + dp(11), y = text_y + line_h + dp(8), w = text_w, h = line_h },
             "left"
         )
     end
 end
 
 function BookInfo:paintButton(bb)
-    local b = self.body
-    local ph = fd(105)
+    local body = self.body
+    local button_h = fd(105)
     local w = dp(384)
-    local rect = Geom:new { x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - ph, w = w, h = ph }
+    local rect = Geom:new {
+        x = body.x + math.floor((body.w - w) / 2),
+        y = body.y + body.h - button_h,
+        w = w,
+        h = button_h,
+    }
     self.button = rect
     local pressed = self.pressed == "action"
     Draw.topRoundedBox(bb, rect, dp(6), Theme.BLACK, pressed and Theme.BLACK or Theme.WHITE)
     local text = _("Choose action"):upper()
     local face = Theme.face("body")
     local arrow = Icons.widget(pressed and "arrow_up_inv" or "arrow_up")
-    local aw = arrow and arrow:getSize().w or 0
-    local tw = Draw.textWidth(text, face)
-    local total = tw + dp(8) + aw
-    local tx = rect.x + math.floor((rect.w - total) / 2)
+    local arrow_w = arrow and arrow:getSize().w or 0
+    local text_w = Draw.textWidth(text, face)
+    local total = text_w + dp(8) + arrow_w
+    local text_x = rect.x + math.floor((rect.w - total) / 2)
     Draw.text(
         bb,
         text,
         face,
-        Geom:new { x = tx, y = rect.y, w = tw, h = ph },
+        Geom:new { x = text_x, y = rect.y, w = text_w, h = button_h },
         "left",
         pressed and Theme.WHITE or Theme.BLACK
     )
     if arrow then
         local s = arrow:getSize()
-        arrow:paintTo(bb, tx + tw + dp(8), rect.y + math.floor((ph - s.h) / 2))
+        arrow:paintTo(bb, text_x + text_w + dp(8), rect.y + math.floor((button_h - s.h) / 2))
     end
 end
 
 function BookInfo:paintTo(bb)
-    local b = self.body
-    Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
-    local oy = b.y - self.scroll.offset
+    local body = self.body
+    Draw.fill(bb, body.x, body.y, body.w, body.h, Theme.WHITE)
+    local offset_y = body.y - self.scroll.offset
 
     -- The cover, with a thin frame
-    local c = self.cover
+    local cover_box = self.cover
     local cover = self:coverImage()
     if cover then
-        local cw, ch = cover:getWidth(), cover:getHeight()
-        local cx, cy = b.x + c.x + math.floor((c.w - cw) / 2), oy + c.y
+        local image_w, image_h = cover:getWidth(), cover:getHeight()
+        local cover_x, cover_y =
+            body.x + cover_box.x + math.floor((cover_box.w - image_w) / 2), offset_y + cover_box.y
         -- Its own colours in night mode too, as KOReader shows pictures (ImageWidget's
         -- original_in_nightmode): the raw pixels, not inverted with the screen
-        Draw.copyRaw(bb, cover, cx, cy, 0, 0, cw, ch)
-        bb:paintBorder(cx, cy, cw, ch, Theme.line, Theme.BLACK)
+        Draw.copyRaw(bb, cover, cover_x, cover_y, 0, 0, image_w, image_h)
+        bb:paintBorder(cover_x, cover_y, image_w, image_h, Theme.line, Theme.BLACK)
     else
-        bb:paintBorder(b.x + c.x, oy + c.y, c.w, c.h, Theme.line, Theme.BLACK)
+        bb:paintBorder(
+            body.x + cover_box.x,
+            offset_y + cover_box.y,
+            cover_box.w,
+            cover_box.h,
+            Theme.line,
+            Theme.BLACK
+        )
     end
 
     local heart = Geom:new {
-        x = b.x + self.heart.x,
-        y = oy + self.heart.y,
+        x = body.x + self.heart.x,
+        y = offset_y + self.heart.y,
         w = self.heart.w,
         h = self.heart.h,
     }
@@ -382,9 +403,9 @@ function BookInfo:paintTo(bb)
 
     for _index, block in ipairs(self.blocks) do
         if block.kind == "field" then
-            self:paintField(bb, block, oy)
+            self:paintField(bb, block, offset_y)
         else
-            self:paintCells(bb, block, oy)
+            self:paintCells(bb, block, offset_y)
         end
     end
 

@@ -114,24 +114,24 @@ function SettingsScreen:layoutTargets()
             self:close()
         end,
     })
-    for _i, c in ipairs(self.crumbs or {}) do
+    for _i, crumb in ipairs(self.crumbs or {}) do
         table.insert(targets, {
-            rect = c.rect,
+            rect = crumb.rect,
             plain = true,
             enabled = function()
                 return idle() and #self.pages > 1
             end,
             action = function()
-                self:goToLevel(c.level)
+                self:goToLevel(crumb.level)
             end,
         })
     end
-    local pb = self.page_buttons
-    if pb then
+    local page_buttons = self.page_buttons
+    if page_buttons then
         for _i, which in ipairs { "up", "down" } do
             table.insert(targets, {
                 id = which,
-                rect = pb[which],
+                rect = page_buttons[which],
                 field = "pressed_page",
                 enabled = idle,
                 action = function()
@@ -260,8 +260,8 @@ function SettingsScreen:helpBox(item, has_icons)
     local box = self.help_boxes[item]
     if not box then
         local x = self:textX(has_icons)
-        local sw = Icons.widget("switch_on")
-        local switch_w = sw and sw:getSize().w or dp(70)
+        local switch_widget = Icons.widget("switch_on")
+        local switch_w = switch_widget and switch_widget:getSize().w or dp(70)
         local width = self.dimen.w - RIGHT_MARGIN - switch_w - SWITCH_GAP - x
         box = TextBoxWidget:new {
             text = item.pbui_help,
@@ -341,14 +341,14 @@ function SettingsScreen:paintCrumbs(bb)
     end
     for i = first, #self.pages do
         local title = self.pages[i].title
-        local tw = math.min(Draw.textWidth(title, face), w - x - pad_l - pad_r - divider_w)
-        local rect = Geom:new { x = x + pad_l, y = y, w = tw, h = h }
+        local title_w = math.min(Draw.textWidth(title, face), w - x - pad_l - pad_r - divider_w)
+        local rect = Geom:new { x = x + pad_l, y = y, w = title_w, h = h }
         Draw.text(bb, title, face, rect, "left")
         table.insert(
             self.crumbs,
-            { level = i, rect = Geom:new { x = x, y = y, w = tw + pad_l + pad_r, h = h } }
+            { level = i, rect = Geom:new { x = x, y = y, w = title_w + pad_l + pad_r, h = h } }
         )
-        x = x + pad_l + tw + pad_r
+        x = x + pad_l + title_w + pad_r
         addDivider()
     end
 end
@@ -373,14 +373,14 @@ function SettingsScreen:rowRects()
 end
 
 function SettingsScreen:paintRow(bb, row, has_icons)
-    local item, r = row.item, row.rect
-    local w = r.w
-    local body_h = r.h - 1
+    local item, row_rect = row.item, row.rect
+    local w = row_rect.w
+    local body_h = row_rect.h - 1
     local enabled = itemEnabled(item)
     local color = enabled and Theme.BLACK or Theme.GREY
     local icon = Theme.icon_size
     if item.pbui_icon then
-        Draw.icon(bb, item.pbui_icon, Geom:new { x = fd(51), y = r.y, w = icon, h = body_h })
+        Draw.icon(bb, item.pbui_icon, Geom:new { x = fd(51), y = row_rect.y, w = icon, h = body_h })
     end
     local text_x = self:textX(has_icons)
     local right = w - RIGHT_MARGIN
@@ -392,28 +392,28 @@ function SettingsScreen:paintRow(bb, row, has_icons)
             bb,
             "…",
             Theme.face("body"),
-            Geom:new { x = right - dp(40), y = r.y, w = dp(40) + dp(1.8), h = body_h },
+            Geom:new { x = right - dp(40), y = row_rect.y, w = dp(40) + dp(1.8), h = body_h },
             "right",
             color
         ).w
     elseif (item.checked_func or item.checked ~= nil) and not item.radio then
         local name = itemChecked(item) and (enabled and "switch_on" or "switch_on_disabled")
             or "switch_off"
-        local sw = Icons.widget(name)
-        if sw then
-            local s = sw:getSize()
+        local switch_widget = Icons.widget(name)
+        if switch_widget then
+            local switch_size = switch_widget:getSize()
             -- Beside the name, on a row with help under it
             local sw_y = item.pbui_help
-                    and r.y + HELP_PAD_TOP + math.floor(
-                        (Theme.faceLineHeight(Theme.face("body")) - s.h) / 2
+                    and row_rect.y + HELP_PAD_TOP + math.floor(
+                        (Theme.faceLineHeight(Theme.face("body")) - switch_size.h) / 2
                     )
-                or r.y + math.floor((body_h - s.h) / 2)
-            sw:paintTo(bb, right - s.w, sw_y)
-            right_w = s.w
+                or row_rect.y + math.floor((body_h - switch_size.h) / 2)
+            switch_widget:paintTo(bb, right - switch_size.w, sw_y)
+            right_w = switch_size.w
         end
     elseif item.radio then
         local name = itemChecked(item) and "radiobtn_checked" or "radiobtn"
-        Draw.icon(bb, name, Geom:new { x = right - icon, y = r.y, w = icon, h = body_h })
+        Draw.icon(bb, name, Geom:new { x = right - icon, y = row_rect.y, w = icon, h = body_h })
         right_w = icon
     end
     local value = item.mandatory_func and item.mandatory_func() or item.mandatory
@@ -423,7 +423,7 @@ function SettingsScreen:paintRow(bb, row, has_icons)
             bb,
             value,
             Theme.face("body_small"),
-            Geom:new { x = text_x, y = r.y, w = right - text_x, h = body_h },
+            Geom:new { x = text_x, y = row_rect.y, w = right - text_x, h = body_h },
             "right",
             color
         ).w
@@ -434,7 +434,7 @@ function SettingsScreen:paintRow(bb, row, has_icons)
     if item.pbui_help then
         -- The name on top, its help under it
         local line_h = Theme.faceLineHeight(Theme.face("body"))
-        local name_y = r.y + HELP_PAD_TOP
+        local name_y = row_rect.y + HELP_PAD_TOP
         Draw.text(
             bb,
             itemText(item),
@@ -450,18 +450,18 @@ function SettingsScreen:paintRow(bb, row, has_icons)
             bb,
             itemText(item),
             Theme.face("body"),
-            Geom:new { x = text_x, y = r.y, w = text_w, h = body_h },
+            Geom:new { x = text_x, y = row_rect.y, w = text_w, h = body_h },
             "left",
             color
         )
     end
 
     local side = dp(25.3)
-    Draw.dottedLine(bb, side, r.y + body_h, w - 2 * side, Theme.BLACK)
+    Draw.dottedLine(bb, side, row_rect.y + body_h, w - 2 * side, Theme.BLACK)
 
     if self.pressed_row == row.index then
         -- Only while pressed, redrawn a moment later (draw.lua, "Two device pitfalls", 2)
-        bb:invertRect(0, r.y, w, body_h)
+        bb:invertRect(0, row_rect.y, w, body_h)
     end
 end
 

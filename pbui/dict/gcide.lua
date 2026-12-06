@@ -51,9 +51,9 @@ local function plain(html)
 end
 
 -- An entry's paragraph: its part of speech (the first red italics), and what follows it
-local function entryStart(p)
-    if not p:match('^%s*<b style="color: #00b">') then return nil end
-    local abbr, rest = p:match('<i style="color: #a00">(.-)</i>(.*)$')
+local function entryStart(paragraph)
+    if not paragraph:match('^%s*<b style="color: #00b">') then return nil end
+    local abbr, rest = paragraph:match('<i style="color: #a00">(.-)</i>(.*)$')
     if not abbr then return nil end
     abbr = util.trim(abbr)
     return POS[abbr] or abbr, rest
@@ -89,8 +89,8 @@ function Gcide.parse(result)
     local function add(text)
         if current and text and text ~= "" then table.insert(current.senses, text) end
     end
-    for p in result.definition:gmatch("<p>(.-)</p>") do
-        local pos, rest = entryStart(p)
+    for paragraph in result.definition:gmatch("<p>(.-)</p>") do
+        local pos, rest = entryStart(paragraph)
         if pos then
             current = by_pos[pos]
             if not current then
@@ -109,8 +109,8 @@ function Gcide.parse(result)
                 text = text:gsub("^[%s%.,;:]+", "")
                 add(text)
             end
-        elseif current and p:match("^%s*<b>%d+%.</b>") then
-            for _index, s in ipairs(numbered(p) or {}) do
+        elseif current and paragraph:match("^%s*<b>%d+%.</b>") then
+            for _index, s in ipairs(numbered(paragraph) or {}) do
                 add(s)
             end
         end

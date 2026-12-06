@@ -76,9 +76,9 @@ local function fromIBitmap(bmp)
         for x = 0, w - 1 do
             local grey
             if depth <= 8 then
-                local b = x * depth
+                local bit_offset = x * depth
                 local value = bit.band(
-                    bit.rshift(row[math.floor(b / 8)], 8 - depth - b % 8),
+                    bit.rshift(row[math.floor(bit_offset / 8)], 8 - depth - bit_offset % 8),
                     bit.lshift(1, depth) - 1
                 )
                 grey = math.floor(value * 255 / (bit.lshift(1, depth) - 1))
@@ -106,9 +106,9 @@ end
 local cache = {}
 
 local function load(name)
-    local iv = getInkView()
-    if iv then
-        local bmp = iv.GetResource(name, nil)
+    local inkview = getInkView()
+    if inkview then
+        local bmp = inkview.GetResource(name, nil)
         if bmp ~= nil then
             local bb = fromIBitmap(bmp)
             ffi.C.free(bmp)
@@ -236,33 +236,35 @@ function Icons.turnedWidget(name, turn, mirror)
     icon:getSize()
     local src = icon._bb
     local w, h = src:getWidth(), src:getHeight()
-    local tw, th = w, h
+    local turned_w, turned_h = w, h
     if turn % 2 == 1 then
-        tw, th = h, w
+        turned_w, turned_h = h, w
     end
-    local bb = Blitbuffer.new(tw, th, src:getType())
+    local bb = Blitbuffer.new(turned_w, turned_h, src:getType())
     local function place(x, y)
-        local mx = mirror and (w - 1 - x) or x
+        local mirrored_x = mirror and (w - 1 - x) or x
         if turn == 0 then
-            return mx, y
+            return mirrored_x, y
         elseif turn == 1 then
-            return h - 1 - y, mx
+            return h - 1 - y, mirrored_x
         elseif turn == 2 then
-            return w - 1 - mx, h - 1 - y
+            return w - 1 - mirrored_x, h - 1 - y
         else
-            return y, w - 1 - mx
+            return y, w - 1 - mirrored_x
         end
     end
-    local n = BYTES[src:getType()]
-    if n and src:getRotation() == 0 and src:getInverse() == 0 then
+    local bytes_per_pixel = BYTES[src:getType()]
+    if bytes_per_pixel and src:getRotation() == 0 and src:getInverse() == 0 then
         -- Byte for byte, as stored: getPixel and setPixel a pixel were slow on the device
-        local sp, dp = ffi.cast("uint8_t *", src.data), ffi.cast("uint8_t *", bb.data)
-        local ss, ds = src.stride, bb.stride
+        local src_data, dst_data = ffi.cast("uint8_t *", src.data), ffi.cast("uint8_t *", bb.data)
+        local src_stride, dst_stride = src.stride, bb.stride
         for y = 0, h - 1 do
             for x = 0, w - 1 do
                 local dx, dy = place(x, y)
-                local s, d = sp + y * ss + x * n, dp + dy * ds + dx * n
-                for k = 0, n - 1 do
+                local s, d =
+                    src_data + y * src_stride + x * bytes_per_pixel,
+                    dst_data + dy * dst_stride + dx * bytes_per_pixel
+                for k = 0, bytes_per_pixel - 1 do
                     d[k] = s[k]
                 end
             end

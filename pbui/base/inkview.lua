@@ -36,12 +36,12 @@ function InkView.load(feature, cdef, symbols)
     if Device:isPocketBook() then
         local ok, res = pcall(function()
             -- Device-only: ffi/inkview is the PocketBook firmware's library, not in the emulator
-            local iv = require("ffi/inkview")
+            local ffi_inkview = require("ffi/inkview")
             ffi.cdef(cdef)
             for _i, name in ipairs(symbols or functionNames(cdef)) do
-                assert(iv[name], name)
+                assert(ffi_inkview[name], name)
             end
-            return iv
+            return ffi_inkview
         end)
         if ok then
             lib = res

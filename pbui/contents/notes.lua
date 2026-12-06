@@ -323,78 +323,79 @@ function Notes:paintBar(bb, row, x, y, h)
 end
 
 -- A chapter's heading (the shared controls' SectionHeader)
-function Notes:paintHeading(bb, row, ry)
-    local b = self.body
+function Notes:paintHeading(bb, row, row_y)
+    local body = self.body
     local side = dp(15)
-    Draw.fill(bb, b.x, ry, b.w, row.h, Theme.WHITE)
+    Draw.fill(bb, body.x, row_y, body.w, row.h, Theme.WHITE)
     local face = Theme.facePoints(8.16) -- Heading5
     local text = (row.header ~= "" and row.header or _("Without a chapter")):upper()
-    local t = TextWidget:new { text = text, face = face, fgcolor = Theme.GREY }
-    local size = t:getSize()
-    local w = b.w - 2 * side
-    local ty = ry + math.floor((row.h - size.h) / 2) + fd(10)
+    local text_widget = TextWidget:new { text = text, face = face, fgcolor = Theme.GREY }
+    local size = text_widget:getSize()
+    local w = body.w - 2 * side
+    local text_y = row_y + math.floor((row.h - size.h) / 2) + fd(10)
     if size.w <= w then
-        t:paintTo(bb, b.x + side + math.floor((w - size.w) / 2), ty)
+        text_widget:paintTo(bb, body.x + side + math.floor((w - size.w) / 2), text_y)
     else
         -- Cut short at its start, which fades in
-        t:paintTo(bb, b.x + side + w - size.w, ty)
-        Draw.fill(bb, b.x, ry, side, row.h - 1, Theme.WHITE)
-        fadeColumns(bb, b.x + side, ry, math.min(dp(FADE), w), row.h - 1, false)
+        text_widget:paintTo(bb, body.x + side + w - size.w, text_y)
+        Draw.fill(bb, body.x, row_y, side, row.h - 1, Theme.WHITE)
+        fadeColumns(bb, body.x + side, row_y, math.min(dp(FADE), w), row.h - 1, false)
     end
-    t:free()
-    Draw.fill(bb, b.x + side, ry + row.h - 1, w, 1, Theme.BLACK)
+    text_widget:free()
+    Draw.fill(bb, body.x + side, row_y + row.h - 1, w, 1, Theme.BLACK)
 end
 
-function Notes:paintRow(bb, row, ry)
-    if row.header then return self:paintHeading(bb, row, ry) end
-    local metrics, b = self.m, self.body
-    local x0 = b.x
+function Notes:paintRow(bb, row, row_y)
+    if row.header then return self:paintHeading(bb, row, row_y) end
+    local metrics, body = self.m, self.body
+    local body_x = body.x
     local open = self.open[row.item]
-    Draw.fill(bb, x0, ry, b.w, row.h, Theme.WHITE)
-    self:paintBar(bb, row, x0, ry, row.h)
+    Draw.fill(bb, body_x, row_y, body.w, row.h, Theme.WHITE)
+    self:paintBar(bb, row, body_x, row_y, row.h)
 
-    local hh = metrics.header_h - Theme.line
+    local header_h = metrics.header_h - Theme.line
     local arrow = open and "desktop_arrow_down_joystick" or "desktop_arrow_right"
     if self.pressed and self.pressed.row == row and self.pressed.part == "arrow" then
         Draw.iconInverted(
             bb,
             arrow,
-            Geom:new { x = x0 + metrics.arrow_x, y = ry, w = metrics.arrow_w, h = hh }
+            Geom:new { x = body_x + metrics.arrow_x, y = row_y, w = metrics.arrow_w, h = header_h }
         )
     else
         Draw.icon(
             bb,
             arrow,
-            Geom:new { x = x0 + metrics.arrow_x, y = ry, w = metrics.arrow_w, h = hh }
+            Geom:new { x = body_x + metrics.arrow_x, y = row_y, w = metrics.arrow_w, h = header_h }
         )
     end
     Draw.icon(
         bb,
         row.kind.list_icon,
-        Geom:new { x = x0 + metrics.type_x, y = ry, w = metrics.icon_w, h = hh }
+        Geom:new { x = body_x + metrics.type_x, y = row_y, w = metrics.icon_w, h = header_h }
     )
 
     -- The page on the right, bold while pressed
     local page_pressed = self.pressed and self.pressed.row == row and self.pressed.part == "page"
     local page = row.pageno and ("→ " .. row.pageno) or "→"
     local face = Theme.facePoints(MAIN_PT, page_pressed)
-    local pw = math.max(fd(80), Draw.textWidth(page, face))
-    row.page_rect = Geom:new { x = x0 + metrics.col_r - pw, y = ry, w = pw, h = hh }
+    local page_w = math.max(fd(80), Draw.textWidth(page, face))
+    row.page_rect =
+        Geom:new { x = body_x + metrics.col_r - page_w, y = row_y, w = page_w, h = header_h }
 
     -- The line: the text closed, the date open, faded at its end
-    local tx = x0 + metrics.text_x
-    local tw = row.page_rect.x - fd(22.5) - tx
+    local text_x = body_x + metrics.text_x
+    local text_w = row.page_rect.x - fd(22.5) - text_x
     -- Its date while it's open, for most layouts (noterows.lua)
     local line
     if open and row.layout.dated then
         local datetime = row.item.datetime or ""
-        local y, m, d, hour, min = datetime:match("^(%d+)-(%d+)-(%d+) (%d+):(%d+)")
-        line = y
+        local year, month, day, hour, min = datetime:match("^(%d+)-(%d+)-(%d+) (%d+):(%d+)")
+        line = year
                 and string.format(
                     "%s %d, %s, %s:%s",
-                    _(MONTHS[tonumber(m)]),
-                    tonumber(d),
-                    y,
+                    _(MONTHS[tonumber(month)]),
+                    tonumber(day),
+                    year,
                     hour,
                     min
                 )
@@ -404,28 +405,35 @@ function Notes:paintRow(bb, row, ry)
     end
     local sizes = Notes.TEXT_SIZES[self:textSize()]
     local lface = Theme.facePoints(open and sizes.header or sizes.main)
-    local t = TextWidget:new { text = line, face = lface }
-    local size = t:getSize()
+    local text_widget = TextWidget:new { text = line, face = lface }
+    local size = text_widget:getSize()
     -- Clipped to its space rather than cut short with "…": the end fades out
-    t:paintTo(bb, tx, ry + math.floor((hh - size.h) / 2))
-    t:free()
+    text_widget:paintTo(bb, text_x, row_y + math.floor((header_h - size.h) / 2))
+    text_widget:free()
     -- Cut off where its space ends (it may have run on to the screen's edge)
-    Draw.fill(bb, tx + tw, ry, x0 + self.body.w - tx - tw, hh, Theme.WHITE)
-    if size.w > tw then
+    Draw.fill(
+        bb,
+        text_x + text_w,
+        row_y,
+        body_x + self.body.w - text_x - text_w,
+        header_h,
+        Theme.WHITE
+    )
+    if size.w > text_w then
         -- Fades out the end of the line over FADE: lighter column by column, to white
-        local fade = math.min(dp(FADE), tw)
-        fadeColumns(bb, tx + tw - fade, ry, fade, hh, true)
+        local fade = math.min(dp(FADE), text_w)
+        fadeColumns(bb, text_x + text_w - fade, row_y, fade, header_h, true)
     end
     -- The page after the line, which may have run under it
     Draw.text(bb, page, face, row.page_rect, "right")
 
-    if open then row.layout.paint(self, bb, row, x0, ry) end
+    if open then row.layout.paint(self, bb, row, body_x, row_y) end
 
     -- The dotted line along the bottom of the row's column
     Draw.dottedLine(
         bb,
-        x0 + metrics.col_x,
-        ry + row.h - Theme.line,
+        body_x + metrics.col_x,
+        row_y + row.h - Theme.line,
         metrics.col_r - metrics.col_x,
         Theme.BLACK
     )
@@ -433,8 +441,8 @@ function Notes:paintRow(bb, row, ry)
         -- defaultPressedFrameBorderWidth: 3 pixels. The same side margin both
         -- sides (TouchNoteView.qml): only the column stops pixelsFromDesign(26) short
         bb:paintBorder(
-            x0 + metrics.col_x,
-            ry,
+            body_x + metrics.col_x,
+            row_y,
             self.body.w - 2 * metrics.col_x,
             row.h,
             3,
@@ -484,18 +492,18 @@ end
 function Notes:rowAt(pos)
     local row = self.rows[self:firstRowBelow(pos.y - self.body.y + self.scroll.offset)]
     if not row then return nil end
-    local r = Geom:new {
+    local rect = Geom:new {
         x = self.body.x,
         y = self.body.y - self.scroll.offset + row.y,
         w = self.body.w,
         h = row.h,
     }
-    if pos:intersectWith(r) then return row, r end
+    if pos:intersectWith(rect) then return row, rect end
 end
 
 function Notes:paintTo(bb)
-    local b = self.body
-    Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
+    local body = self.body
+    Draw.fill(bb, body.x, body.y, body.w, body.h, Theme.WHITE)
     if #self.rows == 0 then
         self:paintEmpty(bb)
         return
@@ -504,8 +512,8 @@ function Notes:paintTo(bb)
     local off = self.scroll.offset
     for i = self:firstRowBelow(off), #self.rows do
         local row = self.rows[i]
-        if row.y >= off + b.h then break end
-        self:paintRow(bb, row, b.y - off + row.y)
+        if row.y >= off + body.h then break end
+        self:paintRow(bb, row, body.y - off + row.y)
     end
     self:paintPager(bb, self.content_h)
     self:paintButton(bb)
@@ -516,27 +524,33 @@ end
 --- on the tap only.
 function Notes:controlAt(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
-    local c = self:buttonAt(pos, function()
+    local button = self:buttonAt(pos, function()
         local open = self:anyClosed()
         for _index, row in ipairs(self.rows) do
             if row.item then self.open[row.item] = open or nil end
         end
         self:refresh()
     end) or self:pagerAt(pos)
-    if c then return c end
-    local row, r = self:rowAt(pos)
+    if button then return button end
+    local row, row_rect = self:rowAt(pos)
     if not row or row.header then return nil end
-    if row.page_rect and pos:intersectWith(row.page_rect) and pos.y < r.y + self.m.header_h then
+    if
+        row.page_rect
+        and pos:intersectWith(row.page_rect)
+        and pos.y < row_rect.y + self.m.header_h
+    then
         return Overlay.tapOnly(
             Overlay.control(self, "pressed", { row = row, part = "page" }, row.page_rect, function()
                 self:goTo(row)
             end)
         )
     end
-    local part = pos.x < self.body.x + self.m.type_x and pos.y < r.y + self.m.header_h and "arrow"
+    local part = pos.x < self.body.x + self.m.type_x
+            and pos.y < row_rect.y + self.m.header_h
+            and "arrow"
         or "row"
     return Overlay.tapOnly(
-        Overlay.control(self, "pressed", { row = row, part = part }, r, function()
+        Overlay.control(self, "pressed", { row = row, part = part }, row_rect, function()
             self.open[row.item] = not self.open[row.item] or nil
             self:refresh()
         end)
@@ -611,11 +625,11 @@ end
 
 --- The header's buttons: filter, sort, text size
 function Notes:headerButtons()
-    local f = Notes.FILTERS[self.filter or "all"]
+    local filter = Notes.FILTERS[self.filter or "all"]
     return {
         {
             id = "filter",
-            icon = f.header,
+            icon = filter.header,
             inverted = self.popup_open == "filter",
             badge = self.filter == "highlight" and self.filter_color and self:colorOf(
                 self.filter_color
@@ -639,19 +653,19 @@ function Notes:filterChoices(closed)
     local choices = {}
     local counts = self.counts or { colors = {} }
     for _i, key in ipairs(FILTER_ORDER) do
-        local f = Notes.FILTERS[key]
-        local c = {
-            text = f.title,
-            icon = f.icon,
+        local filter = Notes.FILTERS[key]
+        local choice = {
+            text = filter.title,
+            icon = filter.icon,
             count = counts[key] or 0,
             checked = (self.filter or "all") == key,
         }
-        if key == "all" then c.count = self.total or 0 end
+        if key == "all" then choice.count = self.total or 0 end
         if key == "highlight" then
             if self.filter == "highlight" and self.filter_color then
-                c.badge = self:colorOf(self.filter_color)
+                choice.badge = self:colorOf(self.filter_color)
             end
-            c.callback = function()
+            choice.callback = function()
                 closed()
                 self:setFilter("highlight", nil)
             end
@@ -685,15 +699,15 @@ function Notes:filterChoices(closed)
                         end,
                     })
                 end
-                c.sublist = sub
+                choice.sublist = sub
             end
         else
-            c.callback = function()
+            choice.callback = function()
                 closed()
                 self:setFilter(key, nil)
             end
         end
-        table.insert(choices, c)
+        table.insert(choices, choice)
     end
     return choices
 end
@@ -741,18 +755,18 @@ end
 -- A long press on a row: the firmware's popup beside it, with Delete note
 function Notes:onHold(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return end
-    local row, r = self:rowAt(pos)
+    local row, row_rect = self:rowAt(pos)
     if not row or row.header then return end
     -- Kept on the screen: a row taller than the list points at its part in sight
-    local top = math.max(r.y, self.body.y)
-    local bottom = math.min(r.y + r.h, self.body.y + self.body.h)
+    local top = math.max(row_rect.y, self.body.y)
+    local bottom = math.min(row_rect.y + row_rect.h, self.body.y + self.body.h)
     -- The row's pressed frame flashes first, as on a tap (the firmware's)
     self.screen:pressControl(
-        Overlay.control(self, "pressed", { row = row, part = "row" }, r, function()
-            self.screen:redraw(r)
+        Overlay.control(self, "pressed", { row = row, part = "row" }, row_rect, function()
+            self.screen:redraw(row_rect)
             Choice
                 :new({
-                    row = Geom:new { x = r.x, y = top, w = r.w, h = bottom - top },
+                    row = Geom:new { x = row_rect.x, y = top, w = row_rect.w, h = bottom - top },
                     choices = self:rowChoices(row),
                 })
                 :show()
@@ -769,7 +783,7 @@ end
 --   highlighted text (`notes-dict-row-menu`);
 -- - Select Multiple: KOReader has nothing it could act on.
 function Notes:rowChoices(row)
-    local item, hl = row.item, self.ui.highlight
+    local item, highlight = row.item, self.ui.highlight
     local args = {
         on_done = function()
             self:reload()
@@ -784,7 +798,7 @@ function Notes:rowChoices(row)
             text = entry.text,
             icon = entry.icon,
             callback = function()
-                entry.action(hl, item, args)
+                entry.action(highlight, item, args)
             end,
         })
     end

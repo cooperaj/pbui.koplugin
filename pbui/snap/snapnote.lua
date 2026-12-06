@@ -57,15 +57,15 @@ end
 --- A screenshot note's name: "Screenshot" until it's renamed (the notes tab's Rename
 --- screenshot, the `notes-snapshot-row-menu` capture).
 function SnapNote.title(item)
-    local s = item and item.pbui_snapshot
-    return s and s.title or _("Screenshot")
+    local snapshot = item and item.pbui_snapshot
+    return snapshot and snapshot.title or _("Screenshot")
 end
 
 --- Renames a screenshot note.
 function SnapNote.rename(ui, item, title)
-    local s = item.pbui_snapshot
-    if not s then return end
-    s.title = title
+    local snapshot = item.pbui_snapshot
+    if not snapshot then return end
+    snapshot.title = title
     ui.annotation:onAnnotationsModified { item }
 end
 
@@ -73,19 +73,22 @@ end
 -- first, then points ever further out within rect, an eighth of it apart
 local function middleWord(ui, rect)
     local doc, view = ui.document, ui.view
-    local cx, cy = rect.x + rect.w / 2, rect.y + rect.h / 2
-    local sx, sy = math.max(1, rect.w / 8), math.max(1, rect.h / 8)
+    local center_x, center_y = rect.x + rect.w / 2, rect.y + rect.h / 2
+    local step_x, step_y = math.max(1, rect.w / 8), math.max(1, rect.h / 8)
     local points = {}
     for i = -4, 4 do
         for j = -4, 4 do
-            table.insert(points, { x = cx + i * sx, y = cy + j * sy, d = i * i + j * j })
+            table.insert(
+                points,
+                { x = center_x + i * step_x, y = center_y + j * step_y, d = i * i + j * j }
+            )
         end
     end
     table.sort(points, function(a, b)
         return a.d < b.d
     end)
-    for _index, p in ipairs(points) do
-        local pos = view:screenToPageTransform { x = math.floor(p.x), y = math.floor(p.y) }
+    for _index, point in ipairs(points) do
+        local pos = view:screenToPageTransform { x = math.floor(point.x), y = math.floor(point.y) }
         if pos then
             local ok, word = pcall(doc.getWordFromPosition, doc, pos)
             if ok and word and (word.pos0 or word.pos) then return word, pos end
@@ -100,9 +103,9 @@ function SnapNote.anchor(ui, rect)
     local word, pos = middleWord(ui, rect)
     local w, page, pageno
     if ui.rolling then
-        local xp = word and word.pos0 or doc:getXPointer()
+        local xpointer = word and word.pos0 or doc:getXPointer()
         w = word and { pos0 = word.pos0, pos1 = word.pos1, text = word.word }
-        page, pageno = xp, doc:getPageFromXPointer(xp)
+        page, pageno = xpointer, doc:getPageFromXPointer(xpointer)
     else
         page = (pos and pos.page) or ui.view.state.page
         pageno = page
@@ -123,15 +126,17 @@ end
 --- isn't on the page shown.
 function SnapNote.wordBox(ui, word)
     if not (word and word.pos0) then return end
-    local doc, hl = ui.document, ui.highlight
+    local doc, highlight = ui.document, ui.highlight
     local boxes
     if ui.rolling then
         if not doc:isXPointerInCurrentPage(word.pos0) then return end
-        boxes =
-            Annotations.screenBoxes(hl, doc:getScreenBoxesFromPositions(word.pos0, word.pos1, true))
+        boxes = Annotations.screenBoxes(
+            highlight,
+            doc:getScreenBoxesFromPositions(word.pos0, word.pos1, true)
+        )
     elseif type(word.pos0) == "table" and word.pos0.page == ui.view.state.page then
         boxes = Annotations.screenBoxes(
-            hl,
+            highlight,
             doc:getPageBoxesFromPositions(word.pos0.page, word.pos0, word.pos1),
             word.pos0.page
         )
@@ -192,27 +197,27 @@ end
 
 --- A screenshot note deleted, with its files.
 function SnapNote.deleteAll(ui, item)
-    local s = item.pbui_snapshot
+    local snapshot = item.pbui_snapshot
     if item.drawer then
         local index = Annotations.indexOf(ui.highlight, item)
         if index then ui.highlight:deleteHighlight(index) end
     else
         removeBookmark(ui, item)
     end
-    if s then SnapFiles.remove(s) end
+    if snapshot then SnapFiles.remove(snapshot) end
     Annotations.changed(ui.highlight)
 end
 
 --- A screenshot note's screenshot deleted: a commented one stays as a plain comment
 --- highlight; one without a comment goes altogether. Returns what's left, if anything.
 function SnapNote.deleteScreenshot(ui, item)
-    local s = item.pbui_snapshot
+    local snapshot = item.pbui_snapshot
     if not (item.drawer and Annotations.hasComment(item)) then
         SnapNote.deleteAll(ui, item)
         return
     end
     item.pbui_snapshot = nil
-    if s then SnapFiles.remove(s) end
+    if snapshot then SnapFiles.remove(snapshot) end
     ui.annotation:onAnnotationsModified { item }
     Annotations.changed(ui.highlight)
     return item
@@ -229,7 +234,7 @@ function SnapNote.replace(ui, item, page_bb, rect)
     if not shot then return item end
     if old then SnapFiles.remove(old) end
     shot.own_anchor = old and old.own_anchor
-    local hl = ui.highlight
+    local highlight = ui.highlight
     local new = item
     if not item.drawer then
         removeBookmark(ui, item)
@@ -240,7 +245,7 @@ function SnapNote.replace(ui, item, page_bb, rect)
         -- The new screenshot on it first: moving it, followMove sees that one (already
         -- tied to these ends) and leaves the old alone
         item.pbui_snapshot = shot
-        new = Annotations.moveHighlight(hl, item, {
+        new = Annotations.moveHighlight(highlight, item, {
             text = w.text,
             pos0 = w.pos0,
             pos1 = w.pos1,
@@ -258,44 +263,45 @@ end
 
 --- Whether a comment can be added: the note is a bookmark with a word to highlight.
 function SnapNote.canComment(item)
-    local s = SnapNote.of(item)
-    return s ~= nil and (item.drawer ~= nil or (s.word ~= nil and s.word.pos0 ~= nil))
+    local snapshot = SnapNote.of(item)
+    return snapshot ~= nil
+        and (item.drawer ~= nil or (snapshot.word ~= nil and snapshot.word.pos0 ~= nil))
 end
 
 --- A comment (and its highlight colour) on a screenshot note. A bookmark becomes a
 --- highlight on its word; a highlight gets the note. Returns the note as it now is.
 function SnapNote.addComment(ui, item, text, color)
-    local hl = ui.highlight
+    local highlight = ui.highlight
     if item.drawer then
-        if color then Annotations.recolor(hl, item, color) end
-        Annotations.setNote(hl, item, text)
+        if color then Annotations.recolor(highlight, item, color) end
+        Annotations.setNote(highlight, item, text)
         return item
     end
-    local s = item.pbui_snapshot
-    local word = s.word
+    local snapshot = item.pbui_snapshot
+    local word = snapshot.word
     if not (word and word.pos0) then return item end
     removeBookmark(ui, item)
     local page = type(word.pos0) == "table" and word.pos0.page or nil
-    hl.selected_text = {
+    highlight.selected_text = {
         is_extended = true, -- the word alone, not stretched to the sentence
         datetime = item.datetime,
-        color = color or hl.view.highlight.saved_color,
+        color = color or highlight.view.highlight.saved_color,
         note = text,
         text = word.text,
         pos0 = word.pos0,
         pos1 = word.pos1,
         pboxes = page and ui.document:getPageBoxesFromPositions(page, word.pos0, word.pos1) or nil,
     }
-    local index = hl:saveHighlight()
-    hl.selected_text = nil
+    local index = highlight:saveHighlight()
+    highlight.selected_text = nil
     local new = index and ui.annotation.annotations[index]
     if not new then return item end
-    new.pbui_snapshot = s
-    s.own_anchor = true
+    new.pbui_snapshot = snapshot
+    snapshot.own_anchor = true
     -- As Annotations.saveSelection: an older KOReader may save it without its note
-    if new.note ~= text then Annotations.setNote(hl, new, text) end
-    hl:clear()
-    Annotations.changed(hl)
+    if new.note ~= text then Annotations.setNote(highlight, new, text) end
+    highlight:clear()
+    Annotations.changed(highlight)
     return new
 end
 
@@ -304,9 +310,9 @@ end
 --- screenshot stays, a page bookmark at its word as one without a comment is (user,
 --- 2026-12-03; the firmware's Clean does nothing there, taken for a bug). Returns it.
 function SnapNote.clean(ui, item)
-    local s = item.pbui_snapshot
-    if not (item.drawer and s) then return item end
-    s.own_anchor = true
+    local snapshot = item.pbui_snapshot
+    if not (item.drawer and snapshot) then return item end
+    snapshot.own_anchor = true
     return SnapNote.removeComment(ui, item)
 end
 
@@ -314,20 +320,20 @@ end
 --- at its word; a highlight that was there before stays, without the note. Returns the
 --- note as it now is.
 function SnapNote.removeComment(ui, item)
-    local hl = ui.highlight
-    local s = item.pbui_snapshot
-    if not (item.drawer and s and s.own_anchor) then
-        Annotations.setNote(hl, item, nil)
+    local highlight = ui.highlight
+    local snapshot = item.pbui_snapshot
+    if not (item.drawer and snapshot and snapshot.own_anchor) then
+        Annotations.setNote(highlight, item, nil)
         return item
     end
-    local index = Annotations.indexOf(hl, item)
-    if index then hl:deleteHighlight(index) end
-    s.own_anchor = nil
+    local index = Annotations.indexOf(highlight, item)
+    if index then highlight:deleteHighlight(index) end
+    snapshot.own_anchor = nil
     local page = ui.rolling and item.pos0
-        or (s.word and s.word.pos0 and s.word.pos0.page)
+        or (snapshot.word and snapshot.word.pos0 and snapshot.word.pos0.page)
         or item.pageno
-    local new = addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = s })
-    Annotations.changed(hl)
+    local new = addBookmark(ui, page, { datetime = item.datetime, pbui_snapshot = snapshot })
+    Annotations.changed(highlight)
     return new
 end
 
@@ -335,11 +341,11 @@ end
 --- the note's kind; as annotations.lua's COMMENT): addComment and removeComment, and its
 --- word as the text it's on while it's a bookmark.
 SnapNote.COMMENT = {
-    save = function(hl, item, text, color)
-        return SnapNote.addComment(hl.ui, item, text, color)
+    save = function(highlight, item, text, color)
+        return SnapNote.addComment(highlight.ui, item, text, color)
     end,
-    remove = function(hl, item)
-        return SnapNote.removeComment(hl.ui, item)
+    remove = function(highlight, item)
+        return SnapNote.removeComment(highlight.ui, item)
     end,
     quote = function(item)
         return item.drawer and item.text or (item.pbui_snapshot.word or {}).text
@@ -356,22 +362,22 @@ end
 -- anchor is the highlight's new ends. Its area is first brought to the page as it's laid
 -- out now (by as much as the old word has moved since it was taken), then the new word's
 -- box kept with it, so Edit screenshot still finds the area.
-local function followMove(hl, _old, new)
-    local s = new.pbui_snapshot
-    if not s then return end
-    local ui = hl.ui
-    local word = s.word
+local function followMove(highlight, _old, new)
+    local snapshot = new.pbui_snapshot
+    if not snapshot then return end
+    local ui = highlight.ui
+    local word = snapshot.word
     local was = word and word.box
     local now = was and SnapNote.wordBox(ui, word)
-    if now and s.rect then
-        s.rect.x = s.rect.x + now.x - was.x
-        s.rect.y = s.rect.y + now.y - was.y
+    if now and snapshot.rect then
+        snapshot.rect.x = snapshot.rect.x + now.x - was.x
+        snapshot.rect.y = snapshot.rect.y + now.y - was.y
     end
     local w =
         { pos0 = new.pos0, pos1 = new.pos1, text = new.text and util.cleanupSelectedText(new.text) }
     local box = SnapNote.wordBox(ui, w)
     w.box = box and { x = box.x, y = box.y, w = box.w, h = box.h }
-    s.word = w
+    snapshot.word = w
 end
 table.insert(Annotations.MOVED_HOOKS, followMove)
 
@@ -383,8 +389,8 @@ function SnapNote.install(ui)
         local annotation = self.ui.annotation
         local all = annotation.annotations
         local others
-        for i, a in ipairs(all) do
-            if a.pbui_snapshot then
+        for i, candidate in ipairs(all) do
+            if candidate.pbui_snapshot then
                 if not others then
                     others = {}
                     for k = 1, i - 1 do
@@ -392,7 +398,7 @@ function SnapNote.install(ui)
                     end
                 end
             elseif others then
-                table.insert(others, a)
+                table.insert(others, candidate)
             end
         end
         if not others then return original(self, pn_or_xp) end

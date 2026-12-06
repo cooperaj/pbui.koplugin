@@ -43,26 +43,26 @@ function Annotations.hasComment(item)
 end
 
 --- Where a note is now in KOReader's list, or nil if it's gone
-function Annotations.indexOf(hl, item)
-    for i, a in ipairs(hl.ui.annotation.annotations) do
+function Annotations.indexOf(highlight, item)
+    for i, a in ipairs(highlight.ui.annotation.annotations) do
         if a == item then return i end
     end
 end
 
 --- Deletes a note, highlight and all, as KOReader's own delete does
-function Annotations.delete(hl, item)
-    local index = Annotations.indexOf(hl, item)
-    if index then hl:deleteHighlight(index) end
+function Annotations.delete(highlight, item)
+    local index = Annotations.indexOf(highlight, item)
+    if index then highlight:deleteHighlight(index) end
 end
 
 -- Where on the screen ------------------------------------------------------------------------
 
 --- Boxes on a page (page: in a paged document; nil in a flowing one) to the screen, those
 --- in sight
-function Annotations.screenBoxes(hl, boxes, page)
+function Annotations.screenBoxes(highlight, boxes, page)
     local out = {}
     for _index, box in ipairs(boxes or {}) do
-        local r = hl.view:pageToScreenTransform(page, box)
+        local r = highlight.view:pageToScreenTransform(page, box)
         if r then table.insert(out, r) end
     end
     return out
@@ -74,11 +74,11 @@ function Annotations.selectionPage(sel)
 end
 
 --- A note's highlight boxes on the screen, from those KOReader last drew
-function Annotations.highlightBoxes(hl, index)
-    local item = hl.ui.annotation.annotations[index]
+function Annotations.highlightBoxes(highlight, index)
+    local item = highlight.ui.annotation.annotations[index]
     if not item then return {} end
-    local page = hl.ui.paging and item.pos0.page or nil
-    return Annotations.screenBoxes(hl, hl:getHighlightVisibleBoxes(index), page)
+    local page = highlight.ui.paging and item.pos0.page or nil
+    return Annotations.screenBoxes(highlight, highlight:getHighlightVisibleBoxes(index), page)
 end
 
 local function inside(pos, box)
@@ -90,10 +90,10 @@ end
 --- comment comes before one of the plugin's own notes (a dictionary note, a screenshot's
 --- word), so the popup and the mark's menu act on the mark seen (user, 2026-12-03; the
 --- firmware takes any one).
-function Annotations.highlightAt(hl, page_pos)
-    local list = hl.ui.annotation.annotations
+function Annotations.highlightAt(highlight, page_pos)
+    local list = highlight.ui.annotation.annotations
     local first
-    for _index, box in ipairs(hl.view.highlight.visible_boxes or {}) do
+    for _index, box in ipairs(highlight.view.highlight.visible_boxes or {}) do
         if inside(page_pos, box.rect) then
             local item = list[box.index]
             if item and not item.pbui_dict and not item.pbui_snapshot then return box.index end
@@ -104,22 +104,22 @@ function Annotations.highlightAt(hl, page_pos)
 end
 
 --- The index of the highlight under a point on the screen, if any
-function Annotations.highlightAtScreen(hl, pos)
-    local page_pos = hl.view:screenToPageTransform(pos)
-    return page_pos and Annotations.highlightAt(hl, page_pos)
+function Annotations.highlightAtScreen(highlight, pos)
+    local page_pos = highlight.view:screenToPageTransform(pos)
+    return page_pos and Annotations.highlightAt(highlight, page_pos)
 end
 
 --- Every highlight under a path on the screen (a tap is one point, a drag its points in
 --- order), each once, in the order the path reaches them. Between two points the path is
 --- followed in steps no longer than STEP, so a quick drag doesn't jump a short mark.
 local STEP = 4
-function Annotations.highlightsAt(hl, points)
+function Annotations.highlightsAt(highlight, points)
     local items, seen = {}, {}
-    local list = hl.ui.annotation.annotations
-    local function at(x, y)
-        local page_pos = hl.view:screenToPageTransform { x = x, y = y }
+    local list = highlight.ui.annotation.annotations
+    local function collectAt(x, y)
+        local page_pos = highlight.view:screenToPageTransform { x = x, y = y }
         if not page_pos then return end
-        for _index, box in ipairs(hl.view.highlight.visible_boxes or {}) do
+        for _index, box in ipairs(highlight.view.highlight.visible_boxes or {}) do
             local item = list[box.index]
             if item and not seen[item] and inside(page_pos, box.rect) then
                 seen[item] = true
@@ -127,36 +127,38 @@ function Annotations.highlightsAt(hl, points)
             end
         end
     end
-    for i, p in ipairs(points) do
+    for i, point in ipairs(points) do
         local prev = points[i - 1]
         if prev then
-            local dx, dy = p.x - prev.x, p.y - prev.y
-            local n = math.ceil(math.max(math.abs(dx), math.abs(dy)) / STEP)
-            for k = 1, n - 1 do
-                at(prev.x + dx * k / n, prev.y + dy * k / n)
+            local dx, dy = point.x - prev.x, point.y - prev.y
+            local steps = math.ceil(math.max(math.abs(dx), math.abs(dy)) / STEP)
+            for k = 1, steps - 1 do
+                collectAt(prev.x + dx * k / steps, prev.y + dy * k / steps)
             end
         end
-        at(p.x, p.y)
+        collectAt(point.x, point.y)
     end
     return items
 end
 
 --- The text between two points on the screen, as KOReader's own selection gives it, and its
 --- boxes on the screen; nil if there's none there (or, in a PDF, they're on different pages)
-function Annotations.textBetween(hl, p0, p1)
-    local doc = hl.ui.document
+function Annotations.textBetween(highlight, from_pos, to_pos)
+    local doc = highlight.ui.document
     local sel, page
-    if hl.ui.rolling then
+    if highlight.ui.rolling then
         -- Not drawn: the selection is shown by the popup's marks
-        sel = doc:getTextFromPositions(p0, p1, true)
+        sel = doc:getTextFromPositions(from_pos, to_pos, true)
     else
-        local q0, q1 = hl.view:screenToPageTransform(p0), hl.view:screenToPageTransform(p1)
-        if not (q0 and q1) or q0.page ~= q1.page then return end
-        sel = doc:getTextFromPositions(q0, q1)
-        page = q0.page
+        local page_from, page_to =
+            highlight.view:screenToPageTransform(from_pos),
+            highlight.view:screenToPageTransform(to_pos)
+        if not (page_from and page_to) or page_from.page ~= page_to.page then return end
+        sel = doc:getTextFromPositions(page_from, page_to)
+        page = page_from.page
     end
     if not (sel and sel.pos0 and sel.pos1 and sel.text and sel.text ~= "") then return end
-    local boxes = Annotations.screenBoxes(hl, sel.sboxes or sel.pboxes, page)
+    local boxes = Annotations.screenBoxes(highlight, sel.sboxes or sel.pboxes, page)
     if #boxes == 0 then return end
     return sel, boxes
 end
@@ -175,24 +177,24 @@ end
 --- ends in it, as do snapnote.lua's (but a new or retaken screenshot's, which note mode
 --- refreshes itself, only where the area was) and so dictnote.lua's; KOReader's own
 --- deleteHighlight draws the page again itself. Callers don't redraw the page after them.
-function Annotations.changed(hl)
-    UIManager:setDirty(hl.dialog, "ui")
+function Annotations.changed(highlight)
+    UIManager:setDirty(highlight.dialog, "ui")
 end
 
 --- Remembers color as the marker's: KOReader's saved_color, and its setting
-function Annotations.rememberColor(hl, color)
-    hl.view.highlight.saved_color = color
+function Annotations.rememberColor(highlight, color)
+    highlight.view.highlight.saved_color = color
     G_reader_settings:saveSetting("highlight_color", color)
 end
 
 --- A note's comment set (nil or blank: removed), as ReaderBookmark:setBookmarkNote's Save:
 --- a highlight that gains or loses its comment is counted as KOReader counts it
-function Annotations.setNote(hl, item, text)
-    local ui = hl.ui
+function Annotations.setNote(highlight, item, text)
+    local ui = highlight.ui
     if text and not text:match("%S") then text = nil end
     local before = ui.bookmark.getBookmarkType(item)
     item.note = text
-    hl:writePdfAnnotation("content", item, text or "")
+    highlight:writePdfAnnotation("content", item, text or "")
     local after = ui.bookmark.getBookmarkType(item)
     if before ~= after then
         local gained = before == "highlight"
@@ -204,33 +206,33 @@ function Annotations.setNote(hl, item, text)
     else
         ui.annotation:onAnnotationsModified { item }
     end
-    Annotations.changed(hl)
+    Annotations.changed(highlight)
 end
 
 --- A note's colour changed, as ReaderHighlight:editHighlightColor
-function Annotations.recolor(hl, item, color)
+function Annotations.recolor(highlight, item, color)
     if item.color == color then return end
-    hl:writePdfAnnotation("delete", item)
+    highlight:writePdfAnnotation("delete", item)
     item.color = color
-    if hl.ui.paging then
-        hl:writePdfAnnotation("save", item)
-        if item.note then hl:writePdfAnnotation("content", item, item.note) end
+    if highlight.ui.paging then
+        highlight:writePdfAnnotation("save", item)
+        if item.note then highlight:writePdfAnnotation("content", item, item.note) end
     end
-    Annotations.changed(hl)
-    hl.ui:handleEvent(Event:new("AnnotationsModified", { item }))
+    Annotations.changed(highlight)
+    highlight.ui:handleEvent(Event:new("AnnotationsModified", { item }))
 end
 
 --- A highlight's comment, as the comment dialog saves it (notedialogs.lua, through the
 --- note's kind): its note with its colour, the highlight staying without it. Each returns
 --- the note as it then is (snapnote.lua's COMMENT changes a screenshot note's form).
 Annotations.COMMENT = {
-    save = function(hl, item, text, color)
-        Annotations.recolor(hl, item, color)
-        Annotations.setNote(hl, item, text)
+    save = function(highlight, item, text, color)
+        Annotations.recolor(highlight, item, color)
+        Annotations.setNote(highlight, item, text)
         return item
     end,
-    remove = function(hl, item)
-        Annotations.setNote(hl, item, nil)
+    remove = function(highlight, item)
+        Annotations.setNote(highlight, item, nil)
         return item
     end,
     -- The text it's on, as the dialog shows it
@@ -241,10 +243,10 @@ Annotations.COMMENT = {
 
 --- A note's words made KOReader's selection again (not drawn), for a second note over
 --- them (saveSelection); returns it
-function Annotations.selectAgain(hl, item)
-    hl.selected_text =
+function Annotations.selectAgain(highlight, item)
+    highlight.selected_text =
         { text = item.text, pos0 = item.pos0, pos1 = item.pos1, pboxes = item.pboxes }
-    return hl.selected_text
+    return highlight.selected_text
 end
 
 --- Saves KOReader's selection sel as a highlight; returns it. args:
@@ -254,31 +256,31 @@ end
 ---   punctuation, as its own Highlight button does);
 --- - fields: the plugin's own fields to set on it;
 --- - keep: true to keep the selection (the dictionary panel stays open on it).
-function Annotations.saveSelection(hl, sel, args)
+function Annotations.saveSelection(highlight, sel, args)
     args = args or {}
     local note = args.note
     if note ~= nil then sel.note = note end
     if args.color then
         sel.color = args.color
-        Annotations.rememberColor(hl, args.color)
+        Annotations.rememberColor(highlight, args.color)
     end
-    local index = hl:saveHighlight(args.extend ~= false)
-    local item = index and hl.ui.annotation.annotations[index]
+    local index = highlight:saveHighlight(args.extend ~= false)
+    local item = index and highlight.ui.annotation.annotations[index]
     -- Shim: the device's KOReader (v2026.07.2) extends the selection to the sentence's
     -- punctuation by putting a new one in its place, which hasn't the note, so the
     -- highlight was saved without it; newer KOReader extends it in place. The note is set
     -- on the saved highlight as an edit sets it. Not needed once the device runs a
     -- KOReader whose saveHighlight keeps selected_text's fields.
     if item and note and note:match("%S") and item.note ~= note then
-        Annotations.setNote(hl, item, note)
+        Annotations.setNote(highlight, item, note)
     end
     if item then
         for k, v in pairs(args.fields or {}) do
             item[k] = v
         end
     end
-    if not args.keep then hl:clear() end
-    Annotations.changed(hl)
+    if not args.keep then highlight:clear() end
+    Annotations.changed(highlight)
     return item
 end
 
@@ -287,11 +289,11 @@ end
 --- new ends, keeping its date, style, colour and note, so KOReader fills in the rest as it
 --- does for its own (chapter, epubcfi, PDF annotation, events), and the plugin's own fields
 --- (PLUGIN_FIELDS). Returns the highlight as saved, a new item in KOReader's list.
-function Annotations.moveHighlight(hl, item, sel)
-    local index = Annotations.indexOf(hl, item)
+function Annotations.moveHighlight(highlight, item, sel)
+    local index = Annotations.indexOf(highlight, item)
     if not index then return item end
-    hl:deleteHighlight(index)
-    hl.selected_text = {
+    highlight:deleteHighlight(index)
+    highlight.selected_text = {
         is_extended = true,
         datetime = item.datetime,
         drawer = item.drawer,
@@ -302,17 +304,17 @@ function Annotations.moveHighlight(hl, item, sel)
         pos1 = sel.pos1,
         pboxes = sel.pboxes,
     }
-    local new_index = hl:saveHighlight()
-    hl.selected_text = nil
-    local new = new_index and hl.ui.annotation.annotations[new_index]
+    local new_index = highlight:saveHighlight()
+    highlight.selected_text = nil
+    local new = new_index and highlight.ui.annotation.annotations[new_index]
     if not new then return item end
     for _index, k in ipairs(Annotations.PLUGIN_FIELDS) do
         new[k] = item[k]
     end
     for _index, hook in ipairs(Annotations.MOVED_HOOKS) do
-        hook(hl, item, new)
+        hook(highlight, item, new)
     end
-    Annotations.changed(hl)
+    Annotations.changed(highlight)
     return new
 end
 
@@ -320,14 +322,14 @@ end
 --- handles, taking screen points (to_page maps them, for note mode's smaller page) to the
 --- text between them and its boxes; an on_drop that moves the highlight there. state.item
 --- is the highlight as it is after a drop, state.boxes the last boxes on the screen.
-function Annotations.endsDrag(hl, item, to_page)
+function Annotations.endsDrag(highlight, item, to_page)
     to_page = to_page or function(p)
         return p
     end
     local state = { item = item }
     local pending
-    local function on_drag(p0, p1)
-        local new, boxes = Annotations.textBetween(hl, to_page(p0), to_page(p1))
+    local function on_drag(from_pos, to_pos)
+        local new, boxes = Annotations.textBetween(highlight, to_page(from_pos), to_page(to_pos))
         if not new then return end
         pending = new
         state.boxes = boxes
@@ -335,7 +337,7 @@ function Annotations.endsDrag(hl, item, to_page)
     end
     local function on_drop()
         if not pending then return end
-        state.item = Annotations.moveHighlight(hl, state.item, pending)
+        state.item = Annotations.moveHighlight(highlight, state.item, pending)
         pending = nil
     end
     return on_drag, on_drop, state

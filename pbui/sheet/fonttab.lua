@@ -67,20 +67,20 @@ function FontTab:layout(body)
     self.scroll.offset = self.scroll:clamp(self.scroll.offset)
 
     -- The weights, a column centred beside the list
-    local bx = list_w + dp(10)
-    local bw = body.w - dp(10) - bx
-    local bh, gap = dp(57), dp(5)
-    local total = #WEIGHTS * bh + (#WEIGHTS - 1) * gap
+    local button_x = list_w + dp(10)
+    local button_w = body.w - dp(10) - button_x
+    local button_h, gap = dp(57), dp(5)
+    local total = #WEIGHTS * button_h + (#WEIGHTS - 1) * gap
     local y = body.y + math.floor((body.h - total) / 2)
     self.weights = {}
-    for i, wt in ipairs(WEIGHTS) do
+    for i, weight in ipairs(WEIGHTS) do
         self.weights[i] = {
-            id = wt.id,
-            text = wt.text,
-            disabled = wt.disabled,
-            rect = Geom:new { x = bx, y = y, w = bw, h = bh },
+            id = weight.id,
+            text = weight.text,
+            disabled = weight.disabled,
+            rect = Geom:new { x = button_x, y = y, w = button_w, h = button_h },
         }
-        y = y + bh + gap
+        y = y + button_h + gap
     end
     self:layoutTargets()
 end
@@ -89,17 +89,17 @@ end
 -- and the greyed out Italic not; a weight shows chosen (self.chosen_weight) while pressed
 function FontTab:layoutTargets()
     self.targets = {}
-    for _i, b in ipairs(self.weights) do
-        if not b.disabled then
+    for _i, button in ipairs(self.weights) do
+        if not button.disabled then
             table.insert(self.targets, {
-                id = b.id,
+                id = button.id,
                 field = "chosen_weight",
-                rect = b.rect,
+                rect = button.rect,
                 enabled = function()
-                    return b.id ~= Options.weight(self.ui)
+                    return button.id ~= Options.weight(self.ui)
                 end,
                 action = function()
-                    Options.setWeight(self.ui, b.id)
+                    Options.setWeight(self.ui, button.id)
                     self.sheet:redraw(self.body)
                 end,
             })
@@ -111,51 +111,57 @@ end
 
 function FontTab:rows()
     local rows = {}
-    local l = self.list
+    local list_rect = self.list
     local offset = self.scroll.offset
     for i = math.floor(offset / self.row_h) + 1, #self.fonts do
-        local y = l.y + (i - 1) * self.row_h - offset
-        if y >= l.y + l.h then break end
-        table.insert(
-            rows,
-            { font = self.fonts[i], rect = Geom:new { x = l.x, y = y, w = l.w, h = self.row_h } }
-        )
+        local y = list_rect.y + (i - 1) * self.row_h - offset
+        if y >= list_rect.y + list_rect.h then break end
+        table.insert(rows, {
+            font = self.fonts[i],
+            rect = Geom:new { x = list_rect.x, y = y, w = list_rect.w, h = self.row_h },
+        })
     end
     return rows
 end
 
 function FontTab:paintList(bb)
-    local l = self.list
-    Draw.fill(bb, l.x, l.y, l.w, l.h, Theme.WHITE)
+    local list_rect = self.list
+    Draw.fill(bb, list_rect.x, list_rect.y, list_rect.w, list_rect.h, Theme.WHITE)
     local current = self.chosen or Options.font(self.ui)
     local icon = Theme.icon_size
-    local pt = Theme.font_size.body
+    local points = Theme.font_size.body
     for _index, row in ipairs(self:rows()) do
-        local r = row.rect
-        local f = row.font
-        local radio = Geom:new { x = r.x + dp(20), y = r.y, w = icon, h = r.h }
-        Draw.icon(bb, f.name == current and "radiobtn_checked" or "radiobtn", radio)
-        local face = f.file and Theme.faceFile(f.file, pt, f.index) or Theme.face("body")
-        local tx = radio.x + icon + dp(5)
-        local name = f.name
-        if f.file and f.index then
-            name = FontList:getLocalizedFontName(f.file, f.index) or f.name
+        local row_rect = row.rect
+        local font = row.font
+        local radio = Geom:new { x = row_rect.x + dp(20), y = row_rect.y, w = icon, h = row_rect.h }
+        Draw.icon(bb, font.name == current and "radiobtn_checked" or "radiobtn", radio)
+        local face = font.file and Theme.faceFile(font.file, points, font.index)
+            or Theme.face("body")
+        local text_x = radio.x + icon + dp(5)
+        local name = font.name
+        if font.file and font.index then
+            name = FontList:getLocalizedFontName(font.file, font.index) or font.name
         end
         Draw.text(
             bb,
             name,
             face,
-            Geom:new { x = tx, y = r.y, w = r.x + r.w - dp(20) - tx, h = r.h },
+            Geom:new {
+                x = text_x,
+                y = row_rect.y,
+                w = row_rect.x + row_rect.w - dp(20) - text_x,
+                h = row_rect.h,
+            },
             "left"
         )
-        local line_y = r.y + r.h - 1
-        if line_y < l.y + l.h then
-            Draw.fill(bb, r.x + dp(20), line_y, r.w - dp(40), Theme.line, Theme.BLACK)
+        local line_y = row_rect.y + row_rect.h - 1
+        if line_y < list_rect.y + list_rect.h then
+            Draw.fill(bb, row_rect.x + dp(20), line_y, row_rect.w - dp(40), Theme.line, Theme.BLACK)
         end
     end
     self.scroll:paintBar(bb)
     -- The line between the list and the weights
-    Draw.fill(bb, l.x + l.w, l.y, Theme.line, l.h, Theme.BLACK)
+    Draw.fill(bb, list_rect.x + list_rect.w, list_rect.y, Theme.line, list_rect.h, Theme.BLACK)
 end
 
 function FontTab:paintWeights(bb)
@@ -165,15 +171,29 @@ function FontTab:paintWeights(bb)
         italic = Theme.faceFile(Theme.font_italic, Theme.font_size.body),
         bold = Theme.face("body", true),
     }
-    for _index, b in ipairs(self.weights) do
-        local r = b.rect
-        if b.id == weight then
-            Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.BLACK)
-            Draw.text(bb, b.text, faces[b.id], r, nil, Theme.WHITE)
+    for _index, button in ipairs(self.weights) do
+        local button_rect = button.rect
+        if button.id == weight then
+            Draw.fill(bb, button_rect.x, button_rect.y, button_rect.w, button_rect.h, Theme.BLACK)
+            Draw.text(bb, button.text, faces[button.id], button_rect, nil, Theme.WHITE)
         else
-            Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.WHITE)
-            bb:paintBorder(r.x, r.y, r.w, r.h, Theme.line, Theme.BLACK)
-            Draw.text(bb, b.text, faces[b.id], r, nil, b.disabled and Theme.GREY or Theme.BLACK)
+            Draw.fill(bb, button_rect.x, button_rect.y, button_rect.w, button_rect.h, Theme.WHITE)
+            bb:paintBorder(
+                button_rect.x,
+                button_rect.y,
+                button_rect.w,
+                button_rect.h,
+                Theme.line,
+                Theme.BLACK
+            )
+            Draw.text(
+                bb,
+                button.text,
+                faces[button.id],
+                button_rect,
+                nil,
+                button.disabled and Theme.GREY or Theme.BLACK
+            )
         end
     end
 end

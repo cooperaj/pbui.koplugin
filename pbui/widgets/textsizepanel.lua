@@ -39,10 +39,10 @@ end
 --- Lays the panel out over the screen as it now is.
 function TextSizePanel:layout()
     local screen = self.screen
-    local w, hd = screen.dimen.w, screen.header
-    local cy = hd.y + math.floor((hd.h - Theme.line) / 2)
-    self.close_rect = iconRect("close", dp(10), cy)
-    local done = iconRect("done", 0, cy)
+    local w, header = screen.dimen.w, screen.header
+    local center_y = header.y + math.floor((header.h - Theme.line) / 2)
+    self.close_rect = iconRect("close", dp(10), center_y)
+    local done = iconRect("done", 0, center_y)
     done.x = w - dp(10) - done.w
     self.done_rect = done
     -- The slider's row, where the tabs are
@@ -99,8 +99,8 @@ end
 --- What the panel covers: the header and the tabs.
 function TextSizePanel:area()
     local screen = self.screen
-    local hd = screen.header
-    return Geom:new { x = 0, y = hd.y, w = screen.dimen.w, h = screen.body.y - hd.y }
+    local header = screen.header
+    return Geom:new { x = 0, y = header.y, w = screen.dimen.w, h = screen.body.y - header.y }
 end
 
 --- Closes the panel: keep, the size shown is kept; else the kept one comes back.
@@ -130,20 +130,20 @@ end
 
 function TextSizePanel:paintTo(bb)
     local screen = self.screen
-    local w, hd = screen.dimen.w, screen.header
-    Draw.fill(bb, 0, hd.y, w, screen.body.y - hd.y, Theme.WHITE)
-    for _i, b in ipairs { { "close", self.close_rect }, { "done", self.done_rect } } do
-        if self.pressed == b[1] then
-            Draw.iconInvertedCircle(bb, b[1], b[2])
+    local w, header = screen.dimen.w, screen.header
+    Draw.fill(bb, 0, header.y, w, screen.body.y - header.y, Theme.WHITE)
+    for _i, button in ipairs { { "close", self.close_rect }, { "done", self.done_rect } } do
+        if self.pressed == button[1] then
+            Draw.iconInvertedCircle(bb, button[1], button[2])
         else
-            Draw.icon(bb, b[1], b[2])
+            Draw.icon(bb, button[1], button[2])
         end
     end
     Draw.text(
         bb,
         _("Font size"):upper(),
         Theme.face("body"),
-        Geom:new { x = 0, y = hd.y, w = w, h = hd.h - Theme.line }
+        Geom:new { x = 0, y = header.y, w = w, h = header.h - Theme.line }
     )
     Draw.fill(bb, 0, screen.header_line_y, w, Theme.line, Theme.BLACK)
     Draw.icon(bb, self.pressed == "minus" and "minus_inv" or "minus", self.minus_rect)

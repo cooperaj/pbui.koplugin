@@ -59,23 +59,23 @@ end
 --- Looks up the word at a tap, as a long press would select it. Returns true if there was
 --- a word.
 local function lookupAt(ui, ges)
-    local m = DictMode.state(ui)
-    if m and m.panel then
+    local state = DictMode.state(ui)
+    if state and state.panel then
         -- The pinned panel gives way to the new word's
-        m.panel:onClose()
+        state.panel:onClose()
     end
-    local hl = ui.highlight
-    if not hl then return false end
-    local held = hl:onHold(nil, ges)
+    local highlight = ui.highlight
+    if not highlight then return false end
+    local held = highlight:onHold(nil, ges)
     -- The hold starts KOReader's long-press timer, which would show its long-press icon a
     -- moment later: the mode's taps have no long press, and no release reaches KOReader to
     -- stop it
-    hl:_resetHoldTimer(true)
-    if not held or not (hl.selected_text and hl.is_word_selection) then
-        hl:clear()
+    highlight:_resetHoldTimer(true)
+    if not held or not (highlight.selected_text and highlight.is_word_selection) then
+        highlight:clear()
         return false
     end
-    hl:lookupDictWord()
+    highlight:lookupDictWord()
     return true
 end
 
@@ -90,11 +90,11 @@ end
 --- A tap on the page beside the open panel: a pinned panel looks up the word tapped,
 --- otherwise the panel closes
 function DictMode.onPageTap(ui, ges)
-    local m = DictMode.state(ui)
-    if m and m.pinned then
+    local state = DictMode.state(ui)
+    if state and state.pinned then
         lookupAt(ui, ges)
-    elseif m and m.panel then
-        m.panel:onClose()
+    elseif state and state.panel then
+        state.panel:onClose()
     end
 end
 
@@ -107,22 +107,22 @@ end
 
 --- After a page turn: the panel closes unless it's pinned; pinned, its underline goes
 function DictMode.onPageUpdate(ui)
-    local m = DictMode.state(ui)
-    if not (m and m.panel) then return end
-    if m.pinned then
-        m.panel:forgetWord()
+    local state = DictMode.state(ui)
+    if not (state and state.panel) then return end
+    if state.pinned then
+        state.panel:forgetWord()
     else
-        m.panel:onClose()
+        state.panel:onClose()
     end
 end
 
 --- The panel's pin and exit
 function DictMode.onAction(ui, action, panel)
-    local m = DictMode.state(ui)
-    if not m then return end
+    local state = DictMode.state(ui)
+    if not state then return end
     if action == "pin" then
-        m.pinned = not m.pinned
-        panel:setPinned(m.pinned)
+        state.pinned = not state.pinned
+        panel:setPinned(state.pinned)
     elseif action == "exit" then
         DictMode.exit(ui)
     end

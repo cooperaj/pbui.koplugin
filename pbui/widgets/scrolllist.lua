@@ -44,14 +44,14 @@ end
 
 --- The page buttons and the scroll bar, if the content (content_h high) overflows.
 function ScrollList:paintPager(bb, content_h)
-    local b = self.body
+    local body = self.body
     self.page_buttons = nil
-    if content_h <= b.h then return end
-    self.page_buttons = PageButtons:new(b)
+    if content_h <= body.h then return end
+    self.page_buttons = PageButtons:new(body)
     self.page_buttons:paintTo(bb, self.pressed_page)
     self.scroll:paintBar(
         bb,
-        Geom:new { x = b.x, y = b.y, w = b.w, h = b.h - self.page_buttons.h - dp(2.16) }
+        Geom:new { x = body.x, y = body.y, w = body.w, h = body.h - self.page_buttons.h - dp(2.16) }
     )
 end
 
@@ -77,10 +77,16 @@ end
 function ScrollList:buttonRect()
     local text = self:buttonText()
     if not text then return nil end
-    local b = self.body
+    local body = self.body
     local h = PageButtons.height()
-    local w = b.w - 2 * dp(82) - 2 * dp(27)
-    return Geom:new { x = b.x + math.floor((b.w - w) / 2), y = b.y + b.h - h, w = w, h = h }, text
+    local w = body.w - 2 * dp(82) - 2 * dp(27)
+    return Geom:new {
+        x = body.x + math.floor((body.w - w) / 2),
+        y = body.y + body.h - h,
+        w = w,
+        h = h,
+    },
+        text
 end
 
 function ScrollList:paintButton(bb)
@@ -111,24 +117,24 @@ end
 --- middle; icon (a theme icon's name), if given, dp(6.5) above it. Its second line (the
 --- "Please, …" hint) shows only with the screen reader on, so never here.
 function ScrollList:paintEmpty(bb, header, icon)
-    local b = self.body
+    local body = self.body
     local side = fd(140)
-    local tb = TextBoxWidget:new {
+    local text_box = TextBoxWidget:new {
         text = (header or ""):upper(),
         face = Theme.face("body"),
-        width = b.w - 2 * side,
+        width = body.w - 2 * side,
         alignment = "center",
     }
-    local y = math.floor((Device.screen:getHeight() - tb:getSize().h) / 2)
-    tb:paintTo(bb, b.x + side, y)
-    tb:free()
+    local y = math.floor((Device.screen:getHeight() - text_box:getSize().h) / 2)
+    text_box:paintTo(bb, body.x + side, y)
+    text_box:free()
     if icon then
         local size = Icons.size(icon)
         Draw.icon(
             bb,
             icon,
             Geom:new {
-                x = b.x + math.floor((b.w - size.w) / 2),
+                x = body.x + math.floor((body.w - size.w) / 2),
                 y = y - dp(6.5) - size.h,
                 w = size.w,
                 h = size.h,

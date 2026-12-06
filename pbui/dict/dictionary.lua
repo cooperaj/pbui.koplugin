@@ -58,14 +58,14 @@ local CONTEXT_WORDS = 8 -- either side of the word
 
 -- Saves the word as a dictionary note, with what ···'s "Save as a note" says
 local function save(ui, panel, senses)
-    local hl = ui.highlight
+    local highlight = ui.highlight
     local mode = Options.dictNoteMode()
     -- On what the panel's on (DictNote.saveFor: a plain highlight becomes the note, one
     -- with a comment gets a second note beside it)
     if mode == "word" or mode == "context" then senses = nil end
-    local r = panel:result()
-    panel.note = DictNote.saveFor(hl, panel.source, {
-        dict = r and r.dict,
+    local result = panel:result()
+    panel.note = DictNote.saveFor(highlight, panel.source, {
+        dict = result and result.dict,
         senses = senses,
         -- The text around the word, as KOReader gives it around a selection
         context_words = (mode == "context" or mode == "all") and CONTEXT_WORDS or nil,
@@ -83,7 +83,7 @@ local function save(ui, panel, senses)
 end
 
 local function marker(ui, panel)
-    local hl = ui.highlight
+    local highlight = ui.highlight
     if panel.has_note then
         -- The firmware's (Dictionary.qml's deleteNoteConfirmationDialog): CANCEL | OK
         PbMessage.confirm {
@@ -91,7 +91,7 @@ local function marker(ui, panel)
             skippable = true,
             on_ok = function()
                 local note = panel.note or DictNote.onSelection(ui)
-                if note then Annotations.delete(hl, note) end
+                if note then Annotations.delete(highlight, note) end
                 if note == panel.source then panel.source = nil end
                 panel.note = nil
                 panel:setHasNote(false)
@@ -100,7 +100,13 @@ local function marker(ui, panel)
         return
     end
     -- Nothing to save to: nothing happens, as the firmware's (no message)
-    if not (hl and (hl.selected_text and hl.selected_text.pos0 or panel.source)) then return end
+    if
+        not (
+            highlight and (highlight.selected_text and highlight.selected_text.pos0 or panel.source)
+        )
+    then
+        return
+    end
     local result = panel:result()
     local mode = Options.dictNoteMode()
     local wants_definition = result and (mode == "definition" or mode == "all")
@@ -163,12 +169,12 @@ local function more(ui, panel)
     local word = panel.word
     local mode = Options.dictNoteMode()
     local note_choices = {}
-    for _index, m in ipairs(Dictionary.NOTE_MODES) do
+    for _index, note_mode in ipairs(Dictionary.NOTE_MODES) do
         table.insert(note_choices, {
-            text = m[2],
-            checked = m[1] == mode,
+            text = note_mode[2],
+            checked = note_mode[1] == mode,
             callback = function()
-                Options.setDictNoteMode(m[1])
+                Options.setDictNoteMode(note_mode[1])
             end,
         })
     end
@@ -228,7 +234,7 @@ function Dictionary.show(ui, word, results, boxes, opts)
     opts = opts or {}
     -- A selection over several lines comes with its line breaks: the header has one line
     word = DictText.oneLine(word)
-    local hl = ui.highlight
+    local highlight = ui.highlight
     local source, note = DictNote.forPanel(ui)
     local panel
     panel = DictPanel:new {
@@ -242,7 +248,7 @@ function Dictionary.show(ui, word, results, boxes, opts)
         pinned = opts.pinned,
         on_page_tap = opts.on_page_tap,
         on_page_gesture = opts.on_page_gesture,
-        on_action = function(action, b)
+        on_action = function(action, button)
             if action == "marker" then
                 marker(ui, panel)
             elseif action == "choose" then
@@ -250,24 +256,24 @@ function Dictionary.show(ui, word, results, boxes, opts)
             elseif action == "more" then
                 more(ui, panel)
             elseif opts.on_action then
-                opts.on_action(action, panel, b)
+                opts.on_action(action, panel, button)
             end
         end,
         on_close = function()
-            if hl then
-                hl.ui.pbui.state.dict = nil
-                if hl.hold_pos or hl.selected_text then hl:clear() end
+            if highlight then
+                highlight.ui.pbui.state.dict = nil
+                if highlight.hold_pos or highlight.selected_text then highlight:clear() end
             end
             if opts.on_close then opts.on_close() end
         end,
     }
     -- The panel underlines the word: the selection's own marks stand aside, and the page
     -- under them is painted again (nothing else would: a lookup can take a moment)
-    if hl then
-        local marks = Selection.marksRegion(hl)
-        hl.ui.pbui.state.dict = panel
+    if highlight then
+        local marks = Selection.marksRegion(highlight)
+        highlight.ui.pbui.state.dict = panel
         if marks then
-            UIManager:setDirty(hl.dialog, function()
+            UIManager:setDirty(highlight.dialog, function()
                 return "ui", marks
             end)
         end
@@ -283,34 +289,34 @@ function Dictionary.install(ui)
     Patch.wrap(
         dict,
         "showDict",
-        function(original, d, word, results, boxes, link, dict_close_callback)
-            if d.is_wiki or not results or not results[1] then
-                return original(d, word, results, boxes, link, dict_close_callback)
+        function(original, reader_dictionary, word, results, boxes, link, dict_close_callback)
+            if reader_dictionary.is_wiki or not results or not results[1] then
+                return original(reader_dictionary, word, results, boxes, link, dict_close_callback)
             end
-            d:dismissLookupInfo()
+            reader_dictionary:dismissLookupInfo()
             local found = not results[1].no_result
-            local reader = d.ui
-            local m = DictMode.state(reader)
+            local reader = reader_dictionary.ui
+            local state = DictMode.state(reader)
             local panel
             panel = Dictionary.show(reader, word, found and results or nil, boxes, {
                 on_close = function()
-                    if m and m.panel == panel then m.panel = nil end
+                    if state and state.panel == panel then state.panel = nil end
                     if dict_close_callback then dict_close_callback() end
                 end,
                 -- Dictionary mode's pin and exit, and the page beside the panel
-                mode = m ~= nil,
-                pinned = m and m.pinned,
-                on_action = m and function(action, p)
+                mode = state ~= nil,
+                pinned = state and state.pinned,
+                on_action = state and function(action, p)
                     DictMode.onAction(reader, action, p)
                 end,
-                on_page_tap = m and function(ges)
+                on_page_tap = state and function(ges)
                     DictMode.onPageTap(reader, ges)
                 end,
-                on_page_gesture = m and function(ges)
+                on_page_gesture = state and function(ges)
                     DictMode.onPageGesture(reader, ges)
                 end,
             })
-            if m then m.panel = panel end
+            if state then state.panel = panel end
         end
     )
 end

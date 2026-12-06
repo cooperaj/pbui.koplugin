@@ -42,7 +42,7 @@ local FilterPopup = Choice:extend {
 }
 
 function FilterPopup:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
+    local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
     Choice.init(self) -- gestures and keys; its layout is replaced below
     -- It paints the whole screen (the rest faded), so what's beneath isn't drawn again under
     -- it: a tab asking for dithered refreshes (the notes' colours) gets one when the last
@@ -86,24 +86,25 @@ function FilterPopup:init()
         if c.sublist then w = w + dp(12) + self.arrow_w end
         content = math.max(content, w)
     end
-    local pw = self.text_x + content + self.inset + border
+    local popup_w = self.text_x + content + self.inset + border
     if self.header then
-        pw = math.max(pw, Draw.textWidth(self.header:upper(), face) + 2 * (border + self.inset))
+        popup_w =
+            math.max(popup_w, Draw.textWidth(self.header:upper(), face) + 2 * (border + self.inset))
     end
     if self.plain then
         -- PopupMenu's place(): four side margins and two corner radii besides the text
-        pw = math.min(sw - dp(16), 2 * border + 4 * self.side + 2 * dp(5.4) + content)
+        popup_w = math.min(screen_w - dp(16), 2 * border + 4 * self.side + 2 * dp(5.4) + content)
     else
-        pw = math.min(sw - dp(16), math.max(dp(235), pw))
+        popup_w = math.min(screen_w - dp(16), math.max(dp(235), popup_w))
     end
-    local ph = 2 * border + 2 * self.pad + self.header_h + #self.choices * self.item_h
+    local popup_h = 2 * border + 2 * self.pad + self.header_h + #self.choices * self.item_h
     -- Under the button, right edges together, kept on the screen
-    local b = self.below
-    local px = b and (b.x + b.w - pw) or math.floor((sw - pw) / 2)
-    px = math.max(dp(8), math.min(sw - dp(8) - pw, px))
-    local py = b and (b.y + b.h - dp(2)) or math.floor((sh - ph) / 2)
-    py = math.max(dp(8), math.min(sh - dp(8) - ph, py))
-    self.popup = Geom:new { x = px, y = py, w = pw, h = ph }
+    local below = self.below
+    local popup_x = below and (below.x + below.w - popup_w) or math.floor((screen_w - popup_w) / 2)
+    popup_x = math.max(dp(8), math.min(screen_w - dp(8) - popup_w, popup_x))
+    local popup_y = below and (below.y + below.h - dp(2)) or math.floor((screen_h - popup_h) / 2)
+    popup_y = math.max(dp(8), math.min(screen_h - dp(8) - popup_h, popup_y))
+    self.popup = Geom:new { x = popup_x, y = popup_y, w = popup_w, h = popup_h }
     self.row = nil
     self:layoutTargets()
 end
@@ -118,107 +119,159 @@ local function paintSwatches(bb, colors, rect)
         Draw.swatch(bb, rect, colors[1])
         return
     end
-    local cx, cy = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
+    local center_x, center_y = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
     -- Four small ones, a square of them
-    local r = dp(9)
+    local radius = dp(9)
     local off = dp(10)
     local spots = { { -off, -off }, { off, -off }, { -off, off }, { off, off } }
     for i, c in ipairs(colors) do
         local s = spots[i]
-        if s then Draw.circle(bb, cx + s[1], cy + s[2], r, c) end
+        if s then Draw.circle(bb, center_x + s[1], center_y + s[2], radius, c) end
     end
 end
 
 function FilterPopup:paintTo(bb)
     self:paintFade(bb)
-    local p = self.popup
+    local popup = self.popup
     local border = self.border
-    Draw.dialogFrame(bb, p, border, fd(14))
+    Draw.dialogFrame(bb, popup, border, fd(14))
     local face = self.face
-    local inner_l, inner_r = p.x + border + self.inset, p.x + p.w - border - self.inset
+    local inner_l, inner_r = popup.x + border + self.inset, popup.x + popup.w - border - self.inset
     if self.header then
-        local th = math.floor(face.size * 1.4)
+        local line_h = math.floor(face.size * 1.4)
         Draw.text(
             bb,
             self.header:upper(),
             face,
-            Geom:new { x = p.x, y = p.y + border + self.header_h - fd(20) - th, w = p.w, h = th }
+            Geom:new {
+                x = popup.x,
+                y = popup.y + border + self.header_h - fd(20) - line_h,
+                w = popup.w,
+                h = line_h,
+            }
         )
-        Draw.fill(bb, inner_l, p.y + border + self.header_h - 1, inner_r - inner_l, 1, Theme.BLACK)
+        Draw.fill(
+            bb,
+            inner_l,
+            popup.y + border + self.header_h - 1,
+            inner_r - inner_l,
+            1,
+            Theme.BLACK
+        )
     end
     if self.plain then return self:paintMenu(bb) end
-    for i, c in ipairs(self.choices) do
-        local r = self:itemRect(i)
+    for i, choice in ipairs(self.choices) do
+        local row_rect = self:itemRect(i)
         if not self.plain then
             Draw.icon(
                 bb,
-                c.checked and "radiobtn_checked" or "radiobtn",
-                Geom:new { x = p.x + self.radio_x, y = r.y, w = self.radio_w, h = r.h }
+                choice.checked and "radiobtn_checked" or "radiobtn",
+                Geom:new {
+                    x = popup.x + self.radio_x,
+                    y = row_rect.y,
+                    w = self.radio_w,
+                    h = row_rect.h,
+                }
             )
-            local ir = Geom:new { x = p.x + self.icon_x, y = r.y, w = self.icon_w, h = r.h }
-            if c.swatches then
-                paintSwatches(bb, c.swatches, ir)
-            elseif c.icon then
-                Draw.icon(bb, c.icon, ir)
+            local icon_rect = Geom:new {
+                x = popup.x + self.icon_x,
+                y = row_rect.y,
+                w = self.icon_w,
+                h = row_rect.h,
+            }
+            if choice.swatches then
+                paintSwatches(bb, choice.swatches, icon_rect)
+            elseif choice.icon then
+                Draw.icon(bb, choice.icon, icon_rect)
             end
-            if c.badge then
+            if choice.badge then
                 -- A small colour spot at the icon's top left (the firmware's small_circle)
                 Draw.circle(
                     bb,
-                    ir.x + dp(14),
-                    r.y + math.floor((r.h - self.icon_w) / 2) + dp(14),
+                    icon_rect.x + dp(14),
+                    row_rect.y + math.floor((row_rect.h - self.icon_w) / 2) + dp(14),
                     dp(7),
-                    c.badge
+                    choice.badge
                 )
             end
         end
         local right = inner_r
-        if c.sublist then
+        if choice.sublist then
             Draw.icon(
                 bb,
                 "desktop_arrow_right",
-                Geom:new { x = right - self.arrow_w, y = r.y, w = self.arrow_w, h = r.h }
+                Geom:new {
+                    x = right - self.arrow_w,
+                    y = row_rect.y,
+                    w = self.arrow_w,
+                    h = row_rect.h,
+                }
             )
             right = right - self.arrow_w - dp(12)
         end
-        if c.count then
-            local count = "(" .. c.count .. ")"
-            local cw = Draw.textWidth(count, face)
-            Draw.text(bb, count, face, Geom:new { x = right - cw, y = r.y, w = cw, h = r.h })
-            right = right - cw - dp(12)
+        if choice.count then
+            local count = "(" .. choice.count .. ")"
+            local count_w = Draw.textWidth(count, face)
+            Draw.text(
+                bb,
+                count,
+                face,
+                Geom:new { x = right - count_w, y = row_rect.y, w = count_w, h = row_rect.h }
+            )
+            right = right - count_w - dp(12)
         end
         Draw.text(
             bb,
-            c.text,
+            choice.text,
             face,
-            Geom:new { x = p.x + self.text_x, y = r.y, w = right - (p.x + self.text_x), h = r.h },
+            Geom:new {
+                x = popup.x + self.text_x,
+                y = row_rect.y,
+                w = right - (popup.x + self.text_x),
+                h = row_rect.h,
+            },
             "left"
         )
         if i < #self.choices then
-            Draw.fill(bb, inner_l, r.y + r.h - 1, inner_r - inner_l, 1, Theme.BLACK)
+            Draw.fill(bb, inner_l, row_rect.y + row_rect.h - 1, inner_r - inner_l, 1, Theme.BLACK)
         end
         -- Only while pressed, redrawn a moment later (draw.lua, "Two device pitfalls", 2)
-        if self.pressed == i then bb:invertRect(r.x, r.y, r.w, r.h - 1) end
+        if self.pressed == i then
+            bb:invertRect(row_rect.x, row_rect.y, row_rect.w, row_rect.h - 1)
+        end
     end
 end
 
 -- The real popup menu's rows (plain): the chosen one a black block, dotted lines between
 -- the others
 function FilterPopup:paintMenu(bb)
-    local p = self.popup
+    local popup = self.popup
     local border = self.border
-    local block_l, block_r = p.x + border + self.side, p.x + p.w - border - self.side
-    for i, c in ipairs(self.choices) do
-        local r = self:itemRect(i)
-        local chosen = c.checked or self.pressed == i
+    local block_l, block_r = popup.x + border + self.side, popup.x + popup.w - border - self.side
+    for i, choice in ipairs(self.choices) do
+        local row_rect = self:itemRect(i)
+        local chosen = choice.checked or self.pressed == i
         if chosen then
-            Draw.roundedRect(bb, block_l, r.y, block_r - block_l, r.h, Theme.BLACK, dp(5.4))
+            Draw.roundedRect(
+                bb,
+                block_l,
+                row_rect.y,
+                block_r - block_l,
+                row_rect.h,
+                Theme.BLACK,
+                dp(5.4)
+            )
         end
         Draw.text(
             bb,
-            c.text,
+            choice.text,
             self.face,
-            Geom:new { x = p.x + self.text_x, y = r.y, w = p.w - 2 * self.text_x, h = r.h },
+            Geom:new {
+                x = popup.x + self.text_x,
+                y = row_rect.y,
+                w = popup.w - 2 * self.text_x,
+                h = row_rect.h,
+            },
             "left",
             chosen and Theme.WHITE or Theme.BLACK
         )
@@ -228,7 +281,7 @@ function FilterPopup:paintMenu(bb)
             Draw.dottedLine(
                 bb,
                 block_l + dp(5.4),
-                r.y + r.h - 1,
+                row_rect.y + row_rect.h - 1,
                 block_r - block_l - 2 * dp(5.4),
                 Theme.BLACK
             )
@@ -237,13 +290,13 @@ function FilterPopup:paintMenu(bb)
 end
 
 -- A sublist in the popup's place, under the same button
-function FilterPopup:openSublist(c)
+function FilterPopup:openSublist(choice)
     -- Over the same faded screen: this one's fade handed on, the screen beneath not drawn again
     local fader = self.fader
     self.fader = nil
     FilterPopup:new({
         fader = fader,
-        choices = c.sublist,
+        choices = choice.sublist,
         below = self.below,
         on_choose = self.on_choose,
         on_cancel = self.on_cancel,

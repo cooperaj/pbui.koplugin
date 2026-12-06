@@ -140,7 +140,7 @@ function Menu:layout(w, h)
     local button_w = math.floor(self.row_rect.w / #BUTTONS)
     local button_icon_y = row_y + dp(21.2)
     self.bottom_buttons = {}
-    for i, b in ipairs(BUTTONS) do
+    for i, button in ipairs(BUTTONS) do
         local cell = Geom:new {
             x = self.row_rect.x + (i - 1) * button_w,
             y = row_y,
@@ -148,10 +148,10 @@ function Menu:layout(w, h)
             h = row_h,
         }
         table.insert(self.bottom_buttons, {
-            id = b.id,
-            icon = b.icon,
-            pressed = b.pressed,
-            text = b.text,
+            id = button.id,
+            icon = button.icon,
+            pressed = button.pressed,
+            text = button.text,
             cell = cell,
             rect = Geom:new {
                 x = cell.x + math.floor((button_w - icon) / 2),
@@ -186,12 +186,12 @@ function Menu:layoutTargets()
         table.insert(self.targets, { id = b.id, rect = b.rect, action = act(b.id) })
     end
     table.insert(self.targets, { id = "title", rect = self.title_rect, action = act("title") })
-    for _i, b in ipairs(self.bottom_buttons) do
+    for _i, button in ipairs(self.bottom_buttons) do
         table.insert(self.targets, {
-            id = b.id,
-            rect = b.rect,
-            hit = b.cell,
-            action = act(b.id),
+            id = button.id,
+            rect = button.rect,
+            hit = button.cell,
+            action = act(button.id),
             enabled = function()
                 return not self.drag_page
             end,
@@ -220,17 +220,18 @@ end
 function Menu:paintTop(bb)
     local w = self.dimen.w
     self.status_bar:paintTo(bb, 0, 0)
-    local hd = self.header
-    Draw.fill(bb, 0, hd.line_y, w, Theme.line, Theme.BLACK)
-    Draw.fill(bb, 0, hd.body_y, w, hd.body_h, Theme.WHITE)
-    Draw.fill(bb, 0, hd.bottom_line_y, w, Theme.line, Theme.BLACK)
-    for _index, b in ipairs(self.top_buttons) do
-        local name = b.icon
-        if b.id == "bookmark" and self.bookmarked then name = "bookmark_on" end
-        if self.pressed == b.id then
-            name = b.id == "bookmark" and self.bookmarked and "bookmark_on_inv" or b.pressed
+    local header = self.header
+    Draw.fill(bb, 0, header.line_y, w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, header.body_y, w, header.body_h, Theme.WHITE)
+    Draw.fill(bb, 0, header.bottom_line_y, w, Theme.line, Theme.BLACK)
+    for _index, button in ipairs(self.top_buttons) do
+        local name = button.icon
+        if button.id == "bookmark" and self.bookmarked then name = "bookmark_on" end
+        if self.pressed == button.id then
+            name = button.id == "bookmark" and self.bookmarked and "bookmark_on_inv"
+                or button.pressed
         end
-        Draw.icon(bb, name, b.rect)
+        Draw.icon(bb, name, button.rect)
     end
     local title = Book.title(self.ui)
     local tr = self.title_rect
@@ -260,35 +261,35 @@ function Menu:paintBottom(bb)
     if self.drag_page then
         -- The chapter and the page it would go to, in place of the buttons
         local row = self.row_rect
-        local ps = Draw.text(
+        local text_size = Draw.text(
             bb,
             string.format("%d / %d", self.drag_page, self.page_count),
             Theme.facePoints(10),
             row
         )
-        local py = row.y + math.floor((row.h - ps.h) / 2)
+        local page_y = row.y + math.floor((row.h - text_size.h) / 2)
         local chapter = self.ui.toc and self.ui.toc:getTocTitleByPage(self.drag_page) or ""
         if chapter ~= "" then
             -- Above the page, dp(10) apart
             local face = Theme.facePoints(9)
-            local ch = Theme.faceLineHeight(face)
+            local line_h = Theme.faceLineHeight(face)
             Draw.text(
                 bb,
                 chapter,
                 face,
-                Geom:new { x = row.x, y = py - dp(10) - ch, w = row.w, h = ch }
+                Geom:new { x = row.x, y = page_y - dp(10) - line_h, w = row.w, h = line_h }
             )
         end
     else
-        for _index, b in ipairs(self.bottom_buttons) do
-            Draw.icon(bb, self.pressed == b.id and b.pressed or b.icon, b.rect)
+        for _index, button in ipairs(self.bottom_buttons) do
+            Draw.icon(bb, self.pressed == button.id and button.pressed or button.icon, button.rect)
             local label = Geom:new {
-                x = b.cell.x,
-                y = b.rect.y + b.rect.h + dp(8),
-                w = b.cell.w,
+                x = button.cell.x,
+                y = button.rect.y + button.rect.h + dp(8),
+                w = button.cell.w,
                 h = Theme.lineHeight("body"),
             }
-            Draw.text(bb, b.text, Theme.face("body"), label)
+            Draw.text(bb, button.text, Theme.face("body"), label)
         end
     end
 
@@ -297,12 +298,17 @@ function Menu:paintBottom(bb)
     if not self.drag_page then
         -- The firmware anchors the number by its bottom, which puts it a little lower
         -- than centring a line of text does
-        local r = self.pager_rect
+        local pager_rect = self.pager_rect
         Draw.text(
             bb,
             string.format("%d / %d", self.page, self.page_count),
             Theme.face("body_small"),
-            Geom:new { x = r.x, y = r.y + dp(2.3), w = r.w, h = r.h }
+            Geom:new {
+                x = pager_rect.x,
+                y = pager_rect.y + dp(2.3),
+                w = pager_rect.w,
+                h = pager_rect.h,
+            }
         )
     end
 end

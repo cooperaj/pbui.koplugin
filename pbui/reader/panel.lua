@@ -187,10 +187,12 @@ function Panel:layout(w)
     local row_h = fd(234)
     local side = fd(18)
     local spacing = fd(12)
-    local n = #self.shortcuts
-    local cell_w = n > 0 and math.floor((w - 2 * side - spacing * (n - 1)) / n + 0.5) or 0
+    local shortcut_count = #self.shortcuts
+    local cell_w = shortcut_count > 0
+            and math.floor((w - 2 * side - spacing * (shortcut_count - 1)) / shortcut_count + 0.5)
+        or 0
     self.shortcut_cells = {}
-    for i, s in ipairs(self.shortcuts) do
+    for i, shortcut in ipairs(self.shortcuts) do
         local cell =
             Geom:new { x = side + (i - 1) * (cell_w + spacing), y = y, w = cell_w, h = row_h }
         local icon_rect = Geom:new {
@@ -208,7 +210,7 @@ function Panel:layout(w)
         }
         table.insert(
             self.shortcut_cells,
-            { shortcut = s, cell = cell, icon = icon_rect, label = label }
+            { shortcut = shortcut, cell = cell, icon = icon_rect, label = label }
         )
     end
     self.shortcuts_line_y = y + row_h - 1
@@ -283,15 +285,15 @@ function Panel:layoutTargets()
         table.insert(self.targets, t)
     end
 
-    for _i, c in ipairs(self.shortcut_cells) do
+    for _i, shortcut in ipairs(self.shortcut_cells) do
         add {
-            rect = c.cell,
+            rect = shortcut.cell,
             plain = true,
             action = function()
-                c.shortcut.run(self.ui, self)
+                shortcut.shortcut.run(self.ui, self)
                 -- Its state may change at once (night mode) or later (Wi-Fi, which redraws
                 -- when KOReader says it's connected)
-                if c.shortcut.state then
+                if shortcut.shortcut.state then
                     UIManager:nextTick(function()
                         self:redraw()
                     end)
@@ -311,13 +313,13 @@ function Panel:layoutTargets()
                 end)
             end,
         }
-        for _i, c in ipairs(self.controls) do
-            if c.auto then
+        for _i, control in ipairs(self.controls) do
+            if control.auto then
                 add {
-                    rect = c.auto.hit,
+                    rect = control.auto.hit,
                     plain = true,
                     action = function()
-                        self:toggleAuto(c)
+                        self:toggleAuto(control)
                     end,
                 }
             end
@@ -328,29 +330,30 @@ function Panel:layoutTargets()
                 return self:controlEnabled(c)
             end
         end
-        for _i, c in ipairs(self.controls) do
-            for _j, b in ipairs { { c.minus, "_minus", -1 }, { c.plus, "_plus", 1 } } do
+        for _i, control in ipairs(self.controls) do
+            local buttons = { { control.minus, "_minus", -1 }, { control.plus, "_plus", 1 } }
+            for _j, button in ipairs(buttons) do
                 add {
-                    id = c.id .. b[2],
-                    rect = b[1],
-                    enabled = enabled(c),
+                    id = control.id .. button[2],
+                    rect = button[1],
+                    enabled = enabled(control),
                     action = function()
-                        local lo, hi = self:range(c.id)
+                        local lo, hi = self:range(control.id)
                         local step = math.max(1, (hi - lo) / 100)
-                        self:setValue(c.id, self:value(c.id) + b[3] * step)
-                        self:redraw(c.rect)
+                        self:setValue(control.id, self:value(control.id) + button[3] * step)
+                        self:redraw(control.rect)
                     end,
                 }
             end
         end
-        for _i, c in ipairs(self.controls) do
+        for _i, control in ipairs(self.controls) do
             add {
-                rect = c.slider_hit,
+                rect = control.slider_hit,
                 plain = true,
-                enabled = enabled(c),
+                enabled = enabled(control),
                 action = function(pos)
-                    self:setFraction(c, c.slider:fractionAt(pos.x))
-                    self:redraw(c.rect)
+                    self:setFraction(control, control.slider:fractionAt(pos.x))
+                    self:redraw(control.rect)
                 end,
             }
         end
@@ -383,14 +386,14 @@ function Panel:layoutControl(y, w, icon, id, top_margin, title, icons, pointer)
         thin = math.floor(dp(1.6) + 0.5),
         rect = Geom:new {},
     }
-    local ph = slider.pointer_size.h
+    local pointer_h = slider.pointer_size.h
     slider.rect = Geom:new {
         x = minus.x + icon + fd(10),
-        y = items_y + math.floor((icon - ph) / 2),
+        y = items_y + math.floor((icon - pointer_h) / 2),
         w = plus.x - fd(10) - (minus.x + icon + fd(10)),
-        h = ph,
+        h = pointer_h,
     }
-    local c = {
+    local control = {
         id = id,
         title = title,
         label = label,
@@ -422,7 +425,7 @@ function Panel:layoutControl(y, w, icon, id, top_margin, title, icons, pointer)
             h = box.h,
         }
         label.w = box_rect.x - label.x
-        c.auto = {
+        control.auto = {
             box = box_rect,
             text = text,
             -- Box and word, a little taller than the row, to tap
@@ -434,7 +437,7 @@ function Panel:layoutControl(y, w, icon, id, top_margin, title, icons, pointer)
             },
         }
     end
-    table.insert(self.controls, c)
+    table.insert(self.controls, control)
     return row_y + icon
 end
 
@@ -457,17 +460,17 @@ function Panel:value(id)
     return self.powerd:frontlightIntensity()
 end
 
-function Panel:setValue(id, v)
+function Panel:setValue(id, value)
     local lo, hi = self:range(id)
     -- KOReader's lowest brightness turns the light off, and then won't turn it back on
     -- (BasePowerD:turnOnFrontlight). The firmware's slider only dims; its switch turns the
     -- light off. So the slider stops a step above.
     if id == "brightness" then lo = lo + 1 end
-    v = math.max(lo, math.min(hi, math.floor(v + 0.5)))
+    value = math.max(lo, math.min(hi, math.floor(value + 0.5)))
     if id == "warmth" then
-        self.powerd:setWarmth(v)
+        self.powerd:setWarmth(value)
     else
-        self.powerd:setIntensity(v)
+        self.powerd:setIntensity(value)
     end
 end
 
@@ -482,9 +485,9 @@ function Panel:controlEnabled(c)
     return self:lightOn() and not (c.auto and Light.isAuto(c.id, self.ui))
 end
 
-function Panel:toggleAuto(c)
-    Light.setAuto(c.id, not Light.isAuto(c.id, self.ui), self.ui)
-    self:redraw(c.rect)
+function Panel:toggleAuto(control)
+    Light.setAuto(control.id, not Light.isAuto(control.id, self.ui), self.ui)
+    self:redraw(control.rect)
     -- Turned on, the firmware sets the light to its own level soon after
     if Light.isSystem() then
         UIManager:unschedule(self.redrawLater)
@@ -519,51 +522,54 @@ function Panel:paintShortcuts(bb)
 end
 
 function Panel:paintFrontlight(bb)
-    local f = self.frontlight
-    local on = self:lightOn()
-    Draw.text(bb, _("Frontlight"):upper(), Theme.face("body"), f.label, "left")
-    Draw.icon(bb, on and "switch_on" or "switch_off", f.switch)
+    local frontlight = self.frontlight
+    local light_on = self:lightOn()
+    Draw.text(bb, _("Frontlight"):upper(), Theme.face("body"), frontlight.label, "left")
+    Draw.icon(bb, light_on and "switch_on" or "switch_off", frontlight.switch)
     local side = fd(48)
-    Draw.dottedLine(bb, side, f.line_y, self.dimen.w - 2 * side, Theme.BLACK)
+    Draw.dottedLine(bb, side, frontlight.line_y, self.dimen.w - 2 * side, Theme.BLACK)
 
-    for _i, c in ipairs(self.controls) do
-        local enabled = self:controlEnabled(c)
-        Draw.text(bb, c.title, Theme.face("body_small"), c.label, "left")
-        if c.auto then
-            local auto = Light.isAuto(c.id, self.ui)
+    for _i, control in ipairs(self.controls) do
+        local enabled = self:controlEnabled(control)
+        Draw.text(bb, control.title, Theme.face("body_small"), control.label, "left")
+        if control.auto then
+            local auto = Light.isAuto(control.id, self.ui)
             Draw.icon(
                 bb,
                 auto and "marginless_checkbox_square_on" or "marginless_checkbox_square_off",
-                c.auto.box
+                control.auto.box
             )
-            Draw.text(bb, _("Auto"), Theme.face("body_small"), c.auto.text, "left")
+            Draw.text(bb, _("Auto"), Theme.face("body_small"), control.auto.text, "left")
         end
         local suffix = enabled and "" or "_disabled"
         Draw.icon(
             bb,
-            c.icons .. "_minus" .. (self.pressed == c.id .. "_minus" and "_inv" or suffix),
-            c.minus
+            control.icons
+                .. "_minus"
+                .. (self.pressed == control.id .. "_minus" and "_inv" or suffix),
+            control.minus
         )
+        local plus_id = control.id .. "_plus"
         Draw.icon(
             bb,
-            c.icons .. "_plus" .. (self.pressed == c.id .. "_plus" and "_inv" or suffix),
-            c.plus
+            control.icons .. "_plus" .. (self.pressed == plus_id and "_inv" or suffix),
+            control.plus
         )
-        c.slider.enabled = enabled
-        local x = self.dragging == c and self.drag_x or nil
-        c.slider:paintTo(bb, self:fraction(c.id), x)
+        control.slider.enabled = enabled
+        local x = self.dragging == control and self.drag_x or nil
+        control.slider:paintTo(bb, self:fraction(control.id), x)
     end
 end
 
 function Panel:paintFooter(bb)
-    local r = self.footer.rect
-    Draw.dottedLine(bb, 0, r.y, r.w, Theme.BLACK)
+    local footer_rect = self.footer.rect
+    Draw.dottedLine(bb, 0, footer_rect.y, footer_rect.w, Theme.BLACK)
     Draw.icon(
         bb,
         self.pressed == "close" and "ctrl_panel_wrapper_f" or "ctrl_panel_wrapper",
-        Geom:new { x = 0, y = r.y + 1, w = r.w, h = r.h - 1 }
+        Geom:new { x = 0, y = footer_rect.y + 1, w = footer_rect.w, h = footer_rect.h - 1 }
     )
-    Draw.fill(bb, 0, r.y + r.h - 1, r.w, Theme.line, Theme.BLACK)
+    Draw.fill(bb, 0, footer_rect.y + footer_rect.h - 1, footer_rect.w, Theme.line, Theme.BLACK)
 end
 
 -- What's beneath fades, as the firmware lays half-transparent white (#80FFFFFF) over it.
@@ -676,11 +682,11 @@ function Panel:stopDrag()
 end
 
 function Panel:endDrag(x)
-    local c = self.dragging
-    if not c then return true end
+    local control = self.dragging
+    if not control then return true end
     self:stopDrag()
-    self:setFraction(c, c.slider:fractionAt(x))
-    self:redraw(c.rect)
+    self:setFraction(control, control.slider:fractionAt(x))
+    self:redraw(control.rect)
     return true
 end
 
@@ -693,9 +699,9 @@ end
 
 function Panel:onSwipe(_args, ges)
     if self.dragging then return self:endDrag((ges.end_pos or ges.pos).x) end
-    local c = self:sliderAt(ges.pos)
-    if c and self:controlEnabled(c) then
-        self.dragging = c
+    local control = self:sliderAt(ges.pos)
+    if control and self:controlEnabled(control) then
+        self.dragging = control
         return self:endDrag((ges.end_pos or ges.pos).x)
     end
     -- Swiping up anywhere closes it, as the firmware's panel does

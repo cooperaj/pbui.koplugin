@@ -62,20 +62,20 @@ end
 
 -- setApplyPanel: from the handles' points (the line's foot at each end)
 function NoteEdit:placePanel()
-    local sw, sh = self.dimen.w, self.dimen.h
-    local pw, ph = self.pw, self.ph
+    local screen_w, screen_h = self.dimen.w, self.dimen.h
+    local panel_w, panel_h = self.pw, self.ph
     local begin_y, end_y = self.points.begin.y, self.points["end"].y
-    local px = math.floor((sw - pw) / 2)
-    local py
-    if end_y - begin_y > 2 * ph then
-        py = begin_y + (end_y - begin_y - ph) / 2
-    elseif end_y < sh - 2 * ph then
-        py = end_y + ph
+    local panel_x = math.floor((screen_w - panel_w) / 2)
+    local panel_y
+    if end_y - begin_y > 2 * panel_h then
+        panel_y = begin_y + (end_y - begin_y - panel_h) / 2
+    elseif end_y < screen_h - 2 * panel_h then
+        panel_y = end_y + panel_h
     else
-        py = begin_y - self.points.begin.line_h - ph
+        panel_y = begin_y - self.points.begin.line_h - panel_h
     end
-    py = math.floor(math.max(0, math.min(sh - ph, py)))
-    self.panel = Geom:new { x = px, y = py, w = pw, h = ph }
+    panel_y = math.floor(math.max(0, math.min(screen_h - panel_h, panel_y)))
+    self.panel = Geom:new { x = panel_x, y = panel_y, w = panel_w, h = panel_h }
     -- No pointer: what the popup's drawing and refreshes take in with it is the panel
     self.pointer = { rect = self.panel }
 end
@@ -83,17 +83,22 @@ end
 -- Its three buttons, each answering across its width down the whole panel (laid out again
 -- when the panel is placed again)
 function NoteEdit:layoutTargets()
-    local p = self.panel
+    local panel = self.panel
     self.targets = {}
-    for i, b in ipairs(self.buttons) do
-        local r = self:buttonRect(b)
+    for i, button in ipairs(self.buttons) do
+        local button_rect = self:buttonRect(button)
         self.targets[i] = {
-            id = b,
-            rect = r,
-            hit = Geom:new { x = r.x - 1, y = p.y, w = r.w + 1, h = p.h },
+            id = button,
+            rect = button_rect,
+            hit = Geom:new {
+                x = button_rect.x - 1,
+                y = panel.y,
+                w = button_rect.w + 1,
+                h = panel.h,
+            },
             action = function()
                 self:close()
-                self.on_action(b.action)
+                self.on_action(button.action)
             end,
         }
     end
@@ -106,15 +111,29 @@ end
 function NoteEdit:paintTo(bb)
     self:paintMarks(bb)
     if self.drag then return end
-    local p, border = self.panel, self.border
-    Draw.fill(bb, p.x, p.y, p.w, p.h, Theme.BLACK)
-    Draw.fill(bb, p.x + border, p.y + border, p.w - 2 * border, p.h - 2 * border, Theme.WHITE)
-    for i, b in ipairs(self.buttons) do
-        local r = self:buttonRect(b)
-        Draw.icon(bb, self.pressed == b and b.pressed or b.icon, r)
+    local panel, border = self.panel, self.border
+    Draw.fill(bb, panel.x, panel.y, panel.w, panel.h, Theme.BLACK)
+    Draw.fill(
+        bb,
+        panel.x + border,
+        panel.y + border,
+        panel.w - 2 * border,
+        panel.h - 2 * border,
+        Theme.WHITE
+    )
+    for i, button in ipairs(self.buttons) do
+        local button_rect = self:buttonRect(button)
+        Draw.icon(bb, self.pressed == button and button.pressed or button.icon, button_rect)
         if i < #self.buttons then
-            local lh = math.floor(0.75 * b.h)
-            Draw.fill(bb, r.x + r.w, r.y + math.floor((b.h - lh) / 2), 1, lh, Theme.BLACK)
+            local line_h = math.floor(0.75 * button.h)
+            Draw.fill(
+                bb,
+                button_rect.x + button_rect.w,
+                button_rect.y + math.floor((button.h - line_h) / 2),
+                1,
+                line_h,
+                Theme.BLACK
+            )
         end
     end
 end

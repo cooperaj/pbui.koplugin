@@ -76,13 +76,13 @@ function Sheet:layout()
     local x = dp(20)
     local face = Theme.face("body", true)
     for i, tab in ipairs(self.tabs) do
-        local tw = icon + dp(20)
+        local tab_w = icon + dp(20)
         if i == self.current then
             tab.label_w = Draw.textWidth(tab.label, face)
-            tw = tw + tab.label_w
+            tab_w = tab_w + tab.label_w
         end
-        tab.button = Geom:new { x = x, y = tab_y, w = tw, h = icon }
-        x = x + tw
+        tab.button = Geom:new { x = x, y = tab_y, w = tab_w, h = icon }
+        x = x + tab_w
     end
     self.tabs[self.current]:layout(self.body)
     self:layoutTargets()
@@ -110,14 +110,14 @@ function Sheet:paintTabs(bb)
     local icon = Theme.icon_size
     local face = Theme.face("body", true)
     for i, tab in ipairs(self.tabs) do
-        local b = tab.button
-        Draw.icon(bb, tab.icon, Geom:new { x = b.x, y = b.y, w = icon, h = icon })
+        local button = tab.button
+        Draw.icon(bb, tab.icon, Geom:new { x = button.x, y = button.y, w = icon, h = icon })
         if i == self.current then
             Draw.text(
                 bb,
                 tab.label,
                 face,
-                Geom:new { x = b.x + icon + dp(3), y = b.y, w = tab.label_w, h = icon },
+                Geom:new { x = button.x + icon + dp(3), y = button.y, w = tab.label_w, h = icon },
                 "left"
             )
         end

@@ -96,15 +96,15 @@ function Parts.new(parts, face, bold_face, width)
     local x, y, w = 0, 0, 0
     local spaced = false
     for _index, part in ipairs(parts) do
-        local f = part.bold and bold_face or face
+        local part_face = part.bold and bold_face or face
         for lead, word in part.text:gmatch("(%s*)(%S+)") do
             local gap = (x > 0 and (spaced or lead ~= "")) and space or 0
-            local ww = Draw.textWidth(word, f)
-            if x > 0 and x + gap + ww > width then
+            local word_w = Draw.textWidth(word, part_face)
+            if x > 0 and x + gap + word_w > width then
                 x, y, gap = 0, y + self.line_h, 0
             end
-            table.insert(self.words, { text = word, face = f, x = x + gap, y = y })
-            x = x + gap + ww
+            table.insert(self.words, { text = word, face = part_face, x = x + gap, y = y })
+            x = x + gap + word_w
             w = math.max(w, x)
             spaced = false
         end
@@ -141,19 +141,23 @@ local Message = CheckDialog:extend {
 function Message:layoutRow(icon_x, icon_y, gap, text_right)
     local size = Icons.size(self.icon)
     self.icon_rel = Geom:new { x = icon_x, y = icon_y, w = size.w, h = size.h }
-    local tx = icon_x + size.w + gap
+    local text_x = icon_x + size.w + gap
     local face = self:face()
     if self.parts then
-        self.textbox = Parts.new(self.parts, face, self:face(true), text_right - tx)
+        self.textbox = Parts.new(self.parts, face, self:face(true), text_right - text_x)
     else
-        local args = { text = self.text or "", face = face, width = text_right - tx }
+        local args = { text = self.text or "", face = face, width = text_right - text_x }
         if self.line_pitch then args.line_height = self.line_pitch / face.size - 1 end
         self.textbox = TextBoxWidget:new(args)
     end
-    local th = self.textbox:getSize().h
-    self.text_rel =
-        Geom:new { x = tx, y = icon_y + math.floor((size.h - th) / 2), w = text_right - tx, h = th }
-    return math.max(size.h, th)
+    local text_h = self.textbox:getSize().h
+    self.text_rel = Geom:new {
+        x = text_x,
+        y = icon_y + math.floor((size.h - text_h) / 2),
+        w = text_right - text_x,
+        h = text_h,
+    }
+    return math.max(size.h, text_h)
 end
 
 --- A row whose height follows its text (the shared controls' RowLayout): the text and the
@@ -168,8 +172,9 @@ function Message:layoutGrowingRow(pad, top, gap, w)
 end
 
 --- The box, w by h, centred across, its bottom `bottom` above the screen's
-function Message:place(sw, sh, w, h, bottom)
-    self.dialog = Geom:new { x = math.floor((sw - w) / 2), y = sh - bottom - h, w = w, h = h }
+function Message:place(screen_w, screen_h, w, h, bottom)
+    self.dialog =
+        Geom:new { x = math.floor((screen_w - w) / 2), y = screen_h - bottom - h, w = w, h = h }
 end
 
 -- The text's face: the firmware's Body by default
@@ -230,18 +235,18 @@ end
 
 --- The buttons (buttonrow.lua) `bh` high from `by` down, inside a border `inset` thick,
 --- meeting at the middle of the box
-function Ask:layoutButtons(w, by, bh, inset, labels)
+function Ask:layoutButtons(w, buttons_y, buttons_h, inset, labels)
     if self.buttons then self.buttons:free() end
     self.buttons = ButtonRow.new {
         w = w,
         border = inset,
-        y = by - 1,
+        y = buttons_y - 1,
         labels = labels,
         face = self:face(),
-        min_h = bh,
+        min_h = buttons_h,
     }
     self.cells = self.buttons.cells
-    self.buttons_y, self.mid_x = by, self.cells[2].rel.x - 1
+    self.buttons_y, self.mid_x = buttons_y, self.cells[2].rel.x - 1
 end
 
 function Ask:paintTo(bb)
@@ -297,19 +302,19 @@ function Question:face(bold)
     return Theme.facePoints(7.6, bold)
 end
 
-function Question:layout(sw, sh)
+function Question:layout(screen_w, screen_h)
     local w, h = dp(497), dp(238)
     self.border = dp(4.32)
     self:layoutRow(dp(29), dp(46.5), dp(50.5), w - dp(30))
-    local bh = dp(54.7)
+    local buttons_h = dp(54.7)
     self:layoutButtons(
         w,
-        h - self.border - bh,
-        bh,
+        h - self.border - buttons_h,
+        buttons_h,
         self.border,
         { self.no_text or _("No"), self.yes_text or _("Yes") }
     )
-    self:place(sw, sh, w, h, dp(60))
+    self:place(screen_w, screen_h, w, h, dp(60))
 end
 
 -- The native notice: the question's box without buttons, gone after a while -------------
@@ -326,12 +331,12 @@ local Notice = Timed:extend {
 }
 Notice.face = Question.face
 
-function Notice:layout(sw, sh)
+function Notice:layout(screen_w, screen_h)
     local w = dp(497)
     self.border = dp(4.32)
     local top = dp(46.5)
     local row_h = self:layoutGrowingRow(dp(29), top, dp(50.5), w + dp(29) - dp(30))
-    self:place(sw, sh, w, row_h + 2 * top, dp(60))
+    self:place(screen_w, screen_h, w, row_h + 2 * top, dp(60))
 end
 
 -- The shared controls' ConfirmationDialog: CANCEL | OK ----------------------------------
@@ -342,7 +347,7 @@ local Confirm = Ask:extend {
     ok_text = nil,
 }
 
-function Confirm:layout(sw, sh)
+function Confirm:layout(screen_w, screen_h)
     local w = dp(500)
     local border = Theme.fromDesign(8)
     self.border, self.radius = border, Theme.fromDesign(14)
@@ -350,19 +355,19 @@ function Confirm:layout(sw, sh)
     local inner_w = w - 2 * border
     local row_h = self:layoutGrowingRow(dp(30), top, dp(30), inner_w)
     -- The content's row from inside the border, no taller than the firmware lets it be
-    local content_h = math.min(row_h + 2 * top, sh - 2 * Theme.fromDesign(112))
+    local content_h = math.min(row_h + 2 * top, screen_h - 2 * Theme.fromDesign(112))
     self.icon_rel.x, self.text_rel.x = self.icon_rel.x + border, self.text_rel.x + border
     self.icon_rel.y, self.text_rel.y = self.icon_rel.y + border, self.text_rel.y + border
-    local bh = dp(56)
-    local by = border + content_h + 1
+    local buttons_h = dp(56)
+    local buttons_y = border + content_h + 1
     self:layoutButtons(
         w,
-        by,
-        bh,
+        buttons_y,
+        buttons_h,
         border,
         { self.cancel_text or _("Cancel"), self.ok_text or _("OK") }
     )
-    self:place(sw, sh, w, by + bh + border, dp(55.46))
+    self:place(screen_w, screen_h, w, buttons_y + buttons_h + border, dp(55.46))
 end
 
 -- The info message ----------------------------------------------------------------------
@@ -374,14 +379,14 @@ local Info = Timed:extend {
     timeout = 2,
 }
 
-function Info:layout(sw, sh)
+function Info:layout(screen_w, screen_h)
     local w = dp(465)
     self.border, self.radius = Theme.fromDesign(8), Theme.fromDesign(14)
     local top = Theme.fromDesign(60)
     local row_h = self:layoutGrowingRow(dp(30), top, dp(30), w)
     -- No taller than the firmware lets it be before it scrolls; beyond, the text is cut
-    local h = math.min(row_h + 2 * top, sh - 2 * Theme.fromDesign(112))
-    self:place(sw, sh, w, h, dp(80))
+    local h = math.min(row_h + 2 * top, screen_h - 2 * Theme.fromDesign(112))
+    self:place(screen_w, screen_h, w, h, dp(80))
 end
 
 -- The calls -----------------------------------------------------------------------------

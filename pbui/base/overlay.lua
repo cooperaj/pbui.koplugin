@@ -105,9 +105,9 @@ local TOUCH_LET_GO = 3
 
 function Overlay:onTouch(_args, ges)
     self:letGoTouch()
-    local c = self:controlAt(ges.pos)
-    if not c or c.tap_only then return false end
-    local set, rect = c.set, c.rect
+    local control = self:controlAt(ges.pos)
+    if not control or control.tap_only then return false end
+    local set, rect = control.set, control.rect
     local touched = { set = set, rect = rect, at = time.now() }
     touched.let_go = function()
         if self.touched == touched then self:letGoTouch() end
@@ -137,11 +137,11 @@ end
 
 -- Whatever comes after the touch ends its press: the tap through pressWith (or, tapping
 -- no control, here), anything else at once
-function Overlay:onGesture(ev)
-    if self.touched and ev.ges ~= "touch" and ev.ges ~= "tap" then self:letGoTouch() end
+function Overlay:onGesture(event)
+    if self.touched and event.ges ~= "touch" and event.ges ~= "tap" then self:letGoTouch() end
     -- Looked up each time: KOReader swaps it for a filtered one to ignore touch input
-    local handled = InputContainer.onGesture(self, ev)
-    if ev.ges == "tap" then self:letGoTouch() end
+    local handled = InputContainer.onGesture(self, event)
+    if event.ges == "tap" then self:letGoTouch() end
     return handled
 end
 
@@ -230,10 +230,10 @@ end
 --- Takes a tap on a target: its press, then its action, or at once for a plain one.
 --- True if there was a target there.
 function Overlay:tapTarget(pos)
-    local t = self:targetAt(pos)
-    if not t then return false end
-    if t.plain then
-        t.action(pos)
+    local target = self:targetAt(pos)
+    if not target then return false end
+    if target.plain then
+        target.action(pos)
         return true
     end
     return self:pressControl(self:controlAt(pos))

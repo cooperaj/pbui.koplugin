@@ -33,14 +33,14 @@ end
 
 --- rect kept inside the page in page_bb (at least a pixel each way)
 function SnapFiles.clamp(page_bb, rect)
-    local iw, ih = page_bb:getWidth(), page_bb:getHeight()
-    local x = math.max(0, math.min(iw - 1, rect.x))
-    local y = math.max(0, math.min(ih - 1, rect.y))
+    local page_w, page_h = page_bb:getWidth(), page_bb:getHeight()
+    local x = math.max(0, math.min(page_w - 1, rect.x))
+    local y = math.max(0, math.min(page_h - 1, rect.y))
     return {
         x = x,
         y = y,
-        w = math.max(1, math.min(iw - x, rect.w)),
-        h = math.max(1, math.min(ih - y, rect.h)),
+        w = math.max(1, math.min(page_w - x, rect.w)),
+        h = math.max(1, math.min(page_h - y, rect.h)),
     }
 end
 
@@ -86,16 +86,18 @@ function SnapFiles.remove(s)
 end
 
 --- The crop's file, made again from the full image if it's gone; nil if neither is there.
-function SnapFiles.cropPath(s)
-    if not s then return end
-    local path = SnapFiles.CACHE_DIR .. "/" .. s.crop
+function SnapFiles.cropPath(snapshot)
+    if not snapshot then return end
+    local path = SnapFiles.CACHE_DIR .. "/" .. snapshot.crop
     if lfs.attributes(path, "mode") == "file" then return path end
-    if lfs.attributes(s.file, "mode") ~= "file" or not util.makePath(SnapFiles.CACHE_DIR) then
+    if
+        lfs.attributes(snapshot.file, "mode") ~= "file" or not util.makePath(SnapFiles.CACHE_DIR)
+    then
         return
     end
-    local image = RenderImage:renderImageFile(s.file)
+    local image = RenderImage:renderImageFile(snapshot.file)
     if not image then return end
-    local r = s.rect
+    local r = snapshot.rect
     local ok = pcall(writePNG, image:viewport(r.x, r.y, r.w, r.h), path)
     image:free()
     return ok and path or nil

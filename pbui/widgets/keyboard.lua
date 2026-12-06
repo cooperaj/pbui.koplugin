@@ -100,23 +100,23 @@ end
 
 -- A box with all four corners rounded: filled, then a 1 px outline. Corners pixel by
 -- pixel through Draw.pixel (draw.lua, "Two device pitfalls", 1).
-local function roundedBox(bb, x, y, w, h, r, color, fill)
-    Draw.fill(bb, x + r, y, w - 2 * r, h, fill)
-    Draw.fill(bb, x, y + r, r, h - 2 * r, fill)
-    Draw.fill(bb, x + w - r, y + r, r, h - 2 * r, fill)
-    Draw.fill(bb, x + r, y, w - 2 * r, 1, color)
-    Draw.fill(bb, x + r, y + h - 1, w - 2 * r, 1, color)
-    Draw.fill(bb, x, y + r, 1, h - 2 * r, color)
-    Draw.fill(bb, x + w - 1, y + r, 1, h - 2 * r, color)
-    Draw.corner(bb, x, y, r, r, false, false, color, fill)
-    Draw.corner(bb, x + w - r, y, r, r, true, false, color, fill)
-    Draw.corner(bb, x, y + h - r, r, r, false, true, color, fill)
-    Draw.corner(bb, x + w - r, y + h - r, r, r, true, true, color, fill)
+local function roundedBox(bb, x, y, w, h, radius, color, fill)
+    Draw.fill(bb, x + radius, y, w - 2 * radius, h, fill)
+    Draw.fill(bb, x, y + radius, radius, h - 2 * radius, fill)
+    Draw.fill(bb, x + w - radius, y + radius, radius, h - 2 * radius, fill)
+    Draw.fill(bb, x + radius, y, w - 2 * radius, 1, color)
+    Draw.fill(bb, x + radius, y + h - 1, w - 2 * radius, 1, color)
+    Draw.fill(bb, x, y + radius, 1, h - 2 * radius, color)
+    Draw.fill(bb, x + w - 1, y + radius, 1, h - 2 * radius, color)
+    Draw.corner(bb, x, y, radius, radius, false, false, color, fill)
+    Draw.corner(bb, x + w - radius, y, radius, radius, true, false, color, fill)
+    Draw.corner(bb, x, y + h - radius, radius, radius, false, true, color, fill)
+    Draw.corner(bb, x + w - radius, y + h - radius, radius, radius, true, true, color, fill)
 end
 
 -- What a key shows: an icon (name, pressed name, black key) or text (text, face, colour)
 local function look(key)
-    local kb = key.keyboard
+    local keyboard = key.keyboard
     local label = key.label
     if label == SHIFT then
         -- Shift on for one letter looks the same: only the letters change
@@ -129,17 +129,17 @@ local function look(key)
         return { icon = "keyboard_backspace" }
     elseif label == GLOBE then
         return { icon = "keyboard_language" }
-    elseif label == ENTER and kb.inputbox and kb.inputbox.pbui_enter_label then
+    elseif label == ENTER and keyboard.inputbox and keyboard.inputbox.pbui_enter_label then
         -- The firmware names Enter for what it does in some boxes ("Search")
         return {
-            text = kb.inputbox.pbui_enter_label,
+            text = keyboard.inputbox.pbui_enter_label,
             face = Theme.facePoints(10, true),
             black = true,
         }
     elseif label == ENTER then
         return { icon = "keyboard_return_in", black = true }
-    elseif label == SYM and kb.symbolmode_keys[label] ~= nil then
-        return { text = kb.symbolmode and "ABC" or "?123", face = Theme.face("body") }
+    elseif label == SYM and keyboard.symbolmode_keys[label] ~= nil then
+        return { text = keyboard.symbolmode and "ABC" or "?123", face = Theme.face("body") }
     elseif label == SPACE and key.key == " " then
         local name =
             Language:getLanguageName(G_reader_settings:readSetting("keyboard_layout") or "en")
@@ -156,39 +156,39 @@ local function look(key)
 end
 
 -- A rounded outline only, 1 px, its corners radius r
-local function outlineBox(bb, x, y, w, h, r, color)
-    Draw.fill(bb, x + r, y, w - 2 * r, 1, color)
-    Draw.fill(bb, x + r, y + h - 1, w - 2 * r, 1, color)
-    Draw.fill(bb, x, y + r, 1, h - 2 * r, color)
-    Draw.fill(bb, x + w - 1, y + r, 1, h - 2 * r, color)
-    Draw.corner(bb, x, y, r, r, false, false, color)
-    Draw.corner(bb, x + w - r, y, r, r, true, false, color)
-    Draw.corner(bb, x, y + h - r, r, r, false, true, color)
-    Draw.corner(bb, x + w - r, y + h - r, r, r, true, true, color)
+local function outlineBox(bb, x, y, w, h, radius, color)
+    Draw.fill(bb, x + radius, y, w - 2 * radius, 1, color)
+    Draw.fill(bb, x + radius, y + h - 1, w - 2 * radius, 1, color)
+    Draw.fill(bb, x, y + radius, 1, h - 2 * radius, color)
+    Draw.fill(bb, x + w - 1, y + radius, 1, h - 2 * radius, color)
+    Draw.corner(bb, x, y, radius, radius, false, false, color)
+    Draw.corner(bb, x + w - radius, y, radius, radius, true, false, color)
+    Draw.corner(bb, x, y + h - radius, radius, radius, false, true, color)
+    Draw.corner(bb, x + w - radius, y + h - radius, radius, radius, true, true, color)
 end
 
 local function paintKey(key, frame, bb, x, y)
     local w, h = key.width, key.height
     frame.dimen = Geom:new { x = x, y = y, w = w, h = h }
-    local l = key.pbui_look
+    local key_look = key.pbui_look
     -- The firmware outlines a pressed key rather than filling it, in day and night mode:
     -- the key as it is, a thick outline round it (and less of the screen to change, quicker)
     local outlined = (frame.inner_bordersize or 0) > 0
-    local black = l.black
-    local r = dp(1.84)
+    local black = key_look.black
+    local radius = dp(1.84)
     roundedBox(
         bb,
         x,
         y,
         w,
         h,
-        r,
+        radius,
         black and Theme.BLACK or BORDER,
         black and Theme.BLACK or Theme.WHITE
     )
     local rect = frame.dimen
-    if l.icon then
-        if not Draw.icon(bb, l.icon, rect) then
+    if key_look.icon then
+        if not Draw.icon(bb, key_look.icon, rect) then
             Draw.text(
                 bb,
                 key.label,
@@ -198,7 +198,7 @@ local function paintKey(key, frame, bb, x, y)
                 black and Theme.WHITE or Theme.BLACK
             )
         end
-    elseif l.own then
+    elseif key_look.own then
         -- KOReader's label widget, centred in the key
         local content = frame[1]
         if content then
@@ -206,33 +206,33 @@ local function paintKey(key, frame, bb, x, y)
             content:paintTo(bb, x + math.floor((w - cs.w) / 2), y + math.floor((h - cs.h) / 2))
         end
     else
-        local color = l.color or Theme.BLACK
+        local color = key_look.color or Theme.BLACK
         if black then color = Theme.WHITE end
         Draw.text(
             bb,
-            l.text,
-            l.face,
+            key_look.text,
+            key_look.face,
             Geom:new { x = x + dp(2), y = y, w = w - dp(4), h = h },
             nil,
             color
         )
-        if l.alt then
+        if key_look.alt then
             local face = Theme.face("body_small")
-            local th = math.floor(face.size * 1.4)
+            local line_h = math.floor(face.size * 1.4)
             Draw.text(
                 bb,
-                l.alt,
+                key_look.alt,
                 face,
-                Geom:new { x = x + dp(2), y = y + dp(1), w = w - dp(5), h = th },
+                Geom:new { x = x + dp(2), y = y + dp(1), w = w - dp(5), h = line_h },
                 "right",
                 black and Theme.WHITE or SPACE_TEXT
             )
         end
     end
     if outlined then
-        local color = l.black and Theme.WHITE or Theme.BLACK
+        local color = key_look.black and Theme.WHITE or Theme.BLACK
         for k = 0, dp(1.38) - 1 do
-            outlineBox(bb, x + k, y + k, w - 2 * k, h - 2 * k, math.max(0, r - k), color)
+            outlineBox(bb, x + k, y + k, w - 2 * k, h - 2 * k, math.max(0, radius - k), color)
         end
     end
 end
@@ -254,21 +254,26 @@ end
 -- out again), so the first tap's time is kept on the keyboard.
 local DOUBLE_TAP = time.s(0.7)
 local function doubleTapShift(key)
-    local kb = key.keyboard
-    if key.label ~= SHIFT or kb.symbolmode or not key.callback then return end
+    local keyboard = key.keyboard
+    if key.label ~= SHIFT or keyboard.symbolmode or not key.callback then return end
     -- Not Patch: KOReader's callback is a closure over the key, which Patch's table (weak
     -- keys, but LuaJIT has no ephemerons) would keep from being freed
     local tapped = key.callback
     key.callback = function()
-        local last = kb.pbui_shift_tapped
-        kb.pbui_shift_tapped = nil
-        if kb.shiftmode and kb.release_shift and last and time.since(last) < DOUBLE_TAP then
-            kb.release_shift = false
-            kb.shiftmode = false
-            return kb:setLayer("Shift")
+        local last = keyboard.pbui_shift_tapped
+        keyboard.pbui_shift_tapped = nil
+        if
+            keyboard.shiftmode
+            and keyboard.release_shift
+            and last
+            and time.since(last) < DOUBLE_TAP
+        then
+            keyboard.release_shift = false
+            keyboard.shiftmode = false
+            return keyboard:setLayer("Shift")
         end
         tapped()
-        if kb.shiftmode then kb.pbui_shift_tapped = time.now() end
+        if keyboard.shiftmode then keyboard.pbui_shift_tapped = time.now() end
     end
 end
 
@@ -277,7 +282,7 @@ end
 -- with typing, and a key or a line of typed text is only black and white
 local function asFast(fn, ...)
     local saved = UIManager.setDirty
-    UIManager.setDirty = function(um, widget, mode, ...)
+    UIManager.setDirty = function(manager, widget, mode, ...)
         if mode == "ui" then
             mode = "fast"
         elseif type(mode) == "function" then
@@ -288,7 +293,7 @@ local function asFast(fn, ...)
                 return m, region, dither
             end
         end
-        return saved(um, widget, mode, ...)
+        return saved(manager, widget, mode, ...)
     end
     local result = { pcall(fn, ...) }
     UIManager.setDirty = saved
@@ -364,19 +369,19 @@ end
 -- Keys with nothing on them, a row's last (the firmware's English has nine letters on
 -- its second row and ten symbols: keyboard_en.lua), taken out of the row and the
 -- keyboard's layout, so the row's other keys centre as the firmware's
-local function removeBlankKeys(kb, frame)
+local function removeBlankKeys(keyboard, frame)
     local rows = frame[1] and frame[1][1]
     if not rows then return end
-    local r = 0
+    local row_index = 0
     for _index, row in ipairs(rows) do
         if row.resetLayout and row[1] and row[1].keyboard then
-            r = r + 1
+            row_index = row_index + 1
             local last = row[#row]
             if last.label == "" and last.key == "" and #row > 1 then
                 table.remove(row) -- the key
                 table.remove(row) -- the space before it
                 row:resetLayout()
-                local keys = kb.layout[r]
+                local keys = keyboard.layout[row_index]
                 if keys and keys[#keys] == last then table.remove(keys) end
                 last:free()
             end
@@ -386,16 +391,16 @@ local function removeBlankKeys(kb, frame)
 end
 
 -- The board as last painted (see addKeys), let go
-local function freeBoard(kb)
-    if kb.pbui_board then
-        kb.pbui_board.buf:free()
-        kb.pbui_board = nil
+local function freeBoard(keyboard)
+    if keyboard.pbui_board then
+        keyboard.pbui_board.buf:free()
+        keyboard.pbui_board = nil
     end
 end
 
 -- Whether a key shows pressed (KOReader's inner_bordersize, see the header)
-local function anyPressed(kb)
-    for _i, row in ipairs(kb.layout or {}) do
+local function anyPressed(keyboard)
+    for _i, row in ipairs(keyboard.layout or {}) do
         for _j, key in ipairs(row) do
             if key[1] and (key[1].inner_bordersize or 0) > 0 then return true end
         end
@@ -428,43 +433,43 @@ function Keyboard.install()
         { en = STOCK_EN },
         { __index = VirtualKeyboard.lang_to_keyboard_layout }
     )
-    Patch.wrap(VirtualKeyboard, "init", function(original, kb, ...)
-        kb.lang_to_keyboard_layout = active() and stock_map or nil
-        return original(kb, ...)
+    Patch.wrap(VirtualKeyboard, "init", function(original, keyboard, ...)
+        keyboard.lang_to_keyboard_layout = active() and stock_map or nil
+        return original(keyboard, ...)
     end)
 
     -- The firmware's ?123 and ABC always open its first symbols page and come back to
     -- lower case: in its English, they turn shift off (its second page is KOReader's
     -- symbols with shift)
-    Patch.wrap(VirtualKeyboard, "setLayer", function(original, kb, key, ...)
-        if key == "Sym" and kb.KEYS == KeyboardEn.keys then kb.shiftmode = false end
-        return original(kb, key, ...)
+    Patch.wrap(VirtualKeyboard, "setLayer", function(original, keyboard, key, ...)
+        if key == "Sym" and keyboard.KEYS == KeyboardEn.keys then keyboard.shiftmode = false end
+        return original(keyboard, key, ...)
     end)
 
-    Patch.wrap(VirtualKeyboard, "onCloseWidget", function(original, kb, ...)
-        freeBoard(kb)
-        return original(kb, ...)
+    Patch.wrap(VirtualKeyboard, "onCloseWidget", function(original, keyboard, ...)
+        freeBoard(keyboard)
+        return original(keyboard, ...)
     end)
 
     -- The keyboard's sizes, before KOReader lays out the keys, then its frame
-    Patch.wrap(VirtualKeyboard, "addKeys", function(original, kb, ...)
+    Patch.wrap(VirtualKeyboard, "addKeys", function(original, keyboard, ...)
         if not active() then
-            kb.pbui_styled = nil
-            kb.key_padding, kb.padding = nil, nil -- the class's own again
-            return original(kb, ...)
+            keyboard.pbui_styled = nil
+            keyboard.key_padding, keyboard.padding = nil, nil -- the class's own again
+            return original(keyboard, ...)
         end
-        kb.pbui_styled = true
+        keyboard.pbui_styled = true
         -- The keys are laid out again (another layer, shift): the kept board is out of date
-        freeBoard(kb)
-        local gap, pad, key_h = sizes(#kb.KEYS)
-        kb.key_padding = gap
-        kb.padding = pad
-        local rows = #kb.KEYS
-        kb.height = rows * key_h + (rows + 1) * gap + 2 * pad
-        local result = original(kb, ...)
-        local frame = kb[1] and kb[1][1]
+        freeBoard(keyboard)
+        local gap, pad, key_h = sizes(#keyboard.KEYS)
+        keyboard.key_padding = gap
+        keyboard.padding = pad
+        local rows = #keyboard.KEYS
+        keyboard.height = rows * key_h + (rows + 1) * gap + 2 * pad
+        local result = original(keyboard, ...)
+        local frame = keyboard[1] and keyboard[1][1]
         if frame then
-            removeBlankKeys(kb, frame)
+            removeBlankKeys(keyboard, frame)
             -- Its border white (it keeps the keys where KOReader put them), its
             -- background ours
             frame.color = Theme.WHITE
@@ -474,14 +479,14 @@ function Keyboard.install()
             frame.padding_top = dp(TOP) - gap
             frame.padding_bottom = dp(BOTTOM) - gap
             frame.dimen = frame:getSize()
-            kb.dimen = frame.dimen
-            Patch.wrap(frame, "paintTo", function(frame_paint, f, bb, x, y)
-                local size = f:getSize()
+            keyboard.dimen = frame.dimen
+            Patch.wrap(frame, "paintTo", function(frame_paint, frame_widget, bb, x, y)
+                local size = frame_widget:getSize()
                 -- KOReader repaints the board whenever anything under it is (the text
                 -- box above it, at every letter typed): the board as last painted, while
                 -- it can't have changed, rather than every key again
-                local board = kb.pbui_board
-                local pressed = anyPressed(kb)
+                local board = keyboard.pbui_board
+                local pressed = anyPressed(keyboard)
                 if
                     board
                     and not pressed
@@ -494,14 +499,14 @@ function Keyboard.install()
                     return
                 end
                 Draw.fill(bb, x, y, size.w, size.h, Theme.WHITE)
-                frame_paint(f, bb, x, y)
+                frame_paint(frame_widget, bb, x, y)
                 Draw.fill(bb, x, y, size.w, 1, Theme.BLACK)
                 -- Kept unless a key shows pressed (its press and release repaint it alone)
                 if pressed then return end
-                freeBoard(kb)
+                freeBoard(keyboard)
                 local buf = Draw.buffer(size.w, size.h, bb)
                 Draw.copyRaw(buf, bb, 0, 0, x, y, size.w, size.h)
-                kb.pbui_board =
+                keyboard.pbui_board =
                     { buf = buf, x = x, y = y, inverse = bb:getInverse(), type = bb:getType() }
             end)
         end

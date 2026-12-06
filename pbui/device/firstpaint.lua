@@ -80,13 +80,13 @@ function FirstPaint.sync(plugin_path)
         if current == source then return end
     end
     if lfs.attributes(dir, "mode") ~= "directory" then lfs.mkdir(dir) end
-    local f = io.open(path, "w")
-    if not f then
+    local file = io.open(path, "w")
+    if not file then
         logger.warn("pbui: keep boot page: can't write", path)
         return
     end
-    f:write(source)
-    f:close()
+    file:write(source)
+    file:close()
     logger.info("pbui: keep boot page: wrote", path)
 end
 
@@ -107,10 +107,10 @@ function FirstPaint.apply()
         logger.dbg("pbui: keep boot page: not the first start since the boot")
         return false
     end
-    local f = io.open(FirstPaint.started_flag, "w")
-    if f then
-        f:write("1")
-        f:close()
+    local file = io.open(FirstPaint.started_flag, "w")
+    if file then
+        file:write("1")
+        file:close()
     end
 
     local orig = UIManager.forceRePaint

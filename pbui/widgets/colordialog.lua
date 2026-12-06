@@ -34,38 +34,43 @@ local ColorDialog = Overlay:extend {
 local BORDER = 4.32 -- defaultDialogBorderThickness, in dp
 
 function ColorDialog:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
+    self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
     self.dithered = true
     self:keys { Close = "Back" }
     local border = dp(BORDER)
     self.border = border
     -- The palette, as the selection popup's
-    local btn = dp(50.13)
-    local cell_w, cell_h = btn + 2 * dp(10.66), btn + 2 * dp(8.53)
+    local button_size = dp(50.13)
+    local cell_w, cell_h = button_size + 2 * dp(10.66), button_size + 2 * dp(8.53)
     local pal_w, pal_h = math.floor(#self.colors * cell_w), math.floor(cell_h)
     local w = pal_w + 2 * (dp(10.66) + border)
     local h = pal_h + 2 * math.floor(dp(4.8) + border + 0.5)
-    local a = self.anchor
-    local nose_top = a.y + a.h + dp(13)
-    local nose_left = a.x + math.floor(a.w / 2)
+    local anchor = self.anchor
+    local nose_top = anchor.y + anchor.h + dp(13)
+    local nose_left = anchor.x + math.floor(anchor.w / 2)
     local base = Icons.size("context_menu_pointer", dp(12), dp(17))
-    local iw, ih = base.w, base.h
+    local base_w, base_h = base.w, base.h
     self.pointer = {
         widget = Icons.turnedWidget("context_menu_pointer", 1),
-        rect = Geom:new { x = nose_left - math.floor(ih / 2), y = nose_top, w = ih, h = iw },
+        rect = Geom:new {
+            x = nose_left - math.floor(base_h / 2),
+            y = nose_top,
+            w = base_h,
+            h = base_w,
+        },
     }
-    local x = math.max(dp(8), math.min(sw - w - dp(8), nose_left - dp(30)))
-    self.box = Geom:new { x = x, y = nose_top + iw - border, w = w, h = h }
+    local x = math.max(dp(8), math.min(screen_w - w - dp(8), nose_left - dp(30)))
+    self.box = Geom:new { x = x, y = nose_top + base_w - border, w = w, h = h }
     self.cells = {}
-    local px = x + math.floor((w - pal_w) / 2)
-    local py = self.box.y + math.floor((h - pal_h) / 2)
+    local palette_x = x + math.floor((w - pal_w) / 2)
+    local palette_y = self.box.y + math.floor((h - pal_h) / 2)
     for i, name in ipairs(self.colors) do
         self.cells[i] = {
             name = name,
             rect = Geom:new {
-                x = px + math.floor((i - 1) * cell_w),
-                y = py,
+                x = palette_x + math.floor((i - 1) * cell_w),
+                y = palette_y,
                 w = math.floor(cell_w),
                 h = pal_h,
             },
@@ -73,13 +78,13 @@ function ColorDialog:init()
     end
     -- A tap on a colour chooses it
     self.targets = {}
-    for i, c in ipairs(self.cells) do
+    for i, cell in ipairs(self.cells) do
         self.targets[i] = {
-            rect = c.rect,
-            hit = Overlay.halfOpen(c.rect),
+            rect = cell.rect,
+            hit = Overlay.halfOpen(cell.rect),
             plain = true,
             action = function()
-                self:close(c.name)
+                self:close(cell.name)
             end,
         }
     end
@@ -91,10 +96,10 @@ function ColorDialog:region()
 end
 
 function ColorDialog:paintTo(bb)
-    local b, border = self.box, self.border
-    Draw.dialogFrame(bb, b, border)
-    for _index, c in ipairs(self.cells) do
-        Draw.swatch(bb, c.rect, self.paint_color(c.name), c.name == self.current)
+    local box, border = self.box, self.border
+    Draw.dialogFrame(bb, box, border)
+    for _index, cell in ipairs(self.cells) do
+        Draw.swatch(bb, cell.rect, self.paint_color(cell.name), cell.name == self.current)
     end
     if self.pointer.widget then
         self.pointer.widget:paintTo(bb, self.pointer.rect.x, self.pointer.rect.y)

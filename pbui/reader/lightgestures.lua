@@ -69,21 +69,21 @@ function LightGestures.filter(list, ges)
     end
     if not found then return nil end
     local out, left = {}, 0
-    for k, v in pairs(list) do
-        if k == "settings" and type(v) == "table" then
-            local s = {}
-            for sk, sv in pairs(v) do
-                s[sk] = sv
+    for key, value in pairs(list) do
+        if key == "settings" and type(value) == "table" then
+            local copy = {}
+            for sk, sv in pairs(value) do
+                copy[sk] = sv
             end
-            if type(v.order) == "table" then
-                s.order = {}
-                for _i, name in ipairs(v.order) do
-                    if not LIGHT_ACTIONS[name] then table.insert(s.order, name) end
+            if type(value.order) == "table" then
+                copy.order = {}
+                for _i, name in ipairs(value.order) do
+                    if not LIGHT_ACTIONS[name] then table.insert(copy.order, name) end
                 end
             end
-            out.settings = s
-        elseif not LIGHT_ACTIONS[k] then
-            out[k] = v
+            out.settings = copy
+        elseif not LIGHT_ACTIONS[key] then
+            out[key] = value
             left = left + 1
         end
     end
@@ -93,15 +93,15 @@ end
 function LightGestures.install(ui)
     local gestures = ui and ui.gestures
     if not (gestures and gestures.gestureAction and gestures.gestures) then return end
-    Patch.wrap(gestures, "gestureAction", function(original, g, action, ges)
-        local list = g.gestures[action]
+    Patch.wrap(gestures, "gestureAction", function(original, reader_gestures, action, ges)
+        local list = reader_gestures.gestures[action]
         local filtered, none_left = LightGestures.filter(list, ges)
-        if not filtered then return original(g, action, ges) end
+        if not filtered then return original(reader_gestures, action, ges) end
         -- Taken, so it does nothing else either (an edge swipe doesn't turn the page)
         if none_left then return true end
-        g.gestures[action] = filtered
-        local ok, result = pcall(original, g, action, ges)
-        g.gestures[action] = list
+        reader_gestures.gestures[action] = filtered
+        local ok, result = pcall(original, reader_gestures, action, ges)
+        reader_gestures.gestures[action] = list
         if not ok then error(result, 0) end
         return result
     end)

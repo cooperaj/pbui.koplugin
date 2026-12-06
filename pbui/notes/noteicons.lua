@@ -54,9 +54,9 @@ local NoteIcons = {}
 -- The notes with an icon on the page as KOReader last drew it, in its order, each with its
 -- kind and its first line (on the page as KOReader draws it)
 local function notesShown(ui)
-    local hl, view = ui.highlight, ui.view
+    local highlight, view = ui.highlight, ui.view
     local boxes = view and view.highlight and view.highlight.visible_boxes
-    if not (hl and boxes and ui.annotation) then return {} end
+    if not (highlight and boxes and ui.annotation) then return {} end
     local notes, seen = {}, {}
     for _index, box in ipairs(boxes) do
         local index = box.index
@@ -65,7 +65,7 @@ local function notesShown(ui)
             local item = ui.annotation.annotations[index]
             local kind = NoteKinds.of(item)
             if kind and kind.margin_icon then
-                local first_line = Annotations.highlightBoxes(hl, index)[1]
+                local first_line = Annotations.highlightBoxes(highlight, index)[1]
                 if first_line then
                     table.insert(notes, {
                         index = index,
@@ -93,16 +93,16 @@ local function notesShown(ui)
             local pos0, pos1 = word.pos0 or item.page, word.pos1 or item.page
             local word_boxes
             if ui.rolling then
-                local at = doc:getPosFromXPointer(pos0)
-                if at and at >= top and at < bottom then
+                local doc_pos = doc:getPosFromXPointer(pos0)
+                if doc_pos and doc_pos >= top and doc_pos < bottom then
                     word_boxes = Annotations.screenBoxes(
-                        hl,
+                        highlight,
                         doc:getScreenBoxesFromPositions(pos0, pos1, true)
                     )
                 end
             elseif item.page == view.state.page and type(pos0) == "table" then
                 word_boxes = Annotations.screenBoxes(
-                    hl,
+                    highlight,
                     doc:getPageBoxesFromPositions(item.page, pos0, pos1),
                     item.page
                 )
@@ -133,22 +133,22 @@ end
 -- overlaps the one above joins it. tops[i] for the notes in order of their lines.
 local function stackTops(centres, heights, border)
     local groups = {}
-    for i, c in ipairs(centres) do
-        table.insert(groups, { first = i, last = i, sum = c, n = 1, h = heights[i] })
+    for i, centre in ipairs(centres) do
+        table.insert(groups, { first = i, last = i, sum = centre, n = 1, h = heights[i] })
         while #groups > 1 do
-            local g, above = groups[#groups], groups[#groups - 1]
-            local g_top = g.sum / g.n - g.h / 2
+            local group, above = groups[#groups], groups[#groups - 1]
+            local g_top = group.sum / group.n - group.h / 2
             local above_bottom = above.sum / above.n + above.h / 2
             if g_top >= above_bottom - border then break end
-            above.last, above.sum, above.n = g.last, above.sum + g.sum, above.n + g.n
-            above.h = above.h + g.h - border
+            above.last, above.sum, above.n = group.last, above.sum + group.sum, above.n + group.n
+            above.h = above.h + group.h - border
             table.remove(groups)
         end
     end
     local tops = {}
-    for _index, g in ipairs(groups) do
-        local top = math.floor(g.sum / g.n - g.h / 2 + 0.5)
-        for i = g.first, g.last do
+    for _index, group in ipairs(groups) do
+        local top = math.floor(group.sum / group.n - group.h / 2 + 0.5)
+        for i = group.first, group.last do
             tops[i] = top
             top = top + heights[i] - border
         end
@@ -209,18 +209,18 @@ end
 -- it opens refreshes the screen, the icon unpressed with it
 local function press(note, action)
     local bb = Device.screen.bb
-    local r = note.inner
+    local rect = note.inner
     -- What's there kept, to put back exactly (the icons are partly transparent)
-    local kept = Draw.buffer(r.w, r.h, bb)
-    Draw.copyRaw(kept, bb, 0, 0, r.x, r.y, r.w, r.h)
-    Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.WHITE)
-    Draw.icon(bb, note.icon .. "_inv", r)
+    local kept = Draw.buffer(rect.w, rect.h, bb)
+    Draw.copyRaw(kept, bb, 0, 0, rect.x, rect.y, rect.w, rect.h)
+    Draw.fill(bb, rect.x, rect.y, rect.w, rect.h, Theme.WHITE)
+    Draw.icon(bb, note.icon .. "_inv", rect)
     UIManager:setDirty(nil, function()
         return "fast", note.frame
     end)
     UIManager:forceRePaint()
     UIManager:nextTick(function()
-        Draw.copyRaw(bb, kept, r.x, r.y, 0, 0, r.w, r.h)
+        Draw.copyRaw(bb, kept, rect.x, rect.y, 0, 0, rect.w, rect.h)
         kept:free()
         action()
     end)
@@ -240,9 +240,9 @@ end
 --- page as KOReader draws it; on_open and on_close around the handles.
 function NoteIcons.editBorders(ui, item, args)
     args = args or {}
-    local hl = ui.highlight
-    local index = Annotations.indexOf(hl, item)
-    local boxes = index and Annotations.highlightBoxes(hl, index)
+    local highlight = ui.highlight
+    local index = Annotations.indexOf(highlight, item)
+    local boxes = index and Annotations.highlightBoxes(highlight, index)
     if not (boxes and #boxes > 0) then return end
     local to_screen = args.to_screen or function(b)
         return b
@@ -254,7 +254,7 @@ function NoteIcons.editBorders(ui, item, args)
         end
         return out
     end
-    local drag, drop, state = Annotations.endsDrag(hl, item, args.to_page)
+    local drag, drop, state = Annotations.endsDrag(highlight, item, args.to_page)
     if args.on_open then args.on_open() end
     NoteEdit:new({
         on_close = args.on_close,
@@ -265,10 +265,10 @@ function NoteIcons.editBorders(ui, item, args)
         end,
         on_action = function(action)
             if action ~= "cancel" then drop() end
-            if action == "comment" then NoteKinds.edit(hl, state.item) end
+            if action == "comment" then NoteKinds.edit(highlight, state.item) end
             -- The page without the handles, × too (a move redraws it anyway: in note mode
             -- the page is no longer frozen under them)
-            UIManager:setDirty(hl.dialog, "ui")
+            UIManager:setDirty(highlight.dialog, "ui")
         end,
     }):show()
 end
@@ -276,7 +276,7 @@ end
 --- The firmware's menu for a note, beside its icon: its kind's items for the icon's menu,
 --- then Delete note. edit_args go to editBorders.
 function NoteIcons.menu(ui, note, edit_args)
-    local hl = ui.highlight
+    local highlight = ui.highlight
     local item = note.item
     local args = {
         edit_borders = function(it)
@@ -289,7 +289,7 @@ function NoteIcons.menu(ui, note, edit_args)
             text = entry.text,
             icon = entry.icon,
             callback = function()
-                entry.action(hl, item, args)
+                entry.action(highlight, item, args)
             end,
         })
     end
@@ -297,7 +297,7 @@ function NoteIcons.menu(ui, note, edit_args)
         text = _("Delete note"),
         icon = "trash",
         callback = function()
-            NoteKinds.askDelete(hl, item)
+            NoteKinds.askDelete(highlight, item)
         end,
     })
     Choice:new({ choices = choices, beside = note.frame }):show()

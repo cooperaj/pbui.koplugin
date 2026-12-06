@@ -58,29 +58,36 @@ end
 --- Draws the slider with its pointer at fraction, or at pointer_x if given. With
 --- hide_pointer, only the track and the thick line, as while the firmware's is dragged.
 function Slider:paintTo(bb, fraction, pointer_x, hide_pointer)
-    local r = self.rect
+    local rect = self.rect
     local color = self.enabled and Theme.BLACK or Theme.GREY
-    local cy = r.y + math.floor((r.h - 1) / 2)
+    local center_y = rect.y + math.floor((rect.h - 1) / 2)
     local x0, x1 = self:ends()
     local radius = math.floor(self.dot / 2)
     local thin = self.thin
     local thick = 2 * thin + (thin % 2)
-    Draw.circle(bb, x0 + radius, cy, radius, color)
-    Draw.circle(bb, x1 - radius, cy, radius, color)
+    Draw.circle(bb, x0 + radius, center_y, radius, color)
+    Draw.circle(bb, x1 - radius, center_y, radius, color)
     local inset = Theme.dp(2)
-    Draw.fill(bb, x0 + inset, cy - math.floor(thin / 2), x1 - x0 - 2 * inset, thin, color)
-    local px = pointer_x or self:xAt(fraction)
-    if px > x0 + inset then
-        Draw.fill(bb, x0 + inset, cy - math.floor(thick / 2), px - x0 - inset, thick, color)
+    Draw.fill(bb, x0 + inset, center_y - math.floor(thin / 2), x1 - x0 - 2 * inset, thin, color)
+    local knob_x = pointer_x or self:xAt(fraction)
+    if knob_x > x0 + inset then
+        Draw.fill(
+            bb,
+            x0 + inset,
+            center_y - math.floor(thick / 2),
+            knob_x - x0 - inset,
+            thick,
+            color
+        )
     end
     if self.steps and self.steps > 1 then
         local tick_h = fd(21)
         for i = 1, self.steps - 1 do
-            local tx = self:xAt(i / self.steps)
+            local tick_x = self:xAt(i / self.steps)
             Draw.fill(
                 bb,
-                tx - math.floor(thin / 2),
-                cy - math.floor(tick_h / 2),
+                tick_x - math.floor(thin / 2),
+                center_y - math.floor(tick_h / 2),
                 thin,
                 tick_h,
                 color
@@ -90,7 +97,7 @@ function Slider:paintTo(bb, fraction, pointer_x, hide_pointer)
     if not hide_pointer then
         local icon =
             Icons.widget(self.enabled and self.pointer or (self.pointer_disabled or self.pointer))
-        if icon then icon:paintTo(bb, px - math.floor(self.pointer_size.w / 2), r.y) end
+        if icon then icon:paintTo(bb, knob_x - math.floor(self.pointer_size.w / 2), rect.y) end
     end
 end
 

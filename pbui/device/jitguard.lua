@@ -76,7 +76,7 @@ local function samples()
     for _index, t in ipairs(BUFFER_TYPES) do
         values[#values + 1] = Blitbuffer.new(1, 1, t)
     end
-    for _index, c in ipairs {
+    for _index, color in ipairs {
         Blitbuffer.Color4L(0),
         Blitbuffer.Color4U(0),
         Blitbuffer.Color8(0),
@@ -85,7 +85,7 @@ local function samples()
         Blitbuffer.ColorRGB24(0, 0, 0),
         Blitbuffer.ColorRGB32(0, 0, 0, 0),
     } do
-        values[#values + 1] = c
+        values[#values + 1] = color
     end
     return values
 end
@@ -141,24 +141,24 @@ local function allFunctions()
         end
     end
     local names = {}
-    for _index, n in ipairs(JitGuard.WATCHED) do
-        names[n] = true
+    for _index, name in ipairs(JitGuard.WATCHED) do
+        names[name] = true
     end
     local path = package.searchpath("ffi/blitbuffer", package.path)
     if path then
         for line in io.lines(path) do
-            local n = line:match("^function [%w_]+_mt%.__index[:.]([%w_]+)")
+            local name = line:match("^function [%w_]+_mt%.__index[:.]([%w_]+)")
                 or line:match("^[%w_]+_mt%.__index%.([%w_]+)%s*=")
-            if n then names[n] = true end
+            if name then names[name] = true end
         end
     end
     local values = samples()
-    for _index, v in ipairs(values) do
-        for n in pairs(names) do
-            local ok, f = pcall(function()
-                return v[n]
+    for _index, sample in ipairs(values) do
+        for name in pairs(names) do
+            local ok, member = pcall(function()
+                return sample[name]
             end)
-            if ok then add(f) end
+            if ok then add(member) end
         end
     end
     for _name, v in pairs(Blitbuffer) do
@@ -176,23 +176,24 @@ local function watchedPlaces()
     watched = {}
     local seen = {}
     local values = samples()
-    for _index, v in ipairs(values) do
-        for _index, n in ipairs(JitGuard.WATCHED) do
-            local ok, f = pcall(function()
-                return v[n]
+    for _index, sample in ipairs(values) do
+        for _index, name in ipairs(JitGuard.WATCHED) do
+            local ok, member = pcall(function()
+                return sample[name]
             end)
-            if ok and isBlitbufferFunction(f) and not seen[f] then
-                seen[f] = true
+            if ok and isBlitbufferFunction(member) and not seen[member] then
+                seen[member] = true
                 local pcs = {}
                 local pc = 0
                 while true do
-                    local op = opAt(f, pc)
+                    local op = opAt(member, pc)
                     if not op then break end
                     if WATCHED_OPS[op] then pcs[#pcs + 1] = pc end
                     pc = pc + 1
                 end
-                local info = debug.getinfo(f, "S")
-                watched[#watched + 1] = { f = f, pcs = pcs, name = n .. "@" .. info.linedefined }
+                local info = debug.getinfo(member, "S")
+                watched[#watched + 1] =
+                    { f = member, pcs = pcs, name = name .. "@" .. info.linedefined }
             end
         end
     end
@@ -249,12 +250,12 @@ function JitGuard.check()
     end
     if last_heal and now - last_heal < 2 * gap then gap = math.min(gap * 2, MAX_GAP) end
     last_heal = now
-    local n = JitGuard.reenable()
+    local count = JitGuard.reenable()
     logger.warn(
         "pbui: LuaJIT had blacklisted",
         table.concat(list, ", "),
         "- re-enabled",
-        n,
+        count,
         "blitbuffer functions and flushed; next heal at least",
         gap,
         "s on"

@@ -63,9 +63,9 @@ function DefSelect:layoutHeader()
         local all = self:selectedCount() == #self.items
         local name = all and "marginless_checkbox_square_on" or "marginless_checkbox_square_off"
         local size = Icons.size(name)
-        local b = self:addButton("all", name, "marginless_checkbox_square_on_inv", x, size.w)
-        b.rect.y = self.header.y + math.floor((self.header.h - size.h) / 2)
-        b.rect.h = size.h
+        local button = self:addButton("all", name, "marginless_checkbox_square_on_inv", x, size.w)
+        button.rect.y = self.header.y + math.floor((self.header.h - size.h) / 2)
+        button.rect.h = size.h
         x = x + size.w + fd(16)
     else
         x = Theme.dp(14)
@@ -87,7 +87,7 @@ function DefSelect:renderContent()
         self.content:free()
         self.content = nil
     end
-    local cw = self.body.w - 2 * self.pad_h
+    local content_w = self.body.w - 2 * self.pad_h
     local face = Theme.facePoints(self.font_pt)
     local italic = Theme.faceFile(Theme.font_italic, self.font_pt)
     local box = Icons.size("marginless_checkbox_square_on")
@@ -96,42 +96,47 @@ function DefSelect:renderContent()
     local parts = {}
     local y = 0
     local last_pos
-    for _index, it in ipairs(self.items) do
-        if it.pos ~= last_pos then
+    for _index, item in ipairs(self.items) do
+        if item.pos ~= last_pos then
             if last_pos then y = y + fd(16) end
-            local head =
-                TextBoxWidget:new { text = it.pos, face = italic, width = cw, fgcolor = GREY }
+            local head = TextBoxWidget:new {
+                text = item.pos,
+                face = italic,
+                width = content_w,
+                fgcolor = GREY,
+            }
             table.insert(parts, { widget = head, x = 0, y = y })
             y = y + head:getSize().h
-            last_pos = it.pos
+            last_pos = item.pos
         end
-        local tb = TextBoxWidget:new { text = it.text, face = face, width = cw - text_x }
-        local th = tb:getSize().h
-        local line_h = tb.line_height_px or face.size
-        local h = math.max(th, box.h)
+        local text_box =
+            TextBoxWidget:new { text = item.text, face = face, width = content_w - text_x }
+        local text_h = text_box:getSize().h
+        local line_h = text_box.line_height_px or face.size
+        local h = math.max(text_h, box.h)
         -- The box against the first line, or centred on a single line
-        local box_y = th > box.h and y + math.max(0, math.floor((line_h - box.h) / 2))
+        local box_y = text_h > box.h and y + math.max(0, math.floor((line_h - box.h) / 2))
             or y + math.floor((h - box.h) / 2)
-        table.insert(parts, { widget = tb, x = text_x, y = y + math.floor((h - th) / 2) })
+        table.insert(parts, { widget = text_box, x = text_x, y = y + math.floor((h - text_h) / 2) })
         table.insert(parts, {
-            icon = it.selected and "marginless_checkbox_square_on"
+            icon = item.selected and "marginless_checkbox_square_on"
                 or "marginless_checkbox_square_off",
             x = 0,
             y = box_y,
             w = box.w,
             h = box.h,
         })
-        it.y, it.h = y, h
+        item.y, item.h = y, h
         y = y + h
     end
-    local bb = Draw.buffer(cw, math.max(1, y), Screen.bb)
+    local bb = Draw.buffer(content_w, math.max(1, y), Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
-    for _index, p in ipairs(parts) do
-        if p.widget then
-            p.widget:paintTo(bb, p.x, p.y)
-            p.widget:free()
+    for _index, part in ipairs(parts) do
+        if part.widget then
+            part.widget:paintTo(bb, part.x, part.y)
+            part.widget:free()
         else
-            Draw.icon(bb, p.icon, Geom:new { x = p.x, y = p.y, w = p.w, h = p.h })
+            Draw.icon(bb, part.icon, Geom:new { x = part.x, y = part.y, w = part.w, h = part.h })
         end
     end
     self.content = bb
@@ -140,10 +145,10 @@ end
 
 -- A sense under the tap: ticked or unticked
 function DefSelect:onBodyTap(pos)
-    local cy = pos.y - self.body.y - self.pad_v + self.scroll.offset
-    for _index, it in ipairs(self.items) do
-        if it.y and cy >= it.y and cy < it.y + it.h then
-            it.selected = not it.selected
+    local content_y = pos.y - self.body.y - self.pad_v + self.scroll.offset
+    for _index, item in ipairs(self.items) do
+        if item.y and content_y >= item.y and content_y < item.y + item.h then
+            item.selected = not item.selected
             self:refreshAll()
             return
         end
@@ -156,14 +161,14 @@ function DefSelect:refreshAll()
     self:redraw(self.panel)
 end
 
-function DefSelect:onButton(b)
-    if b.action == "all" then
+function DefSelect:onButton(button)
+    if button.action == "all" then
         local all = self:selectedCount() == #self.items
         for _index, it in ipairs(self.items) do
             it.selected = not all
         end
         self:refreshAll()
-    elseif b.action == "done" then
+    elseif button.action == "done" then
         local chosen = {}
         for _index, it in ipairs(self.items) do
             if it.selected then table.insert(chosen, { pos = it.pos, text = it.text }) end

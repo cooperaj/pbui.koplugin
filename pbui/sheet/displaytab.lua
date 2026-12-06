@@ -127,12 +127,12 @@ local function enabled(item)
     return not item.enabled or item.enabled()
 end
 
-function DisplayTab:paintRow(bb, item, r)
+function DisplayTab:paintRow(bb, item, row_rect)
     local icon = Theme.icon_size
-    Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.WHITE)
-    local on = enabled(item)
-    local color = on and Theme.BLACK or Theme.GREY
-    local icon_rect = Geom:new { x = dp(26), y = r.y, w = icon, h = icon }
+    Draw.fill(bb, row_rect.x, row_rect.y, row_rect.w, row_rect.h, Theme.WHITE)
+    local is_enabled = enabled(item)
+    local color = is_enabled and Theme.BLACK or Theme.GREY
+    local icon_rect = Geom:new { x = dp(26), y = row_rect.y, w = icon, h = icon }
     Draw.icon(bb, item.icon, icon_rect)
 
     local checked = item.get()
@@ -141,30 +141,39 @@ function DisplayTab:paintRow(bb, item, r)
     elseif self.look == item then
         checked = not checked
     end
-    local name = checked and (on and "switch_on" or "switch_on_disabled") or "switch_off"
+    local name = checked and (is_enabled and "switch_on" or "switch_on_disabled") or "switch_off"
     local switch = Icons.widget(name)
-    local sw = switch and switch:getSize() or Geom:new { w = 0, h = 0 }
-    local sx = r.w - dp(31) - sw.w
-    if switch then switch:paintTo(bb, sx, r.y + math.floor((icon - sw.h) / 2)) end
+    local switch_size = switch and switch:getSize() or Geom:new { w = 0, h = 0 }
+    local switch_x = row_rect.w - dp(31) - switch_size.w
+    if switch then
+        switch:paintTo(bb, switch_x, row_rect.y + math.floor((icon - switch_size.h) / 2))
+    end
 
-    local tx = icon_rect.x + icon + dp(12)
+    local text_x = icon_rect.x + icon + dp(12)
     Draw.text(
         bb,
         item.text,
         Theme.face("body"),
-        Geom:new { x = tx, y = r.y, w = sx - dp(12) - tx, h = icon },
+        Geom:new { x = text_x, y = row_rect.y, w = switch_x - dp(12) - text_x, h = icon },
         "left",
         color
     )
 
-    Draw.fill(bb, dp(17), r.y + r.h - Theme.line, r.w - 2 * dp(17), Theme.line, Theme.BLACK)
+    Draw.fill(
+        bb,
+        dp(17),
+        row_rect.y + row_rect.h - Theme.line,
+        row_rect.w - 2 * dp(17),
+        Theme.line,
+        Theme.BLACK
+    )
 end
 
 function DisplayTab:paintTo(bb)
-    local b = self.body
+    local body = self.body
     for i, item in ipairs(self.items) do
         local r = self:rowRect(i)
-        if r.y + r.h > b.y and r.y < b.y + b.h then self:paintRow(bb, item, r) end
+        if r.y + r.h > body.y and r.y < body.y + body.h then self:paintRow(bb, item, r) end
     end
     -- So it's plain there's more below, as in the font list
     self.scroll:paintBar(bb)
@@ -176,10 +185,10 @@ end
 function DisplayTab:controlAt(pos)
     if self.scroll.dragging then return nil end
     for i, item in ipairs(self.items) do
-        local r = self:rowRect(i)
-        if pos:intersectWith(r) and pos:intersectWith(self.body) then
+        local row_rect = self:rowRect(i)
+        if pos:intersectWith(row_rect) and pos:intersectWith(self.body) then
             if self.pending or not enabled(item) then return nil end
-            return Overlay.tapOnly(Overlay.control(self, "look", item, r, function()
+            return Overlay.tapOnly(Overlay.control(self, "look", item, row_rect, function()
                 -- The switch first, then the change, which may lay the book out again
                 local on = not item.get()
                 self.pending = { item = item, on = on }

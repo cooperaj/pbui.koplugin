@@ -103,13 +103,13 @@ local function real()
 end
 
 local function net()
-    local r = real()
+    local backend = real()
     if WakeSync.stand_in then
         for k, v in pairs(WakeSync.stand_in) do
-            r[k] = v
+            backend[k] = v
         end
     end
-    return r
+    return backend
 end
 
 --- Whether this device can (a PocketBook, with its network agent)
@@ -132,71 +132,74 @@ end
 --- A session for ui: why is "wake" or "book open", for the log
 local function start(ui, why)
     if session or not Options.wakeSync() then return end
-    local n = net()
-    if not n.available() or not Sync.autoSyncs(ui) or n.inUse() then return end
+    local network = net()
+    if not network.available() or not Sync.autoSyncs(ui) or network.inUse() then return end
 
     logger.dbg("pbui: wake sync: on", why)
-    local s = { ui = ui, started = time.now() }
-    session = s
+    local this_session = { ui = ui, started = time.now() }
+    session = this_session
     local function elapsed(since)
         return time.to_s(time.now() - since)
     end
 
     local function settleTick()
-        if session ~= s then return end
-        local up = elapsed(s.connected_at)
-        if up < WakeSync.min_session or (n.busy(s.ui) and up < WakeSync.max_session) then
-            UIManager:scheduleIn(WakeSync.settle, s.tick)
+        if session ~= this_session then return end
+        local connected_for = elapsed(this_session.connected_at)
+        if
+            connected_for < WakeSync.min_session
+            or (network.busy(this_session.ui) and connected_for < WakeSync.max_session)
+        then
+            UIManager:scheduleIn(WakeSync.settle, this_session.tick)
             return
         end
         logger.dbg("pbui: wake sync: done, turning Wi-Fi off")
         stop()
-        n.turnOff()
+        network.turnOff()
     end
 
-    local function switchKnown(on)
-        if session ~= s then return end
-        if not on then
+    local function switchKnown(wifi_on)
+        if session ~= this_session then return end
+        if not wifi_on then
             logger.dbg(
                 "pbui: wake sync: the panel's Wi-Fi is",
-                on == false and "off" or "unknown",
+                wifi_on == false and "off" or "unknown",
                 "- leaving it"
             )
             stop()
             return
         end
         logger.dbg("pbui: wake sync: connecting")
-        s.connecting = true
-        s.tick = s.connectTick
-        n.connect()
-        UIManager:scheduleIn(1, s.tick)
+        this_session.connecting = true
+        this_session.tick = this_session.connectTick
+        network.connect()
+        UIManager:scheduleIn(1, this_session.tick)
     end
 
     local function connectTick()
-        if session ~= s then return end
-        if n.linked() then
-            logger.dbg("pbui: wake sync: connected after", elapsed(s.started), "s")
-            s.tick = function() end -- nothing to unschedule while KOReader checks
-            n.announce(function()
-                if session ~= s then return end
-                s.connected_at = time.now()
-                s.tick = settleTick
-                UIManager:scheduleIn(WakeSync.settle, s.tick)
+        if session ~= this_session then return end
+        if network.linked() then
+            logger.dbg("pbui: wake sync: connected after", elapsed(this_session.started), "s")
+            this_session.tick = function() end -- nothing to unschedule while KOReader checks
+            network.announce(function()
+                if session ~= this_session then return end
+                this_session.connected_at = time.now()
+                this_session.tick = settleTick
+                UIManager:scheduleIn(WakeSync.settle, this_session.tick)
             end)
             return
         end
-        if elapsed(s.started) >= WakeSync.connect_timeout then
+        if elapsed(this_session.started) >= WakeSync.connect_timeout then
             logger.dbg("pbui: wake sync: no known network, giving up")
             stop()
-            n.giveUp()
+            network.giveUp()
             return
         end
-        UIManager:scheduleIn(1, s.tick)
+        UIManager:scheduleIn(1, this_session.tick)
     end
 
-    s.connectTick = connectTick
-    s.tick = function() end -- nothing to unschedule while the agent answers
-    n.checkSwitch(switchKnown)
+    this_session.connectTick = connectTick
+    this_session.tick = function() end -- nothing to unschedule while the agent answers
+    network.checkSwitch(switchKnown)
 end
 
 --- The device woke. from_panel: it was the system panel closing, not a wake.
@@ -213,14 +216,14 @@ end
 -- Ends the session under way, its Wi-Fi off if it got that far
 local function finish(why)
     if not session then return end
-    local n = net()
+    local network = net()
     local connected, connecting = session.connected_at ~= nil, session.connecting
     stop()
     if connected or connecting then logger.dbg("pbui: wake sync:", why, "- turning Wi-Fi off") end
     if connected then
-        n.turnOff()
+        network.turnOff()
     elseif connecting then
-        n.giveUp()
+        network.giveUp()
     end
 end
 

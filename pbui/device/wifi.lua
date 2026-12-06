@@ -98,8 +98,8 @@ function Wifi.install()
             caller()
         )
         if not Options.silentWifi() then return original(self, complete_callback, interactive) end
-        local a = {}
-        attempt = a
+        local this_attempt = {}
+        attempt = this_attempt
         dropping = nil
         local started = time.now()
         local note
@@ -114,7 +114,7 @@ function Wifi.install()
         local limit = interactive and Wifi.connect_interactive or Wifi.connect_background
 
         local function linkTick()
-            if attempt ~= a then return end
+            if attempt ~= this_attempt then return end
             if NetAgent.linked() then
                 logger.dbg("pbui: wifi: connected after", time.to_s(time.now() - started), "s")
                 done()
@@ -136,12 +136,12 @@ function Wifi.install()
             end
         end
 
-        local function switchKnown(on)
-            if attempt ~= a then return end
-            if not on and not interactive then
+        local function switchKnown(wifi_on)
+            if attempt ~= this_attempt then return end
+            if not wifi_on and not interactive then
                 logger.dbg(
                     "pbui: wifi: the panel's Wi-Fi is",
-                    on == false and "off" or "unknown",
+                    wifi_on == false and "off" or "unknown",
                     "- not connecting"
                 )
                 done()
@@ -150,9 +150,9 @@ function Wifi.install()
                 leave_switch = nil
                 return
             end
-            logger.dbg("pbui: wifi: connecting", on and "" or "(turning the panel's Wi-Fi on)")
+            logger.dbg("pbui: wifi: connecting", wifi_on and "" or "(turning the panel's Wi-Fi on)")
             started = time.now()
-            NetAgent.connect(not on)
+            NetAgent.connect(not wifi_on)
             UIManager:scheduleIn(1, linkTick)
         end
 

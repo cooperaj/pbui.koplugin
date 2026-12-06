@@ -66,8 +66,8 @@ end
 --- The area on the screen.
 function Snapshot:rect()
     local x1, y1, x2, y2 = self:localRect()
-    local b = self.bounds
-    return Geom:new { x = b.x + x1, y = b.y + y1, w = x2 - x1, h = y2 - y1 }
+    local bounds = self.bounds
+    return Geom:new { x = bounds.x + x1, y = bounds.y + y1, w = x2 - x1, h = y2 - y1 }
 end
 
 -- At least the minimum both ways (AdjustableRegion's greaterThanMinimal)
@@ -78,20 +78,21 @@ end
 
 --- What the area covers on the screen, its corners' boxes and × ✓ included: to redraw.
 function Snapshot:extent()
-    local r = self:rect()
-    local s = self.s
-    local e = Geom:new { x = r.x - s, y = r.y - s, w = r.w + 2 * s, h = r.h + 2 * s }
-    if self.box and not self.dragging then e = e:combine(self.box) end
-    return e
+    local rect = self:rect()
+    local arm = self.s
+    local extent_rect =
+        Geom:new { x = rect.x - arm, y = rect.y - arm, w = rect.w + 2 * arm, h = rect.h + 2 * arm }
+    if self.box and not self.dragging then extent_rect = extent_rect:combine(self.box) end
+    return extent_rect
 end
 
 -- Making it ---------------------------------------------------------------------------------
 
 --- Starts the area at pos (on the screen), its other corner dragged from there.
 function Snapshot:start(pos)
-    local b = self.bounds
-    self.x1 = clamp(pos.x - b.x, 0, b.w)
-    self.y1 = clamp(pos.y - b.y, 0, b.h)
+    local bounds = self.bounds
+    self.x1 = clamp(pos.x - bounds.x, 0, bounds.w)
+    self.y1 = clamp(pos.y - bounds.y, 0, bounds.h)
     self.x2, self.y2 = self.x1, self.y1
     self.drag = { kind = "new" }
     self.dragging = true
@@ -99,25 +100,31 @@ end
 
 -- setMinimalScreenshotArea: grown to the minimum, centred on what was dragged, on the page
 function Snapshot:grow()
-    local b = self.bounds
-    local W, H = b.w, b.h
+    local bounds = self.bounds
+    local bounds_w, bounds_h = bounds.w, bounds.h
     local x1, y1, x2, y2 = self:localRect()
     local sel_w, sel_h = x2 - x1, y2 - y1
     if sel_w >= self.min and sel_h >= self.min then return end
-    local w = math.max(self.min, sel_w > 0 and sel_w or math.floor((H < W and H or W) / 3 + 0.5))
-    local h = math.max(self.min, sel_h > 0 and sel_h or math.floor((H > W and H or W) / 10 + 0.5))
-    local x = math.floor(clamp(x1 + sel_w / 2 - w / 2, 0, W - w))
-    local y = math.floor(clamp(y1 + sel_h / 2 - h / 2, 0, H - h))
+    local w = math.max(
+        self.min,
+        sel_w > 0 and sel_w or math.floor((bounds_h < bounds_w and bounds_h or bounds_w) / 3 + 0.5)
+    )
+    local h = math.max(
+        self.min,
+        sel_h > 0 and sel_h or math.floor((bounds_h > bounds_w and bounds_h or bounds_w) / 10 + 0.5)
+    )
+    local x = math.floor(clamp(x1 + sel_w / 2 - w / 2, 0, bounds_w - w))
+    local y = math.floor(clamp(y1 + sel_h / 2 - h / 2, 0, bounds_h - h))
     self.x1, self.y1, self.x2, self.y2 = x, y, x + w, y + h
 end
 
 --- The area set to rect (on the screen), kept on the page and grown to the minimum if it's
 --- less, × ✓ placed: an existing screenshot's area, up again for an edit.
 function Snapshot:setRect(rect)
-    local b = self.bounds
-    local w, h = math.min(rect.w, b.w), math.min(rect.h, b.h)
-    self.x1 = clamp(rect.x - b.x, 0, b.w - w)
-    self.y1 = clamp(rect.y - b.y, 0, b.h - h)
+    local bounds = self.bounds
+    local w, h = math.min(rect.w, bounds.w), math.min(rect.h, bounds.h)
+    self.x1 = clamp(rect.x - bounds.x, 0, bounds.w - w)
+    self.y1 = clamp(rect.y - bounds.y, 0, bounds.h - h)
     self.x2, self.y2 = self.x1 + w, self.y1 + h
     self.drag = { kind = "new" }
     self:drop()
@@ -140,14 +147,21 @@ function Snapshot:hit(pos)
     if box and not self.dragging and pos:intersectWith(box) then
         return pos.x < self.split and "cancel" or "apply"
     end
-    local b, s = self.bounds, self.s
-    local px, py = pos.x - b.x, pos.y - b.y
-    for _index, c in ipairs(CORNERS) do
-        local cx, cy = self[c.x], self[c.y]
-        if px >= cx - s and px < cx + s and py >= cy - s and py < cy + s then return c.id end
+    local bounds, arm = self.bounds, self.s
+    local point_x, point_y = pos.x - bounds.x, pos.y - bounds.y
+    for _index, corner in ipairs(CORNERS) do
+        local corner_x, corner_y = self[corner.x], self[corner.y]
+        if
+            point_x >= corner_x - arm
+            and point_x < corner_x + arm
+            and point_y >= corner_y - arm
+            and point_y < corner_y + arm
+        then
+            return corner.id
+        end
     end
     local x1, y1, x2, y2 = self:localRect()
-    if px >= x1 and px < x2 and py >= y1 and py < y2 then return "inside" end
+    if point_x >= x1 and point_x < x2 and point_y >= y1 and point_y < y2 then return "inside" end
 end
 
 --- Starts dragging what's at pos ("inside" or a corner, from hit), the box hidden.
@@ -165,33 +179,33 @@ end
 
 --- The drag followed to pos (on the screen).
 function Snapshot:move(pos)
-    local d = self.drag
-    if not d then return end
-    local b, min = self.bounds, self.min
-    if d.kind == "new" then
-        self.x2 = clamp(pos.x - b.x, 0, b.w)
-        self.y2 = clamp(pos.y - b.y, 0, b.h)
+    local drag = self.drag
+    if not drag then return end
+    local bounds, min = self.bounds, self.min
+    if drag.kind == "new" then
+        self.x2 = clamp(pos.x - bounds.x, 0, bounds.w)
+        self.y2 = clamp(pos.y - bounds.y, 0, bounds.h)
         return
     end
-    local dx, dy = pos.x - d.start.x, pos.y - d.start.y
-    if d.kind == "inside" then
-        local w, h = d.x2 - d.x1, d.y2 - d.y1
-        self.x1 = clamp(d.x1 + dx, 0, b.w - w)
-        self.y1 = clamp(d.y1 + dy, 0, b.h - h)
+    local dx, dy = pos.x - drag.start.x, pos.y - drag.start.y
+    if drag.kind == "inside" then
+        local w, h = drag.x2 - drag.x1, drag.y2 - drag.y1
+        self.x1 = clamp(drag.x1 + dx, 0, bounds.w - w)
+        self.y1 = clamp(drag.y1 + dy, 0, bounds.h - h)
         self.x2, self.y2 = self.x1 + w, self.y1 + h
         return
     end
     -- A corner: its two ends follow, kept the minimum from the others and on the page
-    local k = d.kind
-    if k == "tl" or k == "bl" then
-        self.x1 = clamp(d.x1 + dx, 0, self.x2 - min)
+    local kind = drag.kind
+    if kind == "tl" or kind == "bl" then
+        self.x1 = clamp(drag.x1 + dx, 0, self.x2 - min)
     else
-        self.x2 = clamp(d.x2 + dx, self.x1 + min, b.w)
+        self.x2 = clamp(drag.x2 + dx, self.x1 + min, bounds.w)
     end
-    if k == "tl" or k == "tr" then
-        self.y1 = clamp(d.y1 + dy, 0, self.y2 - min)
+    if kind == "tl" or kind == "tr" then
+        self.y1 = clamp(drag.y1 + dy, 0, self.y2 - min)
     else
-        self.y2 = clamp(d.y2 + dy, self.y1 + min, b.h)
+        self.y2 = clamp(drag.y2 + dy, self.y1 + min, bounds.h)
     end
 end
 
@@ -208,15 +222,15 @@ end
 
 -- setActionButtonsPosition: the state's name, then the box's place (bounds' coordinates)
 function Snapshot:boxState()
-    local b = self.bounds
+    local bounds = self.bounds
     local x1, y1, x2, y2 = self.x1, self.y1, self.x2, self.y2
     local w, h = x2 - x1, y2 - y1
-    local bw, bh, s = self.box_w, self.box_h, self.s
-    if w > bw + 2 * s and h > bh + 2 * s then return "inside" end
-    local top, bottom, left, right = y1, b.h - y2, x1, b.w - x2
-    local min_y, min_x = s + bh, s + bw
+    local box_w, box_h, arm = self.box_w, self.box_h, self.s
+    if w > box_w + 2 * arm and h > box_h + 2 * arm then return "inside" end
+    local top, bottom, left, right = y1, bounds.h - y2, x1, bounds.w - x2
+    local min_y, min_x = arm + box_h, arm + box_w
     local half_w, half_h = w / 2, h / 2
-    if right > bw / 2 - half_w and left > bw / 2 - half_w then
+    if right > box_w / 2 - half_w and left > box_w / 2 - half_w then
         if bottom > min_y then
             return "down"
         elseif top > min_y then
@@ -226,13 +240,13 @@ function Snapshot:boxState()
         elseif left > min_x then
             return "left"
         end
-    elseif bottom > bh / 2 - half_h and top > bh / 2 - half_h then
+    elseif bottom > box_h / 2 - half_h and top > box_h / 2 - half_h then
         if right > min_x then
             return "right"
         elseif left > min_x then
             return "left"
         end
-    elseif top > bh / 2 - half_h then
+    elseif top > box_h / 2 - half_h then
         if right > min_x then
             return "up-right"
         elseif left > min_x then
@@ -249,14 +263,14 @@ function Snapshot:boxState()
 end
 
 function Snapshot:placeBox()
-    local b = self.bounds
+    local bounds = self.bounds
     local x1, y1, x2, y2 = self.x1, self.y1, self.x2, self.y2
-    local bw, bh, s = self.box_w, self.box_h, self.s
+    local box_w, box_h, arm = self.box_w, self.box_h, self.s
     local state = self:boxState()
-    local cx, cy = (x1 + x2 - bw) / 2, (y1 + y2 - bh) / 2
-    local above, below = y1 - s - bh, y2 + s
-    local before, after = x1 - s - bw, x2 + s
-    local x, y = cx, cy
+    local box_x, box_y = (x1 + x2 - box_w) / 2, (y1 + y2 - box_h) / 2
+    local above, below = y1 - arm - box_h, y2 + arm
+    local before, after = x1 - arm - box_w, x2 + arm
+    local x, y = box_x, box_y
     if state == "up" then
         y = above
     elseif state == "down" then
@@ -275,7 +289,12 @@ function Snapshot:placeBox()
         x, y = after, below
     end
     self.box_state = state
-    self.box = Geom:new { x = b.x + math.floor(x), y = b.y + math.floor(y), w = bw, h = bh }
+    self.box = Geom:new {
+        x = bounds.x + math.floor(x),
+        y = bounds.y + math.floor(y),
+        w = box_w,
+        h = box_h,
+    }
     -- The line between the two buttons, the edge between their taps
     self.split = self.box.x + 1 + self.icon_cancel.w
 end
@@ -284,32 +303,32 @@ end
 
 -- An L-shaped corner at (cx, cy), its arms going right or left (dx 1 or -1) and down or up
 -- (dy), its outer edges on the point (Corner.qml)
-local function corner(bb, cx, cy, dx, dy, s, t)
-    local hx = dx > 0 and cx or cx - s
-    local vx = dx > 0 and cx or cx - t
-    local hy = dy > 0 and cy or cy - t
-    local vy = dy > 0 and cy or cy - s
-    Draw.fill(bb, hx, hy, s, t, Theme.BLACK)
-    Draw.fill(bb, vx, vy, t, s, Theme.BLACK)
+local function corner(bb, corner_x, corner_y, dx, dy, arm, thickness)
+    local horizontal_x = dx > 0 and corner_x or corner_x - arm
+    local vertical_x = dx > 0 and corner_x or corner_x - thickness
+    local horizontal_y = dy > 0 and corner_y or corner_y - thickness
+    local vertical_y = dy > 0 and corner_y or corner_y - arm
+    Draw.fill(bb, horizontal_x, horizontal_y, arm, thickness, Theme.BLACK)
+    Draw.fill(bb, vertical_x, vertical_y, thickness, arm, Theme.BLACK)
 end
 
 --- Draws the area on bb (the screen), and × ✓ unless it's being dragged; pressed
 --- ("cancel" or "apply") shows that one pressed.
 function Snapshot:paint(bb, pressed)
-    local r = self:rect()
-    local s, t = self.s, self.t
-    local x2, y2 = r.x + r.w, r.y + r.h
+    local rect = self:rect()
+    local arm, thickness = self.s, self.t
+    local x2, y2 = rect.x + rect.w, rect.y + rect.h
     -- The edges: on the corners' outer edges
-    Draw.fill(bb, r.x, r.y, r.w, 1, Theme.BLACK)
-    Draw.fill(bb, r.x, y2 - 1, r.w, 1, Theme.BLACK)
-    Draw.fill(bb, r.x, r.y, 1, r.h, Theme.BLACK)
-    Draw.fill(bb, x2 - 1, r.y, 1, r.h, Theme.BLACK)
+    Draw.fill(bb, rect.x, rect.y, rect.w, 1, Theme.BLACK)
+    Draw.fill(bb, rect.x, y2 - 1, rect.w, 1, Theme.BLACK)
+    Draw.fill(bb, rect.x, rect.y, 1, rect.h, Theme.BLACK)
+    Draw.fill(bb, x2 - 1, rect.y, 1, rect.h, Theme.BLACK)
     -- The corners, pointing in; outwards while it's smaller than the minimum
     local i = self:bigEnough() and 1 or -1
-    corner(bb, r.x, r.y, i, i, s, t)
-    corner(bb, x2, r.y, -i, i, s, t)
-    corner(bb, r.x, y2, i, -i, s, t)
-    corner(bb, x2, y2, -i, -i, s, t)
+    corner(bb, rect.x, rect.y, i, i, arm, thickness)
+    corner(bb, x2, rect.y, -i, i, arm, thickness)
+    corner(bb, rect.x, y2, i, -i, arm, thickness)
+    corner(bb, x2, y2, -i, -i, arm, thickness)
     if self.dragging or not self.box then return end
     local box = self.box
     Draw.fill(bb, box.x, box.y, box.w, box.h, Theme.BLACK)

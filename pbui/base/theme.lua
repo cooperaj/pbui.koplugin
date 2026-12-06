@@ -24,14 +24,14 @@ local Theme = {}
 local DEFAULT_SCALE_FACTOR = 1.16
 
 local function inkviewScale()
-    local iv = InkView.load(
+    local inkview = InkView.load(
         "screen scale",
         [[
         int get_screen_dpi();
         double get_screen_scale_factor();
     ]]
     )
-    if iv then return iv.get_screen_dpi() * iv.get_screen_scale_factor() / 160 end
+    if inkview then return inkview.get_screen_dpi() * inkview.get_screen_scale_factor() / 160 end
 end
 
 Theme.dp_scale = inkviewScale() or Screen:getDPI() * DEFAULT_SCALE_FACTOR / 160
@@ -104,10 +104,10 @@ local size_scale = Screen:scaleBySize(1000000) / 1000000
 local faces = {}
 
 --- A face for text of the given size in points, optionally bold.
-function Theme.facePoints(pt, bold)
-    local key = pt .. (bold and "/bold" or "")
+function Theme.facePoints(points, bold)
+    local key = points .. (bold and "/bold" or "")
     if not faces[key] then
-        local pixels = Theme.pointsToPixels(pt)
+        local pixels = Theme.pointsToPixels(points)
         faces[key] = Font:getFace(
             bold and Theme.font_bold or Theme.font_regular,
             (pixels - 0.5) / size_scale
@@ -118,10 +118,10 @@ end
 
 --- A face for text of the given size in points in a font file (a face of a collection
 --- with index).
-function Theme.faceFile(file, pt, index)
-    local key = file .. "|" .. (index or 0) .. "|" .. pt
+function Theme.faceFile(file, points, index)
+    local key = file .. "|" .. (index or 0) .. "|" .. points
     if not faces[key] then
-        local pixels = Theme.pointsToPixels(pt)
+        local pixels = Theme.pointsToPixels(points)
         faces[key] = Font:getFace(file, (pixels - 0.5) / size_scale, index)
     end
     return faces[key]

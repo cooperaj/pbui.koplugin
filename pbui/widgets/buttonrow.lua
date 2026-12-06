@@ -34,21 +34,23 @@ function ButtonRow.new(args)
     local self = setmetatable({}, ButtonRow)
     local w, border, y = args.w, args.border, args.y
     local face = args.face or Theme.face("body")
-    local n = #args.labels
+    local label_count = #args.labels
     self.border, self.y, self.w = border, y, w
     self.cells = {}
     local h = args.min_h or dp(56)
     -- Where the line after the i-th button is
     local function divider(i)
-        if args.qml then return border - 2 - i + i * math.floor((w - 2 * border) / n + 0.5) end
-        return math.floor(w * i / n)
+        if args.qml then
+            return border - 2 - i + i * math.floor((w - 2 * border) / label_count + 0.5)
+        end
+        return math.floor(w * i / label_count)
     end
     -- The line above, in the row's height (qml) or over it
     local line = args.qml and 1 or 0
     for i, label in ipairs(args.labels) do
         -- Its share of the box, inside the border, between the lines
         local x0 = i == 1 and border or divider(i - 1) + 1
-        local x1 = i == n and w - border or divider(i)
+        local x1 = i == label_count and w - border or divider(i)
         local text = TextBoxWidget:new {
             text = label:upper(),
             face = face,
@@ -66,15 +68,15 @@ function ButtonRow.new(args)
 end
 
 --- Drawn in the dialog at d (its box on the screen); pressed: the button's number, if any
-function ButtonRow:paint(bb, d, pressed)
-    Draw.fill(bb, d.x + self.border, d.y + self.y, self.w - 2 * self.border, 1, Theme.BLACK)
-    for i, c in ipairs(self.cells) do
-        local r = c.rel
-        local x, y = d.x + r.x, d.y + r.y
-        if i > 1 then Draw.fill(bb, x - 1, y, 1, r.h, Theme.BLACK) end
-        local th = c.text:getSize().h
-        c.text:paintTo(bb, x + dp(10), y + math.floor((r.h - th) / 2))
-        if pressed == i then Draw.invertRegion(bb, x, y, r.w, r.h) end
+function ButtonRow:paint(bb, dimen, pressed)
+    Draw.fill(bb, dimen.x + self.border, dimen.y + self.y, self.w - 2 * self.border, 1, Theme.BLACK)
+    for i, cell in ipairs(self.cells) do
+        local rel = cell.rel
+        local x, y = dimen.x + rel.x, dimen.y + rel.y
+        if i > 1 then Draw.fill(bb, x - 1, y, 1, rel.h, Theme.BLACK) end
+        local th = cell.text:getSize().h
+        cell.text:paintTo(bb, x + dp(10), y + math.floor((rel.h - th) / 2))
+        if pressed == i then Draw.invertRegion(bb, x, y, rel.w, rel.h) end
     end
 end
 

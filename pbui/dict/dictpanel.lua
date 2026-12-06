@@ -75,8 +75,8 @@ DictPanel.FONT_MIN, DictPanel.FONT_MAX = 6, 20
 local DEF_LINE = 0.18
 
 function DictPanel:init()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
+    self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
     self:keys { Close = "Back" }
     self.index = self.index or 1
     self.font_pt = Options.dictFontPt()
@@ -101,29 +101,42 @@ function DictPanel:result()
 end
 
 function DictPanel:layout()
-    local sw, sh = self.dimen.w, self.dimen.h
+    local screen_w, screen_h = self.dimen.w, self.dimen.h
     -- At the bottom; in dictionary mode at the top for a word in the lower half (see above)
     local word_y = self.boxes and self.boxes[1] and self.boxes[1].y
-    self.at_top = self.mode and word_y ~= nil and word_y > sh / 2 or false
-    local ph = dp(PANEL_H)
-    local py = self.at_top and 0 or sh - ph
-    self.panel = Geom:new { x = 0, y = py, w = sw, h = ph }
+    self.at_top = self.mode and word_y ~= nil and word_y > screen_h / 2 or false
+    local panel_h = dp(PANEL_H)
+    local panel_y = self.at_top and 0 or screen_h - panel_h
+    self.panel = Geom:new { x = 0, y = panel_y, w = screen_w, h = panel_h }
     -- In pixels, not dp, as DictionaryCustomPanel.qml has it
     local top_line = self.at_top and 3 or 4
     self.lines = {
-        Geom:new { x = 0, y = py, w = sw, h = top_line },
+        Geom:new { x = 0, y = panel_y, w = screen_w, h = top_line },
     }
-    local hy = py + top_line
-    self.header = Geom:new { x = 0, y = hy, w = sw, h = Theme.icon_size + dp(2) }
-    local mid_y = hy + self.header.h
-    table.insert(self.lines, Geom:new { x = 0, y = mid_y, w = sw, h = dp(1) })
-    table.insert(self.lines, Geom:new { x = 0, y = py + ph - dp(1), w = sw, h = dp(1) })
-    self.body = Geom:new { x = 0, y = mid_y + dp(1), w = sw, h = py + ph - dp(1) - (mid_y + dp(1)) }
+    local header_y = panel_y + top_line
+    self.header = Geom:new { x = 0, y = header_y, w = screen_w, h = Theme.icon_size + dp(2) }
+    local mid_y = header_y + self.header.h
+    table.insert(self.lines, Geom:new { x = 0, y = mid_y, w = screen_w, h = dp(1) })
+    table.insert(
+        self.lines,
+        Geom:new { x = 0, y = panel_y + panel_h - dp(1), w = screen_w, h = dp(1) }
+    )
+    self.body = Geom:new {
+        x = 0,
+        y = mid_y + dp(1),
+        w = screen_w,
+        h = panel_y + panel_h - dp(1) - (mid_y + dp(1)),
+    }
     self.exit_w = fd(142)
-    self.exit_line = Geom:new { x = sw - self.exit_w - 1, y = hy, w = 1, h = self.header.h }
+    self.exit_line =
+        Geom:new { x = screen_w - self.exit_w - 1, y = header_y, w = 1, h = self.header.h }
     self.pad_h, self.pad_v = fd(40), fd(16)
-    self.fade =
-        Geom:new { x = 0, y = self.at_top and py + ph or py - dp(FADE_H), w = sw, h = dp(FADE_H) }
+    self.fade = Geom:new {
+        x = 0,
+        y = self.at_top and panel_y + panel_h or panel_y - dp(FADE_H),
+        w = screen_w,
+        h = dp(FADE_H),
+    }
     self.bar_h = math.max(1, dp(BAR))
     self:relayoutHeader()
     self:renderContent()
@@ -132,7 +145,7 @@ end
 -- A header button: its icon centred in the header's height at x
 function DictPanel:addButton(action, name, pressed, x, w)
     local icon = Theme.icon_size
-    local b = {
+    local button = {
         action = action,
         icon = name,
         pressed = pressed,
@@ -143,8 +156,8 @@ function DictPanel:addButton(action, name, pressed, x, w)
             h = icon,
         },
     }
-    table.insert(self.buttons, b)
-    return b
+    table.insert(self.buttons, button)
+    return button
 end
 
 -- The exit cell's button
@@ -160,17 +173,22 @@ end
 function DictPanel:relayoutHeader()
     self:layoutHeader()
     self.targets = {}
-    for _i, b in ipairs(self.buttons) do
+    for _i, button in ipairs(self.buttons) do
         table.insert(self.targets, {
-            id = b,
-            rect = b.rect,
-            hit = Geom:new { x = b.rect.x, y = self.header.y, w = b.rect.w, h = self.header.h },
+            id = button,
+            rect = button.rect,
+            hit = Geom:new {
+                x = button.rect.x,
+                y = self.header.y,
+                w = button.rect.w,
+                h = self.header.h,
+            },
             enabled = function()
                 return not self.scroll.dragging
             end,
             action = function()
-                self:redraw(b.rect)
-                self:onButton(b)
+                self:redraw(button.rect)
+                self:onButton(button)
             end,
         })
     end
@@ -249,13 +267,13 @@ function DictPanel:layoutFontHeader()
         Geom:new { x = plus_x + icon, y = self.header.y, w = value_w, h = self.header.h }
     local slider =
         Slider:new { pointer = "fw2_slider_icon", dot = dp(5), thin = dp(1.6), rect = Geom:new {} }
-    local ph = slider.pointer_size.h
-    local sx = left + icon
+    local pointer_h = slider.pointer_size.h
+    local slider_x = left + icon
     slider.rect = Geom:new {
-        x = sx,
-        y = self.header.y + math.floor((self.header.h - ph) / 2),
-        w = plus_x - sx,
-        h = ph,
+        x = slider_x,
+        y = self.header.y + math.floor((self.header.h - pointer_h) / 2),
+        w = plus_x - slider_x,
+        h = pointer_h,
     }
     self.slider = slider
 end
@@ -266,11 +284,11 @@ function DictPanel:setFontMode(on)
     self:redraw(self.header)
 end
 
-function DictPanel:setFont(pt)
-    pt = math.max(DictPanel.FONT_MIN, math.min(DictPanel.FONT_MAX, math.floor(pt + 0.5)))
-    if pt == self.font_pt then return end
-    self.font_pt = pt
-    Options.setDictFontPt(pt)
+function DictPanel:setFont(points)
+    points = math.max(DictPanel.FONT_MIN, math.min(DictPanel.FONT_MAX, math.floor(points + 0.5)))
+    if points == self.font_pt then return end
+    self.font_pt = points
+    Options.setDictFontPt(points)
     self:renderContent()
     self:redraw(self.panel)
 end
@@ -282,45 +300,45 @@ function DictPanel:renderContent()
         self.content = nil
     end
     self.scroll.offset = 0
-    local r = self:result()
-    local cw = self.body.w - 2 * self.pad_h
+    local result = self:result()
+    local content_w = self.body.w - 2 * self.pad_h
     local face = Theme.facePoints(self.font_pt)
     local widget, h
-    if not r then
+    if not result then
         -- The firmware's message, dp(40) down, centred
         widget = TextBoxWidget:new {
             text = _("No results found"),
             face = face,
-            width = cw,
+            width = content_w,
             alignment = "center",
         }
         h = widget:getSize().h + dp(40)
-    elseif r.is_html then
+    elseif result.is_html then
         local tall = 20 * self.body.h
-        widget = HtmlBoxWidget:new { dimen = Geom:new { w = cw, h = tall } }
-        local css = DictQuickLookup.getHtmlDictionaryCss { css = r.css }
+        widget = HtmlBoxWidget:new { dimen = Geom:new { w = content_w, h = tall } }
+        local css = DictQuickLookup.getHtmlDictionaryCss { css = result.css }
         widget:setContent(
-            r.definition,
+            result.definition,
             css,
             Theme.pointsToPixels(self.font_pt),
             nil,
             nil,
-            r.dictionary_resource_directory
+            result.dictionary_resource_directory
         )
         h = widget:getSinglePageHeight() or tall
         widget.dimen.h = math.max(1, h)
     else
         widget = TextBoxWidget:new {
-            text = r.definition or "",
+            text = result.definition or "",
             face = face,
-            width = cw,
+            width = content_w,
             line_height = DEF_LINE,
         }
         h = widget:getSize().h
     end
-    local bb = Draw.buffer(cw, math.max(1, h), Screen.bb)
+    local bb = Draw.buffer(content_w, math.max(1, h), Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
-    widget:paintTo(bb, 0, r and 0 or dp(40))
+    widget:paintTo(bb, 0, result and 0 or dp(40))
     widget:free()
     self.content = bb
 end
@@ -334,11 +352,11 @@ function DictPanel:region()
 end
 
 function DictPanel:paintButtons(bb)
-    for _index, b in ipairs(self.buttons) do
-        if self.pressed == b and b.pressed == b.icon then
-            Draw.iconInverted(bb, b.icon, b.rect)
+    for _index, button in ipairs(self.buttons) do
+        if self.pressed == button and button.pressed == button.icon then
+            Draw.iconInverted(bb, button.icon, button.rect)
         else
-            Draw.icon(bb, self.pressed == b and b.pressed or b.icon, b.rect)
+            Draw.icon(bb, self.pressed == button and button.pressed or button.icon, button.rect)
         end
     end
 end
@@ -365,30 +383,30 @@ function DictPanel:paintTo(bb)
         Draw.fill(bb, box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
     end
     -- The fade over the page beside it: lighter toward the panel (#20FFFFFF to #D0FFFFFF)
-    local f = self.fade
-    for i = 0, f.h - 1 do
-        local t = (i + 0.5) / f.h
+    local fade = self.fade
+    for i = 0, fade.h - 1 do
+        local t = (i + 0.5) / fade.h
         local alpha = (0x20 + (0xD0 - 0x20) * t) / 255
-        local y = self.at_top and f.y + f.h - 1 - i or f.y + i
-        Draw.lighten(bb, f.x, y, f.w, 1, alpha)
+        local y = self.at_top and fade.y + fade.h - 1 - i or fade.y + i
+        Draw.lighten(bb, fade.x, y, fade.w, 1, alpha)
     end
-    local p = self.panel
-    Draw.fill(bb, p.x, p.y, p.w, p.h, Theme.WHITE)
-    for _index, l in ipairs(self.lines) do
-        Draw.fill(bb, l.x, l.y, l.w, l.h, Theme.BLACK)
+    local panel = self.panel
+    Draw.fill(bb, panel.x, panel.y, panel.w, panel.h, Theme.WHITE)
+    for _index, line in ipairs(self.lines) do
+        Draw.fill(bb, line.x, line.y, line.w, line.h, Theme.BLACK)
     end
-    local e = self.exit_line
-    Draw.fill(bb, e.x, e.y, e.w, e.h, Theme.BLACK)
+    local exit_line = self.exit_line
+    Draw.fill(bb, exit_line.x, exit_line.y, exit_line.w, exit_line.h, Theme.BLACK)
     self:paintHeader(bb)
     local body = self.body
-    local c = self.content
-    if c then
+    local content = self.content
+    if content then
         local top = self.pad_v - self.scroll.offset
         local src_y = math.max(0, -top)
         local dst_y = body.y + math.max(0, top)
-        local h = math.min(c:getHeight() - src_y, body.y + body.h - dst_y)
+        local h = math.min(content:getHeight() - src_y, body.y + body.h - dst_y)
         if h > 0 then
-            Draw.blitFrom(bb, c, body.x + self.pad_h, dst_y, 0, src_y, c:getWidth(), h)
+            Draw.blitFrom(bb, content, body.x + self.pad_h, dst_y, 0, src_y, content:getWidth(), h)
         end
     end
     self.scroll:paintBar(bb, body)
@@ -429,18 +447,18 @@ function DictPanel:setHasNote(has)
     self:redraw(self.header)
 end
 
-function DictPanel:onButton(b)
-    local a = b.action
-    if a == "exit" and not self.mode then
+function DictPanel:onButton(button)
+    local action = button.action
+    if action == "exit" and not self.mode then
         self:onClose()
-    elseif a == "font_done" then
+    elseif action == "font_done" then
         self:setFontMode(false)
-    elseif a == "font_minus" then
+    elseif action == "font_minus" then
         self:setFont(self.font_pt - 1)
-    elseif a == "font_plus" then
+    elseif action == "font_plus" then
         self:setFont(self.font_pt + 1)
     else
-        self.on_action(a, b)
+        self.on_action(action, button)
     end
 end
 

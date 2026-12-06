@@ -35,12 +35,12 @@ local CommonDialog = CheckDialog:extend {
     on_choose = nil,
 }
 
-function CommonDialog:layout(sw, sh)
-    local landscape = sw > sh
+function CommonDialog:layout(screen_w, screen_h)
+    local landscape = screen_w > screen_h
     local margin = landscape and dp(44) or dp(59)
     local border = dp(4.32)
     self.border = border
-    local w = sw - 2 * margin
+    local w = screen_w - 2 * margin
     local close = Icons.size("close")
     local y = dp(18)
     self.close_rel = Geom:new { x = w - dp(13) - close.w, y = y, w = close.w, h = close.h }
@@ -61,21 +61,21 @@ function CommonDialog:layout(sw, sh)
     self.row = ButtonRow.new { w = w, border = border, y = y, labels = self.buttons, qml = true }
     self.cells = self.row.cells
     y = y + self.row.h + border
-    self.dialog = Geom:new { x = margin, y = math.floor((sh - y) / 2), w = w, h = y }
+    self.dialog = Geom:new { x = margin, y = math.floor((screen_h - y) / 2), w = w, h = y }
 end
 
 function CommonDialog:paintTo(bb)
     self:paintFade(bb)
-    local d = self.dialog
+    local dialog = self.dialog
     local border = self.border
-    Draw.dialogFrame(bb, d, border)
+    Draw.dialogFrame(bb, dialog, border)
     Draw.text(bb, self.title or "", Theme.face("body", true), self:abs(self.title_rel), "left")
     self:paintClose(bb)
-    Draw.fill(bb, d.x + dp(19), d.y + self.line_y, d.w - 2 * dp(19), 1, Theme.BLACK)
+    Draw.fill(bb, dialog.x + dp(19), dialog.y + self.line_y, dialog.w - 2 * dp(19), 1, Theme.BLACK)
     local m = self:abs(self.message_rel)
     local mh = self.message:getSize().h
     self.message:paintTo(bb, m.x, m.y + math.floor((m.h - mh) / 2))
-    self.row:paint(bb, d, self.pressed)
+    self.row:paint(bb, dialog, self.pressed)
 end
 
 function CommonDialog:freeContent()

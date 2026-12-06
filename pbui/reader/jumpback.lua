@@ -104,13 +104,14 @@ end
 local function layout(text)
     local h = dp(46)
     local face = Theme.face("body_large")
-    local iw = Icons.size("up_folder", dp(24)).w
-    local tw = Draw.textWidth(text, face)
+    local icon_w = Icons.size("up_folder", dp(24)).w
+    local text_w = Draw.textWidth(text, face)
     local y = Screen:getHeight() - dp(5.87) - h
     -- As back_link_container: the icon and the number, dp(15) to spare
-    local back = Geom:new { x = dp(5.87), y = y, w = math.floor(iw + tw + dp(15) + 0.5), h = h }
+    local back =
+        Geom:new { x = dp(5.87), y = y, w = math.floor(icon_w + text_w + dp(15) + 0.5), h = h }
     local close = Geom:new { x = back.x + back.w + dp(5.87), y = y, w = h, h = h }
-    return { back = back, close = close, text = text, face = face, icon_w = iw }
+    return { back = back, close = close, text = text, face = face, icon_w = icon_w }
 end
 
 function JumpBack.paint(ui, bb)
@@ -126,59 +127,75 @@ function JumpBack.paint(ui, bb)
         state.label_for, state.label = page, JumpBack.label(ui, page)
     end
     -- Laid out again only for a new label, or the screen turned
-    local l = state.layout
-    if not (l and l.text == state.label and l.screen_h == Screen:getHeight()) then
-        l = layout(state.label)
-        l.screen_h = Screen:getHeight()
-        state.layout = l
+    local placement = state.layout
+    if
+        not (
+            placement
+            and placement.text == state.label
+            and placement.screen_h == Screen:getHeight()
+        )
+    then
+        placement = layout(state.label)
+        placement.screen_h = Screen:getHeight()
+        state.layout = placement
     end
     -- BackFromLink.qml's border_width, in pixels
     local thin = 3
-    for _index, r in ipairs { l.back, l.close } do
+    for _index, r in ipairs { placement.back, placement.close } do
         Draw.lighten(bb, r.x, r.y, r.w, r.h, 0.6)
     end
     -- ↶ and the page, then the borders over them (the theme's icon may be taller than the
     -- button, with a background of its own)
-    local b, c = l.back, l.close
+    local back_rect, close_rect = placement.back, placement.close
     local wide = state.pressed == "back" and 2 * thin or thin
     Draw.iconClipped(
         bb,
         "up_folder",
-        Geom:new { x = b.x + dp(4), y = b.y + thin, w = l.icon_w, h = b.h - 2 * thin }
+        Geom:new {
+            x = back_rect.x + dp(4),
+            y = back_rect.y + thin,
+            w = placement.icon_w,
+            h = back_rect.h - 2 * thin,
+        }
     )
     Draw.text(
         bb,
-        l.text,
-        l.face,
+        placement.text,
+        placement.face,
         Geom:new {
-            x = b.x + dp(4) + l.icon_w + dp(4),
-            y = b.y + thin,
-            w = b.w - (dp(4) + l.icon_w + dp(4)) - thin,
-            h = b.h - 2 * thin,
+            x = back_rect.x + dp(4) + placement.icon_w + dp(4),
+            y = back_rect.y + thin,
+            w = back_rect.w - (dp(4) + placement.icon_w + dp(4)) - thin,
+            h = back_rect.h - 2 * thin,
         },
         "left"
     )
     Draw.iconClipped(
         bb,
         state.pressed == "close" and "close_inv" or "close",
-        Geom:new { x = c.x + thin, y = c.y + thin, w = c.w - 2 * thin, h = c.h - 2 * thin }
+        Geom:new {
+            x = close_rect.x + thin,
+            y = close_rect.y + thin,
+            w = close_rect.w - 2 * thin,
+            h = close_rect.h - 2 * thin,
+        }
     )
-    bb:paintBorder(b.x, b.y, b.w, b.h, wide, Theme.BLACK)
-    bb:paintBorder(c.x, c.y, c.w, c.h, thin, Theme.BLACK)
+    bb:paintBorder(back_rect.x, back_rect.y, back_rect.w, back_rect.h, wide, Theme.BLACK)
+    bb:paintBorder(close_rect.x, close_rect.y, close_rect.w, close_rect.h, thin, Theme.BLACK)
 end
 
 --- A tap: on ↶ or × (true), or elsewhere (false, for the rest of the reader)
 function JumpBack.onTap(ui, ges)
     local state = ui.pbui.state.jumpback
-    local l = state and state.layout
-    if not l then return false end
-    local which = ges.pos:intersectWith(l.back) and "back"
-        or ges.pos:intersectWith(l.close) and "close"
+    local placement = state and state.layout
+    if not placement then return false end
+    local which = ges.pos:intersectWith(placement.back) and "back"
+        or ges.pos:intersectWith(placement.close) and "close"
     if not which then return false end
     local dialog = ui.view.dialog
     state.pressed = which
     UIManager:setDirty(dialog, function()
-        return "fast", l.back:combine(l.close)
+        return "fast", placement.back:combine(placement.close)
     end)
     UIManager:forceRePaint()
     UIManager:scheduleIn(0.1, function()
@@ -190,7 +207,7 @@ function JumpBack.onTap(ui, ges)
         else
             JumpBack.forget(ui, true)
         end
-        UIManager:setDirty(dialog, "ui", l.back:combine(l.close))
+        UIManager:setDirty(dialog, "ui", placement.back:combine(placement.close))
     end)
     return true
 end
@@ -207,14 +224,19 @@ function JumpBack.onPageUpdate(ui, page)
     else
         state.streak = { count = 1, from = state.location, from_page = state.page }
     end
-    local s = state.streak
-    if s.count >= JumpBack.QUICK_TURNS and not s.added and s.from and s.from_page ~= page then
+    local streak = state.streak
+    if
+        streak.count >= JumpBack.QUICK_TURNS
+        and not streak.added
+        and streak.from
+        and streak.from_page ~= page
+    then
         local stack = ui.link.location_stack
         local top = stack and stack[#stack]
-        if not (top and locationPage(ui, top) == s.from_page) then
-            ui.link:addCurrentLocationToStack(s.from)
+        if not (top and locationPage(ui, top) == streak.from_page) then
+            ui.link:addCurrentLocationToStack(streak.from)
         end
-        s.added = true
+        streak.added = true
     end
     state.last = now
     state.page = page

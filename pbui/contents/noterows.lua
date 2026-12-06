@@ -76,9 +76,9 @@ function Text.paintPicture(_list, _bb, _row, _x0, y)
 end
 
 function Text.height(list, row)
-    local m = list.m
-    local w = m.col_r - m.type_x
-    local h = m.header_h
+    local metrics = list.m
+    local w = metrics.col_r - metrics.type_x
+    local h = metrics.header_h
     local layout = row.layout
     if not row.text_box then
         row.text_box = TextBoxWidget:new {
@@ -104,20 +104,20 @@ function Text.height(list, row)
     return h + dp(5.5) * 2
 end
 
-function Text.paint(list, bb, row, x0, ry)
-    local m = list.m
-    local y = ry + m.header_h
-    row.text_box:paintTo(bb, x0 + m.type_x, y)
+function Text.paint(list, bb, row, body_x, row_y)
+    local metrics = list.m
+    local y = row_y + metrics.header_h
+    row.text_box:paintTo(bb, body_x + metrics.type_x, y)
     y = y + row.text_box:getSize().h
-    y = row.layout.paintPicture(list, bb, row, x0, y)
+    y = row.layout.paintPicture(list, bb, row, body_x, y)
     if row.note_box then
         local pointer = Icons.widget("note_comment_pointer")
-        local ph = pointer and pointer:getSize().h or 0
-        y = y + dp(5.5) + ph
+        local pointer_h = pointer and pointer:getSize().h or 0
+        y = y + dp(5.5) + pointer_h
         local box = Geom:new {
-            x = x0 + m.type_x,
+            x = body_x + metrics.type_x,
             y = y,
-            w = m.col_r - m.type_x,
+            w = metrics.col_r - metrics.type_x,
             h = row.note_box:getSize().h + dp(22),
         }
         -- Rounded unless it starts above the screen: the C corners take unsigned
@@ -129,9 +129,9 @@ function Text.paint(list, bb, row, x0, ry)
             box.h,
             Theme.line,
             Theme.BLACK,
-            box.y >= 0 and math.floor(ph / 2) or 0
+            box.y >= 0 and math.floor(pointer_h / 2) or 0
         )
-        if pointer then pointer:paintTo(bb, box.x + dp(16), box.y - ph + Theme.line) end
+        if pointer then pointer:paintTo(bb, box.x + dp(16), box.y - pointer_h + Theme.line) end
         row.note_box:paintTo(bb, box.x + fd(22.5), box.y + dp(10))
     end
 end
@@ -158,13 +158,13 @@ local function crop(list, row, w)
     local path = SnapNote.cropPath(row.item)
     local image = path and RenderImage:renderImageFile(path)
     if not image then return end
-    local iw, ih = image:getWidth(), image:getHeight()
-    local scale = math.min(1, (w - 1) / iw, (list.body.h / 2) / ih)
+    local image_w, image_h = image:getWidth(), image:getHeight()
+    local scale = math.min(1, (w - 1) / image_w, (list.body.h / 2) / image_h)
     if scale < 1 then
         image = RenderImage:scaleBlitBuffer(
             image,
-            math.max(1, math.floor(iw * scale)),
-            math.max(1, math.floor(ih * scale)),
+            math.max(1, math.floor(image_w * scale)),
+            math.max(1, math.floor(image_h * scale)),
             true
         )
     end
@@ -210,46 +210,46 @@ end
 
 -- The text around the word, wrapped, into a buffer of its own with the word inverted (not
 -- on the screen's: draw.lua, "Two device pitfalls", 2)
-local function renderContext(list, c, w)
+local function renderContext(list, context, w)
     -- Spaced as saved now, for notes saved before
-    c = DictNote.context(c.before, c.word, c.after)
-    local before, word = c.before, c.word
-    local tb = TextBoxWidget:new {
-        text = before .. word .. c.after,
+    context = DictNote.context(context.before, context.word, context.after)
+    local before, word = context.before, context.word
+    local text_box = TextBoxWidget:new {
+        text = before .. word .. context.after,
         face = Theme.facePoints(list:mainPt()),
         width = w,
     }
-    local h = tb:getSize().h
+    local h = text_box:getSize().h
     local bb = Draw.buffer(w, h, Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
-    tb:paintTo(bb, 0, 0)
+    text_box:paintTo(bb, 0, 0)
     local word_chars = util.splitToChars(word)
     local first = #util.splitToChars(before) + 1
     local last = first + #word_chars -- the character after it
-    local lh = tb.line_height_px
+    local line_h = text_box.line_height_px
     -- Character by character, so a word broken over two lines is inverted on both
     for i = first, last - 1 do
-        local x1, y1 = tb:_getXYForCharPos(i)
-        local x2, y2 = tb:_getXYForCharPos(i + 1)
+        local x1, y1 = text_box:_getXYForCharPos(i)
+        local x2, y2 = text_box:_getXYForCharPos(i + 1)
         if y2 ~= y1 or x2 <= x1 then
-            x2 = x1 + Draw.textWidth(word_chars[i - first + 1] or "", tb.face)
+            x2 = x1 + Draw.textWidth(word_chars[i - first + 1] or "", text_box.face)
         end
-        bb:invertRect(x1, y1, math.max(0, math.min(w, x2) - x1), lh)
+        bb:invertRect(x1, y1, math.max(0, math.min(w, x2) - x1), line_h)
     end
-    tb:free()
+    text_box:free()
     return bb
 end
 
 function Dict.height(list, row)
-    local m = list.m
-    local d = row.item.pbui_dict
-    local _type_x, text_x = dictColumns(m)
-    local w = m.col_r - text_x
-    local h = m.header_h
+    local metrics = list.m
+    local dict_entry = row.item.pbui_dict
+    local _type_x, text_x = dictColumns(metrics)
+    local w = metrics.col_r - text_x
+    local h = metrics.header_h
     if not row.sense_boxes then
         row.sense_boxes = {}
-        for _index, s in ipairs(d.senses or {}) do
-            local text = s.pos and (s.pos .. "\n" .. s.text) or s.text
+        for _index, sense in ipairs(dict_entry.senses or {}) do
+            local text = sense.pos and (sense.pos .. "\n" .. sense.text) or sense.text
             table.insert(
                 row.sense_boxes,
                 TextBoxWidget:new { text = text, face = Theme.facePoints(list:mainPt()), width = w }
@@ -259,37 +259,53 @@ function Dict.height(list, row)
     for _index, b in ipairs(row.sense_boxes) do
         h = h + b:getSize().h + 2 * dp(10)
     end
-    if d.context then
-        if not row.context_bb then row.context_bb = renderContext(list, d.context, w) end
+    if dict_entry.context then
+        if not row.context_bb then row.context_bb = renderContext(list, dict_entry.context, w) end
         h = h + Theme.line + row.context_bb:getHeight() + 2 * dp(10)
     end
     return h
 end
 
-function Dict.paint(list, bb, row, x0, ry)
-    local m = list.m
-    local icon_x, text_x = dictColumns(m)
-    local y = ry + m.header_h
+function Dict.paint(list, bb, row, body_x, row_y)
+    local metrics = list.m
+    local icon_x, text_x = dictColumns(metrics)
+    local y = row_y + metrics.header_h
     for _index, box in ipairs(row.sense_boxes) do
         y = y + dp(10)
         Draw.icon(
             bb,
             "note_dictionary",
-            Geom:new { x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w }
+            Geom:new { x = body_x + icon_x, y = y, w = metrics.icon_w, h = metrics.icon_w }
         )
-        box:paintTo(bb, x0 + text_x, y)
+        box:paintTo(bb, body_x + text_x, y)
         y = y + box:getSize().h + dp(10)
     end
-    local cb = row.context_bb
-    if not cb then return end
-    Draw.fill(bb, x0 + m.type_x - dp(5), y, m.col_r - m.type_x + dp(5), Theme.line, Theme.BLACK)
+    local context_bb = row.context_bb
+    if not context_bb then return end
+    Draw.fill(
+        bb,
+        body_x + metrics.type_x - dp(5),
+        y,
+        metrics.col_r - metrics.type_x + dp(5),
+        Theme.line,
+        Theme.BLACK
+    )
     y = y + Theme.line + dp(10)
     Draw.icon(
         bb,
         "note_context_quote",
-        Geom:new { x = x0 + icon_x, y = y, w = m.icon_w, h = m.icon_w }
+        Geom:new { x = body_x + icon_x, y = y, w = metrics.icon_w, h = metrics.icon_w }
     )
-    Draw.blitFrom(bb, cb, x0 + text_x, y, 0, 0, cb:getWidth(), cb:getHeight())
+    Draw.blitFrom(
+        bb,
+        context_bb,
+        body_x + text_x,
+        y,
+        0,
+        0,
+        context_bb:getWidth(),
+        context_bb:getHeight()
+    )
 end
 
 function Dict.free(row)

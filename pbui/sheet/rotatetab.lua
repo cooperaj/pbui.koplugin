@@ -64,16 +64,20 @@ function RotateTab:layout(body)
     -- Auto at the right: its name, then the switch
     self.auto_rect = nil
     if self.auto then
-        local sw = Icons.size("switch_on", 0)
+        local switch_size = Icons.size("switch_on", 0)
         self.auto_text = _("Auto")
-        local tw = Draw.textWidth(self.auto_text, Theme.face("body"))
-        local cy = body.y + math.floor(body.h / 2)
-        self.switch_rect =
-            Geom:new { x = right - sw.w, y = cy - math.floor(sw.h / 2), w = sw.w, h = sw.h }
+        local text_w = Draw.textWidth(self.auto_text, Theme.face("body"))
+        local center_y = body.y + math.floor(body.h / 2)
+        self.switch_rect = Geom:new {
+            x = right - switch_size.w,
+            y = center_y - math.floor(switch_size.h / 2),
+            w = switch_size.w,
+            h = switch_size.h,
+        }
         self.auto_text_rect = Geom:new {
-            x = self.switch_rect.x - math.floor(dp(17) / 2) - tw,
+            x = self.switch_rect.x - math.floor(dp(17) / 2) - text_w,
             y = body.y,
-            w = tw,
+            w = text_w,
             h = body.h,
         }
         self.auto_rect = Geom:new {
@@ -89,11 +93,11 @@ function RotateTab:layout(body)
     local gap = math.max(0, math.floor((right - edge - 4 * size.w) / 3))
     local y = body.y + math.floor((body.h - size.h) / 2)
     self.tiles = {}
-    for n = 0, 3 do
-        self.tiles[n + 1] = {
-            icon = n,
-            mode = TILE_MODES[n],
-            rect = Geom:new { x = edge + n * (size.w + gap), y = y, w = size.w, h = size.h },
+    for turn = 0, 3 do
+        self.tiles[turn + 1] = {
+            icon = turn,
+            mode = TILE_MODES[turn],
+            rect = Geom:new { x = edge + turn * (size.w + gap), y = y, w = size.w, h = size.h },
         }
     end
     self:layoutTargets()
@@ -104,20 +108,20 @@ end
 -- A tile shows chosen (self.chosen) while pressed.
 function RotateTab:layoutTargets()
     self.targets = {}
-    for _i, t in ipairs(self.tiles) do
+    for _i, tile in ipairs(self.tiles) do
         table.insert(self.targets, {
-            id = t.mode,
+            id = tile.mode,
             field = "chosen",
             rect = self.body,
-            hit = t.rect,
+            hit = tile.rect,
             enabled = function()
-                return t.mode ~= Options.rotation() or (self.auto and Options.autoRotation())
+                return tile.mode ~= Options.rotation() or (self.auto and Options.autoRotation())
             end,
             action = function()
                 -- The tile first, then the screen turns
                 local auto = self.auto and Options.autoRotation()
                 if auto then Options.setAutoRotation(self.ui, false) end
-                Options.setRotation(self.ui, t.mode)
+                Options.setRotation(self.ui, tile.mode)
                 self.sheet:redraw()
             end,
         })

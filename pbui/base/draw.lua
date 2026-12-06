@@ -119,9 +119,9 @@ local scratch
 function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
     -- Fast where KOReader's own would be per pixel (fastblit.lua), the same bytes as below
     if FastBlit.copy(dst, src, dest_x, dest_y, offs_x, offs_y, w, h) then return end
-    local di, si = dst:getInverse(), src:getInverse()
+    local dst_inverse, src_inverse = dst:getInverse(), src:getInverse()
     -- KOReader's own when the flags match, or when it has better than per pixel for the pair
-    if di == si or not FastBlit.generic(dst, src) then
+    if dst_inverse == src_inverse or not FastBlit.generic(dst, src) then
         return dst:blitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h)
     end
     src:setInverse(0)
@@ -130,7 +130,7 @@ function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
         w = math.min(w or src:getWidth(), src:getWidth() - offs_x)
         h = math.min(h or src:getHeight(), src:getHeight() - offs_y)
         if w <= 0 or h <= 0 then
-            src:setInverse(si)
+            src:setInverse(src_inverse)
             return
         end
         if
@@ -145,13 +145,13 @@ function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
             scratch = Blitbuffer.new(w, h, dst:getType())
         end
         scratch:blitFrom(src, 0, 0, offs_x, offs_y, w, h)
-        src:setInverse(si)
+        src:setInverse(src_inverse)
         src, offs_x, offs_y = scratch, 0, 0
     end
     dst:setInverse(0)
     dst:invertblitFrom(src, dest_x, dest_y, offs_x, offs_y, w, h)
-    dst:setInverse(di)
-    if src ~= scratch then src:setInverse(si) end
+    dst:setInverse(dst_inverse)
+    if src ~= scratch then src:setInverse(src_inverse) end
 end
 
 --- bb:lightenRect on a flagged buffer, by KOReader's unflagged path: lightening what shows is
@@ -241,12 +241,12 @@ function Draw.iconInvertedCircle(bb, name, rect)
     local icon = Icons.widget(name)
     if icon then paintCentred(icon, tmp, 0, 0, w, h) end
     tmp:invertRect(0, 0, w, h)
-    local r = math.min(w, h) / 2
-    local cy = h / 2
+    local radius = math.min(w, h) / 2
+    local center_y = h / 2
     for y = 0, h - 1 do
-        local dy = y + 0.5 - cy
-        if math.abs(dy) < r then
-            local half = math.floor(math.sqrt(r * r - dy * dy) + 0.5)
+        local dy = y + 0.5 - center_y
+        if math.abs(dy) < radius then
+            local half = math.floor(math.sqrt(radius * radius - dy * dy) + 0.5)
             local x0 = math.floor(w / 2 - half)
             if half > 0 then Draw.blitFrom(bb, tmp, rect.x + x0, rect.y + y, x0, y, 2 * half, 1) end
         end
@@ -258,16 +258,17 @@ end
 --- Draws a line of text in rect, centred vertically, and horizontally unless align is
 --- "left" or "right". Cut short with an ellipsis if it's wider than rect. Returns its size.
 function Draw.text(bb, text, face, rect, align, color)
-    local tw = TextWidget:new { text = text, face = face, max_width = rect.w, fgcolor = color }
-    local size = tw:getSize()
+    local text_widget =
+        TextWidget:new { text = text, face = face, max_width = rect.w, fgcolor = color }
+    local size = text_widget:getSize()
     local x = rect.x + math.floor((rect.w - size.w) / 2)
     if align == "left" then
         x = rect.x
     elseif align == "right" then
         x = rect.x + rect.w - size.w
     end
-    tw:paintTo(bb, x, rect.y + math.floor((rect.h - size.h) / 2))
-    tw:free()
+    text_widget:paintTo(bb, x, rect.y + math.floor((rect.h - size.h) / 2))
+    text_widget:free()
     return size
 end
 
@@ -284,12 +285,12 @@ end
 --- would go pixel by pixel (between RGB buffers, say: about a quarter of a second a page)
 --- it's done a row at a time.
 function Draw.copyRaw(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
-    local di, si = dst:getInverse(), src:getInverse()
+    local dst_inverse, src_inverse = dst:getInverse(), src:getInverse()
     dst:setInverse(0)
     src:setInverse(0)
     Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
-    dst:setInverse(di)
-    src:setInverse(si)
+    dst:setInverse(dst_inverse)
+    src:setInverse(src_inverse)
 end
 
 --- A pixel, if it's on bb. Blitbuffer's setPixel doesn't check: on the device the screen's
@@ -325,20 +326,20 @@ end
 
 --- bb:paintCircle(cx, cy, r, color, w): a circle of radius r, w wide in from its edge
 --- (filled if w is nil), the same pixels as KOReader's.
-function Draw.circle(bb, cx, cy, r, color, w)
+function Draw.circle(bb, center_x, center_y, radius, color, w)
     color = color or Blitbuffer.COLOR_BLACK
-    if r == 0 then return end
-    if w == nil or w > r then w = r end
+    if radius == 0 then return end
+    if w == nil or w > radius then w = radius end
     -- The outer circle, and the inner one the filling stops at
-    local x, y, delta = 0, r, 5 / 4 - r
-    local r2 = r - w
-    local x2, y2, delta2 = 0, r2, 5 / 4 - r2
+    local x, y, delta = 0, radius, 5 / 4 - radius
+    local inner_radius = radius - w
+    local x2, y2, delta2 = 0, inner_radius, 5 / 4 - inner_radius
     -- The two axles
-    local n = r - r2
-    run(bb, cx, cy + r2 + 1, 1, n, color)
-    run(bb, cx, cy - r, 1, n, color)
-    run(bb, cx + r2 + 1, cy, n, 1, color)
-    run(bb, cx - r, cy, n, 1, color)
+    local thickness = radius - inner_radius
+    run(bb, center_x, center_y + inner_radius + 1, 1, thickness, color)
+    run(bb, center_x, center_y - radius, 1, thickness, color)
+    run(bb, center_x + inner_radius + 1, center_y, thickness, 1, color)
+    run(bb, center_x - radius, center_y, thickness, 1, color)
     while x < y do
         x = x + 1
         if delta > 0 then
@@ -360,32 +361,32 @@ function Draw.circle(bb, cx, cy, r, color, w)
             end
         end
         -- KOReader's eight pixels for each of y down to y2 + 1, as eight runs
-        n = y - y2
-        if n > 0 then
-            run(bb, cx + x, cy + y2 + 1, 1, n, color)
-            run(bb, cx + y2 + 1, cy + x, n, 1, color)
-            run(bb, cx + y2 + 1, cy - x, n, 1, color)
-            run(bb, cx + x, cy - y, 1, n, color)
-            run(bb, cx - x, cy - y, 1, n, color)
-            run(bb, cx - y, cy - x, n, 1, color)
-            run(bb, cx - y, cy + x, n, 1, color)
-            run(bb, cx - x, cy + y2 + 1, 1, n, color)
+        thickness = y - y2
+        if thickness > 0 then
+            run(bb, center_x + x, center_y + y2 + 1, 1, thickness, color)
+            run(bb, center_x + y2 + 1, center_y + x, thickness, 1, color)
+            run(bb, center_x + y2 + 1, center_y - x, thickness, 1, color)
+            run(bb, center_x + x, center_y - y, 1, thickness, color)
+            run(bb, center_x - x, center_y - y, 1, thickness, color)
+            run(bb, center_x - y, center_y - x, thickness, 1, color)
+            run(bb, center_x - y, center_y + x, thickness, 1, color)
+            run(bb, center_x - x, center_y + y2 + 1, 1, thickness, color)
         end
     end
-    if r == w then run(bb, cx, cy, 1, 1, color) end
+    if radius == w then run(bb, center_x, center_y, 1, 1, color) end
 end
 
 -- KOReader's paintRoundedCorner: the four corners of the w x h rect at off_x, off_y,
 -- radius r, bw wide in from the edge
-local function roundedCorners(bb, off_x, off_y, w, h, bw, r, color)
-    if 2 * r > h or 2 * r > w or r == 0 then return end
-    r = math.min(r, h, w)
-    if bw > r then bw = r end
-    local x, y, delta = 0, r, 5 / 4 - r
-    local r2 = r - bw
-    local x2, y2, delta2 = 0, r2, 5 / 4 - r2
-    local right, bottom = w - r + off_x - 1, h - r + off_y - 1
-    local left, top = r + off_x, r + off_y
+local function roundedCorners(bb, off_x, off_y, w, h, border_w, radius, color)
+    if 2 * radius > h or 2 * radius > w or radius == 0 then return end
+    radius = math.min(radius, h, w)
+    if border_w > radius then border_w = radius end
+    local x, y, delta = 0, radius, 5 / 4 - radius
+    local inner_radius = radius - border_w
+    local x2, y2, delta2 = 0, inner_radius, 5 / 4 - inner_radius
+    local right, bottom = w - radius + off_x - 1, h - radius + off_y - 1
+    local left, top = radius + off_x, radius + off_y
     while x < y do
         x = x + 1
         if delta > 0 then
@@ -406,33 +407,33 @@ local function roundedCorners(bb, off_x, off_y, w, h, bw, r, color)
                 delta2 = delta2 + 2 * x2 + 1
             end
         end
-        local n = y - y2
-        if n > 0 then
-            run(bb, right + x, bottom + y2 + 1, 1, n, color)
-            run(bb, right + y2 + 1, bottom + x, n, 1, color)
-            run(bb, right + y2 + 1, top - x, n, 1, color)
-            run(bb, right + x, top - y, 1, n, color)
-            run(bb, left - x, top - y, 1, n, color)
-            run(bb, left - y, top - x, n, 1, color)
-            run(bb, left - y, bottom + x, n, 1, color)
-            run(bb, left - x, bottom + y2 + 1, 1, n, color)
+        local thickness = y - y2
+        if thickness > 0 then
+            run(bb, right + x, bottom + y2 + 1, 1, thickness, color)
+            run(bb, right + y2 + 1, bottom + x, thickness, 1, color)
+            run(bb, right + y2 + 1, top - x, thickness, 1, color)
+            run(bb, right + x, top - y, 1, thickness, color)
+            run(bb, left - x, top - y, 1, thickness, color)
+            run(bb, left - y, top - x, thickness, 1, color)
+            run(bb, left - y, bottom + x, thickness, 1, color)
+            run(bb, left - x, bottom + y2 + 1, 1, thickness, color)
         end
     end
 end
 
 --- bb:paintRoundedRect(x, y, w, h, color, r): a filled rect with corners of radius r, the
 --- same pixels as KOReader's (in a colour too, where KOReader's would be grey).
-function Draw.roundedRect(bb, x, y, w, h, color, r)
+function Draw.roundedRect(bb, x, y, w, h, color, radius)
     color = color or Blitbuffer.COLOR_BLACK
     x, y, w, h = math.ceil(x), math.ceil(y), math.ceil(w), math.ceil(h)
-    if not r or r == 0 then return run(bb, x, y, w, h, color) end
-    if h < 2 * r then r = math.floor(h / 2) end
-    if w < 2 * r then r = math.floor(w / 2) end
-    roundedCorners(bb, x, y, w, h, r, r, color)
+    if not radius or radius == 0 then return run(bb, x, y, w, h, color) end
+    if h < 2 * radius then radius = math.floor(h / 2) end
+    if w < 2 * radius then radius = math.floor(w / 2) end
+    roundedCorners(bb, x, y, w, h, radius, radius, color)
     -- KOReader's border r wide and its middle: a cross
-    run(bb, x + r, y, w - 2 * r, h, color)
-    run(bb, x, y + r, r, h - 2 * r, color)
-    run(bb, x + w - r, y + r, r, h - 2 * r, color)
+    run(bb, x + radius, y, w - 2 * radius, h, color)
+    run(bb, x, y + radius, radius, h - 2 * radius, color)
+    run(bb, x + w - radius, y + radius, radius, h - 2 * radius, color)
 end
 
 --- The firmware dialogs' frame: a black rounded rect, and inside it, border in, a white
@@ -456,12 +457,12 @@ end
 --- rect, and if ringed, a black ring around it.
 function Draw.swatch(bb, rect, color, ringed)
     local dp = Theme.dp
-    local cx, cy = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
+    local center_x, center_y = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
     if ringed then
-        Draw.circle(bb, cx, cy, dp(22.13), Theme.BLACK)
-        Draw.circle(bb, cx, cy, dp(22.13) - math.max(1, dp(1.6)), Theme.WHITE)
+        Draw.circle(bb, center_x, center_y, dp(22.13), Theme.BLACK)
+        Draw.circle(bb, center_x, center_y, dp(22.13) - math.max(1, dp(1.6)), Theme.WHITE)
     end
-    Draw.circle(bb, cx, cy, dp(18.13), color)
+    Draw.circle(bb, center_x, center_y, dp(18.13), color)
 end
 
 -- Rounded corners as the firmware draws them, by radius: for each row of a corner's square,
@@ -470,21 +471,21 @@ end
 -- r, inside if nearer. Worked out once a radius, over a square r + 1 wide (PageButtons' own);
 -- the boxes' corners use its first r rows and columns.
 local corner_spans = {}
-local function cornerSpans(r)
-    local rows = corner_spans[r]
+local function cornerSpans(radius)
+    local rows = corner_spans[radius]
     if rows then return rows end
     rows = {}
-    for dy = 0, r do
+    for dy = 0, radius do
         -- Nearer the centre as dx grows, so each test holds from some column on
-        local outline, inside = r + 1, r + 1
-        for dx = r, 0, -1 do
-            local dist = math.sqrt((r - dx) ^ 2 + (r - dy) ^ 2)
-            if dist <= r + 0.5 then outline = dx end
-            if dist <= r - 0.5 then inside = dx end
+        local outline, inside = radius + 1, radius + 1
+        for dx = radius, 0, -1 do
+            local dist = math.sqrt((radius - dx) ^ 2 + (radius - dy) ^ 2)
+            if dist <= radius + 0.5 then outline = dx end
+            if dist <= radius - 0.5 then inside = dx end
         end
         rows[dy] = { outline, inside }
     end
-    corner_spans[r] = rows
+    corner_spans[radius] = rows
     return rows
 end
 
@@ -497,33 +498,33 @@ end
 --- arc's outside to its left (or right, if right) and top (or bottom, if bottom). The
 --- outline in color, the inside in fill and the outside in outside, each only if given.
 --- In spans through Draw.fill, so clipped (pitfall 1 above) and right in night mode.
-function Draw.corner(bb, x, y, r, n, right, bottom, color, fill, outside)
-    local rows = cornerSpans(r)
-    for dy = 0, n - 1 do
+function Draw.corner(bb, x, y, radius, size, right, bottom, color, fill, outside)
+    local rows = cornerSpans(radius)
+    for dy = 0, size - 1 do
         local row = rows[dy]
-        local outline, inside = math.min(row[1], n), math.min(row[2], n)
-        local py = bottom and y + n - 1 - dy or y + dy
-        cornerSpan(bb, x, py, n, right, 0, outline, outside)
-        cornerSpan(bb, x, py, n, right, outline, inside, color)
-        cornerSpan(bb, x, py, n, right, inside, n, fill)
+        local outline, inside = math.min(row[1], size), math.min(row[2], size)
+        local py = bottom and y + size - 1 - dy or y + dy
+        cornerSpan(bb, x, py, size, right, 0, outline, outside)
+        cornerSpan(bb, x, py, size, right, outline, inside, color)
+        cornerSpan(bb, x, py, size, right, inside, size, fill)
     end
 end
 
 --- A box open at the bottom, its top corners rounded with radius r, as the firmware's
 --- buttons along the bottom of a list are drawn (they run off the screen): filled with
 --- fill, if given, then a 1 px outline in color.
-function Draw.topRoundedBox(bb, rect, r, color, fill)
+function Draw.topRoundedBox(bb, rect, radius, color, fill)
     local x, y, w, h = rect.x, rect.y, rect.w, rect.h
     if fill then
         -- Everything but the corners' squares, which are filled inside the curve below
-        Draw.fill(bb, x + r, y, w - 2 * r, r, fill)
-        Draw.fill(bb, x, y + r, w, h - r, fill)
+        Draw.fill(bb, x + radius, y, w - 2 * radius, radius, fill)
+        Draw.fill(bb, x, y + radius, w, h - radius, fill)
     end
-    Draw.fill(bb, x + r, y, w - 2 * r, 1, color)
-    Draw.fill(bb, x, y + r, 1, h - r, color)
-    Draw.fill(bb, x + w - 1, y + r, 1, h - r, color)
-    Draw.corner(bb, x, y, r, r, false, false, color, fill)
-    Draw.corner(bb, x + w - r, y, r, r, true, false, color, fill)
+    Draw.fill(bb, x + radius, y, w - 2 * radius, 1, color)
+    Draw.fill(bb, x, y + radius, 1, h - radius, color)
+    Draw.fill(bb, x + w - 1, y + radius, 1, h - radius, color)
+    Draw.corner(bb, x, y, radius, radius, false, false, color, fill)
+    Draw.corner(bb, x + w - radius, y, radius, radius, true, false, color, fill)
 end
 
 --- A dotted line, as the firmware's DottedSeparator draws: alternate pixels, one high.

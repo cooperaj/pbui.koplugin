@@ -46,13 +46,13 @@ end
 --- Erases what the path (points on the page as KOReader draws it) touched: plain marks at
 --- once, notes after the firmware's question
 function NoteModeErase:erase(points)
-    local hl = self.ui.highlight
+    local highlight = self.ui.highlight
     local notes = {}
-    for _index, item in ipairs(Annotations.highlightsAt(hl, points)) do
+    for _index, item in ipairs(Annotations.highlightsAt(highlight, points)) do
         if NoteKinds.hasNote(item) then
             table.insert(notes, item)
         else
-            NoteKinds.delete(hl, item)
+            NoteKinds.delete(highlight, item)
         end
     end
     UIManager:setDirty(self.ui, "ui")
@@ -72,7 +72,7 @@ function NoteModeErase:erase(points)
         text = text,
         on_yes = function()
             for _index, item in ipairs(notes) do
-                if Annotations.indexOf(hl, item) then NoteKinds.delete(hl, item) end
+                if Annotations.indexOf(highlight, item) then NoteKinds.delete(highlight, item) end
             end
             UIManager:setDirty(self.ui, "ui")
         end,

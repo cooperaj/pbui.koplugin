@@ -171,14 +171,14 @@ end
 
 -- As KOReader's bottom menu does: the settings it saves, then the margins themselves
 function Options.setMargins(ui, name)
-    local m = presetMargins(name)
-    store(ui, "pbui_margins", { name = name, values = m })
-    local c = configurable(ui)
-    c.h_page_margins = { m[1], m[3] }
-    c.t_page_margin = m[2]
-    c.b_page_margin = m[4]
-    if ui.typeset then ui.typeset.unscaled_margins = m end
-    send(ui, "SetPageMargins", m)
+    local margins = presetMargins(name)
+    store(ui, "pbui_margins", { name = name, values = margins })
+    local config = configurable(ui)
+    config.h_page_margins = { margins[1], margins[3] }
+    config.t_page_margin = margins[2]
+    config.b_page_margin = margins[4]
+    if ui.typeset then ui.typeset.unscaled_margins = margins end
+    send(ui, "SetPageMargins", margins)
 end
 
 --- The presets in effect set again for what they depend on now. Returns whether the
@@ -437,12 +437,12 @@ function Options.pageLabels(ui)
 end
 
 -- As KOReader's page map menu does
-function Options.setPageLabels(ui, on)
+function Options.setPageLabels(ui, enabled)
     if not Options.hasPageMap(ui) then return end
     local pagemap = ui.pagemap
     pagemap.page_labels_cache = nil
-    pagemap.use_page_labels = on
-    ui.doc_settings:saveSetting("pagemap_use_page_labels", on)
+    pagemap.use_page_labels = enabled
+    ui.doc_settings:saveSetting("pagemap_use_page_labels", enabled)
     UIManager:broadcastEvent(Event:new("UsePageLabelsUpdated"))
 end
 

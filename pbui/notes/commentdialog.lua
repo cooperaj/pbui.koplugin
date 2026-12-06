@@ -96,24 +96,24 @@ local CommentDialog = Overlay:extend {
 }
 
 function CommentDialog:init()
-    local st = STATES[self.state] or STATES.Create
-    self.state_def = st
+    local state_def = STATES[self.state] or STATES.Create
+    self.state_def = state_def
     -- Only shown; or edited, an existing text (DELETE in place of CANCEL)
-    self.viewing = st.view == true
+    self.viewing = state_def.view == true
     self.editing = not self.viewing and (self.text or "") ~= ""
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new { x = 0, y = 0, w = sw, h = sh }
+    local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
+    self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
     self:keys { Close = "Back" }
     local status = Options.statusBar()
-    local landscape = sw > sh
+    local landscape = screen_w > screen_h
     self.landscape = landscape
     self.border = dp(4.32)
-    self.fw = math.min(sw - dp(16), landscape and dp(669) or dp(459))
+    self.fw = math.min(screen_w - dp(16), landscape and dp(669) or dp(459))
     self.box_x = dp(25.6)
     self.show_colors = Device:hasColorScreen() and self.colors ~= nil and not self.viewing
     -- The colours' cells (ColorPalette.qml): a row of them, or 2 x 2 in landscape
-    local btn = dp(50.13)
-    self.cell_w, self.cell_h = btn + 2 * dp(10.66), btn + 2 * dp(8.53)
+    local button_size = dp(50.13)
+    self.cell_w, self.cell_h = button_size + 2 * dp(10.66), button_size + 2 * dp(8.53)
     self.more = Icons.size("more")
     self.more_gap = dp(10.66)
     if landscape then
@@ -180,7 +180,7 @@ function CommentDialog:layout()
     y = y + 1 + dp(13)
     self.box_rel = Geom:new { x = self.box_x, y = y, w = self.box_w, h = self.box_h }
     local cell_w, cell_h, more, gap = self.cell_w, self.cell_h, self.more, self.more_gap
-    local n = self.show_colors and #self.colors or 0
+    local color_count = self.show_colors and #self.colors or 0
     self.cells = nil
     if self.viewing then
         -- No colours or ···: the buttons follow the box
@@ -197,17 +197,17 @@ function CommentDialog:layout()
             w = more.w,
             h = more.h,
         }
-        if n > 0 then
-            local gx = self.fw - self.box_x - 2 * math.floor(cell_w)
-            local gy = mid - math.floor(cell_h)
+        if color_count > 0 then
+            local grid_x = self.fw - self.box_x - 2 * math.floor(cell_w)
+            local grid_y = mid - math.floor(cell_h)
             self.cells = {}
             for i, name in ipairs(self.colors) do
                 local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
                 self.cells[i] = {
                     name = name,
                     rel = Geom:new {
-                        x = gx + col * math.floor(cell_w),
-                        y = gy + row * math.floor(cell_h),
+                        x = grid_x + col * math.floor(cell_w),
+                        y = grid_y + row * math.floor(cell_h),
                         w = math.floor(cell_w),
                         h = math.floor(cell_h),
                     },
@@ -218,9 +218,9 @@ function CommentDialog:layout()
     else
         -- The colours (on colour screens) and ···, centred together on one row
         y = y + self.box_h + dp(13)
-        local row_w = n * cell_w + (n > 0 and gap or 0) + more.w
+        local row_w = color_count * cell_w + (color_count > 0 and gap or 0) + more.w
         local x0 = math.floor((self.fw - row_w) / 2)
-        if n > 0 then
+        if color_count > 0 then
             self.cells = {}
             for i, name in ipairs(self.colors) do
                 self.cells[i] = {
@@ -235,29 +235,33 @@ function CommentDialog:layout()
             end
         end
         self.more_rel = Geom:new {
-            x = math.floor(x0 + n * cell_w + (n > 0 and gap or 0)),
+            x = math.floor(x0 + color_count * cell_w + (color_count > 0 and gap or 0)),
             y = y + math.floor((cell_h - more.h) / 2),
             w = more.w,
             h = more.h,
         }
         y = y + math.floor(cell_h) + dp(13)
     end
-    local bw = self.fw - 2 * self.border
-    local half = math.floor(bw / 2 + 0.5)
+    local inner_w = self.fw - 2 * self.border
+    local half = math.floor(inner_w / 2 + 0.5)
     self.buttons_y = y
     self.left_rel = Geom:new { x = self.border, y = y, w = half, h = dp(55.5) }
-    self.right_rel = Geom:new { x = self.border + half, y = y, w = bw - half, h = dp(55.5) }
+    self.right_rel = Geom:new { x = self.border + half, y = y, w = inner_w - half, h = dp(55.5) }
     y = y + dp(55.5) + self.border
     self.fh = y - 1
     self:place()
 end
 
 function CommentDialog:place()
-    local kb = self.input:getKeyboardDimen()
-    local kb_top = (kb and kb.h > 0) and (self.dimen.h - kb.h) or self.dimen.h
-    local fy = math.max(dp(8), kb_top - self.keyboard_gap - self.fh)
-    self.frame =
-        Geom:new { x = math.floor((self.dimen.w - self.fw) / 2), y = fy, w = self.fw, h = self.fh }
+    local keyboard = self.input:getKeyboardDimen()
+    local kb_top = (keyboard and keyboard.h > 0) and (self.dimen.h - keyboard.h) or self.dimen.h
+    local frame_y = math.max(dp(8), kb_top - self.keyboard_gap - self.fh)
+    self.frame = Geom:new {
+        x = math.floor((self.dimen.w - self.fw) / 2),
+        y = frame_y,
+        w = self.fw,
+        h = self.fh,
+    }
     local b = self:abs(self.box_rel)
     self.input_pos = { x = b.x + 1, y = b.y + 1 + self.pad_shift }
     self.input.dimen = Geom:new { x = b.x + 1, y = b.y + 1, w = self.box_w - 2, h = self.box_h - 2 }
@@ -334,12 +338,12 @@ function CommentDialog:layoutTargets()
             end,
         })
     end
-    for _i, c in ipairs(self.cells or {}) do
+    for _i, cell in ipairs(self.cells or {}) do
         table.insert(targets, {
-            rect = self:abs(c.rel),
+            rect = self:abs(cell.rel),
             plain = true,
             action = function()
-                self.color = c.name
+                self.color = cell.name
                 UIManager:setDirty(self, function()
                     return "ui", self.frame
                 end)
@@ -404,30 +408,30 @@ function CommentDialog:paintTo(bb)
         Draw.lighten(bb, 0, 0, self.dimen.w, self.dimen.h, 0.5)
         self.faded = true
     end
-    local f = self.frame
+    local frame = self.frame
     local border = self.border
-    Draw.dialogFrame(bb, f, border)
+    Draw.dialogFrame(bb, frame, border)
     Draw.text(bb, self:title(), Theme.face("body_small", true), self:abs(self.title_rel), "left")
     Draw.icon(bb, self.pressed == "close" and "close_inv" or "close", self:abs(self.close_rel))
-    Draw.fill(bb, f.x + dp(13), f.y + self.line_y, f.w - 2 * dp(13), 1, Theme.BLACK)
-    local b = self:abs(self.box_rel)
+    Draw.fill(bb, frame.x + dp(13), frame.y + self.line_y, frame.w - 2 * dp(13), 1, Theme.BLACK)
+    local box = self:abs(self.box_rel)
     -- KOReader's scroll bar (a framed box) gives way to the firmware's: a thin black bar,
     -- its length the share of the text in sight, as the lists' (dragscroll.lua). Placed as
     -- ScrollBar.qml places it on the text: dp(4.31) wide, dp(4.31) in from the box's right
     -- edge, from dp(2.16) below its top to as far above its bottom (barTrack), not in
     -- KOReader's column inside the text's padding. scrolled() refreshes it there
-    local tw = self.input.text_widget
-    local sb = tw and tw.v_scroll_bar
-    local overflow = sb and sb.enable
-    if sb then sb.enable = false end
+    local text_widget = self.input.text_widget
+    local scroll_bar = text_widget and text_widget.v_scroll_bar
+    local overflow = scroll_bar and scroll_bar.enable
+    if scroll_bar then scroll_bar.enable = false end
     self.input:paintTo(bb, self.input_pos.x, self.input_pos.y)
-    if sb then sb.enable = overflow end
-    if self.state_def.border then bb:paintBorder(b.x, b.y, b.w, b.h, 1, Theme.BLACK) end
-    if overflow and tw.text_widget and tw.text_widget.getVisibleHeightRatios then
+    if scroll_bar then scroll_bar.enable = overflow end
+    if self.state_def.border then bb:paintBorder(box.x, box.y, box.w, box.h, 1, Theme.BLACK) end
+    if overflow and text_widget.text_widget and text_widget.text_widget.getVisibleHeightRatios then
         -- Scrolled to a last page that's only partly filled, KOReader's share in sight runs
         -- past the text's end (high > 1: a page of lines from the top one), which put the
         -- bar below the box on the device. Capped at the end, and the bar kept in its track
-        local low, high = tw.text_widget:getVisibleHeightRatios()
+        local low, high = text_widget.text_widget:getVisibleHeightRatios()
         high = math.min(1, high)
         local track = self:barTrack()
         local bar_h = math.min(track.h, math.max(dp(25), math.floor(track.h * (high - low))))
@@ -443,8 +447,8 @@ function CommentDialog:paintTo(bb)
         Draw.icon(bb, self.pressed == "more" and "more_inv" or "more", self:abs(self.more_rel))
     end
     -- The buttons, under a line and split by one
-    local l = self:abs(self.left_rel)
-    Draw.fill(bb, f.x + border, l.y, f.w - 2 * border, 1, Theme.BLACK)
+    local left_button = self:abs(self.left_rel)
+    Draw.fill(bb, frame.x + border, left_button.y, frame.w - 2 * border, 1, Theme.BLACK)
     self:paintButton(
         bb,
         self.left_rel,
@@ -545,11 +549,11 @@ local CLIPBOARD_DELAY = 0.6
 
 function CommentDialog:delayClipboard()
     local input = self.input
-    Patch.wrap(input, "onHoldTextBox", function(original, it, arg, ges)
+    Patch.wrap(input, "onHoldTextBox", function(original, input_text, arg, ges)
         self:cancelClipboard()
         self.clipboard_later = function()
             self.clipboard_later = nil
-            original(it, arg, ges)
+            original(input_text, arg, ges)
         end
         UIManager:scheduleIn(CLIPBOARD_DELAY, self.clipboard_later)
         return true
@@ -582,22 +586,31 @@ end
 
 -- A drag that starts in the box scrolls the text with the finger, a line at a time
 function CommentDialog:onPan(_args, ges)
-    local tw = self.input.text_widget
-    if not (tw and tw.text_widget and tw.text_widget.scrollLines) then return true end
+    local text_widget = self.input.text_widget
+    if not (text_widget and text_widget.text_widget and text_widget.text_widget.scrollLines) then
+        return true
+    end
     if not self.panning then
-        local b = self:abs(self.box_rel)
-        local p = ges.start_pos or ges.pos
-        if not (p.x >= b.x and p.x < b.x + b.w and p.y >= b.y and p.y < b.y + b.h) then
+        local box = self:abs(self.box_rel)
+        local point = ges.start_pos or ges.pos
+        if
+            not (
+                point.x >= box.x
+                and point.x < box.x + box.w
+                and point.y >= box.y
+                and point.y < box.y + box.h
+            )
+        then
             return true
         end
         self.panning = { applied = 0 }
     end
-    local lh = tw:getLineHeight()
-    local lines = math.floor(-(ges.relative and ges.relative.y or 0) / lh + 0.5)
+    local line_h = text_widget:getLineHeight()
+    local lines = math.floor(-(ges.relative and ges.relative.y or 0) / line_h + 0.5)
     local delta = lines - self.panning.applied
     if delta ~= 0 then
-        tw.text_widget:scrollLines(delta)
-        tw:updateScrollBar(true)
+        text_widget.text_widget:scrollLines(delta)
+        text_widget:updateScrollBar(true)
         self.panning.applied = lines
     end
     return true

@@ -64,18 +64,18 @@ function RowList:fits()
 end
 
 function RowList:rowRect(i)
-    local b = self.body
+    local body = self.body
     return Geom:new {
         x = 0,
-        y = b.y + (i - 1) * self.row_h - self.scroll.offset,
-        w = b.w,
+        y = body.y + (i - 1) * self.row_h - self.scroll.offset,
+        w = body.w,
         h = self.row_h,
     }
 end
 
 function RowList:paintTo(bb)
-    local b = self.body
-    Draw.fill(bb, b.x, b.y, b.w, b.h, Theme.WHITE)
+    local body = self.body
+    Draw.fill(bb, body.x, body.y, body.w, body.h, Theme.WHITE)
     if #self.rows_cache == 0 and self.empty then
         self:paintEmpty(bb, self.empty.header)
         return
@@ -83,13 +83,19 @@ function RowList:paintTo(bb)
     -- Only the rows in sight: a book's contents can run to thousands
     local off, h = self.scroll.offset, self.row_h
     local first = math.max(1, math.floor(off / h) + 1)
-    local last = math.min(#self.rows_cache, math.ceil((b.h + off) / h))
+    local last = math.min(#self.rows_cache, math.ceil((body.h + off) / h))
     for i = first, last do
-        local row, r = self.rows_cache[i], self:rowRect(i)
-        if r.y + r.h > b.y and r.y < b.y + b.h then
-            local p = self.pressed
-            self.paintRow(bb, row, r, p and p.i == i and p.part or nil)
-            Draw.dottedLine(bb, dp(SIDE), r.y + r.h - Theme.line, r.w - 2 * dp(SIDE), Theme.BLACK)
+        local row, row_rect = self.rows_cache[i], self:rowRect(i)
+        if row_rect.y + row_rect.h > body.y and row_rect.y < body.y + body.h then
+            local pressed = self.pressed
+            self.paintRow(bb, row, row_rect, pressed and pressed.i == i and pressed.part or nil)
+            Draw.dottedLine(
+                bb,
+                dp(SIDE),
+                row_rect.y + row_rect.h - Theme.line,
+                row_rect.w - 2 * dp(SIDE),
+                Theme.BLACK
+            )
         end
     end
     self:paintPager(bb, #self.rows_cache * self.row_h)
@@ -111,21 +117,23 @@ end
 --- bottom, or a row (its part; on the tap only).
 function RowList:controlAt(pos)
     if self.scroll.dragging or not pos:intersectWith(self.body) then return nil end
-    local c = self:pagerAt(pos)
+    local control = self:pagerAt(pos)
         or self:buttonAt(pos, function()
             self.press_button()
         end)
-    if c then return c end
+    if control then return control end
     -- The row under pos, by its height
     local i = math.floor((pos.y - self.body.y + self.scroll.offset) / self.row_h) + 1
     local row = self.rows_cache[i]
     if not row then return nil end
-    local r = self:rowRect(i)
-    if not pos:intersectWith(r) then return nil end
-    local part = self.part and self.part(row, pos, r) or "row"
-    return Overlay.tapOnly(Overlay.control(self, "pressed", { i = i, part = part }, r, function()
-        self.select(row, part)
-    end))
+    local row_rect = self:rowRect(i)
+    if not pos:intersectWith(row_rect) then return nil end
+    local part = self.part and self.part(row, pos, row_rect) or "row"
+    return Overlay.tapOnly(
+        Overlay.control(self, "pressed", { i = i, part = part }, row_rect, function()
+            self.select(row, part)
+        end)
+    )
 end
 
 --- A long press: the row's pressed frame flashed, then hold(row, rect), if the list has one.
@@ -134,24 +142,24 @@ function RowList:onHold(pos)
     local i = math.floor((pos.y - self.body.y + self.scroll.offset) / self.row_h) + 1
     local row = self.rows_cache[i]
     if not row then return end
-    local r = self:rowRect(i)
-    if not pos:intersectWith(r) then return end
+    local row_rect = self:rowRect(i)
+    if not pos:intersectWith(row_rect) then return end
     -- Kept on the screen: a row partly out of sight points at its part in sight
-    local top = math.max(r.y, self.body.y)
+    local top = math.max(row_rect.y, self.body.y)
     local shown = Geom:new {
-        x = r.x,
+        x = row_rect.x,
         y = top,
-        w = r.w,
-        h = math.min(r.y + r.h, self.body.y + self.body.h) - top,
+        w = row_rect.w,
+        h = math.min(row_rect.y + row_rect.h, self.body.y + self.body.h) - top,
     }
     local pressed = { i = i, part = "row" }
-    self.screen:pressControl(Overlay.control(self, "pressed", pressed, r, function()
+    self.screen:pressControl(Overlay.control(self, "pressed", pressed, row_rect, function()
         -- Framed again for as long as what it opens is up
         self.pressed = pressed
-        self.screen:redraw(r)
+        self.screen:redraw(row_rect)
         self.hold(row, shown, function()
             if self.pressed == pressed then self.pressed = nil end
-            self.screen:redraw(r)
+            self.screen:redraw(row_rect)
         end)
     end))
 end

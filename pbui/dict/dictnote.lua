@@ -83,10 +83,10 @@ end
 --- that highlight if it is one, else one over its words (beside its comment) or over
 --- KOReader's current selection. Either may be nil.
 function DictNote.forPanel(ui)
-    local hl = ui.highlight
-    local item = hl and ui.pbui.state.lookup_item
-    if hl then ui.pbui.state.lookup_item = nil end
-    if not (item and Annotations.indexOf(hl, item)) then item = nil end
+    local highlight = ui.highlight
+    local item = highlight and ui.pbui.state.lookup_item
+    if highlight then ui.pbui.state.lookup_item = nil end
+    if not (item and Annotations.indexOf(highlight, item)) then item = nil end
     if item and DictNote.is(item) then return item, item end
     if item then return item, DictNote.at(ui, item.pos0, item.pos1) end
     return nil, DictNote.onSelection(ui)
@@ -100,29 +100,31 @@ local convert
 --- over the same words (the firmware's: two notes, two margin icons). parts: dict (the
 --- dictionary's name), senses, context_words (how many words of the text around it, nil
 --- for none). Returns the note.
-function DictNote.saveFor(hl, source, parts)
-    local own = hl.selected_text
-    if source then Annotations.selectAgain(hl, source) end
+function DictNote.saveFor(highlight, source, parts)
+    local own = highlight.selected_text
+    if source then Annotations.selectAgain(highlight, source) end
     local context
     if parts.context_words then
-        local before, after = hl:getSelectedWordContext(parts.context_words)
-        if before or after then context = DictNote.context(before, hl.selected_text.text, after) end
+        local before, after = highlight:getSelectedWordContext(parts.context_words)
+        if before or after then
+            context = DictNote.context(before, highlight.selected_text.text, after)
+        end
     end
     local note
     if source and not Annotations.hasComment(source) then
-        note = convert(hl, source, parts.dict, parts.senses, context)
+        note = convert(highlight, source, parts.dict, parts.senses, context)
     else
-        note = DictNote.save(hl, parts.dict, parts.senses, context)
+        note = DictNote.save(highlight, parts.dict, parts.senses, context)
     end
-    if source then hl.selected_text = own end
+    if source then highlight.selected_text = own end
     return note
 end
 
 --- Saves KOReader's current selection as a dictionary note of these parts (dict: the
 --- dictionary's name); the selection stays, as the panel stays open on it. Returns it.
-function DictNote.save(hl, dict, senses, context)
+function DictNote.save(highlight, dict, senses, context)
     local note = DictNote.text(senses, context)
-    return Annotations.saveSelection(hl, hl.selected_text, {
+    return Annotations.saveSelection(highlight, highlight.selected_text, {
         note = note,
         -- The word as looked up, not stretched to the sentence's punctuation
         extend = false,
@@ -170,24 +172,24 @@ function DictNote.contextText(item)
 end
 
 --- The context set to text (nil or blank: removed), the word marked where it still is in it
-function DictNote.setContext(hl, item, text)
-    local d = item.pbui_dict
-    if not d then return end
+function DictNote.setContext(highlight, item, text)
+    local dict_entry = item.pbui_dict
+    if not dict_entry then return end
     if text and text:match("%S") then
-        local word = d.context and d.context.word or DictText.oneLine(item.text)
+        local word = dict_entry.context and dict_entry.context.word or DictText.oneLine(item.text)
         local i, j
         if word ~= "" then
             i, j = text:find(word, 1, true)
         end
         if i then
-            d.context = DictNote.context(text:sub(1, i - 1), word, text:sub(j + 1))
+            dict_entry.context = DictNote.context(text:sub(1, i - 1), word, text:sub(j + 1))
         else
-            d.context = { before = DictText.oneLine(text), word = "", after = "" }
+            dict_entry.context = { before = DictText.oneLine(text), word = "", after = "" }
         end
     else
-        d.context = nil
+        dict_entry.context = nil
     end
-    rebuild(hl, item)
+    rebuild(highlight, item)
 end
 
 return DictNote
