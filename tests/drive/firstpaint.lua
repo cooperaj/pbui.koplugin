@@ -47,6 +47,8 @@ return function(d)
     local counter = UIManager.forceRePaint
     -- The stub's dofile of the plugin's file gets this copy, with the test's stand-ins
     local real_dofile = dofile
+    -- The test stands in for dofile
+    -- selene: allow(incorrect_standard_library_use)
     dofile = function(p) -- luacheck: ignore
         if p == plugin_path .. "/pbui/device/firstpaint.lua" then return FirstPaint end
         return real_dofile(p)

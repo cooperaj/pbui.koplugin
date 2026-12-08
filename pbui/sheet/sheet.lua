@@ -118,7 +118,7 @@ function Sheet:paintTabs(bb)
     Draw.roundedRect(bb, b.x, b.y + b.h - lh, b.w, lh, Theme.BLACK, math.floor(lh / 2))
 end
 
-function Sheet:paintTo(bb, x, y)
+function Sheet:paintTo(bb, _x, _y)
     Draw.fill(bb, self.body.x, self.body.y, self.body.w, self.body.h, Theme.WHITE)
     self.tabs[self.current]:paintTo(bb)
     self:paintTabs(bb)

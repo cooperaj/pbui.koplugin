@@ -440,7 +440,7 @@ function DictPanel:onButton(button)
 end
 
 -- A tap in the body: nothing here (the definitions to save toggle one)
-function DictPanel:onBodyTap(pos) end -- luacheck: ignore
+function DictPanel:onBodyTap(_pos) end
 
 -- The tap's gesture is kept for on_page_tap, which takes it whole
 function DictPanel:onTap(args, ges)

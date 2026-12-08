@@ -5,6 +5,8 @@ symbols2`.
 Detail: SilverBullet Projects/pbui/Stock reader (Keyboard)
 ]]
 
+--# selene: allow(mixed_table)
+-- KOReader's VirtualKeyboard layouts mix a key's chars with label and width fields
 local en_popup = dofile("frontend/ui/data/keyboardlayouts/keypopup/en_popup.lua")
 
 -- KOReader's labels for its special keys (see keyboard.lua)

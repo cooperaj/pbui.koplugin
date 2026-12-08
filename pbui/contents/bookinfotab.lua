@@ -136,6 +136,8 @@ function BookInfoTab:layout(body)
     -- the book is in one
     local fields = { { _("Title"), details.title }, { _("Author"), details.authors } }
     if details.series ~= "" then table.insert(fields, { _("Series"), details.series }) end
+    -- A field row is { label, value, options }
+    -- selene: allow(mixed_table)
     table.insert(fields, { _("File name"), details.path, link = true, no_line = true })
     for _index, field in ipairs(fields) do
         local label = self:textBox(field[1], label_face, field_w)

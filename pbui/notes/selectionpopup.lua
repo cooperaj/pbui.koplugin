@@ -350,7 +350,7 @@ function SelectionPopup:region()
     return self:marksRegion():combine(self.panel):combine(self.pointer.rect)
 end
 
-function SelectionPopup:paintTo(bb, x, y)
+function SelectionPopup:paintTo(bb, _x, _y)
     self:paintMarks(bb)
     -- The panel, unless a handle is being dragged: the dialogs' border and corners
     if self.drag then return end

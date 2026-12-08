@@ -561,7 +561,7 @@ function Panel:paintFade(bb)
     self.fader:paint(bb, Geom:new { x = 0, y = y, w = w, h = h })
 end
 
-function Panel:paintTo(bb, x, y)
+function Panel:paintTo(bb, _x, _y)
     self:paintFade(bb)
     Draw.fill(bb, 0, 0, self.rect.w, self.rect.h, Theme.WHITE)
     self:paintHeader(bb)

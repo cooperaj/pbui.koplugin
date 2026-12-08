@@ -194,7 +194,7 @@ function Contents:headerButtons()
     return buttons
 end
 
-function Contents:paintTo(bb, x, y)
+function Contents:paintTo(bb, _x, _y)
     local w = self.dimen.w
     local list = self.tabs[self.current].list
     if list then list:paintTo(bb) end

@@ -215,7 +215,7 @@ function Choice:paintFade(bb)
     end
 end
 
-function Choice:paintTo(bb, x, y)
+function Choice:paintTo(bb, _x, _y)
     if self.compact then return self:paintCompact(bb) end
     self:paintFade(bb)
     local popup = self.popup

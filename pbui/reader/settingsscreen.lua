@@ -465,7 +465,7 @@ function SettingsScreen:paintList(bb)
     end
 end
 
-function SettingsScreen:paintTo(bb, x, y)
+function SettingsScreen:paintTo(bb, _x, _y)
     self:updateVisible()
     -- The list first: rows scrolled up past its top go under the header
     self:paintList(bb)
@@ -653,7 +653,7 @@ function SettingsScreen:onPanRelease()
     return true
 end
 SettingsScreen.onHoldPan = SettingsScreen.onPan
-function SettingsScreen:onHoldRelease(_args, ges)
+function SettingsScreen:onHoldRelease(_args, _ges)
     if self.scroll.dragging then self.scroll:onPanRelease() end
     return true
 end

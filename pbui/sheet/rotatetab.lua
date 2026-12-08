@@ -16,7 +16,7 @@ local Theme = require("pbui/base/theme")
 local dp = Theme.dp
 
 -- KOReader's rotation mode for each tile, in the order of the firmware's icons
-local TILE_MODES = { [0] = 0, 3, 2, 1 }
+local TILE_MODES = { [0] = 0, [1] = 3, [2] = 2, [3] = 1 }
 
 local RotateTab = Overlay.withTargets {}
 RotateTab.__index = RotateTab

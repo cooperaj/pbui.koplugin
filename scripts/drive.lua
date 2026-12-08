@@ -36,6 +36,8 @@ local function start(UIManager)
         if reader and reader.autowarmth then reader.autowarmth.hide_nightmode_warning = true end
         local ok, err = coroutine.resume(co, ...)
         if not ok then
+            -- selene's std lacks io.stderr's methods
+            -- selene: allow(incorrect_standard_library_use)
             io.stderr:write("drive: ", tostring(err), "\n", debug.traceback(co), "\n")
             quit(1)
         elseif coroutine.status(co) == "dead" then
@@ -244,5 +246,7 @@ function require(name) -- luacheck: ignore
     return module
 end
 
+-- KOReader's reader.lua reads arg as the command line
+-- selene: allow(mixed_table, incorrect_standard_library_use)
 arg = { [0] = "reader.lua", book } -- luacheck: ignore
 dofile("reader.lua")

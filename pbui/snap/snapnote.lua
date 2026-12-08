@@ -148,6 +148,8 @@ function addBookmark(ui, page, fields)
         item[k] = v
     end
     local index = ui.annotation:addItem(item)
+    -- KOReader's AnnotationsModified takes { item, field = ... }
+    -- selene: allow(mixed_table)
     ui:handleEvent(Event:new("AnnotationsModified", { item, index_modified = index }))
     return item
 end
@@ -157,6 +159,7 @@ local function removeBookmark(ui, item)
     local index = Annotations.indexOf(ui.highlight, item)
     if not index then return end
     table.remove(ui.annotation.annotations, index)
+    -- selene: allow(mixed_table)
     ui:handleEvent(Event:new("AnnotationsModified", { item, index_modified = -index }))
 end
 

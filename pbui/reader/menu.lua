@@ -303,7 +303,7 @@ function Menu:paintBottom(bb)
     end
 end
 
-function Menu:paintTo(bb, x, y)
+function Menu:paintTo(bb, _x, _y)
     -- While the slider is dragged only the bottom panel changes; the top is already on
     -- screen, and nothing beneath has been redrawn
     if not self.bottom_only then self:paintTop(bb) end

@@ -185,7 +185,7 @@ local KINDS = {
                     text = _("Delete context"),
                     icon = "delete_context",
                     where = BOTH,
-                    action = function(highlight, chosen, args)
+                    action = function(highlight, _chosen, args)
                         -- The firmware asks (capture `dict-icon-delete-context`)
                         PbMessage.question {
                             text = _("Are you sure you want to delete context?"),

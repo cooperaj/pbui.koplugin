@@ -182,6 +182,8 @@ function Annotations.setComment(highlight, item, text)
     local after = ui.bookmark.getBookmarkType(item)
     if before ~= after then
         local gained = before == "highlight"
+        -- KOReader's AnnotationsModified takes { item, field = ... }
+        -- selene: allow(mixed_table)
         ui:handleEvent(Event:new("AnnotationsModified", {
             item,
             nb_highlights_added = gained and -1 or 1,
