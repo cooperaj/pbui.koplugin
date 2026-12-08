@@ -1,19 +1,7 @@
 --[[--
-Every change the plugin makes to a note, and where a note shows on the screen: through
-KOReader's own calls (ReaderHighlight's saveHighlight and deleteHighlight, ReaderAnnotation's
-AnnotationsModified), so KOReader keeps its chapter, page number, PDF annotation and counts
-as it does for its own. Nothing here draws or asks anything: the popups, dialogs and lists
-that use it are selection.lua, notedialogs.lua, noteicons.lua, notemode.lua (and its
-camera and eraser), notes.lua and contents.lua; the notes of the plugin's own on top of a
-highlight or bookmark are dictnote.lua's and snapnote.lua's, which change them through it.
-
-What it leaves to others: which kind a note is and what each kind offers (notekinds.lua);
-a screenshot note's forms and files (snapnote.lua, snapfiles.lua); a dictionary note's
-parts (dictnote.lua). Every change ends in Annotations.redrawPage, the page drawn again, so
-no caller redraws after one.
-
-`hl` is the reader's ReaderHighlight, `item` an entry of ui.annotation.annotations (its
-position there changes as notes are added and moved: indexOf finds it again).
+Every change the plugin makes to a note, through KOReader's own calls; it draws and asks nothing.
+`item` is an entry of ui.annotation.annotations; its index moves as notes change: indexOf finds it.
+Detail: SilverBullet Projects/pbui/Structure (Notes)
 ]]
 
 local Event = require("ui/event")

@@ -1,44 +1,7 @@
 --[[--
-The firmware's comment dialog (reader-qml/notes/NotesViewComment.qml, the
-`stock-comment-view` capture), from the selection popup's comment button: over the page
-faded (#80FFFFFF), above the keyboard, a frame dp(459) wide with the firmware's dialog
-border (dp(4.32), rounded):
-
-- dp(20) down, "Comments" in BodySBold dp(22) in, × dp(13) from the right; a line dp(13)
-  in from either side, after two line heights;
-- dp(13) down, a box dp(25.6) in from either side, a 1 px border, dp(197) high (dp(157) with
-  the status bar), the text BodyL with separatorSideOffset (dp(18)) around it;
-- on colour screens, dp(13) down, the four highlight colours (ColorPalette.qml, as the
-  selection popup's), the highlight's ringed; after them (the plugin's own) ···, KOReader's
-  extras from its note editor and text box in the firmware's popup menu: paste the
-  highlighted text, paste, copy all, delete all, undo the last deletion;
-- dp(13) down, the buttons across the bottom, dp(55.5) high, in Heading5 (8.16 pt,
-  capitals), split by a line: CANCEL | SAVE for a new comment, DELETE | SAVE for one being
-  edited. SAVE is grey until the text or colour is changed, and while there's no text.
-
-Its frame's bottom is dp(20) above the keyboard (frame_keyboard_offset; dp(13.33) with the
-status bar).
-
-In landscape, as the QML has it: the frame dp(669) wide and dp(8) above the keyboard (0 with
-the status bar); the box dp(105) high (dp(60) with the status bar), and taller by the
-firmware keyboard's suggestions strip, left out of the plugin's, the text dp(13.3) in at
-the sides and dp(14.4) (dp(10.66)) at the top and bottom; the colours a 2 x 2 grid to the
-box's right, dp(25.6) from the frame's edge and centred on the box, which ends where they
-begin. ··· sits between the box and the colours, centred on the box. A tap beside it does nothing; ×
-closes it as CANCEL does.
-
-The keyboard is KOReader's, drawn as the firmware's (keyboard.lua).
-
-Its states, as the firmware's (`state`, the QML's names; notedialogs.lua opens each):
-- Create and Edit: a comment, titled Comments; CANCEL | SAVE for a new one, DELETE | SAVE
-  for one being edited (whichever state, an empty text is a new one);
-- EditTranslation, EditContext: a dictionary note's part (dictnote.lua), titled Edit
-  saved translation, Edit context; otherwise as Edit;
-- View, ViewTranslation (the `note-icon-tap` and `dict-note-icon-tap` captures, from a
-  note's margin icon): the same frame, where it would be above the keyboard, but no
-  keyboard, colours or ···; the text read-only, in a box without a border (View, titled
-  Comments) or with one (ViewTranslation, Saved translation); DELETE | EDIT, EDIT
-  opening the editing form (on_edit).
+The firmware's comment dialog, over the page above the keyboard.
+Reproduces NotesViewComment.qml; `stock-comment-view`, `note-icon-tap`, `dict-note-icon-tap`.
+Detail: SilverBullet Projects/pbui/Stock reader (Comment dialog)
 ]]
 
 local Device = require("device")

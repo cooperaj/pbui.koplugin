@@ -1,33 +1,7 @@
 --[[--
-Selecting text as the firmware's reader does: a long press on a word, or a selection
-dragged out, opens the selection popup (selectionpopup.lua), never KOReader's dialog or
-straight to the dictionary; a long press on a highlight opens it for that highlight, with a
-bin, whether or not it has a note (where notes overlap, the plain mark or comment:
-Annotations.highlightAt). A tap on a highlight does nothing of its own, as the firmware's.
-
-A selection is marked only by the firmware's bar and handles, from the moment the long
-press selects a word: KOReader's grey fill is never drawn (crengine is asked not to draw its
-selection, and a PDF's selection boxes aren't painted), and the marks are drawn with the page
-(a view module) while KOReader holds a selection, then by the popup while it's open. Only
-KOReader's own Select mode, for selections across pages, keeps its fill.
-
-What the popup does, through ReaderHighlight:
-- a colour highlights the selection in it (and makes it the colour ringed next time, as the
-  firmware remembers its marker colour), or recolours a highlight;
-- comment opens the firmware's comment dialog (notedialogs.lua): saved, the selection is
-  highlighted with it; for a highlight, its kind's edit (notekinds.lua);
-- ··· opens KOReader's own menu for it, as the firmware's popup menu and without what the
-  popup already does (Highlight, Add note, Dictionary): Select, Copy, Wikipedia,
-  Translate, Search (in the book), Share and what other plugins add; for a highlight,
-  its Style and Details first;
-- web search opens a Google search in the browser, dictionary looks it up;
-- the bin deletes a highlight.
-
-KOReader's "long-press on text" action is respected if it isn't "ask" (its default): then
-a selection does what that says.
-
-What the popup changes goes through annotations.lua; this module only hooks KOReader's
-ReaderHighlight and runs the popup.
+Text selection as the firmware's reader does it: the selection popup, never KOReader's dialog.
+Reproduces TextSelectionColorPanel.qml, TextSelectionElements.qml; `selection`, `highlight-hold`.
+Detail: SilverBullet Projects/pbui/Stock reader (Selection)
 ]]
 
 local Device = require("device")

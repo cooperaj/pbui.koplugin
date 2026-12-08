@@ -1,35 +1,7 @@
 --[[--
-The firmware's note icons (reader-qml/notes/NotesIcons.qml, in PageDecorator.qml; the
-`highlight-note-icon`, `snapshot-two-notes` and `dict-note-icon-tap` captures): each note on
-the page has an icon at the screen's left edge, level with its first line.
-
-- Which: the note's kind's margin_icon (notekinds.lua): a comment's, a dictionary
-  note's translation icon, a screenshot's; a marker alone has none.
-- How: the icon's ink alone (Draw.iconInk) at its size, defaultBorderWidth (dp(3)) in
-  from the screen's edge and from the frame's edges, the frame that thick and black, over
-  the page lightened by half; the frame centred on the note's first line. Shown while
-  reading and in note mode, where the page is smaller (notemode.lua) but the icons are
-  not: they stay at the screen's edge, level with the line where the smaller page shows it.
-- Stacked: icons that would overlap (notes on lines close together) are stacked as a
-  group, the frames sharing border lines, centred on the middle of where each would be
-  (the `note-icons-stacked` and `note-icons-stacked-three` captures; the firmware's
-  NotesIconsModel is given the border for this).
-- Pressed (a tap or long press), the icon's _inv version, as the firmware's BitmapButton's
-  pressedIcon: drawn straight onto the screen with a fast refresh of the icon alone (a
-  repaint would draw the whole page again, slow on the device), then drawn back without a
-  refresh as what it opens shows: that one's refresh covers it.
-- A tap: the kind's view (the comment dialog's View or ViewTranslation state, a
-  screenshot's preview). A long press: the firmware's menu beside the icon
-  (`note-icon-hold`, `dict-note-icon-hold`, `snapshot-icon-hold`): the kind's items for
-  the icon's menu (NoteKinds.menu), then Delete note.
-
-Where each note's first line is comes from KOReader: ReaderView lists every highlight box
-it draws in view.highlight.visible_boxes, which Annotations.highlightBoxes reads; so the
-icons are worked out as the page is drawn, after KOReader's own drawing. A screenshot
-note without a comment is a page bookmark, with no box: its line is its word's (the
-firmware's icon is level with the word it ties the screenshot to), found as ReaderView
-finds a highlight's (getPosFromXPointer to tell it's on the page, then
-getScreenBoxesFromPositions; getPageBoxesFromPositions in a paged book).
+The firmware's note icons: each note's icon at the screen's left edge, level with its first line.
+Reproduces NotesIcons.qml (in PageDecorator.qml); `highlight-note-icon`, `note-icon-hold`.
+Detail: SilverBullet Projects/pbui/Stock reader (Note icons)
 ]]
 
 local Geom = require("ui/geometry")

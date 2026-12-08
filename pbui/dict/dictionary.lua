@@ -1,26 +1,7 @@
 --[[--
-Dictionary lookups shown in the firmware's panel (dictpanel.lua) instead of KOReader's quick
-lookup window. Wikipedia keeps KOReader's window, as do KOReader's offers when nothing is
-found (fuzzy search, presets); a lookup that still finds nothing shows the panel's
-"No results found".
-
-The panel's buttons, as the firmware's (Dictionary.qml, DictionaryMain.qml), through
-KOReader:
-- the firmware's pencil (and a tap on the word) opens a list of the dictionary's lexemes;
-  KOReader's dictionaries have nothing like it, so it's left out;
-- marker: save the word to the notes, as a highlight whose note is what ···'s "Save as a
-  note" says (the definition, the text around the word, both or neither). For GCIDE the
-  definition's senses can be chosen (defselect.lua, gcide.lua); for other dictionaries the
-  whole definition is saved. When the word has such a note already, the marker removes it.
-- choose dictionary: the dictionaries KOReader looks words up in; the one chosen becomes
-  the book's preferred dictionary (KOReader's), and its definition is shown;
-- ···: the definition's font size, what a note saves, and More: Wikipedia, Translate,
-  Search (in the book) and Copy.
-
-The marker saves a dictionary note (dictnote.lua: its parts, how they're edited and
-deleted, what the panel is on and whether a highlight becomes the note or gets one beside
-it: DictNote.forPanel, saveFor); the definition is made text by dicttext.lua. This module
-keeps the panel and its buttons.
+Dictionary lookups shown in the firmware's panel (dictpanel.lua) instead of KOReader's window.
+Reproduces Dictionary.qml, DictionaryMain.qml, DictionaryMorePopup.qml; `dictionary-word`.
+Detail: SilverBullet Projects/pbui/Stock reader (Dictionary)
 ]]
 
 local Device = require("device")

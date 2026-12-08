@@ -1,18 +1,7 @@
 --[[--
-Note mode's Edit (NotesModeMenu.qml's Edit, TextSelectionElements.qml with
-NotesConfirmationPanel.qml): a mark's ends dragged by the selection's handles, then ×
-(leave it as it was), ✓ (move the mark to the new ends) or comment (move it, then open the
-comment dialog for it).
-
-The marks and handles are the selection popup's (selectionpopup.lua), which this extends;
-the mark itself stays drawn on the page under them until ✓. The panel is the firmware's
-confirmation box: three buttons (tts_close, done, comment) split by lines three quarters
-their height, in a square border (defaultBorderWidth), with no pointer. Where it goes is
-TextSelectionElements' setApplyPanel: across the middle of a selection taller than two
-panels, else a panel's height below its end, else just above its beginning; centred across
-the page.
-
-On the firmware's capture (note-edit): the box dp(159) x dp(57), its border dp(3).
+Note mode's Edit: a mark's ends dragged by the selection's handles, then × ✓ or comment.
+Reproduces NotesModeMenu.qml, NotesConfirmationPanel.qml; `note-edit`.
+Detail: SilverBullet Projects/pbui/Stock reader (Note mode)
 ]]
 
 local Geom = require("ui/geometry")

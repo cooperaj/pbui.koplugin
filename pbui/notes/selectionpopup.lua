@@ -1,21 +1,7 @@
 --[[--
-The firmware's popup for selected text (TextSelectionColorPanel.qml), with the selection's
-marks (TextSelectionElements.qml): a bar under the selected text and a handle hanging from
-each end, and the panel above the selection pointing at it, or below when there's no room.
-
-The panel's top row is comment, ··· (in place of the firmware's pen: KOReader's own
-highlight menu, with what the firmware's popup hasn't got), web search and dictionary;
-under a line, the four highlight colours with the current one ringed, and for an existing
-highlight a bin.
-
-The panel dp(163) high, made even (TextSelectionColorPanel.qml), its width from its buttons;
-the colours' cells dp(50.13) plus dp(10.66) each side (ColorPalette.qml). The reader draws
-the selection's bar itself, not in QML: dp(3.68) under the text on the firmware's captures.
-
-The handles drag, as the firmware's (TextSelectionElements.qml's mouse area): a press
-within half a handle's size of it picks it up, the panel goes, the handle follows the finger
-in A2 while the selection follows it (on_drag), and when it's let go A2 ends, the marks
-settle on the new selection (on_drop) and the panel comes back.
+The firmware's popup for selected text, with the selection's bar and handles.
+Reproduces TextSelectionColorPanel.qml, TextSelectionElements.qml, ColorPalette.qml; `selection`.
+Detail: SilverBullet Projects/pbui/Stock reader (Selection)
 ]]
 
 local Device = require("device")

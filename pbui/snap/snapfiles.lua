@@ -1,17 +1,6 @@
 --[[--
-A screenshot note's files (snapnote.lua has the note itself):
-
-- the full image: the page as KOReader draws it by day at full size, written with
-  KOReader's writePNG into its screenshot folder (Screenshoter:getScreenshotDir) as
-  `pbui-note_<book>_p<page>_<YYYY-MM-DD_HHMMSS>.png`: a file a reader sees is a note of
-  this book's, from that page. In colour when there's colour on it (LodePNG writes a page
-  without any as grey);
-- the crop: the area cut from the same buffer, in KOReader's cache folder
-  (cache/pbui-snapshots/, same name); made again from the full image if the cache is
-  cleared (cropPath).
-
-`s` below is a note's pbui_snapshot: { file = the full image's path, crop = the crop's
-file name, rect = the area in the image's pixels, ... }.
+A screenshot note's files: the full image and its cached crop (snapnote.lua has the note).
+Detail: SilverBullet Projects/pbui/Note kinds (Screenshot notes)
 ]]
 
 local DataStorage = require("datastorage")

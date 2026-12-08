@@ -1,15 +1,7 @@
 --[[--
-The firmware's screen for choosing which senses to save to the notes
-(TranslationSelectionPanel.qml, TranslationView.qml in its selection mode), for GCIDE's
-definitions (gcide.lua), in the dictionary panel's frame (dictpanel.lua):
-
-- The header: a select-all box (when there's more than one sense) pixelsFromDesign(40) in,
-  16 before the title, "Select definitions to save to your notes (n)" in BodyBold, and
-  done in the exit cell, which saves those chosen.
-- The body, at the panel's definition size: each part of speech in grey italics (#606060),
-  then its senses, each with its box (marginless_checkbox_square_on/off), the text 22
-  after it; parts of speech pixelsFromDesign(16) apart. A tap on a sense ticks or unticks
-  it. The first sense starts ticked.
+The firmware's screen for choosing which senses to save, in the dictionary panel's frame.
+Reproduces TranslationSelectionPanel.qml, TranslationView.qml.
+Detail: SilverBullet Projects/pbui/Stock reader (Dictionary)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

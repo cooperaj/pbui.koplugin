@@ -1,27 +1,7 @@
 --[[--
-Note mode's screenshot area (NotesModeView.qml's snapshot handling, AdjustableRegion.qml,
-Corner.qml): the box chosen with the camera tool, over the smaller page.
-
-- Made: a press on the page starts it there and a drag sets the opposite corner
-  (stretched either way). Let go smaller than the minimum (two corners, 2 x
-  defaultCornerSize = dp(30), either way) it's grown to it, centred on what was dragged and
-  kept on the page; a tap alone gives a third of the page's width by a tenth of its height
-  there (setMinimalScreenshotArea).
-- Drawn: a 1 px line along each edge and an L-shaped corner (dp(30) arms, dp(4) thick) at
-  each, inside the area; while it's smaller than the minimum (being dragged out) the
-  corners point outwards (Corner's states swapped). The firmware dims the page outside it
-  (dimColor), which shows nowhere on the device's capture (screenshot-area: the page is
-  the same grey in and out), so it isn't dimmed here.
-- Changed: a corner dragged resizes it, down to the minimum, kept on the page; a drag
-  inside moves it. Each corner answers in a box dp(30) around its point; the
-  bottom-right first, as it lies on top in the QML.
-- × ✓: a white box with a 1 px border, tts_close | a line 0.75 its height | done, hidden
-  while dragging. Where it goes is setActionButtonsPosition: inside, centred, if the area
-  holds it and a corner each side; else below, above, right or left of it, or at a
-  diagonal, a corner's size away.
-
-Positions are on the screen, kept relative to the page's box (bounds); the caller turns
-them into the page's own (note mode's toPage).
+Note mode's screenshot area: the box chosen with the camera tool, over the smaller page.
+Reproduces AdjustableRegion.qml, Corner.qml; `screenshot-area`.
+Detail: SilverBullet Projects/pbui/Stock reader (Screenshot notes)
 ]]
 
 local Geom = require("ui/geometry")

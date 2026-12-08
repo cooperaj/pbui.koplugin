@@ -1,22 +1,6 @@
 --[[--
-A dictionary note: a word saved from the dictionary panel's marker (dictionary.lua), as a
-KOReader highlight whose note is made of the firmware's parts:
-
-- the translation: the senses saved (each `{ pos = part of speech, text = ... }`); an
-  edited translation is one sense of free text;
-- the context: the text around the word, `{ before, word, after }`, flowing as one
-  paragraph, the word marked where it is.
-
-The parts are kept in the highlight's `pbui_dict` (with the dictionary's name, and the note
-as they made it), and KOReader's note is always the text they make (DictNote.text), so
-without the plugin KOReader shows what's there. Changed elsewhere (KOReader's own note
-editor), the note no longer matches and it's a plain comment (DictNote.is).
-
-Each part is edited or deleted on its own (the margin icon's Saved translation and its
-long press, notekinds.lua; the `dict-note-icon-tap`, `dict-note-icon-hold` and
-`stock-dict-note-deleted` captures). With both parts gone the note is deleted: the firmware
-keeps the word, but all it offers then is the word's audio, which KOReader hasn't (user,
-2026-11-30).
+A dictionary note: a word saved from the panel's marker, as a highlight of the firmware's parts.
+Detail: SilverBullet Projects/pbui/Note kinds (Dictionary notes)
 ]]
 
 local util = require("util")

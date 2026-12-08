@@ -1,14 +1,6 @@
 --[[--
-The parts of a GCIDE definition (GNU Collaborative International Dictionary of English, in
-KOReader's StarDict build), so its senses can be chosen one by one for a note, as the
-firmware's own dictionaries let you (TranslationSelectionPanel.qml).
-
-KOReader's GCIDE gives each word one block of HTML: a paragraph per entry, which starts with
-the headword in blue bold and its part of speech in red italics ("v. i.", "n.", "a."),
-then its etymology in brackets; its senses numbered in bold ("<b>1.</b>"), the first in the
-entry's paragraph, the rest in paragraphs of their own; quotations and other notes in
-paragraphs between them. Other dictionaries are laid out their own way, so only GCIDE's
-definitions are taken apart; Gcide.parse() returns nil for anything else.
+The parts of a GCIDE definition, so its senses can be chosen one by one for a note.
+Detail: SilverBullet Projects/pbui/Stock reader (Dictionary)
 ]]
 
 local _ = require("gettext")

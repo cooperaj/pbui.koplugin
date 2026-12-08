@@ -1,25 +1,7 @@
 --[[--
-The firmware's dictionary mode (DictionaryView.qml), from the menu's Dictionary button:
-
-- On entering it, the firmware's message (dictnotice.lua), once each time a book is opened,
-  until "don't show again" is ticked. Nothing else shows until a word is tapped.
-- A tap on a word looks it up (its tapInterceptor): the word is selected as KOReader's long
-  press selects one, and looked up, into the dictionary panel, at the top for a word in the
-  lower half and at the bottom otherwise (its isOnTop), pinned or not. A tap where there's
-  no word does nothing.
-- With the panel open, a tap on the page closes it, staying in the mode; pinned (the
-  panel's pin, dic_sticked: the firmware's lock view), the panel stays and a tap on the
-  page looks up the word tapped.
-- Long presses do nothing (its holdInterceptor). Swipes still turn pages; a page turn
-  closes the panel unless it's pinned.
-- The panel's exit icon (exit, in place of ×) leaves the mode.
-
-While the mode is on, the plugin's tap zone comes before all of KOReader's (links,
-highlights, the menu, page turns), as the firmware's interceptor takes every tap.
-
-The firmware also lays the page out above a pinned panel (dictionary_window_height). Left
-out: in KOReader that means laying the whole book out again at each pin and unpin, too slow
-for what it gives; the panel's moving to the top keeps the word in sight instead.
+The firmware's dictionary mode, from the menu's Dictionary button: a tap on a word looks it up.
+Reproduces DictionaryView.qml; `dictionary`.
+Detail: SilverBullet Projects/pbui/Stock reader (Dictionary)
 ]]
 
 local Event = require("ui/event")

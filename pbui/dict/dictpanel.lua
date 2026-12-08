@@ -1,27 +1,7 @@
 --[[--
-The firmware's dictionary panel (DictionaryMain.qml, Dictionary.qml,
-DictionaryCustomPanel.qml), in place of KOReader's quick lookup window for dictionary
-results: docked across the screen, dp(226) high, with a white fade dp(30) deep over the page
-beside it. A lookup puts it at the bottom, even over the word, as the firmware's reader
-does; in dictionary mode it goes to the top for a word in the lower half, so the word
-stays in sight (DictionaryView.qml's isOnTop), pinned or not.
-
-- Its frame (DictionaryCustomPanel): a black line at its outer edge (3 px at the top, 4 at
-  the bottom, in pixels as the QML gives them), the header, a line, the body, a line; at the
-  header's right, after a line, the exit cell, pixelsFromDesign(142) wide.
-- The header: the word (bold, larger), then to the right the
-  marker (save to the notes; the remove marker when the word has a dictionary note), choose
-  dictionary and ···, and × in the exit cell.
-- The definition scrolls with the finger (A2 and a scroll bar), pixelsFromDesign(40) in
-  from the sides and 16 from top and bottom, at the size ···'s font size sets.
-- The word is underlined in the text with the selection's bar.
-- Font size (from ···) covers the header with the firmware's ScrollerSubmitPanel: −, a
-  slider, +, the size in points, and done in the exit cell; the definition follows it.
-
-Other panels in the same frame (the definitions to save, defselect.lua) replace
-layoutHeader, paintHeader, renderContent and onBodyTap.
-
-The speaker (text-to-speech) is left out; the pin and the exit icon are dictionary mode's.
+The firmware's dictionary panel, docked in place of KOReader's quick lookup window.
+Reproduces DictionaryMain.qml, Dictionary.qml, DictionaryCustomPanel.qml; `dictionary`.
+Detail: SilverBullet Projects/pbui/Stock reader (Dictionary)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

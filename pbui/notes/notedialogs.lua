@@ -1,18 +1,6 @@
 --[[--
-The comment dialog (commentdialog.lua) for each thing it's opened for, in the state the
-firmware's NotesViewComment.qml uses, and what its buttons change (through annotations.lua
-and dictnote.lua):
-
-- a new comment on KOReader's selection (the selection popup's and note mode's comment):
-  saved as a highlight with its note, in the colour chosen;
-- a note's comment: viewed (DELETE | EDIT), added or edited with its colour, or deleted,
-  as the note's kind saves it (a highlight's note, the highlight staying; a screenshot
-  note's, the note then a highlight on its word, and back to a page bookmark without it:
-  snapnote.lua);
-- a dictionary note's translation: viewed, edited or deleted (the rest stays a dictionary
-  note), and its context: edited or deleted.
-
-Which of these a note gets is notekinds.lua's.
+The comment dialog for each thing it's opened for, in the state the firmware's QML uses.
+Detail: SilverBullet Projects/pbui/Stock reader (Comment dialog); which note gets which: Note kinds
 ]]
 
 local Annotations = require("pbui/notes/annotations")

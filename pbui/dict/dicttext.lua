@@ -1,13 +1,6 @@
 --[[--
-A dictionary lookup's result as plain text, for a dictionary note (dictnote.lua) and the
-panel's header. Dictionaries come in many formats: what one gets wrong is fixed here, as
-it turns up.
-
-- Plain-text definitions (StarDict's `x`, dictd) are kept as they are, trimmed.
-- HTML definitions (StarDict's `h`: GCIDE, WikDict) go through KOReader's htmlToPlainText,
-  which breaks lines only at <br> and <p>: block elements are made <br>s first, so
-  WikDict's translations (an <ol> of <div>s) aren't run into one line. An ordered list's
-  items are numbered ("1. "), others bulleted ("• "), as the panel shows them.
+A dictionary lookup's result as plain text, for a dictionary note and the panel's header.
+Detail: SilverBullet Projects/pbui/Stock reader (Dictionary)
 ]]
 
 local util = require("util")

@@ -1,17 +1,7 @@
 --[[--
-Note mode's help (NotesModeHelp.qml), "Creating notes": shown on entering the mode until
-"Do not show" is ticked, and from the toolbar's ?. The page under the toolbar faded
-(#80FFFFFF); centred, a dialog dp(454) wide with the firmware's border: dp(18) down, the
-title in BodyBold dp(9) in with × (dp(34) wide) at the right; a line; then a row for each
-tool, at least dp(54) high, its icon dp(9) in and its text in BodyS dp(5) after it, lines
-between; then a line across the dialog and, centred, "Do not show" with its box (only while
-the help still shows on entering). Its text and lines sit dp(19) in from the border.
-
-Only × closes it; the box ticks and unticks, and takes effect at once.
-
-The rows are the stock ones for the tools the plugin has: the marker, comment, the camera
-(screenshots, snapshot.lua), the eraser (its text without pencil lines) and the notes
-list. The firmware's pencil row is left out with that tool.
+Note mode's help, "Creating notes", shown on entering the mode and from ?.
+Reproduces NotesModeHelp.qml.
+Detail: SilverBullet Projects/pbui/Stock reader (Note mode)
 ]]
 
 local Device = require("device")

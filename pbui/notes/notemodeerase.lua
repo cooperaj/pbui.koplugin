@@ -1,15 +1,7 @@
 --[[--
-Note mode's eraser (notemode.lua mixes it in: NoteModeErase.into), as the firmware's
-(PenBridge; the Eraser plan's answers): a tap, or a drag across the page (no trail drawn),
-acts when the finger lifts, on every highlight it touched (where several overlap, each).
-Plain marks go at once; notes (a comment, a dictionary note, a screenshot with a comment:
-NoteKinds.hasContent) are asked about in one question, never skipped (it keeps a note from
-going by accident): one quoted, "This note contains the comment "…" Delete comment?" (cut
-to 50 characters and "..."), more "Delete comments: n?"; YES deletes each entirely (a
-screenshot with its files), NO leaves them. Margin icons and a screenshot with no comment
-(nothing marked) aren't touched.
-
-Uses note mode's toPage, bar, page and ui; keeps the drag's points in self.erasing.
+Note mode's eraser, mixed into notemode.lua: a tap or drag removes the marks it touched.
+Reproduces PenBridge's eraser question; `eraser-dialog-comment`, `eraser-dialog-two`.
+Detail: SilverBullet Projects/pbui/Stock reader (Note mode, the eraser bullet)
 ]]
 
 local UIManager = require("ui/uimanager")

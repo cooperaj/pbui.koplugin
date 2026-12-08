@@ -1,36 +1,7 @@
 --[[--
-A screenshot note's preview (reader-qml/notes/SnapshotPreview.qml; the `snapshot-preview`
-capture), from a tap on its margin icon (noteicons.lua, notekinds.lua): over the page faded
-(#80FFFFFF), a dialog dp(59) in from either side (dp(44) in landscape), centred down the
-screen, with the firmware's border (defaultDialogBorderThickness, dp(4.32), rounded).
-
-Down it, its content dp(19) in from either side of the frame's outer edge: dp(18); "Screenshot"
-(@KA_scrn) in BodyBold dp(9) in and dp(6) up from the bottom of its dp(30) row, × at the row's right
-(dp(2) up); a line; dp(19); the crop, dp(11) in (centred across in landscape when there's no
-comment), scaled down to fit (never up) and framed by a 1 px line; dp(19); a line across the whole
-dialog; the buttons' row (defaultButtonsHeight, dp(56)): Edit screenshot
-(reader_preview_edit_snapshot and its text) at the left, add comment and the trash at the right; the
-Edit button's padding (dp(8) before its icon, dp(10) to its text) is the capture's.
-
-× or Back closes it; a tap elsewhere does nothing (the firmware's MouseArea takes them).
-With a comment (the `snapshot-preview-comment` capture): dp(19) under the crop, dp(11) in
-from either side, the comment in a 1 px box with note_comment_pointer dp(16) in along its
-top, pointing up at the crop; the text dp(11) in, the box between dp(54) and dp(240)
-(dp(140) in landscape) high for it, plus dp(11) above and below (longer text is cut short
-with an ellipsis); and no add comment button. A tap on it edits it; add comment adds one
-(the comment dialog, notedialogs.lua's editComment): the preview then opens again on
-the note as it is.
-
-The trash (SnapshotPreview.qml's delete_btn): without a comment, the note goes at once,
-with its files; with one, the firmware's common dialog (commondialog.lua; the
-`snapshot-delete-dialog` capture): "Do you want to delete the whole note, comment or
-screenshot?", DELETE ALL | DELETE SCREENSHOT | DELETE COMMENT. The first two close the
-preview; DELETE COMMENT leaves it open on the note without its comment (snapnote.lua).
-
-Edit screenshot: unlike the firmware, which offers a new dp(160) square in the middle,
-note mode opens with the note's own area up again (user, 2026-12-02: a true edit), ✓
-taking it again for the note (notemodesnap.lua's editSnapshot, opened through
-ui.pbui.state.edit_snapshot, which main.lua sets: note mode requires this module).
+A screenshot note's preview, from a tap on its margin icon.
+Reproduces SnapshotPreview.qml, CommonDialog.qml; `snapshot-preview`, `snapshot-delete-dialog`.
+Detail: SilverBullet Projects/pbui/Stock reader (Screenshot notes)
 ]]
 
 local Geom = require("ui/geometry")

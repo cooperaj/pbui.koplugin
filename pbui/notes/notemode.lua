@@ -1,47 +1,7 @@
 --[[--
-The firmware's Note mode (NotesModeView.qml, NotesColorModePanel.qml), from the menu's Note
-button: a toolbar across the top of the page in place of the status bar, and the tool
-chosen on it works on the page.
-
-The toolbar (dp(57) high, a line along its top and bottom): marker, comment, eraser, camera
-and the notes list, spread across from dp(21.33) in (dp(44.8) in landscape); then a line dp(45)
-high, ? and ×. The chosen tool has a bar dp(3) thick and dp(67.2) wide (dp(84.26) in
-landscape) under it, over the toolbar's bottom line. On colour screens the marker's icon
-has an arrow and a dot of the marker's colour (dp(16), dp(11.73) in and dp(7.46) down); a
-tap on the marker while it's chosen opens the colour popup (colordialog.lua) and the arrow
-turns up while it's open. The colour is the selection popup's, shared, as the firmware's
-marker colour is.
-
-The firmware's pencil has no equivalent in KOReader and is left out, as it leaves out the
-pencil and eraser on devices without a pen; the eraser stays, for marks.
-
-On the page, as the firmware's (found on the device): no dragging out a selection, only
-taps (and long presses, the same):
-- marker: a tap on a word marks it in the marker's colour;
-- comment: a tap on a word opens the comment dialog for it, saved as a mark with its
-  comment;
-- with either, a tap on a mark opens the firmware's popup menu (NotesModeMenu.qml): Edit
-  (books KOReader lays out itself), Comment or View comment, Clean (removes the mark:
-  NoteKinds.clean); Edit shows the mark's handles to drag, with × ✓ and comment (noteedit.lua);
-- eraser: a tap, or a drag across the page, removes the marks it touched when the finger
-  lifts; marks with a note after the firmware's question (notemodeerase.lua). Swipes then
-  don't turn pages;
-- camera: the screenshot area, ✓ saving it as a screenshot note; a screenshot's Edit
-  screenshot brings its own area up again (notemodesnap.lua). While it's up the page is
-  still and the area takes every touch on the page.
-Swipes (but not with the eraser) and the page keys turn pages, and the way back
-(jumpback.lua) answers its taps as on the page. The notes list opens the Contents screen's notes
-tab; closing it comes back to the mode.
-
-So the toolbar covers none of the page, the page is shown smaller while the mode is on, as
-the firmware's (PageDecorator.qml): the page above the page counter's strip (dp(42) and
-dp(19)) scaled by 1 - toolbar / that height, under the toolbar and centred across; the
-strip as it was. KOReader still draws the page at its size (into a buffer of the
-plugin's), and the picture is scaled down (KOReader's RenderImage, MuPDF's scaling); taps
-and the Edit handles are mapped between the two.
-
-The help (notehelp.lua) shows on entering until its "Do not show" is ticked, and from ?.
-Each time the mode is entered the marker is chosen. × or Back leaves it.
+The firmware's Note mode: a toolbar in place of the status bar; the chosen tool works on the page.
+Reproduces NotesModeView.qml, NotesColorModePanel.qml, PageDecorator.qml; `note`, `note-colors`.
+Detail: SilverBullet Projects/pbui/Stock reader (Note mode)
 ]]
 
 local Device = require("device")

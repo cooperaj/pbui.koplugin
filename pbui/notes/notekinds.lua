@@ -1,44 +1,7 @@
 --[[--
-The kinds of note, as the firmware tells them apart, and what each shows and does. Every
-module that treats notes differently by kind asks here, never by the note's fields: the
-margin icons and their menus (noteicons.lua), the notes tab's icons, filter and row menus
-(notes.lua), the selection popup's and note mode's comment, bin and Clean (selection.lua,
-notemode.lua), the eraser (notemode.lua).
-
-A kind has:
-- is(item): whether a note is of it (tried in KINDS' order: the first that matches);
-- margin_icon: its icon at the page's edge (NotesIcons.qml), nil for none;
-- list_icon: its icon in the notes tab;
-- group: its notes-tab filter group (NotesFilterPopup.qml's);
-- row: its notes-tab row's layout (noterows.lua): "text" (nil), "screenshot" or "dict";
-- view(hl, item, args), edit(hl, item, args): its tap on the margin icon, and its edit
-  (notedialogs.lua);
-- comment: how its comment is saved and removed (Annotations.COMMENT, SnapNote.COMMENT),
-  `{ save(hl, item, text, color), remove(hl, item) }`, each returning the note as it then is (a
-  screenshot's changes form), and `quote(item)`, the text the comment dialog shows it's on; nil for
-  a kind whose note isn't a comment (a dictionary note's parts are edited apart);
-- menu(item): its own items in the firmware's menus for a note, as
-  `{ text, icon, where, action(hl, item, args) }`: where says which menus show it (ICON,
-  the margin icon's long press; ROW, a notes tab row's; BOTH), and every menu then ends
-  with Delete note (NoteIcons.menu, NotesTab:rowChoices). args: on_done(item) once the note
-  has changed (the item as it now is: a list showing it); edit_borders(item) and
-  rename(item), what the menu's place does for them. rolling: only in a book KOReader
-  lays out itself;
-- delete(hl, item): its own delete, if not Annotations.delete (NoteKinds.delete, used by
-  every Delete note);
-- mark_comment = "new": note mode's mark menu offers Comment even with a comment, not
-  View comment, and it starts a new comment over the same words, a second note (a
-  commented screenshot's word, as the firmware's: user, 2026-12-03);
-- clean(hl, item): its own note mode Clean, if not NoteKinds.delete (a commented
-  screenshot's: the comment and its word's highlight go, the screenshot stays, user
-  2026-12-03; the firmware's does nothing there). Its word's popup's bin deletes the whole
-  note at once, as the firmware's (user, 2026-12-03), through NoteKinds.delete; so do its
-  menus' Delete note and note mode's eraser, after their questions.
-
-The screenshot notes (snapnote.lua) are two more kinds, tried first: one with a comment (a
-highlight on its word) and one without (a page bookmark). Their margin icon is placed
-from their word (noteicons.lua); a tap on it opens their preview, a long press the
-firmware's menu for each. The notes tab lists them under Screenshots.
+The kinds of note, as the firmware tells them apart, and what each shows and does.
+Every module that treats notes differently by kind asks here, never by the note's fields.
+Detail: SilverBullet Projects/pbui/Note kinds (The kind contract)
 ]]
 
 local _ = require("gettext")

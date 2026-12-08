@@ -1,17 +1,6 @@
 --[[--
-Note mode's camera (notemode.lua mixes it in: NoteModeSnap.into): the screenshot area
-(snapshot.lua) on the smaller page, made by a press and drag or a tap, its corners and
-inside dragged to change it, with × ✓; ✓ saves it as a screenshot note (snapnote.lua)
-from the page by day at full size, × drops it. A screenshot's Edit screenshot
-(snappreview.lua) brings its own area up again (editSnapshot): ✓ then takes it again for
-that note, × leaves it as it was.
-
-While it's up (self.snapshot) the page is still (self.frozen: the last picture of it
-again) and it takes every touch on the page; A2 while it's dragged, as the firmware's
-AdjustableRegion. A change of tool, a page turn or leaving the mode drops it
-(dropSnapshot).
-
-Uses note mode's page, toPage, toScreen, press, selectTool, closed and ui.
+Note mode's camera, mixed into notemode.lua: the screenshot area, saving it, Edit screenshot.
+Detail: SilverBullet Projects/pbui/Stock reader (Screenshot notes)
 ]]
 
 local Device = require("device")

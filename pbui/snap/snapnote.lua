@@ -1,40 +1,6 @@
 --[[--
-Screenshot notes (note mode's camera, snapshot.lua): what ✓ saves, kept on KOReader's own
-note so it goes wherever the book's notes go.
-
-- The files (snapfiles.lua): the full image, the page by day at full size, in KOReader's
-  screenshot folder, and the crop of the area, cached.
-- The note: the firmware ties a screenshot to the word in the middle of its area, marking
-  nothing on the page without a comment. Here, a KOReader page bookmark at that word (its
-  xpointer in a flowing book, so it follows reflow; the page number in a paged one), added
-  as ReaderBookmark adds one (chapter, datetime, pageno by KOReader's addItem), with
-  `pbui_snapshot = { file, rect = {x, y, w, h} in the image's pixels, w, h = the image's
-  size, crop = the crop's file name, word = {pos0, pos1, text, box} if there was one,
-  title = its name once renamed }`.
-
-KOReader takes any note that isn't a highlight for its page's bookmark (ReaderBookmark's
-getDogearBookmarkIndex): the flag would show and its toggle would delete the screenshot.
-install() has it look past screenshot notes, so the page's own bookmark is the only one.
-Without the plugin, KOReader shows the note as a page bookmark.
-
-A comment (addComment): the firmware then highlights the word, so the note becomes a
-KOReader highlight on it, with its note and colour, saved as KOReader saves one (datetime
-and pbui_snapshot carried over, `own_anchor` set: the highlight is the screenshot's own).
-Its comment taken away (removeComment), a highlight of the screenshot's own goes back to
-being a page bookmark; one that was there before keeps its highlight.
-
-Its highlight moved (Edit borders, the popup's handles), the anchor follows its new ends
-(followMove).
-
-Edit screenshot (replace): the area taken again from the page, the old files removed, the
-note tied to the new area's middle word (a bookmark moved there, a highlight of its own
-moved there with its comment). Each screenshot keeps its word's box on the page as it was
-taken (word.box), so an edit can find the area again after the text reflows.
-
-Deleting (the preview's trash): deleteAll takes the note out (KOReader's highlight delete,
-or the bookmark taken out as ReaderBookmark does) and removes the full image and the crop;
-deleteScreenshot removes the files and pbui_snapshot from a commented note, leaving a
-plain comment highlight (user, 2026-11-30).
+Screenshot notes: what saving one keeps, on KOReader's own note so it goes with the book's notes.
+Detail: SilverBullet Projects/pbui/Note kinds (Screenshot notes)
 ]]
 
 local Event = require("ui/event")

@@ -1,13 +1,7 @@
 --[[--
-The firmware's message on entering dictionary mode (DictionaryModeNotification.qml): the
-page faded (#80FFFFFF) and, centred, a dialog dp(400) wide with the firmware's border
-(defaultDialogBorderThickness, dp(4.32), rounded): "Dictionary mode" in BodyBold with ×,
-over a line dp(10) in from either side; the dictionary icon dp(44) below; the message
-dp(5) under it, centred; a line across dp(44) below; and "Got it. Do not show this message
-again" with its box. A tap anywhere, or ×, closes it; with the box ticked, it isn't shown
-again.
-
-The firmware says "translate"; the message says "look it up", as KOReader does.
+The firmware's message on entering dictionary mode.
+Reproduces DictionaryModeNotification.qml.
+Detail: SilverBullet Projects/pbui/Stock reader (Dictionary)
 ]]
 
 local Geom = require("ui/geometry")
