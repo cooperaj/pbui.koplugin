@@ -1,42 +1,8 @@
 --[[--
-KOReader's on-screen keyboard, drawn like the firmware's (the `stock-comment-view`
-capture). The firmware draws its keyboard natively, not in QML, so sizes come from the
-capture:
-
-- The keyboard white, a black line along its top, the keys dp(9.66) below it and dp(9.2)
-  above the bottom. The firmware's word suggestions strip, between the line and the
-  keys, is left out: KOReader has no suggestions (`stock-keyboard-suggest`).
-- Keys dp(48.7) x dp(55.6), dp(8.3) apart, dp(9.66) in from the screen's edges: white,
-  a 1 px #A3A3A3 border, corners rounded dp(1.84).
-- Letters in Roboto Bold, about 10 pt. Other labels ("?123") in the body size, regular.
-- The space bar shows the layout's language in #555555 ("English").
-- Shift, backspace, the globe and Enter are the theme's keyboard_* icons. Enter is a
-  black key with the icon white (keyboard_return_in).
-- A pressed key is black with its label white (the icons' _inv versions). Shift on for
-  one letter changes only the letters; caps lock (shift tapped twice, or held) shows
-  keyboard_caps_lock (`stock-keyboard-caps`).
-- Enter takes a name from the box it's typing in, if it has one (pbui_enter_label): the
-  search bar's is "Search", white on the black key, as the firmware's.
-- KOReader's second symbol on a key (what a swipe up types) small at its top right, #555555.
-
-English has the firmware's four rows and two symbol pages (keyboard_en.lua), in place of
-KOReader's layout. Other languages keep KOReader's layouts (the number row, the arrows),
-drawn the same way. KOReader still handles taps, swipes, holds and the accent popups.
-Its SYM key (⌥) is labelled "?123" as the firmware's is, "ABC" on the symbols.
-
-Hooks: VirtualKeyboard.addKeys sets the sizes before KOReader lays the keys out, then
-takes over the keyboard frame's painting. VirtualKey.init gives each key's frame a paintTo
-of its own. KOReader repaints a pressed key by painting that frame alone
-(VirtualKey:update_keyboard), and marks it pressed with inner_bordersize, so the frame is
-where the drawing has to go. That repaint, and InputText's after each edit, ask for "ui"
-refreshes, made "fast" while this keyboard is up (see asFast).
-
-Night mode: every fill goes through Draw.fill (see draw.lua). The keyboard covers a third
-of the screen, and KOReader's own fills of that size take the slow per-pixel path when
-the screen is inverted.
-
-Only while a book is open: the plugin skins the reader, and the file manager keeps
-KOReader's keyboard.
+KOReader's on-screen keyboard drawn like the firmware's, while a book is open.
+Measured from `stock-comment-view` (the firmware draws its keyboard natively, not in QML).
+Every fill goes through Draw.fill: big fills on an inverted screen take the slow per-pixel path.
+Detail: SilverBullet Projects/pbui/Stock reader (Keyboard)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -398,7 +364,9 @@ local function freeBoard(keyboard)
     end
 end
 
--- Whether a key shows pressed (KOReader's inner_bordersize, see the header)
+-- Whether a key shows pressed. KOReader repaints a pressed key by painting its frame alone
+-- (VirtualKey:update_keyboard) and marks it with inner_bordersize, so the frame is where
+-- the drawing goes (VirtualKey.init gives each key's frame its own paintTo)
 local function anyPressed(keyboard)
     for _i, row in ipairs(keyboard.layout or {}) do
         for _j, key in ipairs(row) do

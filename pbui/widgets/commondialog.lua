@@ -1,17 +1,7 @@
 --[[--
-The firmware's common dialog (common-resources/qml/CommonDialog.qml; the
-`snapshot-delete-dialog` capture): over what's beneath faded, a dialog dp(59) in from either
-side (dp(44) in landscape), centred down the screen, with the firmware's border
-(defaultDialogBorderThickness, dp(4.32), rounded).
-
-Down it: dp(18); the title in BodyBold dp(22) in, × dp(13) in from the right, the row as
-high as ×; 2 px; a line dp(19) in from either side; dp(19); the message dp(30) in from
-either side, at least dp(54) high; dp(19); the buttons across the inside of the border,
-as buttonrow.lua lays them out: equal shares, at least defaultButtonsHeight (dp(56))
-high or as their text needs (it wraps: "DELETE SCREENSHOT" takes two lines), in capitals,
-centred, a 1 px line above them and between them.
-
-× or Back closes it with nothing chosen; a tap elsewhere does nothing.
+The firmware's common dialog: title, ×, message and a row of buttons, over the faded page.
+Reproduces common-resources/qml/CommonDialog.qml; capture `snapshot-delete-dialog`.
+Detail: SilverBullet Projects/pbui/Stock reader (Button rows and the common dialog)
 ]]
 
 local Geom = require("ui/geometry")

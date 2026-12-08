@@ -1,35 +1,7 @@
 --[[--
-The firmware's popup for choosing a setting's value: a list with radio buttons beside the
-setting's row, pointing at it, with everything but the row faded.
-
-Given an area instead of a row, it's the firmware's popup menu instead (Book info's
-CHOOSE ACTION): centred in the area, which alone is faded, with no pointer, at least
-dp(280) wide; or centred on `center` (kept in the area). Choices with an icon show it where
-the radio button would be; with `plain`, choices are text alone, from the left margin
-(TreePopup's internalLeftMargin).
-
-Given `beside`, a rect (a note's margin icon, noteicons.lua; the `note-icon-hold` capture),
-it's the firmware's menu for a note: just right of the rect, pointing at it, centred on it
-and kept on screen, everything but the rect faded.
-
-A choice with a `sublist` opens it in its place, under the choice's text as a title, as the
-firmware's TreePopup does (placingMethod Substitute, DictionaryMorePopup.qml): the title
-in BodySBold, pixelsFromDesign(95) high with its text 20 from the bottom. A choice's own
-`callback` is called instead of on_choose. A choice with a sublist shows the firmware's arrow
-(desktop_arrow_right) at its row's end, dp(12) after the text (ListPopup.qml's arrowImage,
-with DictionaryMorePopup's internalSpacing), pixelsFromDesign(28) in from the edge.
-
-With `compact`, it's note mode's menu for a mark instead (NotesModeMenu.qml, its
-BitmapTextButtons; the `notemode-mark-menu-stock` capture): centred on the screen, nothing
-faded, as narrow as its items: each row dp(57) high, the icon at its own size with the
-text straight after it, dp(13) either side of the widest, dp(7) inside the frame; no space
-above or below; a dp(1) line between rows, reaching dp(7) past the rows' text on either
-side.
-
-Measured from the firmware's Settings (Complete Page Refresh): a border of the firmware's
-dialogs (defaultDialogBorderThickness, dp(4.32), with defaultDialogBorderRadius), dp(6.9)
-inside it above and below, rows dp(51) high split by thin lines, the radio's centre
-dp(44.6) and the text dp(71.3) from the left edge, and what's beneath faded from black to grey 176.
+The firmware's popup for choosing a value (radio buttons) or its popup menu in an area or by a rect.
+Reproduces TreePopup, ListPopup.qml; `note-icon-hold`, `notemode-mark-menu-stock`.
+Detail: SilverBullet Projects/pbui/Stock reader (Choice popups)
 ]]
 
 local Device = require("device")

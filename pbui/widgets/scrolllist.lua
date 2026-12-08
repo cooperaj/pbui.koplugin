@@ -1,17 +1,7 @@
 --[[--
-What the plugin's scrolling lists share, as the firmware's lists look: given to a list's
-class by ScrollList.into(class).
-
-A list has self.body (its rect), self.scroll (a DragScroll) and self.screen (the overlay
-it's in, for pressControl and redraw). Then:
-
-- onPan, onPanRelease, onSwipe and cancel go to the scroll;
-- paintPager(bb, content_h) draws the page buttons and a scroll bar stopping above them, if
-  the content is taller than the body; pagerAt(pos) is the one under pos, as a control
-  (Overlay.control) scrolling a screenful;
-- with buttonText() giving the text of the rounded button along the bottom (or nil),
-  paintButton(bb) draws it and buttonAt(pos, action) is it under pos, as a control;
-- paintEmpty(bb, header, icon) shows the message for no rows, as the firmware's EmptyText.
+What the plugin's scrolling lists share, as the firmware's lists look: ScrollList.into(class).
+Reproduces EmptyText.qml's message for no rows (paintEmpty).
+Detail: SilverBullet Projects/pbui/Structure (Screens and dialogs); Stock reader (Lists)
 ]]
 
 local Device = require("device")

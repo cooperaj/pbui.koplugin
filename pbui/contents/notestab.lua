@@ -1,50 +1,7 @@
 --[[--
-The Contents screen's notes tab: the book's highlights and notes, as the firmware's reader
-lists them. KOReader's highlights are the firmware's markers; a highlight with a note is
-its comment.
-
-Layout from the firmware's notes library (/ebrmain/qml/com/pocketbook/notes:
-common/TouchNoteView.qml, custom/DefaultNoteView.qml, common/Comment.qml, LocalValues.qml)
-and its reader's tabs/NotesTab.qml, checked against the captures (`contents-notes`,
-`contents-notes-expanded`):
-
-- A row: the highlight's colour down its left edge, dp(13) wide (colour screens only);
-  then, dp(24) in, ▶ (▼ when open), the kind of note's icon and one line of text, faded
-  at its end over dp(44); "→ 7", the page, on the right. A dotted line under it.
-  Closed, the line is the highlighted text; open, it's the date, a size smaller, and
-  the whole text follows, then the note in a rounded box with a pointer.
-- The rows start closed. A tap on a row opens or closes it; a tap on its page goes there.
-  EXPAND ALL / COLLAPSE ALL between the page buttons.
-- It scrolls with the finger, with a scroll bar and the page buttons.
-
-What's under an open row's line depends on its kind: the text and the comment, a
-screenshot's crop, a dictionary note's senses and context (noterows.lua, which has the
-layouts and their captures).
-
-A long press on a row flashes its pressed frame, then opens the firmware's popup beside it
-(`stock-notes-row-menu`), with the firmware's items for its kind (NotesTab:rowChoices): Add
-comment, Edit and Delete comment, Rename screenshot, Delete note (a screenshot's files with
-it). Rename quote, Edit translated word and Select Multiple are left out (see rowChoices).
-
-The header's filter (NotesFilterPopup.qml, filterpopup.lua): All Notes, Highlights (and,
-on colour screens, by colour: All, then KOReader's four), Comments, and Dictionary notes
-(the firmware's Translations), each with its count, the chosen one ticked; the header's
-icon shows it (empik_filter, filtered_highlights with the colour's spot, filtered_comment,
-filtered_translations). It starts at All Notes each time the tab is shown, as the
-firmware's (its Reseter). Screenshots (camera, filtered_screenshots) after Comments, as
-the firmware's; Pencils are left out: KOReader has none.
-Nothing to show: the firmware's message for the filter, under its icon.
-
-The header's sort (NotesComplexSortReceipt.qml), kept between books: by page 1-99 or 99-1,
-newest or oldest first, or by chapter: by page, under a heading for each chapter (the shared
-controls' SectionHeader: listElementHeight, Heading5 grey in capitals, centred a little
-low, its start faded when cut short, a line under it, dp(15) in).
-
-The header's text size (NotesFontSizeSettingsPanel.qml, the `stock-notes-textsize`
-capture): Contents' size panel over the header and tabs, its slider one of five sizes
-(NotesTab.TEXT_SIZES), the list following it; ✓ keeps it, × goes back.
-
-Not yet: the saved senses' own ▶ (each opens and closes on the firmware's).
+The Contents screen's notes tab: the book's highlights and notes, as the firmware lists them.
+Reproduces TouchNoteView.qml, DefaultNoteView.qml; `contents-notes`, `contents-notes-expanded`.
+Detail: SilverBullet Projects/pbui/Stock reader (Notes rows, The notes' filter and sort)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

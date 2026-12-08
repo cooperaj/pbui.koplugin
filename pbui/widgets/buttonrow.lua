@@ -1,19 +1,8 @@
 --[[--
-The firmware's row of buttons along a dialog's bottom: a 1 px line across the inside of
-the border, then the buttons, a 1 px line between each two, each label in capitals,
-centred, wrapping when it's too long for its button ("DELETE SCREENSHOT"); the row as high
-as min_h or as the tallest label needs. A pressed button is inverted. Two ways of
-splitting it, as the firmware has:
-
-- the native question's (and the shared controls' DialogFooter, pbmessage.lua): the line
-  above the buttons, the box split as its width divides (two meet at its middle; the
-  `eraser-dialog-*` captures);
-- `qml = true`, CommonDialog.qml's TextButtons (commondialog.lua; the
-  `snapshot-delete-dialog` capture to the pixel): each round(inside / n) wide with a 1 px
-  border, the next overlapping it by a pixel, the first 2 px under the frame's border;
-  their top borders make the line, inside min_h.
-
-Positions are relative to the dialog's box, as its dialog's other parts are.
+The firmware's row of buttons along a dialog's bottom, split as a native question's or as
+CommonDialog.qml's.
+Reproduces DialogFooter, CommonDialog.qml; captures `eraser-dialog-*`, `snapshot-delete-dialog`.
+Detail: SilverBullet Projects/pbui/Stock reader (Button rows and the common dialog)
 ]]
 
 local Geom = require("ui/geometry")

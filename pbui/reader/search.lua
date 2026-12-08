@@ -1,27 +1,7 @@
 --[[--
-The firmware's search, in place of KOReader's search dialogs (the `search` and
-`search-results` captures; reader-qml/qml/SearchView.qml):
-
-- The bar: the firmware's input bar (inputbar.lua) with the magnifier, "Search" in grey
-  while empty; the keyboard's Enter (labelled Search) or the magnifier searches; × or Back
-  closes it.
-- The results (SearchView.qml): the page with the first match on it, and a box at the
-  bottom right, dp(21) from the edge and dp(5) from the bottom, a dp(2) black border with
-  dp(3.2) corners, holding ◀ (btn_arrow_left), the magnifier and ▶ (btn_arrow_right),
-  each dp(72) by dp(50.7), split by 1 px lines; pressed, a button is black with its icon
-  inverted. ◀ and ▶ go to the previous and next match, the magnifier opens the bar again
-  with the text, and a tap anywhere else leaves the search.
-
-Through KOReader, for reflowing books (EPUB and the like): Enter runs KOReader's find all
-(case-insensitive, its default search type) and goes to the first match on the page or
-after it, as KOReader goes to a result from its list (ReaderSearch:gotoResultsItem); ◀
-and ▶ step through the matches one by one, and the one shown is drawn white on black, as
-the firmware's (the `search-device-now` capture: only the current match is marked). The
-highlight menu's Search does the same.
-
-PDFs keep KOReader's search by page: its results dialog (ReaderSearch:onShowSearchDialog)
-is kept from showing and the box takes its place, ◀ and ▶ calling that dialog's own
-previous and next, the matches shaded as KOReader shades them.
+The firmware's search in place of KOReader's search dialogs: the input bar, then a box with ◀ and ▶.
+Reproduces SearchView.qml; captures `search`, `search-results`, `search-device-now`.
+Detail: SilverBullet Projects/pbui/Stock reader (Search)
 ]]
 
 local Device = require("device")

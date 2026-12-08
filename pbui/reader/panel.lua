@@ -1,19 +1,7 @@
 --[[--
-The system panel, as the firmware's control panel drops down from the status bar's handle:
-the date and time with settings and ··· buttons, a row of round shortcut buttons, the
-frontlight switch, brightness and SMARTlight (warmth) sliders, and a handle to close it.
-Everything below it fades to half white.
-
-Layout from the firmware's control_panel_mgr (Main.qml, PanelHeader.qml, ShortcutsView.qml,
-FrontlightView.qml and the rest), portrait, checked against a capture of the firmware's.
-Most of its sizes are design pixels (Theme.fromDesign).
-
-Each slider has an Auto box, as the firmware's has, which greys the slider while it's on.
-On a PocketBook they're the firmware's own Auto settings; elsewhere only warmth has one,
-KOReader's auto warmth plugin (light.lua).
-
-On a PocketBook the status bar's handle opens the firmware's own panel instead
-(systempanel.lua), whose changes persist; this copy is what opens elsewhere.
+The system panel as the firmware's control panel drops down from the status bar (off a PocketBook).
+Reproduces control_panel_mgr (Main.qml, PanelHeader.qml); `system-panel`.
+Detail: SilverBullet Projects/pbui/Stock reader (System panel)
 ]]
 
 local Device = require("device")

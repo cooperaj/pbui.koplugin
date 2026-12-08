@@ -1,9 +1,8 @@
 --[[--
-The Settings sheet's Page tab: three line spacings, three margins, the Hyphenations switch,
-and the font size, a slider between − and + with the size in points beside it.
-
-Layout from the firmware's PageSettingsViewPortrait.qml and ResizablePushButton.qml. The
-size changes when the slider is let go, as the firmware's does.
+The Settings sheet's Page tab: line spacings, margins, the Hyphenation switch and the font size
+slider.
+Reproduces PageSettingsViewPortrait.qml, ResizablePushButton.qml; capture `settings`.
+Detail: SilverBullet Projects/pbui/Stock reader (Settings and Rotate)
 ]]
 
 local Geom = require("ui/geometry")

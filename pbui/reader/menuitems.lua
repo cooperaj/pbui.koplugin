@@ -1,12 +1,8 @@
 --[[--
-pbui's own settings in KOReader's menu: Tools > PocketBook UI (and so the Settings screen,
-settings.lua). Each setting is data, `{ id, text, explanation, get, set, available }`
-(available: shown only where it says so, e.g. on a PocketBook), made a row whose
-switch shows it (checked_func) and flips at a tap. Its explanation is a sentence or two
-a reader takes in at a glance: the Settings screen shows it under the name (pbui_help);
-KOReader's own menu, on a hold (help_text). main.lua only registers it
-(MenuItems.addTo). Settings of features outside this list join it with MenuItems.add,
-so every setting of the plugin's lives here.
+pbui's own settings in KOReader's menu (Tools > PocketBook UI) and on the Settings screen.
+Each setting is data: `{ id, text, explanation, get, set, available }`; main.lua only registers
+them.
+Detail: SilverBullet Projects/pbui/Structure (Screens and dialogs)
 ]]
 
 local _ = require("gettext")

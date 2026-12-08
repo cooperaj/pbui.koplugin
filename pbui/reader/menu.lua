@@ -1,13 +1,8 @@
 --[[--
-The reader's menu, as PocketBook's reader shows it after a tap in the middle of the page:
-the status bar and a toolbar at the top, a panel of buttons, a page slider and the page
-number at the bottom, all drawn over the page, which doesn't move.
-
-Layout from the firmware's MainMenu.qml, MainMenuTopPanel.qml, MainMenuBottomPanel.qml,
-Scroller.qml and Pager.qml, checked against the firmware's captures.
-
-While the slider is dragged, the buttons give way to the chapter and the page it would
-go to, and the page only turns when it's let go.
+The reader's menu: status bar, toolbar, button panel, page slider and page number, over the page.
+Reproduces MainMenu*.qml, Scroller.qml, Pager.qml; captures `reader-menu`, `landscape-menu`,
+`slider-dragging`.
+Detail: SilverBullet Projects/pbui/Stock reader (Menu)
 ]]
 
 local Device = require("device")

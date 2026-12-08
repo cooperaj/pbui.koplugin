@@ -1,25 +1,7 @@
 --[[--
-The notes tab's rows, by layout (notes.lua keeps the list: its rows, filter, sizes, header
-and actions). A note's kind (notekinds.lua) says which layout its row has, as `row`:
-
-- text (highlights and comments; the `contents-notes-expanded` capture): closed, the
-  highlighted text on one line; open, its date on that line, then the whole text, then the
-  comment, if any, in a rounded box with a pointer (common/Comment.qml);
-- screenshot (snapnote.lua; the `snapshot-note-preview` and `notes-snapshot-row-menu`
-  captures, DefaultNoteView.qml): closed, its name ("Screenshot" until renamed); open, its
-  date, then its name, its crop framed (scaled down to the column and half the list),
-  dp(10), then its comment as a text row's;
-- dict (a dictionary note, dictnote.lua; the `stock-translation-notes` capture): closed,
-  the word; open, still the word, then each sense saved under the dictionary icon, its part
-  of speech above it, then after a line the text around the word under the quote icon,
-  wrapping as any text does, the word inverted where it falls.
-
-A layout has line(row), the text on the row's line, and dated, true for the note's date
-there instead while the row is open; height(list, row), the row's
-height open (the line's included); paint(list, bb, row, x, y), what's under the line, the
-row at (x, y); free(row), what it made for the row; and picture, true if the row shows an
-image (the list's dithered refreshes, NotesTab:hasPicture). `list` is the Notes list: its
-metrics (list.m), text size (list:mainPt()) and body.
+The notes tab's rows by layout (text, screenshot, dict), picked by a note kind's `row`.
+Reproduces DefaultNoteView.qml; `contents-notes-expanded`, `stock-translation-notes` and more.
+Detail: SilverBullet Projects/pbui/Stock reader (Notes rows); Structure (Notes)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

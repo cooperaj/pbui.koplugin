@@ -1,18 +1,8 @@
 --[[--
-KOReader's settings, laid out as the firmware's Settings app: the status bar, a "SETTINGS"
-header, a breadcrumb bar on pages below the first, and rows with an icon, a label and, on
-the right, "..." for a page of its own, a switch, or the current value.
-
-The first page has a row for each of KOReader's main menu tabs; the pages under them are
-that menu's items, so every one of KOReader's settings is here. The firmware's header has a
-home button and no way back to the book; this one has a back chevron that returns to it. The
-status bar's handle opens the system panel, as everywhere (main.lua's showPanel).
-
-The Settings app isn't Qt, so its layout was measured from the firmware's captures.
-
-pbui's own settings (menuitems.lua) carry their help as `pbui_help`: their rows are taller,
-the help in smaller, dark grey type under the name and the switch beside the name, so a
-tap only flips the switch.
+KOReader's settings laid out as the firmware's Settings app: a row per main menu tab, pages under
+them.
+Reproduces the Settings app (not Qt: measured from captures `system-settings`, `-sub`, `-choice`).
+Detail: SilverBullet Projects/pbui/Stock reader (System panel)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

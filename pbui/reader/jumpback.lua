@@ -1,24 +1,7 @@
 --[[--
-The firmware's way back to where you were (reader-qml/qml/BackFromLink.qml, placed by
-PageDecorator.qml; the `stock-jump-back` capture): after a jump away (a link, a search, the
-contents), and after turning several pages quickly, two buttons at the bottom left of the
-page: ↶ (up_folder) and the page to go back to, and ×.
-
-- dp(5.87) from the left and bottom; dp(46) high. The page's button: up_folder dp(4) in,
-  the number in BodyL dp(4) after it, dp(15) wider than both; ×, square, dp(5.87) after it.
-  Each a 3 px black border (6 px while pressed; × inverted) over the page whitened (60 %).
-- ↶ goes back there; × forgets it.
-
-Through KOReader: the places to go back to come from KOReader's location stack
-(ReaderLink), which links, search, the contents and go-to-page already add to. Once the
-buttons show, they keep the place they first showed, as the firmware's do, until ↶ goes
-back there (KOReader's RestoreBookLocation, the stack cleared down to it), × forgets it
-(the stack cleared), or the page is that place again; jumps and turns meanwhile don't
-change it. They don't show during a search (the firmware hides them while one's on).
-
-The firmware also offers the way back after quick page turns; how quick it means isn't in
-its QML. Here, QUICK_TURNS turns each within QUICK_GAP seconds of the last add the page they
-started from.
+The firmware's way back to where you were: ↶ with its page, and ×, over KOReader's location stack.
+Reproduces BackFromLink.qml, PageDecorator.qml; capture `stock-jump-back`.
+Detail: SilverBullet Projects/pbui/Stock reader (The way back)
 ]]
 
 local Device = require("device")

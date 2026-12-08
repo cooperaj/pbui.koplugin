@@ -1,18 +1,6 @@
 --[[--
-Scrolling for a list that follows the finger, as the firmware's lists do: while it's
-dragged it moves with the finger, redrawn in A2 at most every Throttle.INTERVAL; let go, it's drawn
-properly where it stopped; a quick flick carries it on FLICK times as far.
-
-    local scroll = DragScroll:new{
-        area = function() return rect end,          -- where the list is
-        height = function() return content_h end,   -- how tall its content is
-        redraw = function(mode) ... end,            -- redraw the list's area
-    }
-    scroll.offset                                    -- pixels scrolled
-    scroll:onPan(ges)  scroll:onPanRelease()  scroll:onSwipe(ges)  scroll:cancel()
-    scroll.dragging                                  -- a drag is under way (ignore taps)
-    scroll:paintBar(bb, rect)                        -- where the list is, at its right edge
-                                                     -- (of rect, if not the whole list)
+Scrolling for a list that follows the finger, as the firmware's lists do; used through ScrollList.
+Detail: SilverBullet Projects/pbui/Structure (Screens and dialogs); Stock reader (Lists)
 ]]
 
 local A2 = require("pbui/device/a2")

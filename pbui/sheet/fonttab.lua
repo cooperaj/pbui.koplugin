@@ -1,11 +1,7 @@
 --[[--
-The Settings sheet's Font tab: the fonts in a list with radio buttons, each name in its own
-font, and Regular, Italic and Bold beside it.
-
-Layout from the firmware's FontSettingsViewPortrait.qml. The list takes 70% of the width
-and scrolls with the finger (see dragscroll.lua). KOReader can't set a whole book in italic, so
-Italic is greyed out, as the firmware does for fonts without one; Bold is KOReader's font
-weight.
+The Settings sheet's Font tab: the fonts in a list with radio buttons, and Regular, Italic and Bold.
+Reproduces FontSettingsViewPortrait.qml; capture `settings-font`.
+Detail: SilverBullet Projects/pbui/Stock reader (Settings and Rotate)
 ]]
 
 local FontList = require("fontlist")

@@ -1,12 +1,7 @@
 --[[--
-The firmware's notice dialogs with a "do not show" box (dictionary mode's notice, note
-mode's help): centred over the page faded, with × and the box. What's the same about them
-is here; each lays out, paints and takes taps on its own content.
-
-A subclass's layout(sw, sh) sets self.dialog (on the screen) and, relative to it,
-self.close_rel and self.check_rel (or no box); freeContent() frees what layout made. Its
-layoutTargets() (after layout) sets self.targets to what a tap takes, as Overlay's do; a
-tap on none of them goes to onTapElse, which here leaves the dialog be.
+The base of the firmware's notice dialogs with a "do not show" box (dictionary mode's, note help).
+Subclasses lay out, paint and take taps on their own content: layout, freeContent, layoutTargets.
+Detail: SilverBullet Projects/pbui/Structure (Screens and dialogs)
 ]]
 
 local Device = require("device")

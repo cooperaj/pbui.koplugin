@@ -1,15 +1,7 @@
 --[[--
-The firmware's one-line input bar (drawn natively by it; measured from the `search` and
-`bookmarks-tab-rename` captures): across the screen just above the keyboard, about
-dp(56.5) high, over the page faded (#80FFFFFF): a box with a dp(1.38) border holding, for
-search, the magnifier and a line, then the text (its hint in grey while empty); then × in a
-cell of its own with a 1 px border. The keyboard's Enter takes the text; × or Back closes
-it, and a tap on the page above it.
-
-Renaming (a bookmark, a screenshot note): no magnifier, the name in BodyBold and all of it
-selected (white on black), so that a key typed replaces it, as the firmware's.
-
-Subclasses: search.lua's bar. on_enter(text) is called with the text, the bar closed first.
+The firmware's one-line input bar above the keyboard, for search and renaming (drawn natively).
+Measured from `search`, `bookmarks-tab-rename`. Subclasses get on_enter(text), the bar closed first.
+Detail: SilverBullet Projects/pbui/Stock reader (Search)
 ]]
 
 local Device = require("device")

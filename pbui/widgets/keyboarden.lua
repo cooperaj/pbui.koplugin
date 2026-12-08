@@ -1,25 +1,8 @@
 --[[--
-The firmware's English keyboard, as a KOReader layout (keyboard.lua puts it in place of
-KOReader's en_keyboard while a book is open). From the `stock-keyboard`,
-`stock-keyboard-caps`, `stock-keyboard-symbols` and `stock-keyboard-symbols2` captures:
-
-- Letters: q to p; a to l; shift, z to m, backspace; then ?123, the globe, the space bar,
-  the full stop and Enter.
-- ?123 (KOReader's symbols, layer 4): 1 to 0; @ # $ _ & - + ( ) /; =\< (to the second
-  page), * " ' : ; ! ?, backspace; then ABC, the comma, the space bar, the full stop and
-  Enter.
-- =\< (layer 3, KOReader's symbols with shift): ~ ` | • √ π ÷ × ¶ Δ; £ € $ ¢ ^ ° = { } \;
-  ?123 (back to the first page), % © ® ™ ℅ [ ], backspace; then the same last row.
-
-The two symbol pages are KOReader's symbols with and without shift, so =\< and ?123 on
-them are its shift key under other labels. Leaving the symbols (ABC) or going to them
-(?123) also turns shift off (keyboard.lua), as the firmware always opens its first page
-and comes back to lower case.
-
-The letters and the full stop and comma keep KOReader's own key definitions (en_popup),
-so holding one still shows its accents and swipes still type theirs, but their small
-second symbols aren't shown, as the firmware shows none. Layer order, as KOReader's:
-shifted letters, letters, the second symbols page, the first.
+The firmware's English keyboard as a KOReader layout (keyboard.lua puts it in place of en_keyboard).
+From captures `stock-keyboard`, `stock-keyboard-caps`, `stock-keyboard-symbols`, `stock-keyboard-
+symbols2`.
+Detail: SilverBullet Projects/pbui/Stock reader (Keyboard)
 ]]
 
 local en_popup = dofile("frontend/ui/data/keyboardlayouts/keypopup/en_popup.lua")

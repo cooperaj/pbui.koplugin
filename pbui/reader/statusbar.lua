@@ -1,16 +1,7 @@
 --[[--
-The system's status bar, as it shows above the reader's menu: the day and time, a handle
-for the system panel, and Wi-Fi, frontlight (with an A on Auto, as the firmware's) and
-battery icons. KOReader fills the screen, so the plugin draws its own.
-
-Measured from the firmware's captures: the bar is dp(56) high with a line under it; the
-time starts dp(15.6) in; the icons are the theme's, side by side, dp(15.2) from the right
-edge.
-
-The icons follow changes nothing announces (the firmware connecting or idling Wi-Fi by
-itself, the battery, the frontlight): while a bar is on screen, every few seconds the
-icons are looked up again, and the top window's bar repainted if they've changed. Its
-owner (the screen that shows it) is what's repainted.
+The system's status bar above the reader's menu: clock, panel handle, Wi-Fi, frontlight, battery.
+Capture `reading-page-statusbar`. Nothing announces icon changes, so a shown bar polls them.
+Detail: SilverBullet Projects/pbui/Stock reader (Reading page)
 ]]
 
 local Device = require("device")

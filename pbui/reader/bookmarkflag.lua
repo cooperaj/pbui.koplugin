@@ -1,12 +1,8 @@
 --[[--
-The firmware's bookmark flag on a bookmarked page: the theme's bmk_flag, at its own size,
-in the top-right corner, dp(7) in from the right (BookmarkFlag.qml, placed by
-PageDecorator.qml). Below the plugin's status bar
-while that's shown, which would otherwise be painted over it.
-
-KOReader shows a bookmark with ReaderDogear, a small dog-ear sized to the page's margins.
-Its view keeps painting the dog-ear and asking it for its refresh region (dogear.icon's
-dimen), so the flag takes the dog-ear's place inside it rather than replacing the module.
+The firmware's bookmark flag on a bookmarked page, in ReaderDogear's place inside it.
+Reproduces BookmarkFlag.qml, PageDecorator.qml; capture `reading-page-bookmarked`.
+The view keeps painting the dog-ear and asking it for its refresh region, so it isn't replaced.
+Detail: SilverBullet Projects/pbui/Stock reader (Reading page)
 ]]
 
 local Device = require("device")

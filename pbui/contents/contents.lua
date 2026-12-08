@@ -1,35 +1,7 @@
 --[[--
-The reader's Contents screen, as the firmware's: full screen, the system status bar, a
-header with back and "<TAB> / <BOOK TITLE>" in capitals (the file's name when the book
-has no title), then four icon tabs (contents,
-bookmarks, notes, book info) with a line under the chosen one, and the chosen tab's list.
-
-Layout from the firmware's ContentRoot2.qml, TabButton.qml, tabs/BaseTab.qml, ContentTab.qml
-and BookmarksTab.qml, and the shared controls' AppHeader.qml and GlobalValues.qml:
-
-- Header: dp(55.46) high, back dp(10) in; a long title starts after it, cut short with "…".
-- Tabs: the width shared four ways, as high as the header; the chosen one's line,
-  dp(2.13) high, rounded on top, along its bottom a pixel up; a line under them all.
-- Rows: dp(54) and a dotted line, inset dp(18) each side. Contents rows indent dp(24) a
-  level; the current chapter is white on black. A pressed row shows a frame inside it.
-- Lists scroll with the finger (dragscroll.lua), with page buttons and a scroll bar when
-  they don't fit, and room after the last row for the buttons.
-
-Bookmarks: each "Bookmark" (or its name once renamed) and its page; a tap goes there. A long
-press (`bookmarks-tab-hold`): the firmware's text menu beside the row, Open | Rename |
-Delete. Rename is the firmware's input bar (inputbar.lua; `bookmarks-tab-rename`), the name
-kept as KOReader's bookmark text, marked edited; Delete is KOReader's own (removeItem), with
-nothing asked. Screenshot notes, page bookmarks to KOReader, aren't listed.
-
-The notes tab is notes.lua, book info bookinfo.lua.
-
-The notes' text size (its header's A+): the firmware's NotesFontSizeSettingsPanel, the
-shared controls' TallScrollerSubmitPanel (`stock-notes-textsize`). It lies over the header
-and the tabs, the list staying where it was: × at the left and ✓ at the right, dp(10) in as
-back is, FONT SIZE between them; under the header's line, − and + dp(16) in with the
-shared controls' slider between them (GradationScroller: five steps, a tick at each step
-between its ends). The list follows the slider as it moves; ✓ keeps the size, × puts the
-kept one back.
+The reader's Contents screen: header, four icon tabs (contents, bookmarks, notes, book info), list.
+Reproduces ContentRoot2.qml, BaseTab.qml, BookmarksTab.qml; `contents`, `bookmarks-tab-hold`.
+Detail: SilverBullet Projects/pbui/Stock reader (Contents screen)
 ]]
 
 local Device = require("device")

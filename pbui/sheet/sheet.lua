@@ -1,21 +1,8 @@
 --[[--
-A sheet over the bottom of the page, as the firmware's reader shows its Settings and Rotate:
-a row of icon tabs between two lines, the chosen one also showing its name over a thick
-line, and the chosen tab's controls beneath. The page stays visible above it and changes
-as the settings do; a tap on it closes the sheet.
-
-Layout from the firmware's ReadingSettingsTabs.qml, ResizableTabButton.qml and
-RotateGSensor.qml. Both sheets are dp(277) high; Rotate is dp(229) in landscape.
-
-Tabs are objects (see sheet_page.lua and the others) with:
-
-    id, icon, label
-    tab:layout(rect)          -- the area under the tabs
-    tab:paintTo(bb)
-    tab:controlAt(pos)        -- optional: the control under pos, for the sheet to press
-                              -- (Overlay.withTargets lists a tab's own targets for it)
-    tab:onSwipe(ges), tab:onPan(ges), tab:onPanRelease(ges)  -- optional
-    tab.sheet                 -- set to the sheet, for sheet:redraw() and sheet:press()
+A sheet over the bottom of the page: icon tabs and the chosen tab's controls (Settings, Rotate).
+Reproduces ReadingSettingsTabs.qml, ResizableTabButton.qml; `settings`, `rotate`.
+Detail: SilverBullet Projects/pbui/Stock reader (Settings and Rotate)
+Tab interface: SilverBullet Projects/pbui/Structure (Screens and dialogs)
 ]]
 
 local Device = require("device")

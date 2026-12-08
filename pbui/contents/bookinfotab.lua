@@ -1,25 +1,7 @@
 --[[--
-The Contents screen's book info tab: the firmware's Book info page, as PBookOrbit
-reproduces it (its BookInfoPage.qml, InfoField.qml, InfoCells.qml and InfoPage.qml),
-checked against the reader's capture (`contents-info`).
-
-- The cover on the left, dp(197) x dp(297); beside it, dp(15) on, the favourites heart,
-  then Title, Author, Series (only for a book in one) and File name: a bold label over the value (a
-  size smaller), with a dotted line under each (spaced to match the capture; BookInfoTab:layout).
-  The file name is underlined, with the theme's folder after it; tapping it shows the file in
-  KOReader's file browser.
-- dp(18) on, ADDED, SIZE and FORMAT side by side, dp(82) high, between dotted lines, with
-  dotted dividers dp(13) short of them; grey capital labels over the values. The file
-  name has no line of its own: the boxes' top line follows it.
-- dp(16) on, the book's annotation, under a bold label, in the larger body text,
-  justified.
-- Margins dp(26) at the sides and dp(20) at the top. It scrolls with the finger, with the
-  page buttons and a scroll bar when it doesn't fit, and room at the end for the buttons.
-- CHOOSE ACTION between the page buttons, dp(384) wide, rounded at the top and running
-  off the bottom, with the theme's arrow_up after it. Its menu has Add to Collection.
-
-The heart is KOReader's favorites collection. KOReader doesn't know when a book was added,
-so ADDED is when its file was last changed.
+The Contents screen's book info tab: the firmware's Book info page as PBookOrbit reproduces it.
+Reproduces BookInfoPage.qml, InfoField.qml, InfoCells.qml, InfoPage.qml; capture `contents-info`.
+Detail: SilverBullet Projects/pbui/Stock reader (Book info)
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

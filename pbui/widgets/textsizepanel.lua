@@ -1,12 +1,8 @@
 --[[--
-The notes' text size panel (NotesTab.qml's font size): over the Contents screen's header
-and tabs, × and ✓ either side of "Font size", and below, − and + either side of a slider
-of the sizes. The notes show each size as it's chosen; ✓ keeps it, × goes back to the one
-kept.
-
-Made by Contents (screen) for a list with textSize() and setTextSize(step, keep): the
-notes'. It reads the screen's header, header_line_y, tabs_line_y and body, and draws and
-presses through it.
+The notes' text size panel over the Contents screen's header and tabs: × ✓, − + and a slider.
+Reproduces NotesFontSizeSettingsPanel.qml, TallScrollerSubmitPanel; capture `stock-notes-textsize`.
+Detail: SilverBullet Projects/pbui/Stock reader (The notes' text size); the contract: SilverBullet
+Projects/pbui/Structure (Screens and dialogs)
 ]]
 
 local Geom = require("ui/geometry")

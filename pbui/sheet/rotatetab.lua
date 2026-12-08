@@ -1,16 +1,7 @@
 --[[--
-The Rotate sheet: four tiles, one for each way up, and on devices with a motion sensor an
-Auto switch. The chosen way up shows its tile inverted; with Auto on, none is chosen.
-
-Layout from the firmware's RotateGSensor.qml (Rotate.qml without a sensor). Choosing a tile
-turns Auto off, as the firmware does.
-
-The firmware's icons count their quarter turns the other way from KOReader's rotation
-modes, so the two landscape tiles (icons 1 and 3) set modes 3 and 1.
-
-Each icon pictures the screen as that tile would leave it, so the firmware turns all four
-with the screen (refreshChoosed: a quarter turn anticlockwise for each icon the current
-way up is along), and in landscape spaces them by their turned width (inside_margin).
+The Rotate sheet: four tiles, one per way up, and on devices with a motion sensor an Auto switch.
+Reproduces RotateGSensor.qml (Rotate.qml without a sensor); capture `rotate`.
+Detail: SilverBullet Projects/pbui/Stock reader (Settings and Rotate)
 ]]
 
 local Geom = require("ui/geometry")

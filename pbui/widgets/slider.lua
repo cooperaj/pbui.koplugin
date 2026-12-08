@@ -1,16 +1,7 @@
 --[[--
-The firmware's slider: a thin track between two end dots, a thick line from the start to
-the pointer, and the pointer, an image. The reader's page slider (its Scroller.qml) and the
-shared controls' slider (com.pocketbook.controls' Scroller, used by the frontlight) are
-drawn the same way at different sizes.
-
-    local slider = Slider:new{ rect = ..., pointer = "fw2_slider_icon", dot = dp(4), thin = 1 }
-    slider:paintTo(bb, fraction)       -- fraction of the way along, 0 to 1
-    slider:fractionAt(x)               -- the fraction under a point
-
-With steps (a number of steps between the ends), a tick across the track at each step
-between them, as the shared controls' GradationScroller: pixelsFromDesign(21) high, the
-track's thickness wide.
+The firmware's slider: thin track between two end dots, a thick line to the pointer, the pointer.
+Reproduces Scroller.qml and the shared controls' Scroller, GradationScroller (steps).
+Detail: SilverBullet Projects/pbui/Stock reader (Menu); Structure (Screens and dialogs)
 ]]
 
 local Draw = require("pbui/base/draw")

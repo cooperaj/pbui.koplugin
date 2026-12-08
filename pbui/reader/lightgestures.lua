@@ -1,23 +1,8 @@
 --[[--
-KOReader's slide gestures for the light (by default a swipe up or down the left edge for
-brightness, the right edge for warmth, and two-finger swipes) do nothing in the reader, nor
-does its frontlight toggle on any gesture (by default a tap in the bottom left corner,
-which turned the light "on" at KOReader's own level while the firmware's Auto had it on
-already).
-
-The firmware has no such gestures: the light is set from the system panel, whose Auto
-boxes say whether the firmware manages it (light.lua). A swipe that changes it behind the
-firmware's back is undone on exit, and it's easily made by accident.
-
-Only those actions are taken out: brightness and warmth from slides, the toggle from any
-gesture. Other actions on the same gesture still run, taps and holds keep their others, and
-the frontlight dialog (from KOReader's menu, or a gesture) still sets the light by hand.
-KOReader's own gesture settings are left as they are.
-
-It's done in the reader's Gestures plugin, which looks each gesture's actions up as it's
-made (Gestures:gestureAction): those of a slide are looked up without the light's.
-KOReader's DeviceListener takes the light's events before any plugin could, so they can't
-be stopped later.
+Takes KOReader's light slide gestures and frontlight toggle out of the reader's Gestures plugin.
+Why there: DeviceListener takes the light's events before any plugin could, so they can't be stopped
+later.
+Detail: SilverBullet Projects/pbui/Stock reader (Gestures)
 ]]
 
 local Patch = require("pbui/base/patch")

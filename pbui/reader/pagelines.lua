@@ -1,21 +1,8 @@
 --[[--
-The reading page's own lines, as the firmware's reader draws them over the book: the system
-status bar along the top (Display > Status Bar), and at the bottom the page counter,
-"7 / 194", with "174 pages to next chapter" under it (Display > Pages, Pages left until
-the end of chapter). The text makes room for them, as it does in the firmware.
-
-A view module of KOReader's reader view, so it's drawn with every page. The room comes from
-the book's margins: the plugin adds its lines' height to what KOReader asks for, so the
-margins the user set stay as they were. That only works for reflowable books (CRE); on
-others the lines are drawn over the page.
-
-The page line is the firmware's Pager.qml: in the bottom dp(42), the counter's " / " in the
-middle; alone, it's centred in the strip; with the pages left, the counter sits dp(19) from
-the bottom and the pages left dp(2) from it. KOReader's own status bar, when it's shown,
-stays along the bottom with these above it.
-
-The status bar's handle opens the system panel, as it does from the menu; the rest of the
-bar takes taps so they don't turn the page. Its clock is redrawn every minute.
+The reading page's own lines: system status bar, page counter, pages left in the chapter.
+Reproduces Pager.qml; `reading-page`, `reading-page-statusbar`.
+Room comes from the margins, so only reflowable (CRE) books get it; others, lines over the page.
+Detail: SilverBullet Projects/pbui/Stock reader (Reading page)
 ]]
 
 local Device = require("device")

@@ -1,14 +1,8 @@
 --[[--
-The Settings sheet's Display tab: switches for the page counter, the status bar, the pages
-left in the chapter and the book's own page numbers, as the firmware's; then one of the
-plugin's own, for KOReader's status bar.
-
-Layout from the firmware's FullScreenSettingsViewPortrait.qml and SettingsSwitcherLine.qml.
-The firmware's four are drawn by the plugin on the reading page (pagelines.lua); the book's page
-numbers are its page map, greyed out when it has none. KOReader's status bar (its footer,
-with whatever it's set to show in KOReader's own menu) is off unless turned on here. Five
-rows don't fit, so the list scrolls with the finger and has a scroll bar, as the font list
-does.
+The Settings sheet's Display tab: the firmware's four switches, then the plugin's own for KOReader's
+status bar.
+Reproduces FullScreenSettingsViewPortrait.qml, SettingsSwitcherLine.qml; capture `settings-display`.
+Detail: SilverBullet Projects/pbui/Stock reader (Settings and Rotate)
 ]]
 
 local Geom = require("ui/geometry")

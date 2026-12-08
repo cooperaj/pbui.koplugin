@@ -1,9 +1,8 @@
 --[[--
-The firmware's colour popup for Note mode's marker (ChooseColorDialog.qml, from main.qml's
-openColorDialog): the palette (ColorPalette.qml, as the selection popup's) in a dialog with
-the firmware's border, under the button it's for, its pointer (context_menu_pointer turned
-to point up) dp(13) under the button and centred on it, the dialog's left edge dp(30) left
-of that. The current colour is ringed. A tap on a colour chooses it; anywhere else closes it.
+The firmware's colour popup for Note mode's marker, under the button it's for.
+Reproduces ChooseColorDialog.qml (from main.qml's openColorDialog), ColorPalette.qml; capture `note-
+colors`.
+Detail: SilverBullet Projects/pbui/Stock reader (Note mode)
 ]]
 
 local Device = require("device")

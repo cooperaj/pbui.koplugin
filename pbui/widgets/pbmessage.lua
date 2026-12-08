@@ -1,63 +1,8 @@
 --[[--
-The firmware's standard messages: what's the same about its question dialogs and its info
-message, and each of them. All lie over the page faded (`#80FFFFFF`), in a box centred
-across the screen near its bottom, a theme icon on its left and the text beside it,
-left-aligned, wrapping at a word or, for a word too long for a line, anywhere, centred
-down the icon. The two questions have two buttons along the bottom, each half the box, in
-capitals, a 1 px line above them and between them (buttonrow.lua); the left one or Back
-closes the dialog and calls its cancel, the right one closes it and calls its action; a
-tap elsewhere does nothing.
-
-- PbMessage.question{ text, on_yes, on_no }: NO | YES (or its own labels). Native (InkView's own
-  dialog, which the reader's eraser calls from PenBridge), so not in any QML: its sizes are from the
-  captures `eraser-dialog-comment`, `-two`, `-dict` and `-long` (1264x1680, dp 2.176), the same box
-  in all four whatever the text. A box dp(497) by dp(238), its bottom dp(60) above the screen's, a
-  dp(4.32) border rounded as the firmware's dialogs; `icon_question` dp(29) in and dp(46.5) down;
-  the text (7.6 pt, capitals 27 px high against Body's 29, lines dp(19.3) apart) dp(50.5) right of
-  it to dp(30) from the right, centred on the icon's middle (a longer text spreads above and below
-  it); the buttons dp(54.7) high inside the border.
-- PbMessage.notice{ text, icon, timeout }: the native notice (InkView's, as note mode's
-  "Snapshot of the selected area is saved."): the question's box, width, border, bottom,
-  icon and text, without buttons, as high as the icon and dp(46.5) above and below it;
-  closes after timeout seconds (3 by default) or at a tap anywhere.
-- PbMessage.confirm{ text, cancel_text, ok_text, on_ok, on_cancel }: CANCEL | OK by
-  default. The shared controls' dialogs/ConfirmationDialog.qml (the dictionary's Delete
-  note): a DialogContainer confirmationDialogWidth (dp(500)) wide, dialogBorderWidth
-  (pixelsFromDesign(8)) border rounded pixelsFromDesign(14), "VerticalBottom": its bottom
-  confirmationDialogVerticalOffset (defaultAppHeaderHeight, dp(55.46)) above the screen's;
-  inside, the row dialogSidePadding (dp(30)) in from either side and pixelsFromDesign(60)
-  above and below, `icon_question` then dp(30) then the text (Body); then DialogFooter: a
-  line, the buttons dialogBottomButtonsHeight (dp(56)) high.
-- PbMessage.info{ text or parts, icon, timeout }: the info message (the shared controls'
-  dialogs/InfoMessage.qml). A box infoMessageWidth (dp(465)) wide and as high as its row
-  and pixelsFromDesign(60) above and below it, dialogBorderWidth border, rounded
-  pixelsFromDesign(14), its bottom infoMessageBottomOffset (dp(80)) up; the icon dp(30)
-  in, the text (Body) dp(30) after it to dp(30) from the right. No buttons: it closes
-  after timeout seconds (the firmware's 2 by default) or at a tap anywhere. icon is a name
-  in ICONS. parts, in place of text, is a list of { text, bold = true } pieces (the
-  firmware's message's <b>word</b>).
-
-Any of them called with skippable = true is left out while Streamline interactions is on
-(options.lua): a question or confirmation then goes straight to its YES / OK (on_yes,
-on_ok), an info message isn't shown, and the call returns nil. Questions that guard
-against losing something by accident (the eraser's) aren't skippable.
-
-Where they're used (the stock reader's, caught by screen grabs while acting on it):
-- question: the eraser's (never skipped), Delete note and Delete context (CANCEL | OK);
-- notice: a new screenshot saved; a search with nothing found (`search-no-results-stock`,
-  in KOReader's words: the firmware's "Unable to find anything on your request" is poor
-  English);
-- confirm: the dictionary panel's remove marker;
-- info: a translation saved to the notes; Copy all (the comment dialog's ···) and Copy (the
-  dictionary's ··· More), which the firmware hasn't, in its look.
-
-The firmware shows nothing where KOReader would after choosing a dictionary, or after the
-dictionary's marker with no word selected; pbui shows nothing too. KOReader's own messages
-kept on purpose: "Searching…" (the firmware's hourglass, not done yet), "Not available
-yet." (pbui's), the JIT guard's warning and the system fonts offer (KOReader matters), and
-a setting's help on the Settings screen (KOReader's help text).
-
-Further stock questions and messages use these (the Eraser plan lists those found).
+The firmware's standard messages: question, notice, confirm and info, over the faded page.
+Reproduces ConfirmationDialog.qml, InfoMessage.qml; native question and notice from captures
+`eraser-dialog-*`.
+Detail: SilverBullet Projects/pbui/Stock reader (Messages)
 ]]
 
 local Geom = require("ui/geometry")

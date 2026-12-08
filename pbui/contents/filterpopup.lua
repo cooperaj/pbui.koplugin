@@ -1,26 +1,7 @@
 --[[--
-The firmware's TreePopup with counts (the notes' filter, NotesFilterPopup.qml; the
-`contents-notes-filter` capture), under the header button that opens it, its right edge
-on the button's: everything faded but the popup and the button.
-
-- The shared controls' popup border (dialogBorderWidth, pixelsFromDesign(8), with
-  defaultDialogBorderRadius). An optional header,
-  pixelsFromDesign(95) high, its text centred in capitals 20 from its bottom, then a line.
-- Rows defaultListItemHeight (dp(54) and a line) high, split by thin lines, inset
-  pixelsFromDesign(28): a radio button, the choice's icon (or colour swatches), its text,
-  and its count "(n)" at the right; a choice with a sublist has the arrow after its count
-  and opens it in its place.
-
-Choices: { text, checked, icon = name or swatches = { colour, ... }, count, sublist,
-callback }.
-
-With `plain`, it's the firmware's real popup menu instead (the notes' sort,
-NotesSortButton.qml's openRealPopupMenu, PopupMenu.qml as TextButton, MenuItemTextButton.qml;
-the `stock-notes-sort` capture): text alone, rows listElementCompactHeight (dp(52)) high
-between defaultMenuMargin (dp(6.5)) above and below, split by dotted lines; each row
-listElementHoverFrameSideMargin in from the border, the chosen one a black block with
-defaultElementBorderRadius (dp(5.4)) corners and white text, the text
-listElementTextSideMargin into the row. As wide as PopupMenu's place() makes it.
+The firmware's TreePopup with counts (notes filter) and, with `plain`, its popup menu (the sort).
+Reproduces NotesFilterPopup.qml, PopupMenu.qml; `contents-notes-filter`, `stock-notes-sort`.
+Detail: SilverBullet Projects/pbui/Stock reader (The notes' filter and sort)
 ]]
 
 local Geom = require("ui/geometry")

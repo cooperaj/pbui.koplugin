@@ -1,9 +1,7 @@
 --[[--
-Page buttons over the bottom corners of a list, as in the firmware's lists: up on the
-left, down on the right, each moving a screenful. They're half white, fading the rows
-behind, with a 1 px line along the top and the inner side, rounded where they meet.
-Measured for PBookOrbit (its PageButtons.qml): fromDesign(105) high, dp(82) wide, corner
-radius dp(5.4), icons arrow_page_prev and arrow_page_next.
+Page buttons over the bottom corners of a list, as in the firmware's lists.
+Measured for PBookOrbit's PageButtons.qml.
+Detail: SilverBullet Projects/pbui/Stock reader (Lists)
 ]]
 
 local Geom = require("ui/geometry")
