@@ -23,8 +23,6 @@ local dp = Theme.dp
 
 local Search = {}
 
--- The bar ---------------------------------------------------------------------------------
-
 -- The firmware's input bar (inputbar.lua) with the magnifier: Enter or the magnifier searches
 local SearchBar = InputBar:extend {
     name = "pbui_search_bar",
@@ -42,8 +40,6 @@ function SearchBar:init()
     end
     InputBar.init(self)
 end
-
--- The results' box ------------------------------------------------------------------------
 
 local SearchBox = Overlay:extend {
     name = "pbui_search_box",
@@ -142,8 +138,6 @@ function SearchBox:onSetDimensions()
     return self:onClose()
 end
 
--- Through KOReader ------------------------------------------------------------------------
-
 -- KOReader's results dialog's previous and next buttons (ReaderSearch:onShowSearchDialog
 -- builds them in this order, reversed for a mirrored layout)
 local function dialogButtons(reader_search)
@@ -167,7 +161,7 @@ function Search.showBar(ui, text)
     }):show()
 end
 
--- Reflowing books: the matches, stepped through one by one ------------------------------
+-- Reflowing books: the matches, stepped through one by one
 
 -- The match shown, white on black
 local function paintMatch(ui, bb)
@@ -266,7 +260,7 @@ local function findAll(ui, text)
     end)
 end
 
---- Searches forward from the page, as KOReader's search dialog's forward does
+-- Searches forward from the page, as KOReader's search dialog's forward does
 function Search.find(ui, text)
     local reader_search = ui.search
     reader_search.ui.doc_settings:saveSetting("fulltext_search_last_search_text", text)

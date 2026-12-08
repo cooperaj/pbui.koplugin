@@ -75,7 +75,6 @@ function ColorDialog:init()
             },
         }
     end
-    -- A tap on a colour chooses it
     self.targets = {}
     for i, cell in ipairs(self.cells) do
         self.targets[i] = {
@@ -121,7 +120,6 @@ function ColorDialog:onClose()
     return self:close()
 end
 
--- Anywhere else closes it
 function ColorDialog:onTapElse()
     return self:close()
 end

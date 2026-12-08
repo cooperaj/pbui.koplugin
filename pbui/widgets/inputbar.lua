@@ -137,7 +137,6 @@ function InputBar:paintTo(bb)
     end
     local bar, thickness = self.bar, self.thick
     Draw.fill(bb, bar.x, bar.y, bar.w, bar.h, Theme.WHITE)
-    -- The box: the icon and a line, if any; the text
     bb:paintBorder(bar.x, bar.y, self.box_w, bar.h, thickness, Theme.BLACK)
     if self.icon then
         Draw.icon(
@@ -148,7 +147,6 @@ function InputBar:paintTo(bb)
         Draw.fill(bb, bar.x + self.icon_w, bar.y + thickness, 1, bar.h - 2 * thickness, Theme.BLACK)
     end
     self.input:paintTo(bb, self.input_pos.x, self.input_pos.y)
-    -- All of it selected: white on black, as far as the text goes
     if self.selected then
         local w = Draw.textWidth(self.input:getText() or "", Theme.face("body_large", self.bold))
         local input_h = self.input:getSize().h

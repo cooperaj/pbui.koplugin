@@ -62,7 +62,6 @@ function FontTab:layout(body)
     end
     self.scroll.offset = self.scroll:clamp(self.scroll.offset)
 
-    -- The weights, a column centred beside the list
     local button_x = list_w + dp(10)
     local button_w = body.w - dp(10) - button_x
     local button_h, gap = dp(57), dp(5)
@@ -156,7 +155,6 @@ function FontTab:paintList(bb)
         end
     end
     self.scroll:paintBar(bb)
-    -- The line between the list and the weights
     Draw.fill(bb, list_rect.x + list_rect.w, list_rect.y, Theme.line, list_rect.h, Theme.BLACK)
 end
 

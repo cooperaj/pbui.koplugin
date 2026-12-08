@@ -80,7 +80,6 @@ end
 function Menu:layout(w, h)
     local icon = Theme.icon_size
 
-    -- Top: the status bar and its line, then the toolbar between two lines
     local header_y = Theme.status_bar_height + Theme.line
     local body_y = header_y + Theme.line
     local body_h = Theme.header_height
@@ -109,7 +108,6 @@ function Menu:layout(w, h)
     }
     self.title_rect = title
 
-    -- Bottom, from the screen's edge up: the page number, the slider, the buttons
     self.pager_rect = Geom:new {
         x = dp(22),
         y = h - Theme.pager_height,
@@ -194,8 +192,6 @@ function Menu:layoutTargets()
     end
 end
 
--- Page numbers ---------------------------------------------------------------------------
-
 function Menu:readPages()
     self.page = self.ui:getCurrentPage()
     self.page_count = self.ui.document:getPageCount()
@@ -254,7 +250,6 @@ function Menu:paintBottom(bb)
     )
 
     if self.drag_page then
-        -- The chapter and the page it would go to, in place of the buttons
         local row = self.row_rect
         local text_size = Draw.text(
             bb,
@@ -337,7 +332,6 @@ function Menu:inSlider(pos)
     return pos.y >= r.y - dp(10) and pos.y < r.y + r.h + dp(10)
 end
 
--- What's left after the targets
 function Menu:onTapElse(pos)
     if pos:intersectWith(self.top_rect) then return true end
     if self:inSlider(pos) then
@@ -350,7 +344,6 @@ function Menu:onTapElse(pos)
     end
     if pos:intersectWith(self.bottom_rect) then return true end
 
-    -- Anywhere on the page closes the menu
     return self:onClose()
 end
 

@@ -122,7 +122,6 @@ function RowList:controlAt(pos)
             self.press_button()
         end)
     if control then return control end
-    -- The row under pos, by its height
     local i = math.floor((pos.y - self.body.y + self.scroll.offset) / self.row_h) + 1
     local row = self.rows_cache[i]
     if not row then return nil end

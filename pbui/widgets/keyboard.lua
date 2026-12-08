@@ -121,7 +121,6 @@ local function look(key)
     return { text = label, face = face, alt = key.alt_label }
 end
 
--- A rounded outline only, 1 px, its corners radius r
 local function outlineBox(bb, x, y, w, h, radius, color)
     Draw.fill(bb, x + radius, y, w - 2 * radius, 1, color)
     Draw.fill(bb, x + radius, y + h - 1, w - 2 * radius, 1, color)
@@ -165,7 +164,6 @@ local function paintKey(key, frame, bb, x, y)
             )
         end
     elseif key_look.own then
-        -- KOReader's label widget, centred in the key
         local content = frame[1]
         if content then
             local cs = content:getSize()

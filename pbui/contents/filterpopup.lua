@@ -90,7 +90,6 @@ function FilterPopup:init()
     self:layoutTargets()
 end
 
--- Everything faded but the button it opened from
 function FilterPopup:paintFade(bb)
     self.fader:paint(bb, self.dimen, self.below)
 end

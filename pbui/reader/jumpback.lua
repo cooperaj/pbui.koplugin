@@ -24,15 +24,14 @@ local JumpBack = {
     QUICK_GAP = 1.5, -- seconds
 }
 
--- The page a location in KOReader's stack is on
 local function locationPage(ui, loc)
     if not loc then return nil end
     if ui.rolling then return loc.xpointer and ui.document:getPageFromXPointer(loc.xpointer) end
     return loc[1] and loc[1].page
 end
 
---- The page to go back to, or nil when there's none to show. The first place shown is kept
---- (state.anchor) until it's used or dismissed
+-- The page to go back to, or nil when there's none to show. The first place shown is kept
+-- (state.anchor) until it's used or dismissed
 local function target(ui)
     local state = ui.pbui.state.jumpback or {}
     ui.pbui.state.jumpback = state
@@ -83,7 +82,6 @@ function JumpBack.label(ui, page)
     return tostring(page)
 end
 
--- Where the buttons go, for the page's label
 local function layout(text)
     local h = dp(46)
     local face = Theme.face("body_large")

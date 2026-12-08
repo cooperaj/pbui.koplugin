@@ -73,16 +73,14 @@ end
 
 function Parts:free() end
 
--- What they all are: the fade, the box at the bottom, the icon and the text --------------
-
 local Message = Dialog:extend {
     text = nil,
     parts = nil,
     icon = "icon_question",
 }
 
---- Lays out the icon at (icon_x, icon_y) in the box and the text from icon's right +
---- gap to text_right, centred down the icon; returns the row's height
+-- Lays out the icon at (icon_x, icon_y) in the box and the text from icon's right +
+-- gap to text_right, centred down the icon; returns the row's height
 function Message:layoutRow(icon_x, icon_y, gap, text_right)
     local size = Icons.size(self.icon)
     self.icon_rel = Geom:new { x = icon_x, y = icon_y, w = size.w, h = size.h }
@@ -105,8 +103,8 @@ function Message:layoutRow(icon_x, icon_y, gap, text_right)
     return math.max(size.h, text_h)
 end
 
---- A row whose height follows its text (the shared controls' RowLayout): the text and the
---- icon each centred down the taller of the two, the row `top` down
+-- A row whose height follows its text (the shared controls' RowLayout): the text and the
+-- icon each centred down the taller of the two, the row `top` down
 function Message:layoutGrowingRow(pad, top, gap, w)
     local row_h = self:layoutRow(pad, top, gap, w - pad)
     if self.text_rel.h > self.icon_rel.h then
@@ -116,7 +114,7 @@ function Message:layoutGrowingRow(pad, top, gap, w)
     return row_h
 end
 
---- The box, w by h, centred across, its bottom `bottom` above the screen's
+-- The box, w by h, centred across, its bottom `bottom` above the screen's
 function Message:place(screen_w, screen_h, w, h, bottom)
     self.dialog =
         Geom:new { x = math.floor((screen_w - w) / 2), y = screen_h - bottom - h, w = w, h = h }
@@ -136,8 +134,6 @@ end
 function Message:freeContent()
     if self.textbox then self.textbox:free() end
 end
-
--- Gone after a while: the notice and the info message ----------------------------------
 
 -- Closes itself `timeout` seconds after it's shown, or at a tap anywhere; no buttons
 local Timed = Message:extend {
@@ -167,8 +163,6 @@ function Timed:onClose()
     return Dialog.onClose(self)
 end
 
--- Two buttons along the bottom: cancel on the left, the action on the right --------------
-
 local Ask = Message:extend {
     icon = "icon_question",
 }
@@ -178,8 +172,8 @@ function Ask:init()
     self:keys { Cancel = "Back" }
 end
 
---- The buttons (buttonrow.lua) `bh` high from `by` down, inside a border `inset` thick,
---- meeting at the middle of the box
+-- The buttons (buttonrow.lua) `bh` high from `by` down, inside a border `inset` thick,
+-- meeting at the middle of the box
 function Ask:layoutButtons(w, buttons_y, buttons_h, inset, labels)
     if self.buttons then self.buttons:free() end
     self.buttons = ButtonRow.new {
@@ -208,14 +202,13 @@ function Ask:freeContent()
     self.buttons = nil
 end
 
---- The left button (cancel) or the right (the action): the dialog closed, then its call
+-- The left button (cancel) or the right (the action): the dialog closed, then its call
 function Ask:choose(i)
     self:onClose()
     local action = i == 2 and self.on_ok or self.on_cancel
     if action then action() end
 end
 
--- Cancel, then the action
 function Ask:layoutTargets()
     self.targets = {}
     for i = 1, #self.cells do
@@ -233,8 +226,6 @@ function Ask:onCancel()
     self:choose(1)
     return true
 end
-
--- The native question: NO | YES -----------------------------------------------------------
 
 local Question = Ask:extend {
     name = "pbui_question",
@@ -262,7 +253,6 @@ function Question:layout(screen_w, screen_h)
     self:place(screen_w, screen_h, w, h, dp(60))
 end
 
--- The native notice: the question's box without buttons, gone after a while -------------
 -- Capture `snapmsg` (note mode's ✓, "Snapshot of the selected area is saved.", caught in
 -- a run of screen grabs): the question's width, border, bottom, icon and text places and
 -- face; as high as the icon and dp(46.5) above and below it (389 px), on screen about 3
@@ -284,7 +274,7 @@ function Notice:layout(screen_w, screen_h)
     self:place(screen_w, screen_h, w, row_h + 2 * top, dp(60))
 end
 
--- The shared controls' ConfirmationDialog: CANCEL | OK ----------------------------------
+-- The shared controls' ConfirmationDialog: CANCEL | OK
 
 local Confirm = Ask:extend {
     name = "pbui_confirm",
@@ -315,8 +305,6 @@ function Confirm:layout(screen_w, screen_h)
     self:place(screen_w, screen_h, w, buttons_y + buttons_h + border, dp(55.46))
 end
 
--- The info message ----------------------------------------------------------------------
-
 local Info = Timed:extend {
     name = "pbui_info",
     icon = "icon_information",
@@ -333,8 +321,6 @@ function Info:layout(screen_w, screen_h)
     local h = math.min(row_h + 2 * top, screen_h - 2 * Theme.fromDesign(112))
     self:place(screen_w, screen_h, w, h, dp(80))
 end
-
--- The calls -----------------------------------------------------------------------------
 
 local PbMessage = {
     ICONS = ICONS,

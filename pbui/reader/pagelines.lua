@@ -36,8 +36,6 @@ function PageLines:new(o)
     return o
 end
 
--- Sizes ---------------------------------------------------------------------------------
-
 function PageLines:topHeight()
     if not Options.statusBar() then return 0 end
     return Theme.status_bar_height + Theme.line
@@ -54,8 +52,6 @@ function PageLines:koreaderFooterHeight()
     if view and view.footer_visible and view.footer then return view.footer:getHeight() end
     return 0
 end
-
--- The margins ---------------------------------------------------------------------------
 
 --- From now on, the book's margins leave room for the lines. Once, before it's laid out.
 function PageLines:hookMargins()
@@ -130,7 +126,6 @@ function PageLines:paintPager(bb, x, y, w, h)
         local line_h = Theme.lineHeight("body_small")
         local counter_bottom = left and bottom - dp(19)
             or strip_y + math.floor((strip_h + line_h) / 2)
-        -- " / " in the middle, the page before it and the total after it
         local current, total = self:counter()
         local sep = textAt(bb, " / ", counter_face, center_x, counter_bottom)
         local half = math.floor(sep.w / 2)
@@ -158,8 +153,6 @@ function PageLines:paintTo(bb, x, y)
     end
     self:paintPager(bb, x, y, w, h)
 end
-
--- The status bar's taps and clock -------------------------------------------------------
 
 function PageLines:statusBarRect()
     return Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = self:topHeight() }

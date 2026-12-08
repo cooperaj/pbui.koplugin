@@ -52,7 +52,6 @@ function RotateTab:layout(body)
     local edge = dp(20) + dp(11)
     local right = body.w - edge
 
-    -- Auto at the right: its name, then the switch
     self.auto_rect = nil
     if self.auto then
         local switch_size = Icons.size("switch_on", 0)
@@ -80,7 +79,6 @@ function RotateTab:layout(body)
         right = self.auto_rect.x - edge
     end
 
-    -- The tiles share the rest evenly
     local gap = math.max(0, math.floor((right - edge - 4 * size.w) / 3))
     local y = body.y + math.floor((body.h - size.h) / 2)
     self.tiles = {}

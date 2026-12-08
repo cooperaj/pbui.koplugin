@@ -32,8 +32,6 @@ local INDENT = 24 -- a contents level
 -- The pressed frame (Frame.qml): the shared controls' defaultBorderThickness, 6 pixels
 local FRAME = 6
 
--- The screen ----------------------------------------------------------------------------
-
 local Contents = Overlay:extend {
     name = "pbui_contents",
     ui = nil,
@@ -84,7 +82,6 @@ function Contents:layout()
     self.header = Geom:new { x = 0, y = header_y, w = w, h = Theme.status_bar_height_panel }
     self.back_rect = Theme.headerIconRect(dp(10), header_y)
     self.header_line_y = header_y + self.header.h - Theme.line
-    -- The tabs, as high as the header, sharing the width
     local tabs_y = self.header_line_y + Theme.line
     local tabs_h = math.max(icon, Theme.status_bar_height_panel)
     local x = 0
@@ -167,8 +164,8 @@ function Contents:layoutTargets()
     end
 end
 
---- Opens the notes' text size panel over the header for a list with textSize() and
---- setTextSize(step, keep).
+-- Opens the notes' text size panel over the header for a list with textSize() and
+-- setTextSize(step, keep).
 function Contents:openSizePanel(list)
     self.size_panel = TextSizePanel:new { screen = self, list = list }
     self:redraw(self.size_panel:area())
@@ -299,7 +296,6 @@ function Contents:onSetDimensions()
     self:redraw(self.dimen, "full")
 end
 
--- Leaves for a place in the book
 function Contents:goTo(page, xpointer)
     self:onClose()
     if self.ui.link then self.ui.link:addCurrentLocationToStack() end
@@ -392,8 +388,6 @@ function Contents:onHold(_args, ges)
     if list and list.onHold then list:onHold(ges.pos) end
     return true
 end
-
--- The tabs' lists -----------------------------------------------------------------------
 
 -- Text in a row: white on the current chapter's black
 local function rowText(bb, text, rect, align, current)

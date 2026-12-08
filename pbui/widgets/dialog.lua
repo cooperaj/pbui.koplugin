@@ -84,7 +84,6 @@ function Dialog:paintClose(bb)
     Draw.icon(bb, self.pressed == "close" and "close_inv" or "close", self:abs(self.close_rel))
 end
 
---- Ticks or unticks the box, and redraws it.
 function Dialog:toggleCheck()
     self.checked = not self.checked
     if self.on_check then self.on_check(self.checked) end

@@ -147,7 +147,6 @@ end
 function Panel:layout(w)
     local y
 
-    -- Header: the date, then settings and ···, over a line
     local header_h = Theme.status_bar_height_panel
     local icon = Theme.icon_size
     local margin = fd(20)
@@ -171,7 +170,6 @@ function Panel:layout(w)
     }
     y = header_h
 
-    -- The shortcuts, side by side, over a dotted line
     local row_h = fd(234)
     local side = fd(18)
     local spacing = fd(12)
@@ -204,7 +202,6 @@ function Panel:layout(w)
     self.shortcuts_line_y = y + row_h - 1
     y = y + row_h
 
-    -- Frontlight on and off, over a dotted line
     local switch_h = fd(103)
     self.has_frontlight = Device:hasFrontlight()
     if self.has_frontlight then
@@ -222,7 +219,6 @@ function Panel:layout(w)
         }
         y = y + switch_h
 
-        -- Brightness, then SMARTlight: a label, then minus, a slider and plus
         self.controls = {}
         y = self:layoutControl(
             y,
@@ -248,7 +244,6 @@ function Panel:layout(w)
         end
     end
 
-    -- Footer: a dotted line, the handle to close the panel, and a line under it
     local footer_h = Theme.status_bar_height_panel
     self.footer = { rect = Geom:new { x = 0, y = y, w = w, h = footer_h } }
     y = y + footer_h
@@ -312,7 +307,6 @@ function Panel:layoutTargets()
                 }
             end
         end
-        -- − and + a step down and up, while the control works
         local function enabled(c)
             return function()
                 return self:controlEnabled(c)
@@ -400,7 +394,6 @@ function Panel:layoutControl(y, w, icon, id, top_margin, title, icons, pointer)
             h = minus.h + 1,
         },
     }
-    -- Its Auto box at the label row's right, then "Auto"
     if Light.hasAuto(id, self.ui) then
         local box = Icons.size("marginless_checkbox_square_off", icon)
         local text_w = Draw.textWidth(_("Auto"), Theme.face("body_small"))
@@ -428,8 +421,6 @@ function Panel:layoutControl(y, w, icon, id, top_margin, title, icons, pointer)
     table.insert(self.controls, control)
     return row_y + icon
 end
-
--- The frontlight's values, as fractions of their ranges -----------------------------------
 
 function Panel:lightOn()
     return self.powerd:isFrontlightOn()
@@ -564,7 +555,6 @@ end
 -- It's faded once, from the screen as the panel first draws over it, and kept: the panel
 -- is often redrawn alone, over what's already faded, and sometimes with everything beneath
 -- it. Night mode inverts the screen, so it's faded afresh then.
--- Below the panel, faded
 function Panel:paintFade(bb)
     local y, w, h = self.rect.h, self.dimen.w, self.dimen.h - self.rect.h
     if h <= 0 then return end
@@ -594,7 +584,7 @@ function Panel:onClose()
     return true
 end
 
---- Closes the panel and the menu beneath, for actions that go elsewhere.
+-- Closes the panel and the menu beneath, for actions that go elsewhere.
 function Panel:closeAll()
     self:onClose()
     if self.close_menu then self.close_menu() end
@@ -615,14 +605,12 @@ function Panel:onFrontlightStateChanged()
     self:redraw()
 end
 
--- What's left after the targets
 function Panel:onTapElse(pos)
     -- Tapping what's faded closes the panel, back to the menu
     if not pos:intersectWith(self.rect) then return self:onClose() end
     return true
 end
 
--- The brightness or warmth control whose slider is under pos
 function Panel:sliderAt(pos)
     for _i, c in ipairs(self.controls or {}) do
         if pos:intersectWith(c.slider_hit) then return c end

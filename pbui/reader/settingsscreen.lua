@@ -172,8 +172,6 @@ function SettingsScreen:listArea()
     return Geom:new { x = 0, y = top, w = self.dimen.w, h = self.dimen.h - top }
 end
 
--- Menu items --------------------------------------------------------------------------------
-
 local function itemText(item)
     local text = item.text_func and item.text_func() or item.text
     return text or ""
@@ -318,7 +316,6 @@ function SettingsScreen:paintCrumbs(bb)
     table.insert(self.crumbs, { level = 1, rect = Geom:new { x = 0, y = y, w = root_w, h = h } })
     x = root_w
     addDivider()
-    -- Which pages fit, from the current one back
     local pad_l, pad_r = dp(18), fd(24)
     local avail = w - x
     local first = #self.pages
@@ -375,7 +372,6 @@ function SettingsScreen:paintRow(bb, row, has_icons)
     local text_x = self:textX(has_icons)
     local right = w - RIGHT_MARGIN
 
-    -- On the right: the page's "...", a switch or the value
     local right_w = 0
     if hasPage(item) then
         right_w = Draw.text(
@@ -392,7 +388,6 @@ function SettingsScreen:paintRow(bb, row, has_icons)
         local switch_widget = Icons.widget(name)
         if switch_widget then
             local switch_size = switch_widget:getSize()
-            -- Beside the name, on a row with help under it
             local sw_y = item.pbui_help
                     and row_rect.y + HELP_PAD_TOP + math.floor(
                         (Theme.faceLineHeight(Theme.face("body")) - switch_size.h) / 2
@@ -422,7 +417,6 @@ function SettingsScreen:paintRow(bb, row, has_icons)
     local gap = right_w > 0 and dp(10) or 0
     local text_w = right - right_w - gap - text_x
     if item.pbui_help then
-        -- The name on top, its help under it
         local line_h = Theme.faceLineHeight(Theme.face("body"))
         local name_y = row_rect.y + HELP_PAD_TOP
         Draw.text(

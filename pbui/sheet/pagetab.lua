@@ -47,7 +47,6 @@ function PageTab:layout(body)
     local icon = Icons.size("bp_line_large")
     local button_w, button_h = icon.w + border, icon.h + border
 
-    -- Hyphenations, against the right edge
     local switch = Icons.size("switch_on")
     local face = Theme.face("body")
     self.hyph_text = _("Hyphenations")
@@ -101,7 +100,6 @@ function PageTab:layout(body)
         x = x + button_w + (i < 3 and spacing or 0)
     end
 
-    -- The font size along the bottom: −, the slider, + and the size
     local step = Icons.size("minus")
     local row_y = body.y + body.h - dp(16) - step.h
     self.size_row = Geom:new { x = 0, y = row_y, w = w, h = step.h }
@@ -203,7 +201,6 @@ function PageTab:chosen(button)
     return self:selected(button)
 end
 
--- What the book has now
 function PageTab:selected(button)
     if button.kind == "spacing" then return Options.lineSpacing(self.ui) == button.value end
     return Options.margins(self.ui) == button.value

@@ -35,8 +35,6 @@ function BookInfoTab:new(o)
     return setmetatable(o, self)
 end
 
--- The book's details ---------------------------------------------------------------------
-
 function BookInfoTab:details()
     local ui = self.ui
     local props = ui.doc_props or {}
@@ -125,7 +123,6 @@ function BookInfoTab:layout(body)
     self.blocks = blocks
     local y = dp(20)
 
-    -- The cover, and the fields beside it
     self.cover = Geom:new { x = side, y = y, w = dp(197), h = dp(297) }
     local field_x = side + self.cover.w + dp(15)
     local field_w = body.w - side - field_x
@@ -167,7 +164,6 @@ function BookInfoTab:layout(body)
     -- The row of boxes dp(18) under the cover, or the file name
     y = math.max(self.cover.y + self.cover.h, field_y) + dp(18)
 
-    -- ADDED, SIZE, FORMAT
     table.insert(blocks, {
         kind = "cells",
         x = side,
@@ -242,7 +238,6 @@ function BookInfoTab:paintField(bb, block, offset_y)
     local value_y = offset_y + block.value_y
     block.value:paintTo(bb, self.body.x + block.x, value_y)
     if block.link then
-        -- Underlined, line by line, then the folder after the last line
         local line_h = block.value.line_height_px
         local last_w = 0
         for i, line in ipairs(block.value.vertical_string_list or {}) do
@@ -352,7 +347,6 @@ function BookInfoTab:paintTo(bb)
     Draw.fill(bb, body.x, body.y, body.w, body.h, Theme.WHITE)
     local offset_y = body.y - self.scroll.offset
 
-    -- The cover, with a thin frame
     local cover_box = self.cover
     local cover = self:coverImage()
     if cover then

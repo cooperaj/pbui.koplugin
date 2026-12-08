@@ -27,7 +27,6 @@ function ButtonRow.new(args)
     self.border, self.y, self.w = border, y, w
     self.cells = {}
     local h = args.min_h or dp(56)
-    -- Where the line after the i-th button is
     local function divider(i)
         if args.qml then
             return border - 2 - i + i * math.floor((w - 2 * border) / label_count + 0.5)
@@ -37,7 +36,6 @@ function ButtonRow.new(args)
     -- The line above, in the row's height (qml) or over it
     local line = args.qml and 1 or 0
     for i, label in ipairs(args.labels) do
-        -- Its share of the box, inside the border, between the lines
         local x0 = i == 1 and border or divider(i - 1) + 1
         local x1 = i == label_count and w - border or divider(i)
         local text = TextBoxWidget:new {

@@ -31,8 +31,6 @@ local function freeAll(row, keys)
     end
 end
 
--- Text -------------------------------------------------------------------------------------
-
 local Text = { picture = false }
 NoteRows.text = Text
 
@@ -122,8 +120,6 @@ function Text.free(row)
     freeAll(row, { "text_box", "note_box" })
 end
 
--- Screenshot -------------------------------------------------------------------------------
-
 local Screenshot = setmetatable({ picture = true }, { __index = Text })
 NoteRows.screenshot = Screenshot
 
@@ -159,7 +155,6 @@ function Screenshot.pictureHeight(list, row, w)
     return dp(5.5) + row.snap_bb:getHeight() + 1 + dp(10)
 end
 
--- The crop, framed
 function Screenshot.paintPicture(list, bb, row, x0, y)
     local image = row.snap_bb
     if not image then return y end
@@ -175,12 +170,9 @@ function Screenshot.free(row)
     freeAll(row, { "text_box", "note_box", "snap_bb" })
 end
 
--- Dictionary note ------------------------------------------------------------------------
-
 local Dict = { picture = false }
 NoteRows.dict = Dict
 
--- The word, open or closed
 Dict.line = Text.line
 Dict.dated = false
 

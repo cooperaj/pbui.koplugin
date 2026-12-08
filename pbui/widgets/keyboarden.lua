@@ -12,7 +12,6 @@ local SHIFT, BACKSPACE = "\u{ED35}", "\u{E76D}"
 local GLOBE, ENTER, SYM = "🌐", "⮠", "⌥"
 local SYMBOLS2 = "=\\<"
 
--- A key definition without its shown second symbol
 local function plain(def)
     if type(def) ~= "table" then return def end
     local copy = {}
@@ -70,7 +69,6 @@ local KeyboardEn = {
             letter("l", "}", ")"),
             { "", "", "\\", "/" }, -- none on the letters (keyboard.lua takes it out)
         },
-        -- Third row
         {
             {
                 { label = SHIFT },
@@ -88,7 +86,6 @@ local KeyboardEn = {
             letter("m", "]", "?"),
             { label = BACKSPACE, width = 1.5 },
         },
-        -- Fourth row
         {
             { label = SYM, width = 1.85 },
             { { label = GLOBE }, { label = GLOBE }, comma, comma, width = 1.1 },

@@ -87,7 +87,6 @@ function Choice:layoutTargets()
     end
 end
 
--- The popup's size and place
 function Choice:layout(w, h)
     local border = dp(BORDER)
     local pad = dp(6.9)
@@ -157,7 +156,6 @@ function Choice:layout(w, h)
     self.pointer_y = math.max(popup_y + dp(16), math.min(popup_y + popup_h - dp(16), center))
 end
 
--- Note mode's mark menu's size and place (see the header)
 function Choice:layoutCompact(w, h)
     local face = Theme.face("body")
     local border, offset, side = self.border, dp(7), dp(13)
@@ -176,7 +174,6 @@ function Choice:layoutCompact(w, h)
         w = popup_w,
         h = popup_h,
     }
-    -- The rows' column, and the lines between them
     self.column = { x = self.popup.x + border + offset, w = col_w }
     self.line = { x = self.column.x + side - offset, w = col_w - 2 * side + 2 * offset }
     self.area = nil
@@ -350,7 +347,6 @@ function Choice:onClose()
     return true
 end
 
--- Anywhere else closes it unchanged
 function Choice:onTapElse()
     return self:onCancel()
 end

@@ -52,8 +52,6 @@ function NotesTab:new(o)
     return o
 end
 
--- The notes ------------------------------------------------------------------------------
-
 -- What the filter shows: "all", "highlight", "comment" or "dict"; for highlights, a colour
 -- or nil for all of them
 NotesTab.SORTS = {
@@ -127,7 +125,6 @@ function NotesTab:collectRows()
         end
     end
     table.sort(rows, cmp)
-    -- By chapter: a heading before each chapter's notes
     if mode == "chapter" then
         local with = {}
         local last
@@ -251,7 +248,6 @@ local function inColour()
     return Device:hasColorScreen() and Screen.isColorEnabled and Screen:isColorEnabled()
 end
 
--- A note's colour, or nil
 function NotesTab:barColor(row)
     -- A screenshot without a comment is no highlight: no colour
     if not row.item.drawer then return end
@@ -377,7 +373,6 @@ function NotesTab:paintRow(bb, row, row_y)
         Theme.WHITE
     )
     if size.w > text_w then
-        -- Fades out the end of the line over FADE: lighter column by column, to white
         local fade = math.min(dp(FADE), text_w)
         fadeColumns(bb, text_x + text_w - fade, row_y, fade, header_h, true)
     end
@@ -386,7 +381,6 @@ function NotesTab:paintRow(bb, row, row_y)
 
     if open then row.layout.paint(self, bb, row, body_x, row_y) end
 
-    -- The dotted line along the bottom of the row's column
     Draw.dottedLine(
         bb,
         body_x + metrics.col_x,
@@ -514,8 +508,6 @@ function NotesTab:controlAt(pos)
     )
 end
 
--- The header's buttons -------------------------------------------------------------------
-
 -- The filter's choices: title, icon in the list, icon in the header, message when empty
 NotesTab.FILTERS = {
     all = { title = _("All Notes"), icon = "note", header = "empik_filter" },
@@ -553,8 +545,6 @@ end
 
 local COLOR_NAMES =
     { blue = _("Blue"), purple = _("Purple"), yellow = _("Yellow"), green = _("Green") }
-
--- The text size ---------------------------------------------------------------------------
 
 --- The text size's step, 1 to 5: one being tried in the header's panel, else the kept one.
 function NotesTab:textSize()
@@ -627,7 +617,6 @@ function NotesTab:filterChoices(closed)
                 self:setFilter("highlight", nil)
             end
             if Device:hasColorScreen() then
-                -- By colour: all of them, then each
                 local swatches = {}
                 for _j, name in ipairs(Annotations.COLORS) do
                     table.insert(swatches, self:colorOf(name))
@@ -769,7 +758,6 @@ function NotesTab:rowChoices(row)
     return choices
 end
 
--- The list made again from the book's notes, and redrawn
 function NotesTab:reload()
     self:layout(self.body)
     self.screen:redraw(self.body)
