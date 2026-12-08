@@ -61,7 +61,6 @@ local PBUI = WidgetContainer:extend {
 -- still turn pages.
 local MENU_ZONE = { ratio_x = 1 / 4, ratio_y = 1 / 8, ratio_w = 1 / 2, ratio_h = 3 / 4 }
 
--- What the menu and panel call for what isn't wired up yet
 local function notAvailable()
     UIManager:show(InfoMessage:new { text = _("Not available yet."), timeout = 2 })
 end
@@ -71,7 +70,6 @@ function PBUI:init()
     -- This reader's state, reached as ui.pbui.state once KOReader has registered the plugin
     -- on the ui (just after init returns; until then it is self.state)
     self.state = {}
-    -- What the screens' status bar handles open, given the screen's close
     self.open_panel = function(close)
         self:showPanel(close)
     end
@@ -83,12 +81,10 @@ function PBUI:init()
         self.ui.view:registerViewModule("pbui_page", self.page_lines)
         BookmarkFlag.install(self.ui.view.dogear, self.page_lines)
     end
-    -- The Contents screen, for note mode however it's entered (its notes list)
     self.state.open_contents = function(tab)
         self:showContents(tab)
     end
-    -- A screenshot note's Edit screenshot (snappreview.lua): note mode, its area up again.
-    -- Set here so the preview needn't require note mode, which requires it (through the
+    -- Set here so snappreview.lua needn't require note mode, which requires it (through the
     -- margin icons and the note kinds)
     self.state.edit_snapshot = function(item)
         NoteMode.enter(self.ui, { quiet = true }):editSnapshot(item)
@@ -98,8 +94,7 @@ function PBUI:init()
         SnapNote.install(self.ui)
     end
     -- Before the book is first laid out, which happens once every module has read its
-    -- settings: room for the page's lines, and KOReader's status bar hidden unless the
-    -- Display tab shows it
+    -- settings
     self.page_lines:hookMargins()
     -- Coloured highlights as the firmware shows them: day-mode colour in night mode, and the
     -- HQ colour refresh. Before FastBlit, whose stand-in it then gets
@@ -112,16 +107,13 @@ function PBUI:init()
     FastBlit.install()
     -- KOReader's per-pixel drawing kept compiled: undoes LuaJIT blacklisting its helpers
     JitGuard.install()
-    -- KOReader's Wi-Fi on and off through the firmware's network agent, in the background
     Wifi.install()
     self:checkWifiSwitch()
-    -- The userpatch that keeps the page on screen as KOReader next starts, as set
     FirstPaint.sync(self.path)
     -- This branch's settings, beside pbui's own (Tools > PocketBook UI), on a PocketBook
     MenuItems.add(Wifi.setting())
     MenuItems.add(WakeSync.setting())
     MenuItems.add(FirstPaint.setting(self.path))
-    -- KOReader's night mode as the system's dark mode, both ways
     SystemNight.install(self.ui)
     Options.applyKoreaderFooter(self.ui, false)
     self:guardKoreaderFooter()
@@ -178,7 +170,6 @@ function PBUI:registerZones()
                 return self:showMenu()
             end,
         },
-        -- The way back's buttons, at the bottom left, when they show
         {
             id = "pbui_jumpback_tap",
             ges = "tap",
@@ -332,7 +323,7 @@ function PBUI:checkWifiSwitch()
     end)
 end
 
--- The status bar's Wi-Fi icon follows them. Logged (debug) as some don't come from KOReader
+-- The status bar's Wi-Fi icon follows these events. Logged (debug) as some don't come from KOReader
 function PBUI:onNetworkConnected()
     logger.dbg("pbui: network connected")
     self.page_lines:repaintStatusBar()
@@ -382,9 +373,9 @@ function PBUI:showMenu()
     return true
 end
 
---- The system panel, from a status bar's handle: the PocketBook's own (systempanel.lua),
---- whose changes persist, or off a PocketBook the plugin's copy of it (panel.lua). close:
---- closes the screen it was opened from, for the copy's actions that go elsewhere.
+-- The PocketBook's own panel (systempanel.lua), whose changes persist, or off a PocketBook the
+-- plugin's copy of it (panel.lua). close closes the screen it was opened from, for the copy's
+-- actions that go elsewhere.
 function PBUI:showPanel(close)
     if SystemPanel.open() then
         -- Its dark mode followed while it's open, not only once it's closed
@@ -407,7 +398,6 @@ function PBUI:showContents(tab)
     }):show()
 end
 
---- The Settings ("settings") or Rotate ("rotate") sheet.
 function PBUI:showSheet(kind)
     local tabs
     if kind == "rotate" then

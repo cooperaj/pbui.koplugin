@@ -37,11 +37,10 @@ local function getInkView()
     )
 end
 
--- An ibitmap as a greyscale blitbuffer, transparent pixels white. setPixel is safe here:
--- the buffer is the icon's own, exactly its size (draw.lua's pitfall 1 is about the
--- screen's). Grey levels (1, 2, 4 or
--- 8 bits, high bits first) or colour (24-bit RGB, 32-bit RGBA); bit 15 of depth means a
--- 1-bit mask follows the pixels. As PBookOrbit's ThemeImageProvider reads them.
+-- An ibitmap as a greyscale blitbuffer, transparent pixels white. setPixel is safe here: the
+-- buffer is the icon's own, exactly its size (Draw.pixel's check is for the screen's). Grey
+-- levels (1, 2, 4 or 8 bits, high bits first) or colour (24-bit RGB, 32-bit RGBA); bit 15 of
+-- depth means a 1-bit mask follows the pixels. As PBookOrbit's ThemeImageProvider reads them.
 local function fromIBitmap(bmp)
     local depth = bit.band(bmp.depth, 0xff)
     local has_mask = bit.band(bmp.depth, 0x8000) ~= 0
@@ -120,7 +119,6 @@ end
 
 local widgets = {}
 
--- Bytes a pixel, for the types turned a byte at a time
 local BYTES = {
     [Blitbuffer.TYPE_BB8] = 1,
     [Blitbuffer.TYPE_BB8A] = 2,
@@ -138,9 +136,9 @@ function Icons.size(name, w, h)
 end
 
 --- An ImageWidget for the icon, or nil if there's no such icon. Widgets are kept and
--- shared, so the icon is only loaded and scaled once: don't free them.
--- SVGs are drawn at their own size, in pixels at Theme.ICON_DP_SCALE; give w and h to
--- override.
+--- shared, so the icon is only loaded and scaled once: don't free them.
+--- SVGs are drawn at their own size, in pixels at Theme.ICON_DP_SCALE; give w and h to
+--- override.
 function Icons.widget(name, w, h)
     local key = name .. "|" .. tostring(w) .. "|" .. tostring(h)
     if widgets[key] ~= nil then return widgets[key] or nil end
@@ -218,8 +216,8 @@ local transformed = {}
 --- face each way.
 ---
 --- Copied pixel by pixel into a buffer of its own, of the icon's own type so transparency
---- is kept. setPixel is safe here: both buffers are the icon's (draw.lua's pitfall 1 is
---- about the screen's).
+--- is kept. setPixel is safe here: both buffers are the icon's (Draw.pixel's check is for the
+--- screen's).
 function Icons.turnedWidget(name, turn, mirror)
     turn = (turn or 0) % 4
     local key = name .. "|" .. turn .. "|" .. tostring(mirror)

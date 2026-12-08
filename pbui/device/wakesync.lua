@@ -22,8 +22,8 @@ local WakeSync = {
     max_session = 90, -- after connecting, whatever's still going
 }
 
---- The firmware and KOReader's network, as this uses them; tests replace any of these
---- through WakeSync.stand_in.
+-- The firmware and KOReader's network, as this uses them; tests replace any of these
+-- through WakeSync.stand_in.
 local function real()
     return {
         available = NetAgent.available,
@@ -89,7 +89,7 @@ function WakeSync.active()
     return session ~= nil
 end
 
---- A session for ui: why is "wake" or "book open", for the log
+-- A session for ui: why is "wake" or "book open", for the log
 local function start(ui, why)
     if session or not Options.wakeSync() then return end
     local network = net()

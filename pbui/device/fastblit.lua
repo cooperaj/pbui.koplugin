@@ -14,7 +14,6 @@ local FastBlit = {}
 local BB8, BB8A, RGB16 = Blitbuffer.TYPE_BB8, Blitbuffer.TYPE_BB8A, Blitbuffer.TYPE_BBRGB16
 local RGB24, RGB32 = Blitbuffer.TYPE_BBRGB24, Blitbuffer.TYPE_BBRGB32
 
--- Bytes a pixel, for the types copied a row at a time
 local BYTES = { [BB8] = 1, [BB8A] = 2, [RGB16] = 2, [RGB24] = 3, [RGB32] = 4 }
 
 local u8p = ffi.typeof("uint8_t *")

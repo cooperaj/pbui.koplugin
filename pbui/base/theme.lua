@@ -99,7 +99,6 @@ Theme.font_italic = findFont("Roboto-Italic.ttf", "NotoSans-Italic.ttf")
 local size_scale = Screen:scaleBySize(1000000) / 1000000
 local faces = {}
 
---- A face for text of the given size in points, optionally bold.
 function Theme.facePoints(points, bold)
     local key = points .. (bold and "/bold" or "")
     if not faces[key] then
@@ -132,7 +131,6 @@ end
 -- asked for while painting, so each is measured once
 local line_heights = {}
 
---- The height of a line of text in the face.
 function Theme.faceLineHeight(face)
     local h = line_heights[face]
     if not h then
@@ -144,7 +142,6 @@ function Theme.faceLineHeight(face)
     return h
 end
 
---- The height of a line of text in the given style.
 function Theme.lineHeight(style)
     return Theme.faceLineHeight(Theme.face(style))
 end

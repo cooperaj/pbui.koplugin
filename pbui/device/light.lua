@@ -26,9 +26,9 @@ end
 
 -- hw_is_frontlight_auto_supported()'s value for brightness by the time of day
 local AUTO_BY_TIME = 2
--- KOReader's auto warmth: its modes (the one to turn on with when none was used before is
--- Options.autowarmthMode's, the sun's times for the location set in its menu)
--- (the sun's times, for the location set in its menu)
+-- KOReader's auto warmth modes (its `activate`): 1 is the sun's times, for the location set
+-- in its menu
+-- (Options.autowarmthMode is the one to turn on with when none was used before)
 local AUTOWARMTH_OFF = 0
 
 local function autowarmth(ui)

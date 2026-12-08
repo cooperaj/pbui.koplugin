@@ -4,7 +4,6 @@ The open book, as the firmware's screens name it.
 
 local BookTitle = {}
 
---- The file's name, with its extension.
 local function fileName(ui)
     local file = ui.document and ui.document.file or ""
     return file:match("([^/]+)$") or file

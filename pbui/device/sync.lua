@@ -59,7 +59,6 @@ Sync.providers = {
     },
 }
 
---- The providers this reader has.
 function Sync.providersFor(ui)
     local list = {}
     for _i, p in ipairs(Sync.providers) do
@@ -68,7 +67,6 @@ function Sync.providersFor(ui)
     return list
 end
 
---- Whether there's anything for a Sync button to do.
 function Sync.canSync(ui)
     for _i, p in ipairs(Sync.providersFor(ui)) do
         if not p.quiet then return true end

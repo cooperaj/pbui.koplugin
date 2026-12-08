@@ -25,7 +25,7 @@ local function getSystem()
     )
 end
 
---- The system's dark mode, or nil where there's none to read
+-- The system's dark mode, or nil where there's none to read
 local function system()
     local iv = getSystem()
     if not iv then return nil end

@@ -72,7 +72,6 @@ function Overlay:redraw(rect, mode)
     end)
 end
 
--- Controls, pressed on touch ------------------------------------------------------------
 -- KOReader only knows a tap once the finger is lifted; the firmware's buttons show the
 -- press as the finger comes down. An overlay that defines controlAt(pos), giving the
 -- control under pos (Overlay.control) or nil, has that control drawn pressed on touch,
@@ -94,7 +93,6 @@ function Overlay.control(owner, field, value, rect, action)
     }
 end
 
---- A control pressed on the tap only, not on touch.
 function Overlay.tapOnly(c)
     c.tap_only = true
     return c
@@ -121,7 +119,6 @@ function Overlay:onTouch(_args, ges)
     return true
 end
 
---- Lets go of the press shown on touch, if any, redrawn unless the overlay has closed.
 function Overlay:letGoTouch()
     local touched = self.touched
     if not touched then return end
@@ -184,7 +181,6 @@ function Overlay:press(id, rect, action)
     return self:pressControl(Overlay.control(self, "pressed", id, rect, action))
 end
 
--- Targets ---------------------------------------------------------------------------------
 -- A screen's tap targets, listed once where it lays out: self.targets, each
 --   { id, rect, action, hit, enabled, plain, tap_only, field }
 -- id and rect are the pressed look (self[field or "pressed"] = id, rect redrawn), action what runs
@@ -213,7 +209,6 @@ function Overlay:targetAt(pos)
     end
 end
 
--- The control (Overlay.control) that shows target t's press
 local function targetControl(self, t)
     local c = Overlay.control(self, t.field or "pressed", t.id, t.rect, t.action)
     c.tap_only = t.tap_only

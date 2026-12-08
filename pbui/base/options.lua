@@ -60,7 +60,6 @@ local function send(ui, name, ...)
     ui:handleEvent(Event:new(name, ...))
 end
 
--- The presets in effect ------------------------------------------------------------------
 -- A book's chosen preset is kept with the values it set. It's in effect while the book's
 -- values are still those: set any other way (KOReader's own menus), none is, and the Page
 -- tab shows none chosen. Recomputed (Options.refreshPresets) when what it depends on
@@ -73,8 +72,6 @@ end
 local function store(ui, key, value)
     if ui.doc_settings then ui.doc_settings:saveSetting(key, value) end
 end
-
--- Line spacing --------------------------------------------------------------------------
 
 -- The current font's line height ("normal", what KOReader's percent scales) per pixel of
 -- its size, from FreeType as crengine takes it (lvfntman.cpp: size->metrics.height)
@@ -126,10 +123,8 @@ function Options.setLineSpacing(ui, name)
     send(ui, "SetLineSpace", percent)
 end
 
--- Margins -------------------------------------------------------------------------------
-
---- KOReader's unscaled margins { left, top, right, bottom } for a firmware margin preset,
---- as the page shows now. The plugin's own lines' room is added on top (pagelines.lua).
+-- KOReader's unscaled margins { left, top, right, bottom } for a firmware margin preset,
+-- as the page shows now. The plugin's own lines' room is added on top (pagelines.lua).
 local function presetMargins(name)
     local variant = (Options.pages() or Options.pagesLeft()) and "pager" or ""
     if Options.statusBar() then variant = variant == "" and "panel" or "pager-panel" end
@@ -192,8 +187,6 @@ function Options.refreshPresets(ui)
     return false
 end
 
--- Hyphenation ---------------------------------------------------------------------------
-
 function Options.hyphenation(ui)
     return ui.typography and ui.typography.hyphenation or false
 end
@@ -205,8 +198,6 @@ function Options.setHyphenation(ui, on)
     ui.document:setTextHyphenation(on)
     send(ui, "UpdatePos")
 end
-
--- Font size -----------------------------------------------------------------------------
 
 -- KOReader's sizes are scaled for the screen (Screen:scaleBySize) and then are pixels
 local function pixelsPerSize()
@@ -234,8 +225,6 @@ function Options.setFontPoints(ui, pt)
     pt = math.max(Options.MIN_POINTS, math.min(Options.MAX_POINTS, pt))
     send(ui, "SetFontSize", pointsToSize(pt))
 end
-
--- Fonts ---------------------------------------------------------------------------------
 
 --- The fonts KOReader can use, sorted as its menu sorts them: { name, file, index }.
 function Options.fonts(ui)
@@ -273,8 +262,8 @@ function Options.setWeight(ui, name)
     send(ui, "SetFontBaseWeight", name == "bold" and 1 or 0)
 end
 
--- The reading page (drawn by the plugin, see pagelines.lua) ----------------------------------
--- Global, as the firmware's are
+-- The reading page's settings (drawn by the plugin, see pagelines.lua): global, as the
+-- firmware's are
 
 --- The page counter at the bottom, "7 / 194". On by default, as the firmware's.
 function Options.pages()
@@ -310,7 +299,6 @@ function Options.setStatusBar(on)
     G_reader_settings:saveSetting("pbui_status_bar", on)
 end
 
--- Other settings of the plugin ------------------------------------------------------------
 -- Global, each with its default. (Keep the page on screen as KOReader starts is in
 -- firstpaint.lua: its userpatch runs before the plugin's folder is on package.path.)
 
@@ -388,7 +376,6 @@ function Options.setNotesTextSize(step)
     G_reader_settings:saveSetting("pbui_notes_text_size", step)
 end
 
--- KOReader's own status bar (its footer) ------------------------------------------------
 -- Hidden unless asked for: the reading page has the firmware's lines instead. Hiding it
 -- doesn't touch KOReader's settings for it, so turned back on it's as it was configured.
 
@@ -422,8 +409,6 @@ function Options.setKoreaderFooter(ui, on)
     Options.applyKoreaderFooter(ui, true)
 end
 
--- The book's own page numbers -----------------------------------------------------------
-
 function Options.hasPageMap(ui)
     return ui.pagemap ~= nil and ui.document.hasPageMap ~= nil and ui.document:hasPageMap() or false
 end
@@ -441,8 +426,6 @@ function Options.setPageLabels(ui, enabled)
     ui.doc_settings:saveSetting("pagemap_use_page_labels", enabled)
     UIManager:broadcastEvent(Event:new("UsePageLabelsUpdated"))
 end
-
--- Rotation ------------------------------------------------------------------------------
 
 --- 0 upright, 1 turned clockwise, 2 upside down, 3 turned anticlockwise.
 function Options.rotation()

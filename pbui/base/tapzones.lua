@@ -21,7 +21,6 @@ function TapZones.ids(...)
     return joined
 end
 
--- The taps that turn the page, forward and back
 TapZones.PAGE_TURNS = { "tap_forward", "tap_backward" }
 
 -- KOReader's config menu, from the bottom of the page (and its extended zone)

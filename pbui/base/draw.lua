@@ -14,7 +14,6 @@ local Theme = require("pbui/base/theme")
 
 local Draw = {}
 
--- Paints an icon's widget centred in the rect x, y, w, h of bb
 local function paintCentred(icon, bb, x, y, w, h)
     local size = icon:getSize()
     icon:paintTo(bb, x + math.floor((w - size.w) / 2), y + math.floor((h - size.h) / 2))
@@ -66,8 +65,6 @@ function Draw.iconInk(bb, name, rect)
     return true
 end
 
--- Night mode, and KOReader's C blitter -------------------------------------------------
---
 -- KOReader shows night mode by flagging the screen's buffer inverted. Where its C blitter is
 -- on, it only takes buffers with that flag off, or whose flags match; on 24-bit PocketBooks
 -- KOReader turns the C blitter off altogether (canUseCBB = no). Operations on a flagged
@@ -89,13 +86,12 @@ end
 local scratch
 
 --- dst:blitFrom(src, ...) for buffers whose inverted flags may differ (one of them the
---- screen in night mode): what shows is the same as KOReader's own. Copying
---- between a flagged buffer and an unflagged one is an inverting copy of the raw pixels.
---- KOReader's C inverting copy only takes two buffers of one type (others end the
---- process), so from another type (the book's page, RGB32 or 8-bit grey, to a
---- 24-bit PocketBook's RGB24 screen) the pixels are first copied into a buffer of dst's type. Only
---- reached for what FastBlit.copy doesn't take (rotated buffers, other types) and KOReader
---- would otherwise copy per pixel.
+--- screen in night mode): what shows is the same as KOReader's own. Copying between a flagged
+--- buffer and an unflagged one is an inverting copy of the raw pixels. KOReader's C inverting
+--- copy only takes two buffers of one type (others end the process), so from another type
+--- (the book's page, RGB32 or 8-bit grey, to a 24-bit PocketBook's RGB24 screen) the pixels
+--- are first copied into a buffer of dst's type. Only reached for what FastBlit.copy doesn't
+--- take (rotated buffers, other types) and KOReader would otherwise copy per pixel.
 function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
     -- Fast where KOReader's own would be per pixel (fastblit.lua), the same bytes as below
     if FastBlit.copy(dst, src, dest_x, dest_y, offs_x, offs_y, w, h) then return end
@@ -135,7 +131,8 @@ function Draw.blitFrom(dst, src, dest_x, dest_y, offs_x, offs_y, w, h)
 end
 
 --- bb:lightenRect on a flagged buffer, by KOReader's unflagged path: lightening what shows is
---- darkening the raw pixels by the same amount (255 - (255 - r)(1 - by) shown is r(1 - by) stored).
+--- darkening the raw pixels by the same amount (255 - (255 - r)(1 - by) shown is r(1 - by)
+--- stored).
 function Draw.lighten(bb, x, y, w, h, by)
     if bb:getInverse() == 0 then return bb:lightenRect(x, y, w, h, by) end
     bb:setInverse(0)
@@ -143,8 +140,8 @@ function Draw.lighten(bb, x, y, w, h, by)
     bb:setInverse(1)
 end
 
---- bb:paintRect with a grey on a flagged buffer, by KOReader's unflagged path: the raw pixels get
---- the colour inverted.
+--- bb:paintRect with a grey on a flagged buffer, by KOReader's unflagged path: the raw pixels
+--- get the colour inverted.
 function Draw.fill(bb, x, y, w, h, color)
     color = color or Blitbuffer.COLOR_BLACK
     if bb:getInverse() == 0 then return bb:paintRect(x, y, w, h, color) end
@@ -153,9 +150,6 @@ function Draw.fill(bb, x, y, w, h, color)
     bb:setInverse(1)
 end
 
---- Draws a theme icon centred in rect, cut to it: for an icon bigger than its place. On the
---- device the theme's icons come with a background of their own, which would otherwise
---- cover what's around (a button's border).
 -- A buffer for work on a region of the screen off it, kept and grown as needed: a view of
 -- its corner is handed out, rather than a new buffer for every region
 local region
@@ -179,14 +173,14 @@ end
 
 --- Inverts the rect of a control that's pressed, on the screen itself. Only for a look the
 --- caller redraws a moment later: bb:invertRect can leave the rect's last column partly
---- un-inverted on the device (pitfall 2 above), which a redraw clears. What stays on the
+--- un-inverted on the device, which a redraw clears. What stays on the
 --- screen is inverted by Draw.invertRegion or Draw.iconInverted instead.
 function Draw.pressedInverted(bb, x, y, w, h)
     bb:invertRect(x, y, w, h)
 end
 
---- Inverts a region of bb: in a buffer of its own, as pitfall (2) above says, and copied
---- back.
+--- Inverts a region of bb in a buffer of its own and copies it back: invertRect on the
+--- screen leaves a stray column on the device.
 function Draw.invertRegion(bb, x, y, w, h)
     x, y, w, h = bb:getBoundedRect(x, y, w, h)
     if w <= 0 or h <= 0 then return end
@@ -196,6 +190,9 @@ function Draw.invertRegion(bb, x, y, w, h)
     Draw.blitFrom(bb, tmp, x, y, 0, 0, w, h)
 end
 
+--- Draws a theme icon centred in rect, cut to it: for an icon bigger than its place. On the
+--- device the theme's icons come with a background of their own, which would otherwise
+--- cover what's around (a button's border).
 function Draw.iconClipped(bb, name, rect)
     local icon = Icons.widget(name)
     if not icon then return false end
@@ -260,7 +257,6 @@ function Draw.text(bb, text, face, rect, align, color)
     return size
 end
 
---- The width of a line of text.
 function Draw.textWidth(text, face)
     local tw = TextWidget:new { text = text, face = face }
     local w = tw:getSize().w
@@ -290,8 +286,6 @@ function Draw.pixel(bb, x, y, color)
     end
 end
 
--- Circles and rounded rects ----------------------------------------------------------
---
 -- KOReader's bb:paintCircle and bb:paintRoundedRect (its paintRoundedCorner) fill a pixel
 -- at a time through setPixelClamped. LuaJIT can't compile their loops ("loop unroll limit
 -- reached"), so each pixel is a call from uncompiled code into BB:getInverse, and in night
@@ -318,11 +312,9 @@ function Draw.circle(bb, center_x, center_y, radius, color, w)
     color = color or Blitbuffer.COLOR_BLACK
     if radius == 0 then return end
     if w == nil or w > radius then w = radius end
-    -- The outer circle, and the inner one the filling stops at
     local x, y, delta = 0, radius, 5 / 4 - radius
     local inner_radius = radius - w
     local x2, y2, delta2 = 0, inner_radius, 5 / 4 - inner_radius
-    -- The two axles
     local thickness = radius - inner_radius
     run(bb, center_x, center_y + inner_radius + 1, 1, thickness, color)
     run(bb, center_x, center_y - radius, 1, thickness, color)
@@ -364,8 +356,7 @@ function Draw.circle(bb, center_x, center_y, radius, color, w)
     if radius == w then run(bb, center_x, center_y, 1, 1, color) end
 end
 
--- KOReader's paintRoundedCorner: the four corners of the w x h rect at off_x, off_y,
--- radius r, bw wide in from the edge
+-- KOReader's paintRoundedCorner, as runs
 local function roundedCorners(bb, off_x, off_y, w, h, border_w, radius, color)
     if 2 * radius > h or 2 * radius > w or radius == 0 then return end
     radius = math.min(radius, h, w)
@@ -485,7 +476,7 @@ end
 --- Paints a rounded corner of radius r: the n x n square (n is r, or r + 1) at x, y, the
 --- arc's outside to its left (or right, if right) and top (or bottom, if bottom). The
 --- outline in color, the inside in fill and the outside in outside, each only if given.
---- In spans through Draw.fill, so clipped (pitfall 1 above) and right in night mode.
+--- In spans through Draw.fill, so clipped and right in night mode.
 function Draw.corner(bb, x, y, radius, size, right, bottom, color, fill, outside)
     local rows = cornerSpans(radius)
     for dy = 0, size - 1 do
@@ -517,7 +508,7 @@ end
 
 --- A dotted line, as the firmware's DottedSeparator draws: alternate pixels, one high.
 --- Clipped to bb, as rows scrolled partly off the screen draw theirs below it: unclipped,
---- that crashed KOReader on the device (pitfall 1 above). The dots stay where they'd be
+--- that crashed KOReader on the device. The dots stay where they'd be
 --- if the line weren't clipped, so a partly hidden row's dots don't shift.
 function Draw.dottedLine(bb, x, y, w, color)
     if y < 0 or y >= bb:getHeight() then return end

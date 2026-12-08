@@ -19,9 +19,9 @@ local u8p = ffi.typeof("uint8_t *")
 
 local div255 = FastBlit.div255 -- as KOReader's (ffi/blitbuffer.lua)
 
---- The stored bytes of bb's rect (x, y, w, h, as drawn: rotation applied) inverted, then
---- multiplied by red, green, blue: a day-mode coloured highlight inside a night-mode (flagged)
---- buffer. RGB32's alpha kept.
+-- The stored bytes of bb's rect (x, y, w, h, as drawn: rotation applied) inverted, then
+-- multiplied by red, green, blue: a day-mode coloured highlight inside a night-mode (flagged)
+-- buffer. RGB32's alpha kept.
 local function dayRect(bb, x, y, w, h, red, green, blue)
     x, y, w, h = bb:getBoundedRect(x, y, w, h)
     if w <= 0 or h <= 0 then return end
