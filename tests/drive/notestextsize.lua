@@ -1,7 +1,4 @@
--- The notes' text size: A+ opens the firmware's panel over the header and tabs (×, FONT
--- SIZE, ✓; −, the slider with its ticks, +), the list staying where it was; − and +, a tap
--- and a drag on the slider change the size, the list following; × puts the kept size
--- back, ✓ keeps it.
+-- The notes' text size panel (A+): its controls, the slider, × and ✓
 return function(d)
     local UIManager = require("ui/uimanager")
     require("pbui/contents/notestab")

@@ -1,6 +1,4 @@
--- The Contents screen's controls show pressed as the finger comes down (Overlay:controlAt),
--- act on the tap, and let go of a touch that becomes a drag. The tabs show no press, as
--- the firmware's.
+-- The Contents screen's controls shown pressed on touch, acting on the tap (Overlay:controlAt)
 return function(d)
     local UIManager = require("ui/uimanager")
     local function top()

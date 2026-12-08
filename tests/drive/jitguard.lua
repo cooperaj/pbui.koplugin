@@ -1,6 +1,4 @@
--- JitGuard (jitguard.lua): a blitbuffer helper LuaJIT has blacklisted is found, and
--- undone: every blitbuffer function re-enabled, the helper compiling again. The helper is
--- blacklisted as on the device: called often from code that isn't compiled.
+-- JitGuard (jitguard.lua): finds a blacklisted blitbuffer helper and re-enables it
 return function(d)
     local Blitbuffer = require("ffi/blitbuffer")
     local JitGuard = require("pbui/device/jitguard")
@@ -13,6 +11,7 @@ return function(d)
         "nothing blacklisted at the start: " .. table.concat(JitGuard.blacklisted() or {}, ", ")
     )
 
+    -- Blacklisted as on the device: a helper called often from code that isn't compiled.
     local bb = Blitbuffer.new(4, 4, Blitbuffer.TYPE_BBRGB24)
     local function caller(n)
         local s = 0

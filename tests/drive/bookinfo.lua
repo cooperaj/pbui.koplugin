@@ -58,7 +58,6 @@ return function(d)
         d.wait(1)
     end
 
-    -- The heart: a favourite, then not
     local was = info:isFavorite()
     local h = info.heart_rect
     d.tap(h.x + h.w / 2, h.y + h.h / 2)
@@ -69,7 +68,6 @@ return function(d)
     d.wait(0.5)
     d.check(info:isFavorite() == was, "and back")
 
-    -- Scrolls, if it's long
     if info.scroll:max() > 0 then
         d.drag(600, 1400, 600, 1100)
         d.release(600, 1100)

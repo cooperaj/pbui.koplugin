@@ -1,8 +1,4 @@
--- The Page tab's presets as the firmware's (options.lua): a book opened before keeps its
--- own, a new one starts on the middle ones; the middle margins 4% of the
--- width plus dp(9.66); the line spacing 132% of the font size in
--- KOReader's percent of the font's line height; recomputed with the status bar and a new
--- font, still chosen; set through KOReader's own menus, none chosen.
+-- The Page tab's presets as the firmware's (options.lua): margins and line spacing
 return function(d)
     local Event = require("ui/event")
     local Options = require("pbui/base/options")

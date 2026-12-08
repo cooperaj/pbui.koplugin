@@ -39,7 +39,6 @@ return function(d)
     d.check(#s.pages == 3, "and a page under that")
     d.shot("settings-sub2")
 
-    -- Scroll if it's long
     if s.page_buttons then
         d.tap(s.page_buttons.down.x + 40, s.page_buttons.down.y + 40)
         d.wait(0.5)
@@ -52,7 +51,6 @@ return function(d)
     d.wait(0.5)
     d.check(#s.pages == 1, "the breadcrumb went back to the top")
 
-    -- The back chevron shows its press on touch
     d.touch(s.back_rect.x + 50, s.back_rect.y + 50)
     d.check(s.pressed == "back", "back pressed on touch")
     d.drag(s.back_rect.x + 50, s.back_rect.y + 50, 600, 1300)
@@ -60,7 +58,6 @@ return function(d)
     d.wait(0.5)
     d.check(s.pressed == nil and top().name == "pbui_settings", "let go, still open")
 
-    -- And the back chevron to the book
     d.tap(s.back_rect.x + 50, s.back_rect.y + 50)
     d.wait(0.5)
     d.check(top().name ~= "pbui_settings", "back returned to the book")

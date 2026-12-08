@@ -1,9 +1,4 @@
--- Deleting a screenshot note from its preview (snappreview.lua, snapnote.lua,
--- commondialog.lua): without a comment the trash deletes it at once, with its files; with
--- one, the firmware's dialog (DELETE ALL | DELETE SCREENSHOT | DELETE COMMENT): × leaves it
--- all, DELETE COMMENT takes it back to a bookmark with the preview still open, DELETE
--- SCREENSHOT leaves a plain comment highlight without the files, DELETE ALL takes the lot.
--- And the bin on its word's popup takes the lot at once.
+-- Deleting a screenshot note from its preview (snappreview.lua, snapnote.lua, commondialog.lua)
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

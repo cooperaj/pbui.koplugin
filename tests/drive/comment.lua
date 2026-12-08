@@ -1,6 +1,4 @@
--- The firmware's comment dialog, from the selection popup's comment button: a new comment
--- saved with a colour as a highlight with its note; a highlight's comment edited, then
--- deleted (the highlight stays); CANCEL leaving nothing. SAVE waits for a change.
+-- The firmware's comment dialog: new, edited, deleted and cancelled comments on highlights
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

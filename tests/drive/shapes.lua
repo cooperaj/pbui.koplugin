@@ -1,13 +1,11 @@
--- Circles and rounded rects (draw.lua): Draw.circle and Draw.roundedRect give the same
--- bytes as KOReader's bb:paintCircle and bb:paintRoundedRect, in day and night mode, for
--- greys and colours, clipped at the buffer's edges, rotated too; and they never go a pixel
--- at a time (setPixel), which is what got LuaJIT to blacklist KOReader's helpers on the
--- device. Run with KOReader's C blitter off, as on 24-bit PocketBooks (canUseCBB = no).
+-- Circles and rounded rects (draw.lua): Draw.circle and Draw.roundedRect against KOReader's
 return function(d)
     local Blitbuffer = require("ffi/blitbuffer")
     local Draw = require("pbui/base/draw")
     local ffi = require("ffi")
 
+    -- Run with KOReader's C blitter off, as on 24-bit PocketBooks (canUseCBB = no).
+    -- Per-pixel setPixel drawing is what got LuaJIT to blacklist KOReader's helpers on the device.
     local had_cbb = Blitbuffer:getUseCBB()
     Blitbuffer:setUseCBB(false)
 

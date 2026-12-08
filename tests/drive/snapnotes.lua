@@ -1,9 +1,4 @@
--- Screenshot notes on the Contents screen (notes.lua, contents.lua): on the notes tab, a
--- row with the screenshot icon and its name (Screenshot, then as renamed with its menu's
--- Rename screenshot); open, its date, then its name, the crop framed and the comment if it
--- has one; the filter's Screenshots with its count and the header's icon, and its
--- message when there are none; a row's Delete note takes the files too;
--- the Bookmarks tab leaves screenshot notes out.
+-- Screenshot notes on the Contents screen (notestab.lua, contents.lua)
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

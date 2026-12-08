@@ -1,9 +1,4 @@
--- The dictionary panel in place of KOReader's lookup window: docked at the bottom, the
--- word underlined, the definition scrolling; choose dictionary making one the book's
--- preferred; ···'s font size, note contents and More; the marker saving a GCIDE definition's
--- chosen senses with the text around the word, and removing the note; no pencil; closing,
--- and "No results found". The emulator has no dictionaries, so KOReader's showDict is
--- given results as a lookup would.
+-- The dictionary panel in place of KOReader's lookup window: its menus, notes and marker
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -59,6 +54,7 @@ return function(d)
             .. ".</p>"
             .. '<p><i style="color: #33f">A quotation, not a sense.</i> <small>Anon.</small></p>'
     end
+    -- The emulator has no dictionaries, so KOReader's showDict is given results as a lookup would.
     local results = {
         {
             dict = GCIDE,

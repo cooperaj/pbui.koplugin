@@ -1,6 +1,4 @@
--- Selecting text: a long press on a word opens the selection popup, a colour highlights it,
--- a long press on the highlight opens it with a bin, recolouring and deleting it; a
--- dragged selection, ··· to KOReader's menu, and a tap elsewhere closing it.
+-- Selecting text: the selection popup, colours, handles, the highlight's popup and ···
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -88,7 +86,6 @@ return function(d)
     d.wait(0.5)
     p = top()
 
-    -- Green
     local green = p.cells[4]
     local r = p:cellRect(green)
     d.tap(r.x + r.w / 2, r.y + r.h / 2)
@@ -113,7 +110,6 @@ return function(d)
     d.check(p.current_color == "green", "its colour ringed")
     d.check(count() == before + 1, "no new highlight from the long press")
     d.shot("selection-highlight")
-    -- Blue
     r = p:cellRect(p.cells[1])
     d.tap(r.x + r.w / 2, r.y + r.h / 2)
     d.wait(1)
@@ -140,7 +136,6 @@ return function(d)
     d.check(count() == before + 1, "still one highlight")
     p:close()
     d.wait(0.5)
-    -- And deleted
     d.hold(x, y)
     d.wait(0.5)
     p = top()

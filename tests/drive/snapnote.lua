@@ -1,7 +1,4 @@
--- Screenshot notes saved (snapnote.lua): ✓ on note mode's area adds a page bookmark at the
--- area's middle word with pbui_snapshot; the full page and the crop written, by day in
--- night mode too; the crop made again if the cache loses it; the page's own bookmark
--- toggles past it, and deleting that leaves the screenshot.
+-- Screenshot notes saved (snapnote.lua): the bookmark, the full page and the crop files
 return function(d)
     local Event = require("ui/event")
     local RenderImage = require("ui/renderimage")

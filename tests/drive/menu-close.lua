@@ -1,6 +1,4 @@
--- Closing the menu refreshes both panels together: one refresh over both, not one each
--- (KOReader doesn't merge refreshes that don't overlap, so the bottom panel would go
--- after the top).
+-- Closing the menu refreshes both panels together, in one refresh
 return function(d)
     local UIManager = require("ui/uimanager")
     local function top()
@@ -12,6 +10,8 @@ return function(d)
     local menu = top()
     d.check(menu.top_rect and menu.bottom_rect, "the menu is up")
 
+    -- KOReader doesn't merge refreshes that don't overlap, so the bottom panel's would go after
+    -- the top's if each asked its own.
     local regions = {}
     local own = UIManager.setDirty
     UIManager.setDirty = function(um, widget, mode, region, ...)

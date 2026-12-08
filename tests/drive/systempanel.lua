@@ -1,7 +1,4 @@
--- On a PocketBook the status bars' handles open the firmware's own panel (systempanel.lua),
--- with a stand-in for the firmware's OpenControlPanel here, not the plugin's copy. KOReader's
--- own way to its menu, a tap at the top of the page (or a swipe down), opens the plugin's
--- KOReader settings, which the copy's gear opened.
+-- The status bars' handles open the firmware's own panel on a PocketBook (systempanel.lua)
 return function(d)
     local UIManager = require("ui/uimanager")
     local SystemPanel = require("pbui/device/systempanel")
@@ -10,6 +7,7 @@ return function(d)
         return UIManager._window_stack[#UIManager._window_stack].widget
     end
     local opened = 0
+    -- A stand-in for the firmware's OpenControlPanel, not the plugin's copy.
     SystemPanel.stand_in = {
         OpenControlPanel = function()
             opened = opened + 1

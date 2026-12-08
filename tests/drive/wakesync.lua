@@ -1,6 +1,4 @@
--- The wake sync (wakesync.lua), with stand-ins for the firmware's network and KOReader's
--- connectivity check: a connection made on a wake and dropped once things are quiet, and
--- the wakes it leaves alone.
+-- The wake sync (wakesync.lua): Wi-Fi connected on a wake and dropped once things are quiet
 return function(d)
     local WakeSync = require("pbui/device/wakesync")
     local Options = require("pbui/base/options")

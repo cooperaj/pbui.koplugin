@@ -1,7 +1,4 @@
--- The firmware's search: the toolbar's search opens the bar above the keyboard; Enter goes
--- to the first match, with the stock box at the bottom right in place of KOReader's
--- results dialog; ▶ and ◀ go to the next and previous match, the magnifier opens the bar
--- again with the text, and a tap on the page leaves the search.
+-- The firmware's search: the bar above the keyboard, matches, ▶ ◀, the magnifier, leaving
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -98,7 +95,6 @@ return function(d)
     d.check(find("pbui_search_box") == box, "the box stays")
     d.shot("search-next")
 
-    -- The magnifier: the bar again, with the text
     tapCell(2)
     bar = find("pbui_search_bar")
     d.check(

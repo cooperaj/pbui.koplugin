@@ -1,5 +1,4 @@
--- Keeping the page on screen as KOReader starts (firstpaint.lua): the userpatch stub the
--- plugin writes and removes with the setting, and the stub's one skipped repaint.
+-- Keeping the page on screen as KOReader starts (firstpaint.lua): the userpatch stub
 return function(d)
     local FirstPaint = require("pbui/device/firstpaint")
     local UIManager = require("ui/uimanager")

@@ -1,5 +1,4 @@
--- The menu's slider goes to the page where it's let go, however the drag ends.
--- Run at the captures' size, 1264x1680 (the default).
+-- The menu's slider goes to the page where it's let go, however the drag ends
 return function(d)
     local ui = d.reader()
     local function page()
@@ -12,7 +11,8 @@ return function(d)
             what .. ": page " .. p .. ", expected about " .. target
         )
     end
-    -- The track runs from x = 100 to 1164 (the pointer's centre at either end)
+    -- The track runs from x = 100 to 1164 (the pointer's centre at either end), at the captures'
+    -- size 1264x1680 (the default)
     local function xFor(fraction)
         return 100 + fraction * 1064
     end

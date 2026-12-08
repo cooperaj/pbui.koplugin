@@ -86,7 +86,6 @@ return function(d)
     end
     d.check(checked(other), "the other value is chosen")
 
-    -- Put it back
     d.tap(400, row.rect.y + 50)
     d.wait(0.5)
     local r2 = top():itemRect(was or 1)

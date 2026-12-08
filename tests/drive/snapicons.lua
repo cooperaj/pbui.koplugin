@@ -1,8 +1,4 @@
--- Screenshot notes' margin icons (noteicons.lua, notekinds.lua): once saved, the snapshot
--- icon at the screen's edge level with the note's word, in note mode and out of it; it
--- follows the word when the text reflows; gone on another page; a tap opens its preview,
--- a long press its menu; one on a line close below stacks with it; it's on the notes
--- tab.
+-- Screenshot notes' margin icons (noteicons.lua, notekinds.lua)
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

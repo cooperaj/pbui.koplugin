@@ -1,7 +1,4 @@
--- KOReader's night mode kept as the PocketBook's dark mode (systemnight.lua), with a
--- stand-in for the firmware's functions: taken from the system when it differs, without
--- auto warmth's dialog; each change in KOReader (its toggle, or a direct onSetNightMode as
--- auto warmth's schedule makes) sets the system's; waking takes it again.
+-- KOReader's night mode kept as the PocketBook's dark mode (systemnight.lua)
 return function(d)
     local UIManager = require("ui/uimanager")
     local Event = require("ui/event")
@@ -39,7 +36,6 @@ return function(d)
     )
     d.check(sets == 0, "the system left as it was")
 
-    -- Toggled in KOReader: the system follows
     UIManager:broadcastEvent(Event:new("ToggleNightMode"))
     d.wait(0.5)
     d.check(not night() and dark == 0 and sets == 1, "off in KOReader, off in the system")

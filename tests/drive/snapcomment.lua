@@ -1,10 +1,4 @@
--- A screenshot note's comment (snapnote.lua, notedialogs.lua, snappreview.lua): the
--- preview's add comment opens the comment dialog; saved, the page bookmark becomes a
--- highlight on its word with the note and colour (its date and screenshot kept), the
--- preview opens again with the comment under the crop and no add comment, and the margin
--- icon has the bubble; a tap on the comment edits it; DELETE takes it back to a bookmark;
--- its word's popup has the bin, note mode's eraser asks first, and its mark menu has no
--- Clean, and Comment (no View comment) starts a second note over the word.
+-- A screenshot note's comment (snapnote.lua, notedialogs.lua, snappreview.lua)
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

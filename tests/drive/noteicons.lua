@@ -1,8 +1,4 @@
--- The notes' margin icons (noteicons.lua): a comment's icon at the screen's left edge, level
--- with the highlight's first line; a tap shows the comment (the dialog's View state), EDIT
--- edits it; a long press opens the menu beside the icon, whose Delete comment removes the
--- icon. A dictionary note keeps its translation icon when its text is deleted. A marker
--- alone has none. In note mode the icons stay at the screen's edge.
+-- The notes' margin icons (noteicons.lua): comment and dictionary icons, taps and long presses
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

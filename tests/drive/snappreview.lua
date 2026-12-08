@@ -1,7 +1,4 @@
--- A screenshot note's preview (snappreview.lua): from a tap on its margin icon, reading and
--- in note mode; the dialog dp(59) in from either side, "Screenshot" and ×, the crop framed
--- and scaled down to fit (never up); a tap beside it does nothing; add comment opens the
--- comment dialog; × closes it; it shows the crop again after the cache loses it.
+-- A screenshot note's preview dialog (snappreview.lua): size, framing, buttons, the cache
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

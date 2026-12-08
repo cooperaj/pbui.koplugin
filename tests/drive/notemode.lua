@@ -1,8 +1,4 @@
--- Note mode, from the menu's Note button: its help until "Do not show"; the marker marks a
--- tapped word in the marker's colour, chosen from the colour popup; a tap on a mark opens
--- its menu (Edit, Comment, Clean); Edit moves its ends with ✓; the eraser removes a mark
--- with a tap; the comment tool saves a word with its comment; swipes turn pages; the notes
--- list opens the notes tab and comes back; × leaves.
+-- Note mode, from the menu's Note button: its tools, mark menu, page turns and leaving
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -250,7 +246,6 @@ return function(d)
     d.tap(center(m:button("comment").rect))
     d.wait(0.5)
 
-    -- A swipe turns the page
     local page = d.reader():getCurrentPage()
     d.swipe(1000, 900, 200, 900)
     d.wait(1)
@@ -279,7 +274,6 @@ return function(d)
         "↶ went back, still in the mode: " .. d.reader():getCurrentPage()
     )
 
-    -- The notes list: the notes tab, and back
     d.tap(center(m:button("list").rect))
     d.wait(1.5)
     local contents = top()
@@ -298,7 +292,6 @@ return function(d)
     top():onClose()
     d.wait(0.5)
 
-    -- ×
     d.tap(center(m:button("close").rect))
     d.wait(1)
     d.check(NoteMode.state(d.reader()) == nil and top() == d.reader(), "× left the mode")

@@ -1,6 +1,4 @@
--- KOReader's Wi-Fi through the firmware's network agent (wifi.lua), with stand-ins for the
--- agent: the panel's switch asked first, a known network joined, the firmware's dialog
--- only for the user's toggle, and the switch left alone by anything else.
+-- KOReader's Wi-Fi through the firmware's network agent (wifi.lua)
 return function(d)
     local NetAgent = require("pbui/device/netagent")
     local Wifi = require("pbui/device/wifi")

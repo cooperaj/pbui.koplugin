@@ -1,5 +1,4 @@
--- The menu's toolbar buttons show pressed as the finger comes down, act on the tap, and let
--- go of a touch that becomes something else.
+-- The menu's toolbar buttons shown pressed on touch, acting on the tap
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

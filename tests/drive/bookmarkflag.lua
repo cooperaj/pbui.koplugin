@@ -1,5 +1,4 @@
--- A bookmarked page shows the theme's bmk_flag in the top-right corner, dp(7) in, at its own size,
--- below the status bar while that's shown.
+-- The bookmark flag (the theme's bmk_flag) in the page's top-right corner, below the status bar
 return function(d)
     local Event = require("ui/event")
     local Icons = require("pbui/base/icons")
@@ -46,7 +45,6 @@ return function(d)
     d.check(r.y == ui.pbui.page_lines:topHeight(), "flag below the status bar", r)
     d.shot("bookmark-flag-statusbar")
 
-    -- Back as it was
     toggle()
     Options.setStatusBar(false)
     ui.pbui.page_lines:relayout()

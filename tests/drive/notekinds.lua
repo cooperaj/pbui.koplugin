@@ -1,8 +1,4 @@
--- The note kinds' table (docs/note-kinds.json, rendered by scripts/render-note-kinds.py)
--- against notekinds.lua: for a note of each kind, the margin icon's and the notes tab row's
--- menus (NoteKinds.menu, then Delete note), note mode's mark menu (View comment or
--- Comment, Clean), the selection popup's bin (on every mark) and what the eraser does, as the table
--- says. The other places (taps, the Bookmarks tab, the preview) are checked by their own tests.
+-- The note kinds' table (docs/note-kinds.json) against notekinds.lua, for each kind
 return function(d)
     local JSON = require("json")
     local Annotations = require("pbui/notes/annotations")

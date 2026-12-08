@@ -1,8 +1,4 @@
--- Dictionary mode, from the menu's Dictionary button: its message once, with "don't show
--- again"; a tap on a word looks it up; a tap on the page closes the panel but stays in the
--- mode; long presses do nothing; the pin keeps the panel through taps on other words and
--- page turns; unpinned, a page turn closes it; the exit icon leaves the mode. The emulator
--- has no dictionaries, so KOReader's lookup is given a result.
+-- Dictionary mode, from the menu's Dictionary button: lookups, the pin, and leaving the mode
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -20,6 +16,7 @@ return function(d)
     d.reader():handleEvent(Event:new("GotoPage", 12))
     d.wait(1)
     local looked_up = {}
+    -- The emulator has no dictionaries, so KOReader's lookup is given a result.
     local own_lookup = ui.dictionary.onLookupWord
     ui.dictionary.onLookupWord = function(dict, word, _is_sane, boxes)
         table.insert(looked_up, word)
@@ -109,7 +106,6 @@ return function(d)
         top() ~= p and DictMode.state(d.reader()) ~= nil,
         "closed by a tap on the page, still in the mode"
     )
-    -- A long press does nothing
     d.hold(400, 700)
     d.wait(0.5)
     d.check(top() == d.reader() and #looked_up == 1, "a long press does nothing")
@@ -180,7 +176,6 @@ return function(d)
     d.tap(600, 900)
     d.wait(0.5)
 
-    -- Exit leaves the mode
     d.tap(400, 700)
     d.wait(1)
     p = top()

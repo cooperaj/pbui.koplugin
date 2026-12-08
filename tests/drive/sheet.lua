@@ -124,7 +124,6 @@ return function(d)
     )
     d.shot("sheet-display-scrolled")
 
-    -- A tap on the page closes it
     d.tap(632, 500)
     d.wait(1)
     d.check(

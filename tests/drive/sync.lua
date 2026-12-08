@@ -1,4 +1,4 @@
--- The panel's Sync runs every sync plugin the reader has, once connected.
+-- The panel's Sync runs every sync plugin the reader has, once connected
 return function(d)
     local UIManager = require("ui/uimanager")
     local Sync = require("pbui/device/sync")

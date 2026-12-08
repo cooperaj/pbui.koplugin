@@ -1,6 +1,4 @@
--- The keyboard drawn like the firmware's: its sizes, white keys with grey borders, Enter
--- black, a tap typing as before (and the key outlined while pressed), shift, the symbols
--- labelled ?123 and ABC, and night mode.
+-- The keyboard drawn like the firmware's: sizes, colours, pressed keys, shift, symbols, night
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

@@ -1,11 +1,10 @@
--- The reading page's lines: the page counter by default; the status bar and pages left
--- from the Display tab, with the text making room; the status bar's handle opens the
--- panel; KOReader's status bar only when asked for. KOReader may reopen the book after it's
--- laid out again (its background rendering), so the reader is looked up each time.
+-- The reading page's lines: page counter, status bar and pages left, KOReader's status bar
 return function(d)
     local Options = require("pbui/base/options")
     local Theme = require("pbui/base/theme")
     local UIManager = require("ui/uimanager")
+    -- KOReader may reopen the book after it's laid out again (background rendering), so the
+    -- reader is looked up each time.
     local ui = setmetatable({}, {
         __index = function(_table, k)
             return d.reader()[k]

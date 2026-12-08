@@ -1,31 +1,8 @@
 --[[
-Runs KOReader's emulator with a script that taps, waits and takes screenshots, for
-checking the plugin's screens against the device's captures. Run it with scripts/drive.sh,
-not directly.
-
-    ./luajit drive.lua <script.lua> <book> <screenshot-dir>
-
-The script returns a function given these, run once KOReader's main loop has started:
-
-    d.wait(seconds)
-    d.tap(x, y)  d.hold(x, y)
-    d.pan(x0, y0, x1, y1)        -- a pan and its release
-    d.drag(x0, y0, x1, y1)       -- a pan, still held
-    d.release(x, y)
-    d.burst(x0, y0, x1, y1, n)   -- n pans at once, as a backlog of input would arrive
-    d.swipe(x0, y0, x1, y1, pans) -- a quick drag: optional pans, then a swipe
-    d.hold_drag(x0, y0, x1, y1)  -- a hold, a drag and its release
-    d.reader()                   -- the open ReaderUI, to check its state
-    d.check(condition, message)  -- fails the run unless condition holds
-    d.shot(name)                 -- saves <screenshot-dir>/<name>.png
-    d.copy(path, name)           -- copies a file to <screenshot-dir>/<name>.png
-    d.button(dialog, i, seconds) -- taps a dialog's i-th button (its cells[i].rel), then waits
-                                 -- (1 s unless said): pbmessage's questions, commondialog
-    d.withPrompts(fn)            -- runs fn with Streamline interactions off (the skippable
-                                 -- prompts shown), then puts the setting back as it was
-    d.log(...)
-
-KOReader quits when it ends, or after an error.
+Runs KOReader's emulator with a test script that taps, waits, checks and takes screenshots.
+Run it with scripts/drive.sh, not directly: ./luajit drive.lua <script.lua> <book> <shot-dir>
+The script returns a function given `d`, run once KOReader's main loop has started; the d.*
+functions are documented where defined below. KOReader quits when it ends, or after an error.
 ]]
 
 local script_path, book, shot_dir = arg[1], arg[2], arg[3]
@@ -75,19 +52,22 @@ local function start(UIManager)
     end
 
     local d = {}
+    --- Pauses the script for `seconds`, while KOReader runs.
     function d.wait(seconds)
         UIManager:scheduleIn(seconds, step)
         coroutine.yield()
     end
-    -- A finger coming down (KOReader's "touch", before it knows what the gesture will be)
+    --- A finger coming down (KOReader's "touch", before it knows what the gesture will be).
     function d.touch(x, y)
         gesture { ges = "touch", pos = point(x, y) }
         d.wait(0.3)
     end
+    --- A tap at x, y.
     function d.tap(x, y)
         gesture { ges = "tap", pos = point(x, y) }
         d.wait(0.5)
     end
+    --- A long press at x, y, then its release.
     function d.hold(x, y)
         gesture { ges = "hold", pos = point(x, y) }
         d.wait(0.2)
@@ -96,12 +76,13 @@ local function start(UIManager)
     end
     -- A long press held down, and let go, for looking at what shows in between
     local press_x, press_y
+    --- A long press held down, not yet let go, for looking at what shows in between.
     function d.press(x, y)
         press_x, press_y = x, y
         gesture { ges = "hold", pos = point(x, y) }
         d.wait(0.5)
     end
-    -- As KOReader's: where the press started, and how far from it
+    --- Moves a held press to x, y, as KOReader's does: with where it started and how far from it.
     function d.hold_move(x, y)
         gesture {
             ges = "hold_pan",
@@ -111,10 +92,12 @@ local function start(UIManager)
         }
         d.wait(0.5)
     end
+    --- Lets go of a held press at x, y.
     function d.lift(x, y)
         gesture { ges = "hold_release", pos = point(x, y) }
         d.wait(0.5)
     end
+    --- A pan from (x0, y0) to (x1, y1), still held: no release.
     function d.drag(x0, y0, x1, y1)
         local steps = 5
         for i = 1, steps do
@@ -130,6 +113,7 @@ local function start(UIManager)
             d.wait(0.1)
         end
     end
+    --- n pans at once, as a backlog of input would arrive, with no waiting between them.
     function d.burst(x0, y0, x1, y1, n)
         for i = 1, n do
             gesture {
@@ -139,14 +123,17 @@ local function start(UIManager)
             }
         end
     end
+    --- Lets go of a drag at x, y.
     function d.release(x, y)
         gesture { ges = "pan_release", pos = point(x, y) }
         d.wait(0.5)
     end
+    --- A pan and its release: d.drag, then d.release at the end.
     function d.pan(x0, y0, x1, y1)
         d.drag(x0, y0, x1, y1)
         d.release(x1, y1)
     end
+    --- A quick drag: `pans` pans (optional), then a swipe from (x0, y0) to (x1, y1).
     function d.swipe(x0, y0, x1, y1, pans)
         for i = 1, pans or 0 do
             local x = x0 + (x1 - x0) * i / (pans * 2)
@@ -171,6 +158,7 @@ local function start(UIManager)
         }
         d.wait(0.5)
     end
+    --- A hold, a drag while held, and its release.
     function d.hold_drag(x0, y0, x1, y1)
         gesture { ges = "hold", pos = point(x0, y0) }
         d.wait(0.2)
@@ -186,30 +174,37 @@ local function start(UIManager)
         gesture { ges = "hold_release", pos = point(x1, y1) }
         d.wait(0.5)
     end
+    --- The open ReaderUI, to check its state.
     function d.reader()
         return require("apps/reader/readerui").instance
     end
+    --- Fails the run with `message` unless `condition` holds; prints it otherwise.
     function d.check(condition, message)
         if not condition then error("check failed: " .. message, 2) end
         print("drive: ok: " .. message)
     end
+    --- Saves the screen as <screenshot-dir>/<name>.png.
     function d.shot(name)
         UIManager:forceRePaint()
         local path = shot_dir .. "/" .. name .. ".png"
         Screen:shot(path)
         print("drive: " .. path)
     end
-    -- Copies a file the run made (an image, say) beside the screenshots, as <name>.png
+    --- Copies a file the run made (an image, say) to <screenshot-dir>/<name>.png.
     function d.copy(path, name)
         local to = shot_dir .. "/" .. name .. ".png"
         require("ffi/util").copyFile(path, to)
         print("drive: " .. to)
     end
+    --- Taps a dialog's i-th button (its cells[i].rel), then waits `seconds` (1 s unless said):
+    --- pbmessage's questions, commondialog.
     function d.button(dialog, i, seconds)
         local r = dialog:abs(dialog.cells[i].rel)
         d.tap(r.x + r.w / 2, r.y + r.h / 2)
         d.wait(seconds or 1)
     end
+    --- Runs fn with Streamline interactions off (the skippable prompts shown), then puts the
+    --- setting back as it was.
     function d.withPrompts(fn)
         local was = G_reader_settings:readSetting("pbui_streamline")
         G_reader_settings:saveSetting("pbui_streamline", false)
@@ -221,6 +216,7 @@ local function start(UIManager)
         end
         if not ok then error(err, 0) end
     end
+    --- Writes to KOReader's log, prefixed "drive:".
     function d.log(...)
         logger.info("drive:", ...)
     end

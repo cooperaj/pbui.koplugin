@@ -1,7 +1,4 @@
--- The notes tab's filter and sort: the header's buttons; the filter's popup with its counts,
--- each choice showing only its notes, the header's icon following it, the message when
--- none match, and back to All Notes when the tab is shown again; the sort's popup, each
--- order, and By chapter's headings; a dictionary note's row menu.
+-- The notes tab's filter and sort: header buttons, popups, counts and headings
 return function(d)
     local UIManager = require("ui/uimanager")
     local Device = require("device")

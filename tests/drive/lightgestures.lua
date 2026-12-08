@@ -1,6 +1,4 @@
--- KOReader's slide gestures for brightness and warmth do nothing in the reader, nor its
--- frontlight toggle on any gesture (a tap in the bottom left corner by default); other
--- actions on the same gesture still run.
+-- KOReader's slide and frontlight-toggle gestures do nothing in the reader; others still run
 return function(d)
     local Device = require("device")
     local powerd = Device:getPowerDevice()

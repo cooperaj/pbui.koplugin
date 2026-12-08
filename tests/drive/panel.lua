@@ -1,5 +1,4 @@
 -- The system panel: open it from the menu's status bar handle, use its controls, close it.
--- Run at the captures' size, 1264x1680 (the default).
 return function(d)
     local Device = require("device")
     local Geom = require("ui/geometry")
@@ -9,6 +8,7 @@ return function(d)
     end
     local powerd = Device:getPowerDevice()
 
+    -- Coordinates are at the captures' size, 1264x1680 (the default).
     d.tap(632, 840)
     d.check(top().name == "pbui_menu", "the menu opened")
     d.tap(632, 60) -- the handle in the status bar

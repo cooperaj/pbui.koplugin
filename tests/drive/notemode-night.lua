@@ -1,5 +1,4 @@
--- Note mode in night mode: the smaller page shows inverted like the rest, the strips beside
--- it dark rather than white, and marking a word works.
+-- Note mode in night mode: the smaller page, the strips beside it, marking a word
 return function(d)
     local Device = require("device")
     local Event = require("ui/event")

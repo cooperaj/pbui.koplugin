@@ -1,7 +1,4 @@
--- The Contents screen's Bookmarks tab, its long press (contents.lua, rowlist.lua): the row's
--- frame, then Open | Rename | Delete beside it; Rename's input bar with "Bookmark" all
--- selected, the name kept as KOReader's edited text and shown on the row; Open goes there;
--- Delete takes it out at once, the page's flag with it.
+-- The Contents screen's Bookmarks tab and its long-press menu (contents.lua, rowlist.lua)
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -73,7 +70,6 @@ return function(d)
     d.check(item.text == "Act I" and item.text_edited, "kept as KOReader's edited text")
     d.shot("bookmarks-renamed")
 
-    -- Open: to its page
     menu = holdRow(1)
     menu:choose(1)
     d.wait(1.5)

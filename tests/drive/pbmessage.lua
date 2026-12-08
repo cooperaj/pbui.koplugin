@@ -1,7 +1,4 @@
--- The firmware's standard messages (pbmessage.lua). The question: placed as the capture
--- `eraser-dialog-comment` (box 91-1172 across, 1031-1548 down, at 1264x1680), a tap beside
--- it does nothing, NO and YES each close it and call theirs. The info message: dp(465)
--- wide, its bottom dp(80) up, lower than the question, closes at a tap or after its timeout.
+-- The firmware's standard messages (pbmessage.lua): question, notice and info message
 return function(d)
     local UIManager = require("ui/uimanager")
     local PbMessage = require("pbui/widgets/pbmessage")

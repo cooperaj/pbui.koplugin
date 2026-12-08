@@ -1,6 +1,4 @@
--- pbui's settings in KOReader's menu (menuitems.lua): Tools > PocketBook UI, registered by
--- main.lua; Streamline interactions on by default, its help with it, a tap flipping it.
--- On the Settings screen the help shows under the name, the row taller for it.
+-- pbui's settings in KOReader's menu (menuitems.lua): Tools > PocketBook UI, the help, a tap
 return function(d)
     local UIManager = require("ui/uimanager")
     local ui = d.reader()

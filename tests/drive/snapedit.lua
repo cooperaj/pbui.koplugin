@@ -1,8 +1,4 @@
--- Edit screenshot (snappreview.lua, notemode.lua, snapnote.lua), a true edit (unlike the
--- firmware's new square): from the preview, note mode with the camera and the note's own
--- area up again; ✓ after moving it takes it again, the note tied to the new area's word,
--- the old files gone, its date kept; × leaves it; a commented one's highlight moves with
--- it; after a reflow the area comes up where its word now is.
+-- Edit screenshot, a true edit (snappreview.lua, notemode.lua, snapnote.lua)
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

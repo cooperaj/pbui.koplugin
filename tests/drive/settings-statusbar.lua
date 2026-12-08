@@ -1,10 +1,9 @@
--- KOReader's status bar menus in the plugin's Settings: Status bar > Status bar items, and
--- Status bar > Configure items, which once crashed KOReader on the device: rows scrolled
--- partly off the bottom drew their dotted lines below the screen, which on the device is
--- the end of InkView's memory. Blitbuffer's setPixel doesn't check, so the plugin's own
--- pixel drawing must clip; checked here on a viewport, whose stray pixels would land in
--- the buffer around it.
+-- KOReader's status bar menus in the plugin's Settings (Status bar items, Configure items)
 return function(d)
+    -- The Configure items rows, scrolled partly off the bottom, once drew their dotted lines below
+    -- the screen, which on the device is the end of InkView's memory. Blitbuffer's setPixel
+    -- doesn't check, so the plugin's own drawing must clip; checked on a viewport, whose stray
+    -- pixels would land in the buffer around it.
     local Blitbuffer = require("ffi/blitbuffer")
     local Draw = require("pbui/base/draw")
     local parent = Blitbuffer.new(40, 40, Blitbuffer.TYPE_BB8)

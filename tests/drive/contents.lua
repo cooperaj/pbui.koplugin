@@ -14,7 +14,6 @@ return function(d)
     local list = c.tabs[1].list
     d.check(#list.rows_cache > 0, "chapters listed: " .. #list.rows_cache)
 
-    -- A drag scrolls it
     local before = list.scroll.offset
     d.drag(600, 1200, 600, 1400)
     d.release(600, 1400)
@@ -57,7 +56,6 @@ return function(d)
     end
     d.check(closed ~= nil, "a chapter with sections in view")
 
-    -- Expand all, then Collapse all
     local button = list:buttonRect()
     d.tap(button.x + 100, button.y + 50)
     d.wait(1)
@@ -75,7 +73,6 @@ return function(d)
         "all closed: " .. #list.rows_cache .. " top-level " .. top_level
     )
 
-    -- Bookmarks: none yet
     d.tap(474, 300)
     d.wait(1)
     d.check(c.current == 2, "bookmarks tab")

@@ -1,12 +1,4 @@
--- The notes an eraser touches (Annotations.highlightsAt, NoteKinds.hasContent): a tap catches
--- every highlight under it, overlapping ones too, each once; a tap on plain text none; a
--- drag catches every mark along its path, its points joined so a quick drag over lines
--- between two points still catches them; which of them carry a note to ask about.
--- Then note mode's eraser (NoteMode:erase): a tap on a plain mark removes it at once; on a
--- comment, the firmware's question quoting it (cut at 50 characters), asked even when
--- streamlined, NO keeps it, YES deletes it; a drag over plain marks and two notes removes
--- the plain ones at once and asks "Delete comments: 2?"; a quick drag (a swipe) erases too
--- and doesn't turn the page.
+-- Note mode's eraser: what a tap or drag catches, and the question before deleting notes
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
@@ -67,7 +59,6 @@ return function(d)
     -- The same point twice is still each once
     got = Annotations.highlightsAt(hl, { { x = cx, y = cy }, { x = cx + 1, y = cy } })
     d.check(has(got, phrase, inner), "a short path over them: still both, once: " .. #got)
-    -- Plain text: none
     got = Annotations.highlightsAt(hl, { { x = cx, y = lines[3] } })
     d.check(#got == 0, "a tap on plain text: none: " .. #got)
 
@@ -76,7 +67,6 @@ return function(d)
     got = Annotations.highlightsAt(hl, { { x = cx, y = lines[2] }, { x = cx, y = lines[6] } })
     d.check(has(got, phrase, inner, below, last), "a drag down over four marks: all: " .. #got)
     d.check(got[#got] == last, "in the order reached")
-    -- A drag along a line with no marks: none
     got = Annotations.highlightsAt(hl, { { x = 200, y = lines[5] }, { x = 900, y = lines[5] } })
     d.check(#got == 0, "a drag along plain text: none")
 
@@ -150,7 +140,6 @@ return function(d)
     d.shot("eraser-question")
     d.button(q, 1)
     d.check(exists(comment), "NO: kept")
-    -- YES deletes it
     d.tap(centre(r))
     d.wait(1)
     q = top()

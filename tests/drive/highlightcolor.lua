@@ -1,8 +1,4 @@
--- Coloured highlights as the firmware's (highlightcolor.lua): in night mode (the screen
--- flagged inverted) a coloured highlight's stored bytes are what day mode stores (black text
--- on the full colour), the rest of the page left inverted; on every buffer type, rotated,
--- with KOReader's C blitter on and off; the firmware's palette; the HQ refresh of colour on a
--- colour PocketBook whose KOReader lacks koreader-base #2605.
+-- Coloured highlights as the firmware's (highlightcolor.lua): night mode, buffers, HQ refresh
 return function(d)
     local Blitbuffer = require("ffi/blitbuffer")
     local ReaderView = require("apps/reader/modules/readerview")

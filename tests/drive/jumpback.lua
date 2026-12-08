@@ -1,6 +1,4 @@
--- The way back (BackFromLink.qml): after a jump, ↶ and the page to go back to, and ×, at
--- the bottom left; ↶ goes back, × forgets it. Quick page turns in a row keep the page they
--- started from; slow ones don't. Hidden during a search, shown after it.
+-- The way back after a jump (BackFromLink.qml): its ↶ and ×, quick and slow turns, search
 return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")

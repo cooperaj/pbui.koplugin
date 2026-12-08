@@ -1,6 +1,4 @@
--- The status bar's icons following changes nothing announces (statusbar.lua): Wi-Fi
--- connecting by itself, here a stand-in for KOReader's isWifiOn. The top screen's bar is
--- repainted once the icons change, once, and not while they don't.
+-- The status bar's icons following changes nothing announces (statusbar.lua)
 return function(d)
     local UIManager = require("ui/uimanager")
     local NetworkMgr = require("ui/network/manager")

@@ -1,5 +1,4 @@
--- The Rotate sheet: open it from the menu, turn the screen with a tile, turn it back from
--- the sheet as laid out again for the new shape, its icons turned with the screen.
+-- The Rotate sheet: open it from the menu, turn the screen with a tile, turn it back
 return function(d)
     local Options = require("pbui/base/options")
     local ui = d.reader()

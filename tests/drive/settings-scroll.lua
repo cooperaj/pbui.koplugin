@@ -1,5 +1,4 @@
--- A settings page too long for the screen: page buttons scroll it a screenful at a time,
--- and it follows the finger, as the plugin's other lists do; a page keeps its place.
+-- A settings page too long for the screen: page buttons and the finger scroll it
 return function(d)
     local UIManager = require("ui/uimanager")
     local SettingsScreen = require("pbui/reader/settingsscreen")

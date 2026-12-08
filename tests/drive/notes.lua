@@ -1,5 +1,4 @@
--- The Contents screen's notes tab: a highlight and a note, opening and closing them, all at
--- once, and going to one from its page (without KOReader's marker).
+-- The Contents screen's notes tab: a highlight and a note, opening, closing, going to one
 return function(d)
     local UIManager = require("ui/uimanager")
     local function top()

@@ -1,8 +1,4 @@
--- Note mode's camera (snapshot.lua): the toolbar's camera between the eraser and the notes
--- list; a tap makes an area of the default size there, a drag one of its own; the minimum;
--- corners resize it, a drag inside moves it, both kept on the page; × ✓ hidden while
--- dragging and placed beside a small area; × drops it, ✓ hands on its box on the page; a
--- change of tool drops it; while it's up a swipe off it doesn't turn the page.
+-- Note mode's camera (snaparea.lua, notemodesnap.lua): making, resizing and moving the area
 return function(d)
     local Event = require("ui/event")
     local NoteMode = require("pbui/notes/notemode")
