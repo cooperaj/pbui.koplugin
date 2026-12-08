@@ -38,7 +38,6 @@ function DictNotice:layout(screen_w, screen_h)
     }
     local icon = Icons.size("desktop_app_dictionary")
     local close = Icons.size("close")
-    -- Laid out from the dialog's top
     local y = dp(10)
     self.header = { y = y, h = dp(47), inset = inset }
     self.close_rel = Geom:new {

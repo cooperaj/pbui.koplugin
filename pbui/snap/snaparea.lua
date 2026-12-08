@@ -43,7 +43,6 @@ function SnapArea:localRect()
     return x1, y1, x2, y2
 end
 
---- The area on the screen.
 function SnapArea:rect()
     local x1, y1, x2, y2 = self:localRect()
     local bounds = self.bounds
@@ -65,8 +64,6 @@ function SnapArea:extent()
     if self.box and not self.dragging then extent_rect = extent_rect:combine(self.box) end
     return extent_rect
 end
-
--- Making it ---------------------------------------------------------------------------------
 
 --- Starts the area at pos (on the screen), its other corner dragged from there.
 function SnapArea:start(pos)
@@ -109,8 +106,6 @@ function SnapArea:setRect(rect)
     self.drag = { kind = "new" }
     self:drop()
 end
-
--- Changing it -------------------------------------------------------------------------------
 
 -- The corners, the one on top first, each with the ends of the area it moves
 local CORNERS = {
@@ -198,8 +193,6 @@ function SnapArea:drop()
     self:placeBox()
 end
 
--- × ✓ ----------------------------------------------------------------------------------------
-
 -- setActionButtonsPosition: the state's name, then the box's place (bounds' coordinates)
 function SnapArea:boxState()
     local bounds = self.bounds
@@ -278,8 +271,6 @@ function SnapArea:placeBox()
     -- The line between the two buttons, the edge between their taps
     self.split = self.box.x + 1 + self.icon_cancel.w
 end
-
--- Drawing ------------------------------------------------------------------------------------
 
 -- An L-shaped corner at (cx, cy), its arms going right or left (dx 1 or -1) and down or up
 -- (dy), its outer edges on the point (Corner.qml)

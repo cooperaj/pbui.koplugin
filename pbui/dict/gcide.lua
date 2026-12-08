@@ -27,7 +27,6 @@ local POS = {
     ["prop. n."] = _("Proper noun"),
 }
 
---- Whether a lookup result is GCIDE's.
 function Gcide.is(result)
     local name = result and result.dict or ""
     return name:find("GNU Collaborative International Dictionary", 1, true) ~= nil
@@ -117,7 +116,6 @@ function Gcide.parse(result)
     return out
 end
 
---- How many senses there are in all.
 function Gcide.count(groups)
     local n = 0
     for _index, g in ipairs(groups or {}) do

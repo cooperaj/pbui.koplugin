@@ -109,8 +109,6 @@ function SelectionPopup:layoutTargets()
     end
 end
 
--- The marks ------------------------------------------------------------------------------
-
 -- A handle's look and place at a point, by its state (SelectionPointer.qml's adjustObject)
 local HANDLE_STATES = {
     TopLeft = { turn = 2, mirror = false },
@@ -182,7 +180,6 @@ function SelectionPopup.marks(boxes)
     return popup
 end
 
--- The marks: a bar under each line, and the handles
 function SelectionPopup:paintMarks(bb)
     for _index, box in ipairs(self.boxes) do
         Draw.fill(bb, box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
@@ -191,8 +188,6 @@ function SelectionPopup:paintMarks(bb)
         if h.widget then h.widget:paintTo(bb, h.rect.x, h.rect.y) end
     end
 end
-
--- The panel ------------------------------------------------------------------------------
 
 function SelectionPopup:layoutPanel()
     local border = dp(BORDER)
@@ -223,13 +218,11 @@ function SelectionPopup:layoutPanel()
     local cell_w, cell_h = button_size + 2 * dp(10.66), button_size + 2 * dp(8.53)
     local pal_w = #self.colors * cell_w
     local gap = dp(10.66)
-    -- The bin, for a highlight that may be deleted from here
     local has_trash = self.existing and self.deletable ~= false
     local bottom_w = pal_w + (has_trash and icon + gap or 0)
     local panel_w = (top_w > bottom_w and top_w or bottom_w + 3 * gap) + 2 * border
     panel_w = math.min(panel_w, self.dimen.w - 2 * dp(8))
     self.pw, self.ph = panel_w, panel_h
-    -- Offsets inside the panel
     local btn_margin = (panel_w - btns_w - 2 * border) / (button_count + 1)
     local top_margin = math.floor((panel_h / 2 + border - icon) / 2)
     for i, b in ipairs(self.buttons) do
@@ -363,7 +356,6 @@ function SelectionPopup:paintTo(bb, x, y)
     if self.drag then return end
     local panel, border = self.panel, self.border
     Draw.dialogFrame(bb, panel, border)
-    -- The line across the middle
     Draw.fill(
         bb,
         panel.x + border,
@@ -437,8 +429,6 @@ function SelectionPopup:onSwipe(_args, ges)
     return self:dismiss()
 end
 
--- Dragging the handles -------------------------------------------------------------------
-
 -- The handle a press picks up: within half its size of it, the beginning first
 -- (TextSelectionElements.qml's isOnPointer)
 function SelectionPopup:handleUnder(pos)
@@ -494,7 +484,6 @@ function SelectionPopup:moveDrag(pos)
     local before = self:marksRegion()
     local boxes = self.on_drag(start_point, end_point)
     if boxes and #boxes > 0 then self.boxes = boxes end
-    -- The handle follows the finger; the other stays at its end
     self[drag.which] = self:placeHandle(drag.which, point_x, point_y)
     local after = self:marksRegion()
     UIManager:setDirty("all", function()

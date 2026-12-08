@@ -43,8 +43,6 @@ function Annotations.delete(highlight, item)
     if index then highlight:deleteHighlight(index) end
 end
 
--- Where on the screen ------------------------------------------------------------------------
-
 --- Boxes on a page (page: in a paged document; nil in a flowing one) to the screen, those
 --- in sight
 function Annotations.screenBoxes(highlight, boxes, page)
@@ -150,8 +148,6 @@ function Annotations.textBetween(highlight, from_pos, to_pos)
     if #boxes == 0 then return end
     return sel, boxes
 end
-
--- Changes ---------------------------------------------------------------------------------
 
 --- A page bookmark renamed (the Bookmarks tab's Rename): its text, marked edited as
 --- KOReader marks a bookmark's text a reader has changed (snapnote.lua renames a screenshot)

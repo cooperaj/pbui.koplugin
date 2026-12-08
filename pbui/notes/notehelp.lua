@@ -50,7 +50,6 @@ function NoteHelp:layout(screen_w, screen_h)
     self.inset = inset
     local inner = w - 2 * inset
     local y = border + dp(18)
-    -- The header: the title at its foot, × beside it
     local title_face = Theme.face("body", true)
     self.title_face = title_face
     local line_h = math.floor(title_face.size * 1.4)

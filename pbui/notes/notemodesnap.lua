@@ -26,7 +26,6 @@ local NoteModeSnap = {}
 -- Seconds A2 stays on after the area is let go (AdjustableRegion's exit_a2_timer)
 local SNAP_A2_EXIT = 0.75
 
--- The smaller page's box on the screen
 function NoteModeSnap:snapBounds()
     local p = self.page
     return Geom:new { x = p.x, y = p.y, w = p.w, h = p.h }
@@ -71,7 +70,6 @@ function NoteModeSnap:snapNew(pos, tapped)
     self:snapRefresh(nil, "a2")
 end
 
--- A press at pos: the area's corner or inside picked up, or a new area started there
 function NoteModeSnap:snapPress(pos)
     local snap = self.snapshot
     if not snap then
@@ -135,7 +133,6 @@ function NoteModeSnap:snapA2Exit()
     end
 end
 
--- A tap with the camera: × or ✓ on the area's box, or a new area there
 function NoteModeSnap:snapTap(pos)
     local snap = self.snapshot
     if not snap then
@@ -179,8 +176,8 @@ function NoteModeSnap:snapTap(pos)
     return true
 end
 
---- The page as KOReader draws it by day, at full size, in a buffer of its own (to free):
---- for a screenshot. In night mode the screen's page can't be used as it is: its page is
+-- The page as KOReader draws it by day, at full size, in a buffer of its own (to free):
+-- for a screenshot. In night mode the screen's page can't be used as it is: its page is
 --- inverted but its coloured highlights aren't (highlightcolor.lua), so neither its
 --- pixels nor their inverse are the page by day. So it's drawn again, unflagged, with
 --- KOReader's night mode off for the draw (its highlights and images then drawn by day).
@@ -237,7 +234,7 @@ function NoteModeSnap:editSnapshot(item)
     return snap
 end
 
---- ✓ on an edited screenshot's area: the note's screenshot taken again (snapnote.lua).
+-- ✓ on an edited screenshot's area: the note's screenshot taken again (snapnote.lua).
 function NoteModeSnap:applyEdit(item, area)
     local buf = self:dayPage()
     if not buf then return end
@@ -257,7 +254,6 @@ function NoteModeSnap:applySnapshot(area)
     return item
 end
 
---- Gives NoteMode these methods
 function NoteModeSnap.into(class)
     for name, fn in pairs(NoteModeSnap) do
         if name ~= "into" then class[name] = fn end

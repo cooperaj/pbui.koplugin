@@ -140,7 +140,6 @@ function DictPanel:addButton(action, name, pressed, x, w)
     return button
 end
 
--- The exit cell's button
 function DictPanel:addExit(action, name, pressed)
     local icon = Theme.icon_size
     local ex = self.dimen.w - self.exit_w
@@ -358,7 +357,6 @@ function DictPanel:paintHeader(bb)
 end
 
 function DictPanel:paintTo(bb)
-    -- The word, underlined in the text
     for _index, box in ipairs(self.boxes or {}) do
         Draw.fill(bb, box.x, box.y + box.h, box.w, self.bar_h, Theme.BLACK)
     end
@@ -413,7 +411,6 @@ function DictPanel:onClose()
     return true
 end
 
---- Shows another result
 function DictPanel:showResult(index)
     self.index = index
     self:renderContent()

@@ -41,7 +41,6 @@ local NoteMode = Overlay:extend {
     open_contents = nil,
 }
 
--- The camera and the eraser, each in a module of its own
 NoteModeSnap.into(NoteMode)
 NoteModeErase.into(NoteMode)
 
@@ -60,7 +59,6 @@ function NoteMode.enter(ui, args)
     if current then return current end
     local note_mode =
         NoteMode:new { ui = ui, open_contents = args.open_contents or ui.pbui.state.open_contents }
-    -- Leaves dictionary mode, if it's on
     ReadingMode.start(ui, "note", note_mode, NoteMode.exit)
     hookView(ui)
     note_mode:show()
@@ -84,9 +82,7 @@ function NoteMode:init()
     self:listen { "tap", "hold", "hold_pan", "hold_release", "swipe", "pan", "pan_release" }
 end
 
--- The page, smaller -----------------------------------------------------------------------
-
---- ReaderView's paintTo, once: the page scaled while the mode is on
+-- ReaderView's paintTo, once: the page scaled while the mode is on
 function hookView(ui)
     local view = ui.view
     if not view then return end
@@ -97,13 +93,11 @@ function hookView(ui)
     end, "note_mode")
 end
 
--- The page's raw pixels the same in two buffers of one size and type
 local function samePixels(a, b)
     return a:getInverse() == b:getInverse()
         and ffi.C.memcmp(a.data, b.data, a.stride * a:getHeight()) == 0
 end
 
--- Whether buf is a buffer of like's size and type
 local function sameShape(buf, like)
     return buf ~= nil
         and buf:getWidth() == like:getWidth()
@@ -154,7 +148,6 @@ function NoteMode:paintPage(own, view, bb, x, y)
             self.scales = (self.scales or 0) + 1
         end
     end
-    -- Beside the smaller page, the page's background; then the page, and the counter's strip
     Draw.fill(bb, x, y + page.y, page.x, page.h, Theme.WHITE)
     Draw.fill(bb, x + page.x + page.w, y + page.y, screen_w - page.x - page.w, page.h, Theme.WHITE)
     Draw.copyRaw(bb, scaled, x + page.x, y + page.y, 0, 0, page.w, page.h)
@@ -165,7 +158,6 @@ function NoteMode:paintPage(own, view, bb, x, y)
     end)
 end
 
---- The buffers the smaller page uses, freed
 function NoteMode:freePage()
     for _index, k in ipairs { "page_buf", "last_buf", "scaled" } do
         if self[k] then self[k]:free() end
@@ -203,8 +195,6 @@ function NoteMode:pageGesture(ges)
     return ges_copy
 end
 
--- The toolbar ----------------------------------------------------------------------------
-
 function NoteMode:markerIcon()
     if not Device:hasColorScreen() then return "marker", "marker_inv" end
     local icon = self.color_dialog and "marker_arrow_up" or "marker_arrow_down"
@@ -218,7 +208,6 @@ function NoteMode:layout()
     self.bar = Geom:new { x = 0, y = 0, w = screen_w, h = h }
     local small = portrait and dp(10.66) or dp(32)
     local large = portrait and dp(21.33) or dp(44.8)
-    -- From the right: ×, ?, the line
     local close_w, help_w = dp(34), dp(50.13)
     local close = Geom:new { x = screen_w - small - close_w, y = 0, w = close_w, h = h }
     local help = Geom:new {
@@ -229,7 +218,6 @@ function NoteMode:layout()
     }
     self.vline =
         Geom:new { x = help.x - small - 1, y = math.floor((h - dp(45)) / 2), w = 1, h = dp(45) }
-    -- The tools, spread out before the line
     local tools = {
         { id = "marker" },
         { id = "comment", icon = "comment", pressed = "comment_inv" },
@@ -315,7 +303,6 @@ function NoteMode:layoutTargets()
                 w = button_rect.w + 2 * pad + 1,
                 h = bar.h,
             },
-            -- The pressed look, drawn fast, then the action
             action = function()
                 self:refreshBar("fast")
                 if not self.closed then run() end
@@ -344,7 +331,6 @@ function NoteMode:paintTo(bb)
     end
     local vertical_line = self.vline
     Draw.fill(bb, vertical_line.x, vertical_line.y, vertical_line.w, vertical_line.h, Theme.BLACK)
-    -- The marker's colour
     if Device:hasColorScreen() then
         local marker_rect = self:button("marker").rect
         local diameter = dp(16)
@@ -359,7 +345,6 @@ function NoteMode:paintTo(bb)
             highlight and highlight:getHighlightColor(color, nil, true) or Theme.GREY
         )
     end
-    -- The chosen tool's bar, over the bottom line
     local tool_rect = self:button(self.tool).rect
     Draw.fill(
         bb,
@@ -369,7 +354,6 @@ function NoteMode:paintTo(bb)
         self.select_h,
         Theme.BLACK
     )
-    -- The screenshot area, over the page; × or ✓ pressed as self.pressed
     if self.snapshot then
         local pressed = self.pressed
         self.snapshot:paint(bb, type(pressed) == "string" and pressed:match("^snap_(.*)") or nil)
@@ -385,7 +369,6 @@ end
 
 function NoteMode:show()
     UIManager:show(self, "ui", self.bar)
-    -- The page, smaller
     UIManager:setDirty(self.ui, "ui")
 end
 
@@ -397,14 +380,12 @@ function NoteMode:onClose()
     if self.color_dialog then self.color_dialog:close() end
     if self.ui.highlight then self.ui.highlight:clear() end
     UIManager:close(self, "ui", self.bar)
-    -- The page at its size again
     UIManager:setDirty(self.ui, "ui")
     self:freePage()
     return true
 end
 
 function NoteMode:onSetDimensions(dimen)
-    -- The smaller page's size changes with the screen
     self:dropSnapshot()
     self:freePage()
     self.dimen = Geom:new {
@@ -455,8 +436,6 @@ function NoteMode:chooseColor()
     self.color_dialog:show()
     self:refreshBar()
 end
-
--- The page -------------------------------------------------------------------------------
 
 -- A word selected at a point (on the page as KOReader draws it), as KOReader's long press
 -- selects one; false if there's none. KOReader's refresh is for where it would be at full
@@ -518,13 +497,12 @@ function NoteMode:editArgs()
     }
 end
 
---- Edit: the mark's handles, then × ✓ or comment
 function NoteMode:editMark(item)
     NoteIcons.editBorders(self.ui, item, self:editArgs())
 end
 
---- A tap on a mark with the marker or comment: the firmware's menu for it
---- (NotesModeMenu.qml), its own items rather than a kind's menu, each done as the note's
+-- A tap on a mark with the marker or comment: the firmware's menu for it
+-- (NotesModeMenu.qml), its own items rather than a kind's menu, each done as the note's
 --- kind does it (notekinds.lua)
 function NoteMode:markMenu(index)
     local highlight = self.ui.highlight

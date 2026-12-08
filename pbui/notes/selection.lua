@@ -32,9 +32,9 @@ end
 -- KOReader's highlight menu items the popup does itself: the colours, comment, dictionary
 local IN_POPUP = { ["02_highlight"] = true, ["04_add_note"] = true, ["06_dictionary"] = true }
 
---- ···: KOReader's highlight menu, its items from ReaderHighlight's own list (so other
---- plugins' are there too), shown as the firmware's popup menu over where the popup was.
---- For a highlight (index), as KOReader's highlight dialog does for its "…".
+-- ···: KOReader's highlight menu, its items from ReaderHighlight's own list (so other
+-- plugins' are there too), shown as the firmware's popup menu over where the popup was.
+-- For a highlight (index), as KOReader's highlight dialog does for its "…".
 local function moreMenu(highlight, index, near)
     local choices = {}
     local function add(text, callback)
@@ -105,7 +105,6 @@ local function popup(highlight, args)
     return selection_popup
 end
 
---- The popup for the current selection
 local function showForSelection(highlight, show_menu)
     local sel = highlight.selected_text
     if not sel then return end
@@ -132,7 +131,6 @@ local function showForSelection(highlight, show_menu)
             if action == "color" then
                 Annotations.saveSelection(highlight, sel, { color = color })
             elseif action == "comment" then
-                -- A comment and a colour: saved as a highlight with its note
                 NoteDialogs.newComment(highlight, sel, {
                     color = highlight.view.highlight.saved_color,
                     on_cancel = function()
@@ -154,7 +152,6 @@ local function showForSelection(highlight, show_menu)
     })
 end
 
---- The popup for a highlight
 local function showForHighlight(highlight, index, show_dialog)
     local item = highlight.ui.annotation.annotations[index]
     if not item then return end
@@ -292,7 +289,6 @@ function Selection.install(ui)
 
     Patch.wrap(highlight, "onHoldRelease", function(original, h, arg, ges)
         if not h.select_mode and h.is_word_selection and h.hold_pos and not h.clear_id then
-            -- A long press on a highlight: that highlight's popup
             local index = Annotations.highlightAt(h, h.hold_pos)
             if index then
                 h:_resetHoldTimer(true)

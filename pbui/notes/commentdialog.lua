@@ -80,7 +80,6 @@ function CommentDialog:init()
     self.more = Icons.size("more")
     self.more_gap = dp(10.66)
     if landscape then
-        -- The box ends where ··· and the colours begin
         local right = self.viewing and self.box_x or self.box_x + self.more_gap + self.more.w
         if self.show_colors then right = right + 2 * math.floor(self.cell_w) end
         self.box_w = self.fw - self.box_x - right
@@ -132,7 +131,6 @@ function CommentDialog:init()
     self:listen { "tap", "pan", "pan_release", "hold_pan", "hold_release" }
 end
 
--- Laid out from the frame's top, then placed above the keyboard
 function CommentDialog:layout()
     local close = Icons.size("close")
     local y = dp(20)
@@ -146,7 +144,6 @@ function CommentDialog:layout()
     local color_count = self.show_colors and #self.colors or 0
     self.cells = nil
     if self.viewing then
-        -- No colours or ···: the buttons follow the box
         self.more_rel = nil
         y = y + self.box_h + dp(13)
     elseif self.landscape then
@@ -179,7 +176,6 @@ function CommentDialog:layout()
         end
         y = y + self.box_h + dp(13)
     else
-        -- The colours (on colour screens) and ···, centred together on one row
         y = y + self.box_h + dp(13)
         local row_w = color_count * cell_w + (color_count > 0 and gap or 0) + more.w
         local x0 = math.floor((self.fw - row_w) / 2)
@@ -402,14 +398,12 @@ function CommentDialog:paintTo(bb)
         local bar_y = track.y + math.floor((track.h - bar_h) * at)
         Draw.roundedRect(bb, track.x, bar_y, track.w, bar_h, Theme.BLACK, math.floor(track.w / 2))
     end
-    -- The colours, the chosen one ringed
     for _index, c in ipairs(self.cells or {}) do
         Draw.swatch(bb, self:abs(c.rel), self.paint_color(c.name), c.name == self.color)
     end
     if self.more_rel then
         Draw.icon(bb, self.pressed == "more" and "more_inv" or "more", self:abs(self.more_rel))
     end
-    -- The buttons, under a line and split by one
     local left_button = self:abs(self.left_rel)
     Draw.fill(bb, frame.x + border, left_button.y, frame.w - 2 * border, 1, Theme.BLACK)
     self:paintButton(
@@ -437,7 +431,6 @@ function CommentDialog:show()
         return
     end
     self.input:onShowKeyboard()
-    -- The keyboard is up: placed above it
     self:place()
     UIManager:setDirty(self, "ui")
 end
@@ -448,7 +441,6 @@ function CommentDialog:close()
     self:cancelClipboard()
     self.input:onCloseKeyboard()
     UIManager:close(self, "ui")
-    -- The page under the fade
     UIManager:setDirty(nil, "ui")
 end
 
@@ -547,7 +539,6 @@ function CommentDialog:onHoldRelease()
     return true
 end
 
--- A drag that starts in the box scrolls the text with the finger, a line at a time
 function CommentDialog:onPan(_args, ges)
     local text_widget = self.input.text_widget
     if not (text_widget and text_widget.text_widget and text_widget.text_widget.scrollLines) then

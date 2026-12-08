@@ -38,8 +38,8 @@ function DictMode.exit(ui)
     if m.panel then m.panel:onClose() end
 end
 
---- Looks up the word at a tap, as a long press would select it. Returns true if there was
---- a word.
+-- Looks up the word at a tap, as a long press would select it. Returns true if there was
+-- a word.
 local function lookupAt(ui, ges)
     local state = DictMode.state(ui)
     if state and state.panel then

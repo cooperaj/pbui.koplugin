@@ -29,9 +29,6 @@ local function done(args, item)
     if args and args.on_done then args.on_done(item) end
 end
 
--- Comments ----------------------------------------------------------------------------------
-
--- The comment dialog on a note, as its kind saves it (notedialogs.lua)
 local function editComment(highlight, item, args)
     NoteDialogs.editComment(highlight, item, NoteKinds.of(item).comment, args)
 end
@@ -40,7 +37,6 @@ local function viewComment(highlight, item, args)
     NoteDialogs.viewComment(highlight, item, NoteKinds.of(item).comment, args)
 end
 
--- Menu items more than one kind has
 local EDIT_COMMENT =
     { text = _("Edit comment"), icon = "edit_comment", where = BOTH, action = editComment }
 local DELETE_COMMENT = {
@@ -65,9 +61,6 @@ local EDIT_BORDERS = {
 local ADD_COMMENT =
     { text = _("Add comment"), icon = "comment", where = BOTH, action = editComment }
 
--- Screenshots -------------------------------------------------------------------------------
-
--- A screenshot note's tap: its preview (snappreview.lua)
 local function viewSnapshot(highlight, item)
     SnapPreview.open(highlight.ui, item)
 end
@@ -83,8 +76,6 @@ local RENAME_SCREENSHOT = {
         args.rename(item)
     end,
 }
-
--- The kinds ---------------------------------------------------------------------------------
 
 local KINDS = {
     -- A screenshot note with a comment: a highlight on its word

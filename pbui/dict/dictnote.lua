@@ -117,8 +117,8 @@ function DictNote.save(highlight, dict, senses, context)
     })
 end
 
---- An existing highlight made a dictionary note of these parts, in place (its colour and
---- place kept), as the panel's marker does when opened from the highlight's popup. Returns it.
+-- An existing highlight made a dictionary note of these parts, in place (its colour and
+-- place kept), as the panel's marker does when opened from the highlight's popup. Returns it.
 function convert(hl, item, dict, senses, context)
     local note = DictNote.text(senses, context)
     item.pbui_dict = { dict = dict, senses = senses, context = context, note = note }

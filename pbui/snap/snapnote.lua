@@ -27,7 +27,6 @@ function SnapNote.title(item)
     return snapshot and snapshot.title or _("Screenshot")
 end
 
---- Renames a screenshot note.
 function SnapNote.rename(ui, item, title)
     local snapshot = item.pbui_snapshot
     if not snapshot then return end
@@ -135,8 +134,8 @@ function SnapNote.save(ui, page_bb, rect)
     return item
 end
 
---- A page bookmark at page (an xpointer or page number) added as
---- ReaderBookmark:toggleBookmark adds one, with fields (datetime among them, if given).
+-- A page bookmark at page (an xpointer or page number) added as
+-- ReaderBookmark:toggleBookmark adds one, with fields (datetime among them, if given).
 function addBookmark(ui, page, fields)
     local chapter = ui.toc:getTocTitleByPage(page)
     if chapter == "" then chapter = nil end

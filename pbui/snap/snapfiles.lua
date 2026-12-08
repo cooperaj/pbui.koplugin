@@ -68,7 +68,6 @@ function SnapFiles.write(ui, page_bb, rect, pageno, avoid)
     }
 end
 
---- The full image and the crop, removed
 function SnapFiles.remove(s)
     if s.file then os.remove(s.file) end
     if s.crop then os.remove(SnapFiles.CACHE_DIR .. "/" .. s.crop) end

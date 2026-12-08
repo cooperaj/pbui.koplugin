@@ -72,7 +72,6 @@ function NoteModeErase:erase(points)
     return true
 end
 
---- Gives NoteMode these methods
 function NoteModeErase.into(class)
     for name, fn in pairs(NoteModeErase) do
         if name ~= "into" then class[name] = fn end

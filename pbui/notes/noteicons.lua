@@ -97,8 +97,6 @@ local function notesShown(ui)
     return notes
 end
 
---- Draws the icons over the page just drawn: to_screen, if given, takes a box on the page as
---- KOReader draws it to where it shows (note mode's smaller page). Remembered for taps.
 -- Each icon's frame's top: level with its line, but icons that would overlap stacked as
 -- one group, the frames sharing borders, centred on the middle of where they'd each be
 -- (the `note-icons-stacked` and `note-icons-stacked-three` captures); a group that then
@@ -128,6 +126,8 @@ local function stackTops(centres, heights, border)
     return tops
 end
 
+--- Draws the icons over the page just drawn: to_screen, if given, takes a box on the page as
+--- KOReader draws it to where it shows (note mode's smaller page). Remembered for taps.
 function NoteIcons.paint(ui, bb, x, y, to_screen)
     local shown = {}
     local border = dp(3) -- defaultBorderWidth
@@ -174,8 +174,6 @@ function NoteIcons.install(ui)
         return ret
     end, "note_icons")
 end
-
--- Taps ------------------------------------------------------------------------------------
 
 -- The icon pressed, then, on the next tick, drawn back and the action: the dialog or menu
 -- it opens refreshes the screen, the icon unpressed with it

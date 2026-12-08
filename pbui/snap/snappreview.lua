@@ -72,7 +72,6 @@ function SnapPreview:layout(screen_w, screen_h)
     local col_w = w - 2 * col_x
     local close = Icons.size("close")
     local buttons_h = dp(BUTTONS_H)
-    -- The comment, if there's one, and its box
     local note = self.item.note
     self.has_comment = Annotations.hasComment(self.item)
     local comment_h = 0
@@ -104,7 +103,6 @@ function SnapPreview:layout(screen_w, screen_h)
     self.image = loadCrop(self.item, max_w, max_h)
     local image_w = self.image and self.image:getWidth() or max_w
     local image_h = self.image and self.image:getHeight() or dp(54)
-    -- Laid out from the dialog's top
     local y = border + dp(18)
     self.title_rel =
         Geom:new { x = col_x + dp(9), y = y, w = col_w - dp(9) - dp(34), h = dp(30) - dp(6) }
@@ -130,7 +128,6 @@ function SnapPreview:layout(screen_w, screen_h)
     y = y + dp(19)
     self.line2_y = y
     y = y + 1
-    -- The buttons: Edit screenshot's icon and text at the left, comment and trash at the right
     local edit_icon = Icons.size("reader_preview_edit_snapshot")
     local face = Theme.face("body")
     local text = _("Edit screenshot")
@@ -202,7 +199,6 @@ function SnapPreview:paintTo(bb)
         t:paintTo(bb, comment_rect.x + 1 + dp(11), comment_rect.y + 1 + dp(11))
     end
     Draw.fill(bb, dialog.x + border, dialog.y + self.line2_y, dialog.w - 2 * border, 1, Theme.BLACK)
-    -- The buttons
     Draw.icon(bb, "reader_preview_edit_snapshot", self:abs(self.edit_icon_rel))
     Draw.text(bb, self.edit_text, Theme.face("body"), self:abs(self.edit_text_rel), "left")
     if self.pressed == "edit" then
@@ -317,7 +313,6 @@ function SnapPreview:layoutTargets()
     end
 end
 
---- Opens the preview of a screenshot note.
 function SnapPreview.open(ui, item)
     local preview = SnapPreview:new { ui = ui, item = item }
     preview:show()

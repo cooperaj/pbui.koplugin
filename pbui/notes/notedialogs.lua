@@ -16,7 +16,6 @@ local function done(args, item)
     if args and args.on_done then args.on_done(item) end
 end
 
--- The dialog in a state, with the marker colours to choose from
 local function open(highlight, state, args)
     args.state = state
     args.colors = Annotations.COLORS
