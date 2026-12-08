@@ -302,6 +302,15 @@ end
 -- Global, each with its default. (Keep the page on screen as KOReader starts is in
 -- firstpaint.lua: its userpatch runs before the plugin's folder is on package.path.)
 
+--- The status bars' handles open the plugin's copy of the system panel on a PocketBook, for
+--- testing it there. Off by default.
+function Options.ownPanel()
+    return G_reader_settings:isTrue("pbui_own_panel")
+end
+function Options.setOwnPanel(on)
+    G_reader_settings:saveSetting("pbui_own_panel", on)
+end
+
 --- Wi-Fi switched on and off by the plugin without KOReader's messages. On by default.
 function Options.silentWifi()
     return G_reader_settings:nilOrTrue("pbui_silent_wifi")

@@ -4,8 +4,11 @@ through libinkview's OpenControlPanel; PluginShare.pbui_system_panel_open is set
 Detail: SilverBullet Projects/pbui/Device integration (System panel)
 ]]
 
+local Device = require("device")
 local InkView = require("pbui/base/inkview")
+local Options = require("pbui/base/options")
 local PluginShare = require("pluginshare")
+local _ = require("gettext")
 local logger = require("logger")
 
 local SystemPanel = {}
@@ -34,6 +37,25 @@ end
 --- KOReader is back in front: the panel has closed
 function SystemPanel.closed()
     PluginShare.pbui_system_panel_open = nil
+end
+
+--- The setting for using the plugin's copy of the panel, offered on a PocketBook with
+--- KOReader's debug logging on
+function SystemPanel.setting()
+    return {
+        id = "own_panel",
+        text = _("Use the plugin's own panel"),
+        explanation = _(
+            "For testing: the status bar's handles open the plugin's copy of the panel instead of the PocketBook's own. Its changes don't persist the way the PocketBook's do." -- luacheck: ignore 631
+        ),
+        get = Options.ownPanel,
+        set = Options.setOwnPanel,
+        available = function()
+            -- The stand-in is the tests' firmware
+            return (Device:isPocketBook() or SystemPanel.stand_in ~= nil)
+                and G_reader_settings:isTrue("debug")
+        end,
+    }
 end
 
 return SystemPanel

@@ -73,5 +73,34 @@ return function(d)
     menu_module.activation_menu = activation
     d.check(top() == d.reader(), "nothing else left open")
 
+    -- The developer switch: the plugin's copy instead, though the firmware's would open
+    local Options = require("pbui/base/options")
+    local setting = SystemPanel.setting()
+    local debug_before = G_reader_settings:readSetting("debug")
+    G_reader_settings:saveSetting("debug", false)
+    d.check(not setting.available(), "the own-panel switch is hidden without debug logging")
+    G_reader_settings:saveSetting("debug", true)
+    d.check(setting.available(), "and offered with it, on a PocketBook")
+    G_reader_settings:saveSetting("debug", debug_before)
+    d.check(not Options.ownPanel(), "off by default")
+    local count = opened
+    Options.setOwnPanel(true)
+    d.reader().pbui:showPanel()
+    d.wait(0.5)
+    d.check(
+        top().name == "pbui_panel",
+        "the plugin's panel with the switch on: " .. tostring(top().name)
+    )
+    d.check(opened == count, "the firmware's panel not opened")
+    top():onClose()
+    d.wait(0.5)
+    Options.setOwnPanel(false)
+    d.reader().pbui:showPanel()
+    d.wait(0.5)
+    d.check(opened == count + 1, "the firmware's panel again with it off")
+    UIManager:broadcastEvent(require("ui/event"):new("Resume"))
+    d.wait(0.5)
+    d.check(top() == d.reader(), "nothing left open")
+
     SystemPanel.stand_in = nil
 end

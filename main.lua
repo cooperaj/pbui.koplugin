@@ -113,6 +113,7 @@ function PBUI:init()
     -- This branch's settings, beside pbui's own (Tools > PocketBook UI), on a PocketBook
     MenuItems.add(Wifi.setting())
     MenuItems.add(WakeSync.setting())
+    MenuItems.add(SystemPanel.setting())
     MenuItems.add(FirstPaint.setting(self.path))
     SystemNight.install(self.ui)
     Options.applyKoreaderFooter(self.ui, false)
@@ -377,7 +378,7 @@ end
 -- plugin's copy of it (panel.lua). close closes the screen it was opened from, for the copy's
 -- actions that go elsewhere.
 function PBUI:showPanel(close)
-    if SystemPanel.open() then
+    if not Options.ownPanel() and SystemPanel.open() then
         -- Its dark mode followed while it's open, not only once it's closed
         SystemNight.watch(self.ui)
         return
