@@ -13,7 +13,7 @@ local Screen = Device.screen
 local Draw = require("pbui/base/draw")
 local Event = require("ui/event")
 local Icons = require("pbui/base/icons")
-local Options = require("pbui/base/options")
+local PageLines = require("pbui/reader/pagelines")
 local Patch = require("pbui/base/patch")
 local Theme = require("pbui/base/theme")
 
@@ -67,21 +67,6 @@ function JumpBack.forget(ui, clear)
     state.anchor, state.anchor_page = nil, nil
 end
 
---- The page as the page counter (pagelines.lua) would show it there: with the book's own page
---- numbers on, the last of them on that page, or the one before if none starts on it
---- (KOReader's getPageMapCurrentPageLabel for the page shown); otherwise its number
-function JumpBack.label(ui, page)
-    if ui.rolling and Options.pageLabels(ui) then
-        local label
-        for _index, entry in ipairs(ui.document:getPageMap() or {}) do
-            if entry.page > page then break end
-            label = entry.label
-        end
-        if label then return ui.pagemap:cleanPageLabel(label) end
-    end
-    return tostring(page)
-end
-
 local function layout(text)
     local h = dp(46)
     local face = Theme.face("body_large")
@@ -105,7 +90,7 @@ function JumpBack.paint(ui, bb)
     end
     -- Labelled once, when it's first shown: the place is kept, so is what it says
     if state.label_for ~= page then
-        state.label_for, state.label = page, JumpBack.label(ui, page)
+        state.label_for, state.label = page, PageLines.label(ui, page)
     end
     -- Laid out again only for a new label, or the screen turned
     local placement = state.layout

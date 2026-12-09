@@ -3,6 +3,7 @@ return function(d)
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
     local JumpBack = require("pbui/reader/jumpback")
+    local PageLines = require("pbui/reader/pagelines")
     local ui = d.reader()
     local function state()
         return ui.pbui.state.jumpback or {}
@@ -124,8 +125,8 @@ return function(d)
     }
     local wrong = {}
     for page, label in pairs(want) do
-        if JumpBack.label(ui, page) ~= label then
-            table.insert(wrong, page .. ": " .. JumpBack.label(ui, page))
+        if PageLines.label(ui, page) ~= label then
+            table.insert(wrong, page .. ": " .. PageLines.label(ui, page))
         end
     end
     d.check(#wrong == 0, "labelled as the counter: " .. table.concat(wrong, ", "))
@@ -142,7 +143,7 @@ return function(d)
     l = state().layout
     local kept = state().anchor_page
     d.check(
-        l and kept and l.text == JumpBack.label(ui, kept) and l.text:match("^[iv]+$") ~= nil,
+        l and kept and l.text == PageLines.label(ui, kept) and l.text:match("^[iv]+$") ~= nil,
         "the way back labelled as the counter would label page "
             .. tostring(kept)
             .. ": "

@@ -17,6 +17,7 @@ local A2 = require("pbui/device/a2")
 local BookTitle = require("pbui/base/booktitle")
 local Draw = require("pbui/base/draw")
 local Overlay = require("pbui/base/overlay")
+local PageLines = require("pbui/reader/pagelines")
 local Slider = require("pbui/widgets/slider")
 local StatusBar = require("pbui/reader/statusbar")
 local Theme = require("pbui/base/theme")
@@ -195,6 +196,7 @@ end
 function Menu:readPages()
     self.page = self.ui:getCurrentPage()
     self.page_count = self.ui.document:getPageCount()
+    self.page_total = PageLines.lastLabel(self.ui)
     self.bookmarked = self.ui.bookmark and self.ui.bookmark:isPageBookmarked() or false
 end
 
@@ -253,7 +255,7 @@ function Menu:paintBottom(bb)
         local row = self.row_rect
         local text_size = Draw.text(
             bb,
-            string.format("%d / %d", self.drag_page, self.page_count),
+            PageLines.label(self.ui, self.drag_page) .. " / " .. self.page_total,
             Theme.facePoints(10),
             row
         )
@@ -291,7 +293,7 @@ function Menu:paintBottom(bb)
         local pager_rect = self.pager_rect
         Draw.text(
             bb,
-            string.format("%d / %d", self.page, self.page_count),
+            PageLines.label(self.ui, self.page) .. " / " .. self.page_total,
             Theme.face("body_small"),
             Geom:new {
                 x = pager_rect.x,
