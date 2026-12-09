@@ -30,27 +30,34 @@ return function(d)
     local q = ask('This note contains the comment "yes" Delete comment?')
     d.wait(1)
     local b = q.dialog
+    -- Dialog.qml's box, icon, text and buttons, at the captures' size (1264x1680)
+    local dp = require("pbui/base/theme").dp
+    local screen_w, screen_h = 1264, 1680
     d.check(top() == q, "the question shown")
     d.check(
-        near(b.x, 91)
-            and near(b.x + b.w - 1, 1172)
-            and near(b.y, 1031)
-            and near(b.y + b.h - 1, 1548),
-        string.format("placed as the capture: %d-%d, %d-%d", b.x, b.x + b.w, b.y, b.y + b.h)
+        near(b.w, dp(500))
+            and near(b.h, dp(200))
+            and near(b.x, (screen_w - dp(500)) / 2)
+            and near(b.y + b.h, screen_h - dp(80)),
+        string.format("placed as Dialog.qml: %d-%d, %d-%d", b.x, b.x + b.w, b.y, b.y + b.h)
     )
     local icon = q:abs(q.icon_rel)
     d.check(
-        near(icon.x, 154) and near(icon.y, 1132) and near(icon.w, 187),
-        string.format("the icon %d wide at %d, %d", icon.w, icon.x, icon.y)
+        near(icon.x, b.x + dp(20)) and near(icon.y, b.y + dp(30)),
+        string.format("the icon at %d, %d", icon.x, icon.y)
     )
     local text = q:abs(q.text_rel)
     d.check(
-        near(text.x, 451) and math.abs(text.y + text.h / 2 - (icon.y + icon.h / 2)) <= 1,
+        near(text.x, icon.x + icon.w + dp(30))
+            and near(text.x + text.w, b.x + b.w - dp(30))
+            and math.abs(text.y + text.h / 2 - (icon.y + icon.h / 2)) <= 1,
         string.format("the text at %d, centred on the icon", text.x)
     )
     local no = q:abs(q.cells[1].rel)
     d.check(
-        near(no.y - 1, 1420) and near(no.y + no.h, 1540) and near(q.dialog.x + q.mid_x, 632),
+        near(no.y + no.h, b.y + b.h - dp(4.32) / 2)
+            and near(no.h, dp(56))
+            and near(q.dialog.x + q.mid_x, b.x + b.w / 2),
         string.format(
             "the buttons %d-%d, the line between at %d",
             no.y,

@@ -229,42 +229,42 @@ end
 
 local Question = Ask:extend {
     name = "pbui_question",
-    -- Lines dp(19.3) apart, as the captures' (42 px)
-    line_pitch = dp(19.3),
 }
 
--- A little smaller than Body: 7.6 pt from the captures
-function Question:face(bold)
-    return Theme.facePoints(7.6, bold)
-end
-
+-- The reader's Dialog.qml
 function Question:layout(screen_w, screen_h)
-    local w, h = dp(497), dp(238)
+    local w, h = dp(500), dp(200)
     self.border = dp(4.32)
-    self:layoutRow(dp(29), dp(46.5), dp(50.5), w - dp(30))
-    local buttons_h = dp(54.7)
+    self:layoutRow(dp(20), dp(30), dp(30), w - dp(30))
+    -- The buttons sit half the border in from the box's edges
+    local inset = self.border / 2
+    local buttons_h = dp(56)
     self:layoutButtons(
         w,
-        h - self.border - buttons_h,
+        h - inset - buttons_h,
         buttons_h,
-        self.border,
+        inset,
         { self.no_text or _("No"), self.yes_text or _("Yes") }
     )
-    self:place(screen_w, screen_h, w, h, dp(60))
+    self:place(screen_w, screen_h, w, h, dp(80))
 end
 
 -- Capture `snapmsg` (note mode's ✓, "Snapshot of the selected area is saved.", caught in
--- a run of screen grabs): the question's width, border, bottom, icon and text places and
--- face; as high as the icon and dp(46.5) above and below it (389 px), on screen about 3
--- seconds.
+-- a run of screen grabs): InkView's native message, dp(497) wide, its bottom dp(60) up; as
+-- high as the icon and dp(46.5) above and below it (389 px), on screen about 3 seconds.
 
 local Notice = Timed:extend {
     name = "pbui_notice",
     icon = "icon_information",
-    line_pitch = Question.line_pitch,
+    -- Lines dp(19.3) apart, as the capture's (42 px)
+    line_pitch = dp(19.3),
     timeout = 3,
 }
-Notice.face = Question.face
+
+-- A little smaller than Body: 7.6 pt from the capture
+function Notice:face(bold)
+    return Theme.facePoints(7.6, bold)
+end
 
 function Notice:layout(screen_w, screen_h)
     local w = dp(497)
