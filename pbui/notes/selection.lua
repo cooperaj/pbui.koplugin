@@ -289,7 +289,9 @@ function Selection.install(ui)
 
     Patch.wrap(highlight, "onHoldRelease", function(original, h, arg, ges)
         if not h.select_mode and h.is_word_selection and h.hold_pos and not h.clear_id then
+            -- Under the press, or under the word KOReader snapped it to
             local index = Annotations.highlightAt(h, h.hold_pos)
+                or Annotations.highlightAtWord(h, h.selected_text)
             if index then
                 h:_resetHoldTimer(true)
                 h:clear()

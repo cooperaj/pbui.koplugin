@@ -212,10 +212,13 @@ return function(d)
     end
     d.check(item and item.color == "blue", "with its note, in blue")
 
-    -- Its comment edited, from its popup (a long press)
+    -- Its comment edited, from its popup (a long press). The press is where the word was
+    -- chosen, which may be beside it (past the line's end): KOReader's snap to the word
+    -- counts as a press on its highlight.
     d.hold(x, y)
     d.wait(0.8)
     d.check(top().name == "pbui_selection_popup", "its popup")
+    d.check(top().existing == true, "the highlight's own popup, not a new selection")
     c = tapComment()
     d.check(c and c.state == "Edit" and c.input:getText() == "A fine line.", "the comment to edit")
     d.check(not c:canSave(), "SAVE grey until it's changed")

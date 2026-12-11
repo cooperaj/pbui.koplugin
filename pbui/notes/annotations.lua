@@ -95,6 +95,18 @@ function Annotations.highlightAtScreen(highlight, pos)
     return page_pos and Annotations.highlightAt(highlight, page_pos)
 end
 
+--- The index of the highlight under the word KOReader chose for a long press (its
+--- selected_text): the word it snaps to from beside it, past a line's end or between lines,
+--- which the press itself may miss
+function Annotations.highlightAtWord(highlight, selected_text)
+    local box = selected_text and selected_text.sboxes and selected_text.sboxes[1]
+    if not box then return nil end
+    return Annotations.highlightAtScreen(highlight, {
+        x = box.x + math.floor(box.w / 2),
+        y = box.y + math.floor(box.h / 2),
+    })
+end
+
 --- Every highlight under a path on the screen (a tap is one point, a drag its points in
 --- order), each once, in the order the path reaches them. Between two points the path is
 --- followed in steps no longer than STEP, so a quick drag doesn't jump a short mark.
