@@ -54,8 +54,29 @@ function ButtonRow.new(args)
     return self
 end
 
---- Drawn in the dialog at d (its box on the screen); pressed: the button's number, if any
-function ButtonRow:paint(bb, dimen, pressed)
+-- A pressed button inverted, kept inside the dialog's frame ({ border, radius }, as
+-- Draw.dialogFrame takes them), which the buttons may reach into (Dialog.qml's sit half the
+-- border in). Where it meets one of the frame's rounded inner corners the corner's square is
+-- black, as both the frame and the pressed button are.
+local function invertInFrame(bb, dimen, frame, x, y, w, h)
+    if not frame then return Draw.invertRegion(bb, x, y, w, h) end
+    local border = frame.border
+    local left, right = dimen.x + border, dimen.x + dimen.w - border
+    local top, bottom = dimen.y + border, dimen.y + dimen.h - border
+    local x0, y0 = math.max(x, left), math.max(y, top)
+    local x1, y1 = math.min(x + w, right), math.min(y + h, bottom)
+    if x1 <= x0 or y1 <= y0 then return end
+    Draw.invertRegion(bb, x0, y0, x1 - x0, y1 - y0)
+    local r = math.max(0, Draw.dialogRadius(border, frame.radius) - border)
+    if r == 0 or y1 ~= bottom then return end
+    if x0 == left then Draw.fill(bb, left, bottom - r, r, r, Theme.BLACK) end
+    if x1 == right then Draw.fill(bb, right - r, bottom - r, r, r, Theme.BLACK) end
+end
+
+--- Drawn in the dialog at d (its box on the screen); pressed: the button's number, if any;
+--- frame: the dialog's frame, { border, radius } as Draw.dialogFrame takes them, for the
+--- pressed button to stay inside
+function ButtonRow:paint(bb, dimen, pressed, frame)
     Draw.fill(bb, dimen.x + self.border, dimen.y + self.y, self.w - 2 * self.border, 1, Theme.BLACK)
     for i, cell in ipairs(self.cells) do
         local rel = cell.rel
@@ -63,7 +84,7 @@ function ButtonRow:paint(bb, dimen, pressed)
         if i > 1 then Draw.fill(bb, x - 1, y, 1, rel.h, Theme.BLACK) end
         local th = cell.text:getSize().h
         cell.text:paintTo(bb, x + dp(10), y + math.floor((rel.h - th) / 2))
-        if pressed == i then Draw.invertRegion(bb, x, y, rel.w, rel.h) end
+        if pressed == i then invertInFrame(bb, dimen, frame, x, y, rel.w, rel.h) end
     end
 end
 

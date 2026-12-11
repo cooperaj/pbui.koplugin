@@ -415,11 +415,16 @@ function Draw.roundedRect(bb, x, y, w, h, color, radius)
     run(bb, x + w - radius, y + radius, radius, h - 2 * radius, color)
 end
 
+--- A dialog frame's outer corner radius: radius if given, else the shared controls' (5.3 dp,
+--- plus half the border)
+function Draw.dialogRadius(border, radius)
+    return radius or math.floor(Theme.dp(5.3) + border / 2)
+end
+
 --- The firmware dialogs' frame: a black rounded rect, and inside it, border in, a white
---- one. The radius is the outer corners'; by default the shared controls' (5.3 dp, plus
---- half the border).
+--- one. The radius is the outer corners' (Draw.dialogRadius).
 function Draw.dialogFrame(bb, rect, border, radius)
-    radius = radius or math.floor(Theme.dp(5.3) + border / 2)
+    radius = Draw.dialogRadius(border, radius)
     Draw.roundedRect(bb, rect.x, rect.y, rect.w, rect.h, Theme.BLACK, radius)
     Draw.roundedRect(
         bb,

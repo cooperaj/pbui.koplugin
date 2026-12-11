@@ -193,7 +193,7 @@ function Ask:paintTo(bb)
     local d = self.dialog
     Draw.dialogFrame(bb, d, self.border, self.radius)
     self:paintRow(bb)
-    self.buttons:paint(bb, d, self.pressed)
+    self.buttons:paint(bb, d, self.pressed, { border = self.border, radius = self.radius })
 end
 
 function Ask:freeContent()

@@ -65,7 +65,7 @@ function CommonDialog:paintTo(bb)
     local m = self:abs(self.message_rel)
     local mh = self.message:getSize().h
     self.message:paintTo(bb, m.x, m.y + math.floor((m.h - mh) / 2))
-    self.row:paint(bb, dialog, self.pressed)
+    self.row:paint(bb, dialog, self.pressed, { border = border })
 end
 
 function CommonDialog:freeContent()

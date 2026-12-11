@@ -66,6 +66,33 @@ return function(d)
         )
     )
     d.shot("pbmessage-question")
+
+    -- A pressed button inverts inside the frame only: the frame stays black around it,
+    -- its inner half (the buttons reach half the border in) and its rounded inner corner too
+    local Screen = require("device").screen
+    local function dark(x, y)
+        return Screen.bb:getPixel(math.floor(x), math.floor(y)):getColor8().a < 128
+    end
+    local function pressedFrame(dialog, i)
+        dialog.pressed = i
+        UIManager:setDirty(dialog, "ui")
+        UIManager:forceRePaint()
+        local box, cell = dialog.dialog, dialog:abs(dialog.cells[i].rel)
+        local border = dialog.border
+        local right, bottom = box.x + box.w, box.y + box.h
+        local mid_y, mid_x = cell.y + cell.h / 2, cell.x + cell.w / 2
+        local ok = dark(right - 1, mid_y)
+            and dark(right - border + 1, mid_y)
+            and dark(mid_x, bottom - 1)
+            and dark(mid_x, bottom - border + 1)
+            and dark(right - border - 1, bottom - border - 1)
+            and dark(cell.x + 4, mid_y)
+        dialog.pressed = nil
+        UIManager:setDirty(dialog, "ui")
+        UIManager:forceRePaint()
+        return ok
+    end
+    d.check(pressedFrame(q, 2), "YES pressed: inverted, the frame left black around it")
     d.tap(600, 400)
     d.wait(0.5)
     d.check(top() == q and said == nil, "a tap beside it does nothing")
@@ -110,6 +137,7 @@ return function(d)
     d.check(near(b.h, inner), string.format("%d high (%d)", b.h, inner))
     d.check(c.cells[1].label == "Cancel" and c.cells[2].label == "OK", "CANCEL | OK")
     d.shot("pbmessage-confirm")
+    d.check(pressedFrame(c, 1), "CANCEL pressed: the frame's corner left black")
     said = nil
     d.button(c, 2)
     d.check(top() ~= c and said == "ok", "OK: closed, on_ok")
