@@ -203,8 +203,9 @@ return function(d)
     for _index, row in ipairs(items.pbui.sub_item_table) do
         table.insert(texts, row.text)
     end
+    -- Each shown (available forced): the own-panel switch too, which otherwise needs debug logging
     d.check(
-        #texts == 4
+        #texts == 5
             and texts[1] == require("gettext")("Streamline interactions")
             and items.pbui_wake_sync == nil
             and items.pbui_silent_wifi == nil
