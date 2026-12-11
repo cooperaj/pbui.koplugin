@@ -32,9 +32,7 @@ return function(d)
     local painted = {}
     local own_text = Draw.text
     Draw.text = function(bb, text, ...)
-        if type(text) == "string" and text:find(" / ", 1, true) then
-            table.insert(painted, text)
-        end
+        if type(text) == "string" and text:find(" / ", 1, true) then table.insert(painted, text) end
         return own_text(bb, text, ...)
     end
     local function lastPainted()
