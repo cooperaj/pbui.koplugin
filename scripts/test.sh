@@ -54,12 +54,28 @@ run_one() {
     # The book's sidecar from tests/fixtures: opened before, on KOReader's own margins and
     # line spacing (no pbui presets), so each run starts from the same page layout
     cp -r tests/fixtures/juliet.sdr "$home/"
+    # As they were before the run, for checksettings.lua to compare with
+    before="$PWD/build/home/$name.before"
+    rm -rf "$before" && mkdir -p "$before/juliet.sdr"
+    cp "$home/settings.reader.lua" "$before/" 2>/dev/null
+    cp "$home"/juliet.sdr/*.lua "$before/juliet.sdr/"
     log="build/$name.log"
-    if env $env KO_HOME="$home" scripts/drive.sh "$t" "$home/$(basename "$book")" > "$log" 2>&1 \
-            && ! grep -q "check failed" "$log"; then
+    env $env KO_HOME="$home" scripts/drive.sh "$t" "$home/$(basename "$book")" > "$log" 2>&1
+    local status=$?
+    # The settings it left: read back, nothing KOReader would lose, none of the user's gone
+    [ -f "$home/settings.reader.lua" ] \
+        && { "$emulator/luajit" scripts/checksettings.lua "$home/settings.reader.lua" \
+            "$before/settings.reader.lua" >> "$log" 2>&1 || status=1; }
+    for f in "$home"/juliet.sdr/*.lua; do
+        [ -f "$f" ] || continue
+        case "$f" in *.old) continue ;; esac
+        "$emulator/luajit" scripts/checksettings.lua "$f" "$before/juliet.sdr/$(basename "$f")" \
+            >> "$log" 2>&1 || status=1
+    done
+    if [ "$status" = 0 ] && ! grep -qE "check failed|LuaSettings: Failed reading" "$log"; then
         echo "ok    $t ($(grep -c 'drive: ok' "$log") checks)" > "$results/$name"
     else
-        { echo "FAIL  $t (see $log)"; grep -E "check failed|drive: .*lua:[0-9]+:" "$log" | head -3; } > "$results/$name"
+        { echo "FAIL  $t (see $log)"; grep -E "check failed|drive: .*lua:[0-9]+:|LuaSettings: Failed reading" "$log" | head -3; } > "$results/$name"
     fi
 }
 

@@ -8,6 +8,7 @@ functions are documented where defined below. KOReader quits when it ends, or af
 local script_path, book, shot_dir = arg[1], arg[2], arg[3]
 assert(script_path and book and shot_dir, "usage: drive.lua <script.lua> <book> <screenshot-dir>")
 local script = assert(loadfile(script_path))()
+local settings_check = dofile((arg[0]:match("(.*/)") or "./") .. "settingscheck.lua")
 
 local function start(UIManager)
     local Event = require("ui/event")
@@ -22,10 +23,23 @@ local function start(UIManager)
     -- collection at exit does it, after Device:exit has closed the screen: crengine's
     -- progress callback then draws on a screen buffer that's already been freed, which
     -- crashed one run in a few.
+    -- And fails the run if the settings, KOReader's or the book's, hold anything KOReader
+    -- would lose or fail to read back as it saves them (settingscheck.lua). checksettings.lua
+    -- checks the files once it has.
     local function quit(code)
         local reader = require("apps/reader/readerui").instance
+        local doc_settings = reader and reader.doc_settings
         if reader then reader:onClose() end
-        UIManager:quit(code)
+        local problems = settings_check.problems(G_reader_settings.data, "G_reader_settings")
+        if doc_settings then
+            for _i, p in ipairs(settings_check.problems(doc_settings.data, "doc_settings")) do
+                table.insert(problems, p)
+            end
+        end
+        for _i, p in ipairs(problems) do
+            print("drive: check failed: settings: " .. p)
+        end
+        UIManager:quit(#problems > 0 and 1 or code)
     end
     local function step(...)
         -- No AutoWarmth warning that it might change night mode again: once it's on (the
