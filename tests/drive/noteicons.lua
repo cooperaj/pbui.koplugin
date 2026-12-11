@@ -165,7 +165,7 @@ return function(d)
     d.tap(r.x + r.w / 2, r.y + r.h / 2)
     d.wait(1.2)
     local e = find("pbui_comment_dialog")
-    d.check(e and not e.viewing and e.editing, "EDIT edits it")
+    d.check(e and not e.viewing and e.state == "Edit", "EDIT edits it")
     d.shot("noteicons-edit")
     e:onClose()
     d.wait(1)
@@ -251,6 +251,24 @@ return function(d)
         e and e.input:getText() == "a definition" and e:title() == _("Edit saved translation"),
         "EDIT: the translation alone, Edit saved translation"
     )
+    -- Its left button is CANCEL (NotesViewComment.qml's EditTranslation): it closes the dialog
+    -- and keeps the translation
+    local note_before = item.note
+    local l = e:abs(e.left_rel)
+    d.tap(l.x + l.w / 2, l.y + l.h / 2)
+    d.wait(1.2)
+    d.check(
+        not find("pbui_comment_dialog") and item.note == note_before and DictNote.is(item),
+        "EditTranslation's CANCEL: closed, the translation kept"
+    )
+    n = icons()[1]
+    d.tap(centre(n.frame))
+    d.wait(1)
+    c = top()
+    r = c:abs(c.right_rel)
+    d.tap(r.x + r.w / 2, r.y + r.h / 2)
+    d.wait(1.2)
+    e = find("pbui_comment_dialog")
     e.input:setText("a new definition")
     d.wait(0.3)
     r = e:abs(e.right_rel)
@@ -263,7 +281,7 @@ return function(d)
     d.tap(centre(n.frame))
     d.wait(1)
     c = top()
-    local l = c:abs(c.left_rel)
+    l = c:abs(c.left_rel)
     d.tap(l.x + l.w / 2, l.y + l.h / 2)
     d.wait(1.5)
     d.check(

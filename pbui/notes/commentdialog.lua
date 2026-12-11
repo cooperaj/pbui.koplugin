@@ -23,15 +23,16 @@ local Theme = require("pbui/base/theme")
 
 local dp = Theme.dp
 
--- NotesViewComment.qml's states: the title, whether it's only shown (view: DELETE | EDIT,
--- no keyboard or colours), and whether the text's box has a border
+-- NotesViewComment.qml's states: the title, whether it's only shown (view: EDIT on the right,
+-- no keyboard or colours), whether the left button is DELETE (else CANCEL), and whether the
+-- text's box has a border
 local STATES = {
     Create = { title = _("Comments"), border = true },
-    Edit = { title = _("Comments"), border = true },
+    Edit = { title = _("Comments"), delete = true, border = true },
     EditTranslation = { title = _("Edit saved translation"), border = true },
-    EditContext = { title = _("Edit context"), border = true },
-    View = { title = _("Comments"), view = true, border = false },
-    ViewTranslation = { title = _("Saved translation"), view = true, border = true },
+    EditContext = { title = _("Edit context"), delete = true, border = true },
+    View = { title = _("Comments"), view = true, delete = true, border = false },
+    ViewTranslation = { title = _("Saved translation"), view = true, delete = true, border = true },
 }
 
 local CommentDialog = Overlay:extend {
@@ -63,7 +64,6 @@ function CommentDialog:init()
     self.state_def = state_def
     -- Only shown; or edited, an existing text (DELETE in place of CANCEL)
     self.viewing = state_def.view == true
-    self.editing = not self.viewing and (self.text or "") ~= ""
     local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
     self:keys { Close = "Back" }
@@ -251,7 +251,7 @@ function CommentDialog:layoutTargets()
             id = "left",
             rect = left,
             action = function()
-                if self.editing or self.viewing then
+                if self.state_def.delete then
                     self:close()
                     if self.on_delete then self.on_delete() end
                 else
@@ -409,7 +409,7 @@ function CommentDialog:paintTo(bb)
     self:paintButton(
         bb,
         self.left_rel,
-        (self.editing or self.viewing) and _("Delete") or _("Cancel"),
+        self.state_def.delete and _("Delete") or _("Cancel"),
         true,
         self.pressed == "left"
     )

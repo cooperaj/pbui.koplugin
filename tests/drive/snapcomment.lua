@@ -64,7 +64,7 @@ return function(d)
     )
     tapRel(p, p.add_rel)
     local c = find("pbui_comment_dialog")
-    d.check(c ~= nil and not c.editing, "the comment dialog, for a new comment")
+    d.check(c ~= nil and c.state == "Create", "the comment dialog, for a new comment")
     c.input:addChars("Why the duel starts.")
     d.wait(0.3)
     tapRel(c, c.cells[2].rel)
@@ -107,7 +107,7 @@ return function(d)
     tapRel(p, p.comment_rel)
     c = find("pbui_comment_dialog")
     d.check(
-        c ~= nil and c.editing and c.input:getText() == "Why the duel starts.",
+        c ~= nil and c.state == "Edit" and c.input:getText() == "Why the duel starts.",
         "its comment to edit"
     )
     c.input:addChars(" Really.")
