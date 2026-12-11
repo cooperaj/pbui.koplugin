@@ -1,6 +1,9 @@
 --[[--
-Keeps the Cover image plugin's page on screen as KOReader starts, on a PocketBook, by skipping
-the first "Opening file..." repaint after a boot (set up by a userpatch stub).
+Keeps the boot logo's page on screen as KOReader starts, on a PocketBook, by skipping the first
+"Opening file..." repaint after a boot (set up by a userpatch stub). The page itself is the
+firmware's Boot Logo set to Current Page, saved at each sleep by bootlogo.lua (or by the
+pocketbooksync plugin, where that's loaded). Same idea, and the same /tmp flag, as
+pocketbooksync's own 2-skip-first-repaint.lua patch, so only one of the two applies.
 Detail: SilverBullet Projects/pbui/Device integration (Wi-Fi, wake sync and boot page)
 ]]
 
@@ -109,17 +112,23 @@ function FirstPaint.apply()
 end
 
 --- The setting, for pbui's settings list (menuitems.lua: Tools > PocketBook UI);
---- plugin_path: the plugin's folder, for the stub
-function FirstPaint.setting(plugin_path)
+--- plugin_path: the plugin's folder, for the stub; boot_logo: bootlogo.lua, passed in as
+--- apply() can't require the plugin's modules
+function FirstPaint.setting(plugin_path, boot_logo)
     return {
         id = "keep_boot_page",
         text = _("Keep the page on screen as KOReader starts"),
         explanation = _(
-            "Shows the page you were reading while KOReader starts. Needs Cover image to save the current page as the power-off screen." -- luacheck: ignore 631
+            "Shows the page you were reading while KOReader starts. Needs the device's Boot Logo set to Current Page: turning this on offers to set it, and turning it off puts back the one you had." -- luacheck: ignore 631
         ),
         get = FirstPaint.enabled,
         set = function(on)
             FirstPaint.setEnabled(on, plugin_path)
+            if on then
+                boot_logo.offer()
+            else
+                boot_logo.restore()
+            end
         end,
         available = FirstPaint.available,
     }

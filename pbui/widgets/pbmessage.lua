@@ -340,12 +340,14 @@ local function show(class, args, skippable)
     return m
 end
 
---- The native question, shown: { text, on_yes, on_no, skippable, no_text, yes_text }. Its
+--- The native question, shown: { text or parts (pieces, some bold, as Parts.new takes),
+--- on_yes, on_no, skippable, no_text, yes_text }. Its
 --- buttons NO | YES unless no_text / yes_text say otherwise (CANCEL | OK for a note's
 --- deletes: captures `dict-icon-delete-note`, `dict-icon-delete-context`).
 function PbMessage.question(args)
     return show(Question, {
         text = args.text,
+        parts = args.parts,
         on_ok = args.on_yes,
         on_cancel = args.on_no,
         no_text = args.no_text,
