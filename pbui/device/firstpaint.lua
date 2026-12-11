@@ -15,7 +15,7 @@ local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 
 local FirstPaint = {
-    setting = "pbui_keep_boot_page",
+    setting_key = "pbui_keep_boot_page",
     stub_name = "2-pbui-keep-boot-page.lua",
     -- Gone at a boot (tmpfs), so present means KOReader has started since
     started_flag = "/tmp/koreader_do_not_skip_first_repaint",
@@ -27,7 +27,7 @@ function FirstPaint.available()
 end
 
 function FirstPaint.enabled()
-    return G_reader_settings:nilOrTrue(FirstPaint.setting)
+    return G_reader_settings:nilOrTrue(FirstPaint.setting_key)
 end
 
 local function stubSource(plugin_path)
@@ -75,7 +75,7 @@ function FirstPaint.sync(plugin_path)
 end
 
 function FirstPaint.setEnabled(on, plugin_path)
-    G_reader_settings:saveSetting(FirstPaint.setting, on)
+    G_reader_settings:saveSetting(FirstPaint.setting_key, on)
     FirstPaint.sync(plugin_path)
 end
 

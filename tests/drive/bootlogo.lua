@@ -9,7 +9,7 @@ return function(d)
 
     d.wait(0.5)
     G_reader_settings:saveSetting("pbui_streamline", false)
-    local saved_on = G_reader_settings:readSetting(FirstPaint.setting)
+    local saved_on = G_reader_settings:readSetting(FirstPaint.setting_key)
     G_reader_settings:delSetting(BootLogo.was_setting)
 
     local cfg = { bootlogo = "/mnt/ext1/system/logo/bootlogo/mine.bmp" }
@@ -99,6 +99,6 @@ return function(d)
     d.check(G_reader_settings:hasNot(BootLogo.was_setting), "and forgotten")
 
     BootLogo.stand_in = nil
-    G_reader_settings:saveSetting(FirstPaint.setting, saved_on)
+    G_reader_settings:saveSetting(FirstPaint.setting_key, saved_on)
     FirstPaint.sync(plugin_path)
 end
