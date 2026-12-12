@@ -9,7 +9,6 @@ local Geom = require("ui/geometry")
 local InputText = require("ui/widget/inputtext")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
-local _ = require("gettext")
 
 local Choice = require("pbui/widgets/choice")
 local Draw = require("pbui/base/draw")
@@ -20,6 +19,7 @@ local Overlay = require("pbui/base/overlay")
 local Patch = require("pbui/base/patch")
 local PbMessage = require("pbui/widgets/pbmessage")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

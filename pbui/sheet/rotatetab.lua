@@ -5,13 +5,13 @@ Detail: SilverBullet Projects/pbui/Stock reader (Settings and Rotate)
 ]]
 
 local Geom = require("ui/geometry")
-local _ = require("gettext")
 
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Options = require("pbui/base/options")
 local Overlay = require("pbui/base/overlay")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

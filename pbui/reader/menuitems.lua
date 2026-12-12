@@ -5,9 +5,8 @@ them.
 Detail: SilverBullet Projects/pbui/Structure (Screens and dialogs)
 ]]
 
-local _ = require("gettext")
-
 local Options = require("pbui/base/options")
+local _ = require("pbui/base/l10n")
 
 local MenuItems = {}
 

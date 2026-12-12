@@ -10,7 +10,10 @@ Detail: SilverBullet Projects/pbui/Device integration (Wi-Fi, wake sync and boot
 local DataStorage = require("datastorage")
 local Device = require("device")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
+-- pbui's translations, but not when the boot stub runs this file (apply()): the plugin's
+-- folder isn't on package.path then, and apply() shows no text
+local has_l10n, _ = pcall(require, "pbui/base/l10n")
+if not has_l10n then _ = require("gettext") end
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 

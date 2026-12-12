@@ -6,12 +6,12 @@ Detail: SilverBullet Projects/pbui/Stock reader (Note mode, the eraser bullet)
 
 local UIManager = require("ui/uimanager")
 local T = require("ffi/util").template
-local _ = require("gettext")
 local util = require("util")
 
 local Annotations = require("pbui/notes/annotations")
 local NoteKinds = require("pbui/notes/notekinds")
 local PbMessage = require("pbui/widgets/pbmessage")
+local _ = require("pbui/base/l10n")
 
 local NoteModeErase = {}
 

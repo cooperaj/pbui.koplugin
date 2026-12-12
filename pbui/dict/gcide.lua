@@ -3,7 +3,7 @@ The parts of a GCIDE definition, so its senses can be chosen one by one for a no
 Detail: SilverBullet Projects/pbui/Stock reader (Dictionary)
 ]]
 
-local _ = require("gettext")
+local _ = require("pbui/base/l10n")
 local util = require("util")
 
 local Gcide = {}

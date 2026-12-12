@@ -6,12 +6,12 @@ Detail: SilverBullet Projects/pbui/Note kinds (Screenshot notes)
 local Event = require("ui/event")
 local logger = require("logger")
 local T = require("ffi/util").template
-local _ = require("gettext")
 local util = require("util")
 
 local Annotations = require("pbui/notes/annotations")
 local Patch = require("pbui/base/patch")
 local SnapFiles = require("pbui/snap/snapfiles")
+local _ = require("pbui/base/l10n")
 
 local SnapNote = {}
 

@@ -12,7 +12,6 @@ local UIManager = require("ui/uimanager")
 local Screen = Device.screen
 local ffi = require("ffi")
 require("ffi/posix_h") -- memcmp
-local _ = require("gettext")
 
 local Annotations = require("pbui/notes/annotations")
 local Choice = require("pbui/widgets/choice")
@@ -31,6 +30,7 @@ local Overlay = require("pbui/base/overlay")
 local Patch = require("pbui/base/patch")
 local ReadingMode = require("pbui/base/readingmode")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

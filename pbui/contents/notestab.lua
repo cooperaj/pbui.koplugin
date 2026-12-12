@@ -8,7 +8,6 @@ local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Geom = require("ui/geometry")
 local TextWidget = require("ui/widget/textwidget")
-local _ = require("gettext")
 local Screen = Device.screen
 
 local Annotations = require("pbui/notes/annotations")
@@ -25,6 +24,7 @@ local Overlay = require("pbui/base/overlay")
 local ScrollList = require("pbui/widgets/scrolllist")
 local SnapNote = require("pbui/snap/snapnote")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 local fd = Theme.fromDesign

@@ -6,7 +6,6 @@ Projects/pbui/Structure (Screens and dialogs)
 ]]
 
 local Geom = require("ui/geometry")
-local _ = require("gettext")
 
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
@@ -14,6 +13,7 @@ local NotesTab = require("pbui/contents/notestab")
 local Overlay = require("pbui/base/overlay")
 local Slider = require("pbui/widgets/slider")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 local fd = Theme.fromDesign

@@ -6,7 +6,6 @@ Detail: SilverBullet Projects/pbui/Stock reader (Screenshot notes)
 local Device = require("device")
 local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
 local logger = require("logger")
 local Screen = Device.screen
 
@@ -18,6 +17,7 @@ local PbMessage = require("pbui/widgets/pbmessage")
 local SnapArea = require("pbui/snap/snaparea")
 local SnapNote = require("pbui/snap/snapnote")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

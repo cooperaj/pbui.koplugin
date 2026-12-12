@@ -9,7 +9,6 @@ local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
 
 local ButtonRow = require("pbui/widgets/buttonrow")
 local Dialog = require("pbui/widgets/dialog")
@@ -17,6 +16,7 @@ local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Options = require("pbui/base/options")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

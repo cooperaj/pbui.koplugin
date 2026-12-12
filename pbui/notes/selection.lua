@@ -6,10 +6,8 @@ Detail: SilverBullet Projects/pbui/Stock reader (Selection)
 
 local Device = require("device")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
 local ffiUtil = require("ffi/util")
 local util = require("util")
-local C_ = _.pgettext
 
 local Annotations = require("pbui/notes/annotations")
 local Choice = require("pbui/widgets/choice")
@@ -17,6 +15,8 @@ local NoteDialogs = require("pbui/notes/notedialogs")
 local NoteKinds = require("pbui/notes/notekinds")
 local Patch = require("pbui/base/patch")
 local SelectionPopup = require("pbui/notes/selectionpopup")
+local _ = require("pbui/base/l10n")
+local C_ = _.pgettext
 
 local Selection = {}
 

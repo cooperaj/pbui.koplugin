@@ -10,7 +10,6 @@ local ReadCollection = require("readcollection")
 local RenderImage = require("ui/renderimage")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
 local lfs = require("libs/libkoreader-lfs")
 local util = require("util")
 
@@ -22,6 +21,7 @@ local Icons = require("pbui/base/icons")
 local Overlay = require("pbui/base/overlay")
 local ScrollList = require("pbui/widgets/scrolllist")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 local fd = Theme.fromDesign

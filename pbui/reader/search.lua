@@ -10,7 +10,6 @@ local InfoMessage = require("ui/widget/infomessage")
 local PbMessage = require("pbui/widgets/pbmessage")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
-local _ = require("gettext")
 
 local Draw = require("pbui/base/draw")
 local InputBar = require("pbui/widgets/inputbar")
@@ -18,6 +17,7 @@ local Notification = require("ui/widget/notification")
 local Overlay = require("pbui/base/overlay")
 local Patch = require("pbui/base/patch")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

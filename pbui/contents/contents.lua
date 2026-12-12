@@ -8,7 +8,6 @@ local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
 local Screen = Device.screen
 
 local Annotations = require("pbui/notes/annotations")
@@ -23,6 +22,7 @@ local RowList = require("pbui/widgets/rowlist")
 local StatusBar = require("pbui/reader/statusbar")
 local TextSizePanel = require("pbui/widgets/textsizepanel")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 local fd = Theme.fromDesign

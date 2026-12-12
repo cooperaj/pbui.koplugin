@@ -1,4 +1,4 @@
-# For tests/drive/l10n.lua: a German pbui catalog, loaded over KOReader's own German.
+# For tests/drive/l10n.lua: a German pbui catalog, in front of KOReader's own German.
 msgid ""
 msgstr ""
 "Language: de\n"
@@ -7,11 +7,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-# KOReader translates it: KOReader's text stays
+# KOReader translates it too: pbui's wins for pbui, KOReader keeps its own
 msgid "Settings"
 msgstr "pbui-Einstellungen"
 
-# KOReader doesn't: pbui's fills the gap
+# KOReader doesn't
 msgid "DARKmode"
 msgstr "Dunkelmodus"
 
@@ -19,7 +19,7 @@ msgctxt "pbui"
 msgid "Rotate"
 msgstr "Drehen"
 
-# A plural KOReader translates: its forms stay
+# A plural KOReader translates too
 msgid "Successfully downloaded 1 file from Dropbox to local storage."
 msgid_plural "Successfully downloaded %1 files from Dropbox to local storage."
 msgstr[0] "pbui: eine Datei"

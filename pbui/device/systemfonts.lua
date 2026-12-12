@@ -8,7 +8,7 @@ local ConfirmBox = require("ui/widget/confirmbox")
 local Event = require("ui/event")
 local Theme = require("pbui/base/theme")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
+local _ = require("pbui/base/l10n")
 local logger = require("logger")
 
 local SystemFonts = {}

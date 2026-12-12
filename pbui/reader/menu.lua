@@ -9,7 +9,6 @@ local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
 local logger = require("logger")
 local Screen = Device.screen
 
@@ -22,6 +21,7 @@ local Slider = require("pbui/widgets/slider")
 local StatusBar = require("pbui/reader/statusbar")
 local Theme = require("pbui/base/theme")
 local Throttle = require("pbui/base/throttle")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

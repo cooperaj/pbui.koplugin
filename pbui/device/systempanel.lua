@@ -8,7 +8,7 @@ local Device = require("device")
 local InkView = require("pbui/base/inkview")
 local Options = require("pbui/base/options")
 local PluginShare = require("pluginshare")
-local _ = require("gettext")
+local _ = require("pbui/base/l10n")
 local logger = require("logger")
 
 local SystemPanel = {}

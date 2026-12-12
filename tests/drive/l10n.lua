@@ -1,14 +1,13 @@
--- pbui's catalog is added to KOReader's: it fills the gaps and leaves KOReader's own
--- translations as they are.
+-- pbui's catalog comes first for pbui's strings, KOReader's covers the rest, and
+-- KOReader's own catalog is left as it was.
 return function(d)
     local GetText = require("gettext")
     local L10n = require("pbui/base/l10n")
-    local _ = GetText
-    local C_ = GetText.pgettext
-    local N_ = GetText.ngettext
     local repo = debug.getinfo(1, "S").source:match("^@(.*)/tests/drive/[^/]*$")
     local dir = repo .. "/tests/fixtures/l10n"
     local lang = GetText.current_lang
+    local one = "Successfully downloaded 1 file from Dropbox to local storage."
+    local many = "Successfully downloaded %1 files from Dropbox to local storage."
 
     d.check(L10n.load(dir, "C") == nil, "English: nothing loaded")
     d.check(L10n.catalog(dir, "de_AT") == dir .. "/de/pbui.mo", "de_AT falls back to de")
@@ -16,24 +15,42 @@ return function(d)
     d.check(L10n.load(dir, "fr") == nil, "fr: nothing loaded")
 
     GetText.changeLang("de")
-    d.check(_("Settings") == "Einstellungen", "KOReader's German loaded")
-    d.check(_("DARKmode") == "DARKmode", "DARKmode untranslated before")
+    d.check(GetText("Settings") == "Einstellungen", "KOReader's German loaded")
     local plural = GetText.getPlural
+    local koreader_count = 0
+    for _k in pairs(GetText.translation) do
+        koreader_count = koreader_count + 1
+    end
 
     d.check(L10n.load(dir) == dir .. "/de/pbui.mo", "pbui's German loaded")
-    d.check(_("DARKmode") == "Dunkelmodus", "pbui fills a gap")
-    d.check(C_("pbui", "Rotate") == "Drehen", "pbui's own context")
-    d.check(_("Settings") == "Einstellungen", "KOReader's translation kept")
-    local one = "Successfully downloaded 1 file from Dropbox to local storage."
-    local many = "Successfully downloaded %1 files from Dropbox to local storage."
-    d.check(N_(one, many, 3):match("^Erfolgreich"), "KOReader's plural kept")
-    d.check(N_(one, many, 1):match("^Erfolgreich 1"), "KOReader's singular kept")
-    d.check(GetText.getPlural == plural, "KOReader's plural rule kept")
+    d.check(L10n("Settings") == "pbui-Einstellungen", "pbui's wins for pbui")
+    d.check(L10n("DARKmode") == "Dunkelmodus", "pbui fills a gap")
+    d.check(
+        L10n("Bookmarks") == GetText("Bookmarks") and L10n("Bookmarks") ~= "Bookmarks",
+        "KOReader's for the rest"
+    )
+    d.check(L10n("No such string") == "No such string", "neither: the English")
+    d.check(L10n.pgettext("pbui", "Rotate") == "Drehen", "pbui's own context")
+    d.check(L10n.pgettext("pbui", "Note") == "Note", "context, neither: the English")
+    d.check(L10n.ngettext(one, many, 3) == "pbui: %1 Dateien", "pbui's plural")
+    d.check(L10n.ngettext(one, many, 1) == "pbui: eine Datei", "pbui's singular")
 
-    -- One loadMO can't read (no plural rule) is passed over, KOReader's catalog untouched
+    -- KOReader's own catalog, as it was
+    d.check(GetText("Settings") == "Einstellungen", "KOReader's Settings untouched")
+    d.check(GetText("DARKmode") == "DARKmode", "KOReader's catalog not added to")
+    d.check(GetText.ngettext(one, many, 3):match("^Erfolgreich"), "KOReader's plural untouched")
+    d.check(GetText.getPlural == plural, "KOReader's plural rule kept")
+    local count = 0
+    for _k in pairs(GetText.translation) do
+        count = count + 1
+    end
+    d.check(count == koreader_count, "KOReader's catalog the same size")
+
+    -- One loadMO can't read (no plural rule) is passed over: pbui's catalog is then empty
     d.check(L10n.load(dir, "xx") == nil, "unreadable catalog: nothing loaded")
-    d.check(_("Settings") == "Einstellungen", "unreadable catalog: KOReader's kept")
-    d.check(_("DARKmode") == "Dunkelmodus", "unreadable catalog: pbui's earlier kept")
+    d.check(L10n("Settings") == "Einstellungen", "unreadable catalog: KOReader's")
+    d.check(GetText("Settings") == "Einstellungen", "unreadable catalog: KOReader's untouched")
 
     GetText.changeLang(lang)
+    L10n.load()
 end

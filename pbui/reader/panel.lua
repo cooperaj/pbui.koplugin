@@ -9,7 +9,6 @@ local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local NetworkMgr = require("ui/network/manager")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
 local Screen = Device.screen
 
 local Draw = require("pbui/base/draw")
@@ -22,6 +21,7 @@ local Slider = require("pbui/widgets/slider")
 local Sync = require("pbui/device/sync")
 local Theme = require("pbui/base/theme")
 local Throttle = require("pbui/base/throttle")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 local fd = Theme.fromDesign

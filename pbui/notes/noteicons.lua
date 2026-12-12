@@ -6,7 +6,6 @@ Detail: SilverBullet Projects/pbui/Stock reader (Note icons)
 
 local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
 
 local Annotations = require("pbui/notes/annotations")
 local Choice = require("pbui/widgets/choice")
@@ -18,6 +17,7 @@ local NoteKinds = require("pbui/notes/notekinds")
 local Patch = require("pbui/base/patch")
 local ReadingMode = require("pbui/base/readingmode")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

@@ -6,12 +6,12 @@ Detail: SilverBullet Projects/pbui/Stock reader (Dictionary)
 
 local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
-local _ = require("gettext")
 
 local Dialog = require("pbui/widgets/dialog")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

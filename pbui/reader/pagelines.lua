@@ -11,7 +11,6 @@ local Geom = require("ui/geometry")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
-local _ = require("gettext")
 local T = require("ffi/util").template
 
 local Draw = require("pbui/base/draw")
@@ -21,6 +20,7 @@ local Patch = require("pbui/base/patch")
 local StatusBar = require("pbui/reader/statusbar")
 local TapZones = require("pbui/base/tapzones")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

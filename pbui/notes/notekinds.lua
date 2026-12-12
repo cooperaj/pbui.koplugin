@@ -4,14 +4,13 @@ Every module that treats notes differently by kind asks here, never by the note'
 Detail: SilverBullet Projects/pbui/Note kinds (The kind contract)
 ]]
 
-local _ = require("gettext")
-
 local Annotations = require("pbui/notes/annotations")
 local DictNote = require("pbui/dict/dictnote")
 local NoteDialogs = require("pbui/notes/notedialogs")
 local PbMessage = require("pbui/widgets/pbmessage")
 local SnapNote = require("pbui/snap/snapnote")
 local SnapPreview = require("pbui/snap/snappreview")
+local _ = require("pbui/base/l10n")
 
 local hasComment = Annotations.hasComment
 

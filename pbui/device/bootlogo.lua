@@ -7,12 +7,12 @@ off puts back what was there before.
 Detail: SilverBullet Projects/pbui/Device integration (Wi-Fi, wake sync and boot page)
 ]]
 
-local _ = require("gettext")
 local ffi = require("ffi")
 local logger = require("logger")
 
 local InkView = require("pbui/base/inkview")
 local PbMessage = require("pbui/widgets/pbmessage")
+local _ = require("pbui/base/l10n")
 
 local BootLogo = {
     key = "bootlogo",

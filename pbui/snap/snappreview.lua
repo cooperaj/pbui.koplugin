@@ -7,7 +7,6 @@ Detail: SilverBullet Projects/pbui/Stock reader (Screenshot notes)
 local Geom = require("ui/geometry")
 local RenderImage = require("ui/renderimage")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
 local logger = require("logger")
 
 local TextBoxWidget = require("ui/widget/textboxwidget")
@@ -20,6 +19,7 @@ local Icons = require("pbui/base/icons")
 local NoteDialogs = require("pbui/notes/notedialogs")
 local SnapNote = require("pbui/snap/snapnote")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 

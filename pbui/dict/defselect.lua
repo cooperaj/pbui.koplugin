@@ -10,12 +10,12 @@ local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local Screen = Device.screen
 local T = require("ffi/util").template
-local _ = require("gettext")
 
 local DictPanel = require("pbui/dict/dictpanel")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local fd = Theme.fromDesign
 

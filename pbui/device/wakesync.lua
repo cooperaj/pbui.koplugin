@@ -10,7 +10,7 @@ local NetworkMgr = require("ui/network/manager")
 local Options = require("pbui/base/options")
 local Sync = require("pbui/device/sync")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
+local _ = require("pbui/base/l10n")
 local logger = require("logger")
 local time = require("ui/time")
 

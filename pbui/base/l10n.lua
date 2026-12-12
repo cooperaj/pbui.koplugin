@@ -1,42 +1,39 @@
 --[[--
-pbui's translations: its own catalog, l10n/<lang>/pbui.mo, added to KOReader's gettext.
+pbui's translations: its own catalog, l10n/<lang>/pbui.mo, in front of KOReader's.
 
-pbui's strings go through KOReader's `_()` like any other. KOReader's catalog translates
-those it shares with KOReader; pbui's fills in the rest. It's loaded with KOReader's own
-`GetText.loadMO`, which overwrites entries that are already there, so KOReader's
-translations are put back afterwards: pbui never changes KOReader's own menus.
+pbui's modules take `_` from here rather than from KOReader's gettext:
 
-main.lua loads it before requiring pbui's modules, as some of them translate as they load.
-The .mo files are built from l10n/<lang>/pbui.po by scripts/l10n.sh.
+    local _ = require("pbui/base/l10n")
+    local C_ = _.pgettext
+    local N_ = _.ngettext
+
+A string is looked up in pbui's catalog first, then in KOReader's. pbui's catalog holds
+the stock reader's wording (seeded from the firmware's language files by
+scripts/l10n-seed.py), so pbui reads as the stock reader does even where KOReader
+translates the same English differently; KOReader's translation covers the rest, and the
+languages the firmware lacks. KOReader's own catalog, and so its own menus, are never
+changed.
+
+The catalog is read with KOReader's own GetText.loadMO, pointed for the moment at tables
+of pbui's. main.lua loads it before requiring pbui's modules, as some of them translate
+as they load. The .mo files are built from l10n/<lang>/pbui.po by scripts/l10n.sh.
 ]]
 
 local GetText = require("gettext")
 local logger = require("logger")
 
-local L10n = {}
+local L10n = {
+    -- pbui's catalog, as GetText keeps KOReader's: msgid → text, or for a plural
+    -- msgid → { [n] = text }
+    translation = {},
+    -- msgctxt → (msgid → text)
+    context = {},
+}
 
--- The plugin's l10n folder, beside this file's pbui/base
+-- The plugin's folder, two up from this file
 local function pluginDir()
     local source = debug.getinfo(1, "S").source
     return source:match("^@(.*)/pbui/base/[^/]*$") or "."
-end
-
--- A copy of a catalog table, a level down for plural entries ({ [n] = text }), which
--- loadMO fills in place
-local function copy(t)
-    local c = {}
-    for k, v in pairs(t) do
-        if type(v) == "table" then
-            local vc = {}
-            for n, s in pairs(v) do
-                vc[n] = s
-            end
-            c[k] = vc
-        else
-            c[k] = v
-        end
-    end
-    return c
 end
 
 --- The catalog for a language: <dir>/<lang>/pbui.mo, or the language without its region
@@ -55,41 +52,68 @@ function L10n.catalog(dir, lang)
     end
 end
 
---- Adds pbui's catalog for KOReader's language to KOReader's, keeping KOReader's own
--- entries. dir and lang are for the tests: the plugin's l10n folder and KOReader's
--- language by default. Returns the file loaded, or nil.
+--- Loads pbui's catalog for KOReader's language, in place of any loaded before. dir and
+-- lang are for the tests: the plugin's l10n folder and KOReader's language by default.
+-- Returns the file loaded, or nil (and pbui's catalog is then empty).
 function L10n.load(dir, lang)
+    L10n.translation, L10n.context = {}, {}
     dir = dir or pluginDir() .. "/l10n"
     lang = lang or GetText.current_lang
     if not lang or lang == "C" then return end
     local file = L10n.catalog(dir, lang)
     if not file then return end
 
-    local translation, context = copy(GetText.translation), {}
-    for ctx, t in pairs(GetText.context) do
-        context[ctx] = copy(t)
-    end
-    local plural = GetText.getPlural
-    -- A catalog it can't read (one with no plural rule makes loadMO throw) mustn't stop
-    -- pbui loading, or leave KOReader's catalog half changed
+    -- loadMO adds to GetText's tables: give it pbui's for the moment. KOReader's plural
+    -- rule, which loadMO sets from the catalog's header, is KOReader's to keep
+    local translation, context, plural = GetText.translation, GetText.context, GetText.getPlural
+    GetText.translation, GetText.context = {}, {}
+    -- One it can't read (no plural rule makes loadMO throw) mustn't stop pbui loading
     local done, result = pcall(GetText.loadMO, file)
-    local ok = done and result
-    -- KOReader's catalog has the say on its own entries, and on the language's plural rule
-    for k, v in pairs(translation) do
-        GetText.translation[k] = v
-    end
-    for ctx, t in pairs(context) do
-        for k, v in pairs(t) do
-            GetText.context[ctx][k] = v
-        end
-    end
-    GetText.getPlural = plural
-    if not ok then
+    local loaded = { translation = GetText.translation, context = GetText.context }
+    GetText.translation, GetText.context, GetText.getPlural = translation, context, plural
+    if not (done and result) then
         logger.warn("pbui: couldn't load", file, not done and result or "")
         return
     end
+    L10n.translation, L10n.context = loaded.translation, loaded.context
     logger.dbg("pbui: translations from", file)
     return file
 end
 
-return L10n
+--- @treturn string msgid in pbui's catalog, or else KOReader's
+function L10n.gettext(msgid)
+    local text = L10n.translation[msgid]
+    if type(text) == "string" then return text end
+    return GetText(msgid)
+end
+
+--- @treturn string msgid in context msgctxt, from pbui's catalog or else KOReader's
+function L10n.pgettext(msgctxt, msgid)
+    local texts = L10n.context[msgctxt]
+    local text = texts and texts[msgid]
+    if type(text) == "string" then return text end
+    return GetText.pgettext(msgctxt, msgid)
+end
+
+--- @treturn string the singular or plural form for n, from pbui's catalog or else KOReader's
+function L10n.ngettext(msgid, msgid_plural, n)
+    local forms = L10n.translation[msgid]
+    local text = type(forms) == "table" and forms[GetText.getPlural(n)]
+    if text and text ~= "" then return text end
+    return GetText.ngettext(msgid, msgid_plural, n)
+end
+
+--- @treturn string the form for n in context msgctxt, from pbui's catalog or else KOReader's
+function L10n.npgettext(msgctxt, msgid, msgid_plural, n)
+    local texts = L10n.context[msgctxt]
+    local forms = texts and texts[msgid]
+    local text = type(forms) == "table" and forms[GetText.getPlural(n)]
+    if text and text ~= "" then return text end
+    return GetText.npgettext(msgctxt, msgid, msgid_plural, n)
+end
+
+return setmetatable(L10n, {
+    __call = function(_self, msgid)
+        return L10n.gettext(msgid)
+    end,
+})

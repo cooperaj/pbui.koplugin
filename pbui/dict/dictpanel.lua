@@ -11,7 +11,6 @@ local HtmlBoxWidget = require("ui/widget/htmlboxwidget")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
 local Screen = Device.screen
-local _ = require("gettext")
 
 local DictQuickLookup = require("ui/widget/dictquicklookup")
 local DragScroll = require("pbui/widgets/dragscroll")
@@ -20,6 +19,7 @@ local Options = require("pbui/base/options")
 local Overlay = require("pbui/base/overlay")
 local Slider = require("pbui/widgets/slider")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp, fd = Theme.dp, Theme.fromDesign
 

@@ -11,7 +11,6 @@ local Geom = require("ui/geometry")
 local InfoMessage = require("ui/widget/infomessage")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
 local logger = require("logger")
 local Screen = Device.screen
 
@@ -23,6 +22,7 @@ local Overlay = require("pbui/base/overlay")
 local PageButtons = require("pbui/widgets/pagebuttons")
 local StatusBar = require("pbui/reader/statusbar")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local dp = Theme.dp
 local fd = Theme.fromDesign

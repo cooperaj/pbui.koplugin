@@ -2,13 +2,18 @@
 """Seeds pbui's translations from the PocketBook firmware's own language files.
 
 For each language given (KOReader's codes: de, pt_BR, zh_CN), every string in the
-template that's still untranslated in l10n/<lang>/pbui.po, and that KOReader doesn't
-already translate, is looked up by its English text in the firmware's en.txt. The
+template that's still untranslated in l10n/<lang>/pbui.po is looked up by its English
+text in the firmware's en.txt. The
 firmware's text for that key in the language becomes the translation, with a
 "# firmware: @Key" comment. Short strings (up to --max-words words) go in as they
 are; longer ones are marked fuzzy, so msgfmt leaves them out until someone checks
 them (the text is PocketBook's). Strings that already have a translation are left
-alone, so hand edits survive a re-run. Plural strings aren't seeded.
+alone, so hand edits survive a re-run. Plural strings aren't seeded. When the English
+matches several keys that translate differently, the keys the stock QML uses
+(qsTr("@Key") in reference/, extracted from the firmware) decide; if they don't, the
+string is reported as ambiguous and left out. Strings KOReader
+translates are seeded too: pbui's catalog comes first (pbui/base/l10n.lua), so pbui
+reads as the stock reader does; read each batch for the firmware's own mistakes.
 
     scripts/l10n-seed.py --firmware <dir> de fr          seed those languages
     scripts/l10n-seed.py --firmware <dir> --all          every language the firmware and KOReader have
@@ -16,14 +21,16 @@ alone, so hand edits survive a re-run. Plural strings aren't seeded.
     scripts/l10n-seed.py ... --dry-run                   report, change nothing
 
 <dir> is the firmware's language folder: /ebrmain/language copied off the device, or
-pbemu's ebrmain/language. KOReader's catalogs are read from $KOREADER_DIR/l10n
-(default ~/Projects/koreader). A new language's .po is started by scripts/l10n.sh new.
+pbemu's ebrmain/language. KOReader's catalogs, $KOREADER_DIR/l10n (default
+~/Projects/koreader), tell --all which languages KOReader has. A new language's .po is
+started by scripts/l10n.sh new, which takes its plural rule from KOReader's catalog.
 Needs GNU gettext (msgcat, msginit, msgmerge). Run
 scripts/l10n.sh pot first if the code's strings have changed.
 """
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -59,6 +66,17 @@ KOREADER_CODES = {
 
 def firmware_file(lang):
     return FIRMWARE_FILE.get(lang, lang.split("_")[0])
+
+
+def qml_keys(reference):
+    """The keys the stock QML translates: qsTr("@Key") in every .qml under reference/."""
+    keys = set()
+    for root, _dirs, files in os.walk(reference):
+        for name in files:
+            if name.endswith(".qml"):
+                with open(os.path.join(root, name), encoding="utf-8", errors="replace") as f:
+                    keys.update(re.findall(r'qsTr\("(@[A-Za-z0-9_\-]+)"', f.read()))
+    return keys
 
 
 def koreader_po(l10n, lang):
@@ -148,56 +166,51 @@ def read_po(path):
     return [m for m in messages if m["id"] != ""]
 
 
-def translated(m):
-    return not m["fuzzy"] and any(m["strs"])
-
-
-def seed(lang, args, by_english):
+def seed(lang, args, by_english, stock_keys):
     fw_path = os.path.join(args.firmware, firmware_file(lang) + ".txt")
     if not os.path.exists(fw_path):
         print(f"{lang}: no firmware file ({os.path.basename(fw_path)}), skipped")
         return
     fw = read_firmware(fw_path)
 
-    ko = set()
-    ko_po = koreader_po(args.koreader, lang)
-    if ko_po:
-        ko = {(m["ctxt"], m["id"]) for m in read_po(ko_po) if translated(m)}
-    else:
-        print(f"{lang}: KOReader has no catalog for it")
+    if not koreader_po(args.koreader, lang):
+        print(f"{lang}: KOReader has no catalog for it, so no one can choose it")
 
     po = os.path.join(ROOT, "l10n", lang, "pbui.po")
     done = set()
     if os.path.exists(po):
         done = {(m["ctxt"], m["id"]) for m in read_po(po) if any(m["strs"])}
 
-    seeded, ambiguous, unmatched, missing, by_koreader = [], [], 0, [], 0
+    seeded, ambiguous, unmatched, missing = [], [], 0, []
     for m in read_po(POT):
         key = (m["ctxt"], m["id"])
         if args.only and m["id"] not in args.only:
             continue
         if m["plural"] is not None or key in done:
             continue
-        if key in ko:
-            by_koreader += 1
-            continue
         keys = by_english.get(m["id"], [])
         if not keys:
             unmatched += 1
             continue
-        texts = sorted({fw[k] for k in keys if k in fw})
+        # The stock reader's keys first, so the comment names the one it uses
+        keys = sorted((k for k in keys if k in fw), key=lambda k: k not in stock_keys)
+        texts = sorted({fw[k] for k in keys})
+        if len(texts) > 1:
+            # The ones the stock reader uses decide
+            stock = [k for k in keys if k in stock_keys]
+            if len({fw[k] for k in stock}) == 1:
+                keys, texts = stock, [fw[stock[0]]]
         if not texts:
             missing.append(m["id"])
         elif len(texts) > 1:
             ambiguous.append((m["id"], keys))
         else:
-            source = next(k for k in keys if k in fw and fw[k] == texts[0])
+            source = keys[0]
             fuzzy = len(m["id"].split()) > args.max_words
             seeded.append((m, source, texts[0], fuzzy))
 
     print(
-        f"{lang}: {by_koreader} KOReader already translates, "
-        f"{sum(not s[3] for s in seeded)} seeded, {sum(s[3] for s in seeded)} fuzzy, "
+        f"{lang}: {sum(not s[3] for s in seeded)} seeded, {sum(s[3] for s in seeded)} fuzzy, "
         f"{len(ambiguous)} ambiguous, {len(missing)} not in {os.path.basename(fw_path)}, "
         f"{unmatched} with no firmware match"
     )
@@ -246,6 +259,11 @@ def main():
     parser.add_argument("--all", action="store_true", help="every language the firmware and KOReader have")
     parser.add_argument("--only", nargs="+", metavar="MSGID", help="just these strings (their English)")
     parser.add_argument("--max-words", type=int, default=4, help="longer strings are marked fuzzy (4)")
+    parser.add_argument(
+        "--reference",
+        default=os.path.join(ROOT, "reference"),
+        help="the firmware's extracted QML, to settle ambiguous matches (reference/)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="report, change nothing")
     args = parser.parse_args()
 
@@ -253,6 +271,10 @@ def main():
     by_english = {}
     for key, text in en.items():
         by_english.setdefault(text, []).append(key)
+
+    stock_keys = qml_keys(args.reference) if os.path.isdir(args.reference) else set()
+    if not stock_keys:
+        print(f"No stock QML in {args.reference}: ambiguous matches stay ambiguous")
 
     langs = list(args.langs)
     if args.all:
@@ -264,7 +286,7 @@ def main():
     if not langs:
         parser.error("no languages: name some, or --all")
     for lang in langs:
-        seed(lang, args, by_english)
+        seed(lang, args, by_english, stock_keys)
 
 
 if __name__ == "__main__":
