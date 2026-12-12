@@ -30,5 +30,10 @@ return function(d)
     d.check(N_(one, many, 1):match("^Erfolgreich 1"), "KOReader's singular kept")
     d.check(GetText.getPlural == plural, "KOReader's plural rule kept")
 
+    -- One loadMO can't read (no plural rule) is passed over, KOReader's catalog untouched
+    d.check(L10n.load(dir, "xx") == nil, "unreadable catalog: nothing loaded")
+    d.check(_("Settings") == "Einstellungen", "unreadable catalog: KOReader's kept")
+    d.check(_("DARKmode") == "Dunkelmodus", "unreadable catalog: pbui's earlier kept")
+
     GetText.changeLang(lang)
 end

@@ -17,7 +17,8 @@ alone, so hand edits survive a re-run. Plural strings aren't seeded.
 
 <dir> is the firmware's language folder: /ebrmain/language copied off the device, or
 pbemu's ebrmain/language. KOReader's catalogs are read from $KOREADER_DIR/l10n
-(default ~/Projects/koreader). Needs GNU gettext (msgcat, msginit, msgmerge). Run
+(default ~/Projects/koreader). A new language's .po is started by scripts/l10n.sh new.
+Needs GNU gettext (msgcat, msginit, msgmerge). Run
 scripts/l10n.sh pot first if the code's strings have changed.
 """
 
@@ -209,11 +210,7 @@ def seed(lang, args, by_english):
 
     if not os.path.exists(po):
         os.makedirs(os.path.dirname(po), exist_ok=True)
-        subprocess.run(
-            ["msginit", "--no-translator", f"--locale={lang}", "-i", POT, "-o", po],
-            check=True,
-            capture_output=True,
-        )
+        subprocess.run([os.path.join(ROOT, "scripts", "l10n.sh"), "new", lang], check=True, capture_output=True)
     with tempfile.TemporaryDirectory() as tmp:
         compendium = os.path.join(tmp, "seed.po")
         with open(compendium, "w", encoding="utf-8") as f:

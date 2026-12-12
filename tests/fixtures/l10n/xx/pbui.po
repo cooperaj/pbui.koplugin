@@ -1,0 +1,11 @@
+# For tests/drive/l10n.lua: a catalog with no Plural-Forms header, which KOReader's
+# loadMO can't read. Loading it must leave KOReader's catalog as it was.
+msgid ""
+msgstr ""
+"Language: xx\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Settings"
+msgstr "xx-Settings"

@@ -70,7 +70,10 @@ function L10n.load(dir, lang)
         context[ctx] = copy(t)
     end
     local plural = GetText.getPlural
-    local ok = GetText.loadMO(file)
+    -- A catalog it can't read (one with no plural rule makes loadMO throw) mustn't stop
+    -- pbui loading, or leave KOReader's catalog half changed
+    local done, result = pcall(GetText.loadMO, file)
+    local ok = done and result
     -- KOReader's catalog has the say on its own entries, and on the language's plural rule
     for k, v in pairs(translation) do
         GetText.translation[k] = v
@@ -82,7 +85,7 @@ function L10n.load(dir, lang)
     end
     GetText.getPlural = plural
     if not ok then
-        logger.warn("pbui: couldn't load", file)
+        logger.warn("pbui: couldn't load", file, not done and result or "")
         return
     end
     logger.dbg("pbui: translations from", file)
