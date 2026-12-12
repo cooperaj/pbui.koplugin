@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 16:26+0000\n"
+"POT-Creation-Date: 2026-12-12 16:43+0000\n"
 "PO-Revision-Date: 2026-12-12 15:39+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -29,6 +29,136 @@ msgstr ""
 #: main.lua
 msgid "Not available yet."
 msgstr ""
+
+# firmware: @Sunday
+#: pbui/base/dates.lua
+msgid "Sunday"
+msgstr "الأحد"
+
+# firmware: @Monday
+#: pbui/base/dates.lua
+msgid "Monday"
+msgstr "أثنين"
+
+# firmware: @Tuesday
+#: pbui/base/dates.lua
+msgid "Tuesday"
+msgstr "الثلاثاء"
+
+# firmware: @Wednesday
+#: pbui/base/dates.lua
+msgid "Wednesday"
+msgstr "الأربعاء"
+
+# firmware: @Thursday
+#: pbui/base/dates.lua
+msgid "Thursday"
+msgstr "الخميس"
+
+# firmware: @Friday
+#: pbui/base/dates.lua
+msgid "Friday"
+msgstr "جمعة"
+
+# firmware: @Saturday
+#: pbui/base/dates.lua
+msgid "Saturday"
+msgstr "سبت"
+
+# firmware: @Sun
+#: pbui/base/dates.lua
+msgid "Sun"
+msgstr "الأحد"
+
+# firmware: @Mon
+#: pbui/base/dates.lua
+msgid "Mon"
+msgstr "أثنين"
+
+# firmware: @Tue
+#: pbui/base/dates.lua
+msgid "Tue"
+msgstr "الثلاثاء"
+
+# firmware: @Wed
+#: pbui/base/dates.lua
+msgid "Wed"
+msgstr "الأربعاء"
+
+# firmware: @Thu
+#: pbui/base/dates.lua
+msgid "Thu"
+msgstr "الخميس"
+
+# firmware: @Fri
+#: pbui/base/dates.lua
+msgid "Fri"
+msgstr "جمعة"
+
+# firmware: @Sat
+#: pbui/base/dates.lua
+msgid "Sat"
+msgstr "سبت"
+
+# firmware: @January
+#: pbui/base/dates.lua
+msgid "January"
+msgstr "يناير"
+
+# firmware: @February
+#: pbui/base/dates.lua
+msgid "February"
+msgstr "فبراير"
+
+# firmware: @March
+#: pbui/base/dates.lua
+msgid "March"
+msgstr "مارس"
+
+# firmware: @April
+#: pbui/base/dates.lua
+msgid "April"
+msgstr "أبريل"
+
+# firmware: @May
+#: pbui/base/dates.lua
+msgid "May"
+msgstr "مايو"
+
+# firmware: @June
+#: pbui/base/dates.lua
+msgid "June"
+msgstr "يونيو"
+
+# firmware: @July
+#: pbui/base/dates.lua
+msgid "July"
+msgstr "يوليو"
+
+# firmware: @August
+#: pbui/base/dates.lua
+msgid "August"
+msgstr "أغسطس"
+
+# firmware: @September
+#: pbui/base/dates.lua
+msgid "September"
+msgstr "سبتمبر"
+
+# firmware: @October
+#: pbui/base/dates.lua
+msgid "October"
+msgstr "أكتوبر"
+
+# firmware: @November
+#: pbui/base/dates.lua
+msgid "November"
+msgstr "نوفمبر"
+
+# firmware: @December
+#: pbui/base/dates.lua
+msgid "December"
+msgstr "ديسمبر"
 
 #: pbui/contents/bookinfotab.lua
 msgid "file"
@@ -636,6 +766,14 @@ msgstr ""
 msgid "Auto"
 msgstr "تلقائي"
 
+# firmware: @TimeFormatWDayTimeDate, but with the hours first: its %M:%H shows the
+# minutes first, as digits stay left to right in Arabic text
+#. @translators The system panel's date: strftime codes, %A the day's name, %B the
+#. month's, %e the day of the month, %H:%M the time
+#: pbui/reader/panel.lua
+msgid "%A %B %e, %H:%M"
+msgstr "%e %B %A, %H:%M"
+
 # firmware: @FrontLight
 #: pbui/reader/panel.lua
 msgid "Frontlight"
@@ -675,6 +813,12 @@ msgstr ""
 
 #: pbui/reader/settingsscreen.lua
 msgid "KOReader"
+msgstr ""
+
+#. @translators The status bar's clock: strftime codes, %a the short day name, %H:%M
+#. the time
+#: pbui/reader/statusbar.lua
+msgid "%a %H:%M"
 msgstr ""
 
 #: pbui/sheet/displaytab.lua

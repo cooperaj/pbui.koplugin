@@ -10,12 +10,14 @@ local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local Widget = require("ui/widget/widget")
 
+local Dates = require("pbui/base/dates")
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
 local Light = require("pbui/device/light")
 local NetAgent = require("pbui/device/netagent")
 local NetworkMgr = require("ui/network/manager")
 local Theme = require("pbui/base/theme")
+local _ = require("pbui/base/l10n")
 
 local StatusBar = Widget:extend {
     width = nil,
@@ -109,7 +111,9 @@ function StatusBar:paintTo(bb, x, y)
     Draw.fill(bb, x, y + h, self.width, Theme.line, Theme.BLACK)
 
     local time = TextWidget:new {
-        text = os.date("%a %H:%M"),
+        -- @translators The status bar's clock: strftime codes, %a the short day name, %H:%M
+        -- the time
+        text = Dates.format(_("%a %H:%M")),
         face = Theme.face("body"),
     }
     local tsize = time:getSize()

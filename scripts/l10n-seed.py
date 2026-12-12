@@ -11,13 +11,14 @@ them (the text is PocketBook's). Strings that already have a translation are lef
 alone, so hand edits survive a re-run. Plural strings aren't seeded. When the English
 matches several keys that translate differently, the keys the stock QML uses
 (qsTr("@Key") in reference/, extracted from the firmware) decide; if they don't, the
-string is reported as ambiguous and left out. Strings KOReader
+string is reported as ambiguous and left out; --key settles it by hand. Strings KOReader
 translates are seeded too: pbui's catalog comes first (pbui/base/l10n.lua), so pbui
 reads as the stock reader does; read each batch for the firmware's own mistakes.
 
     scripts/l10n-seed.py --firmware <dir> de fr          seed those languages
     scripts/l10n-seed.py --firmware <dir> --all          every language the firmware and KOReader have
     scripts/l10n-seed.py --firmware <dir> de --only Settings Rotate   just those strings
+    scripts/l10n-seed.py ... --key May=@May              use that key for that string
     scripts/l10n-seed.py ... --dry-run                   report, change nothing
 
 <dir> is the firmware's language folder: /ebrmain/language copied off the device, or
@@ -188,7 +189,7 @@ def seed(lang, args, by_english, stock_keys):
             continue
         if m["plural"] is not None or key in done:
             continue
-        keys = by_english.get(m["id"], [])
+        keys = [args.key[m["id"]]] if m["id"] in args.key else by_english.get(m["id"], [])
         if not keys:
             unmatched += 1
             continue
@@ -264,8 +265,23 @@ def main():
         default=os.path.join(ROOT, "reference"),
         help="the firmware's extracted QML, to settle ambiguous matches (reference/)",
     )
+    parser.add_argument(
+        "--key",
+        nargs="+",
+        default=[],
+        metavar="MSGID=@KEY",
+        help="the firmware key to use for a string, where several match",
+    )
     parser.add_argument("--dry-run", action="store_true", help="report, change nothing")
     args = parser.parse_args()
+
+    keys = {}
+    for pair in args.key:
+        msgid, sep, key = pair.rpartition("=")
+        if not sep or not key.startswith("@"):
+            parser.error(f"--key {pair}: not MSGID=@KEY")
+        keys[msgid] = key
+    args.key = keys
 
     en = read_firmware(os.path.join(args.firmware, "en.txt"))
     by_english = {}

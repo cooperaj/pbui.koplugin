@@ -9,8 +9,10 @@ local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local NetworkMgr = require("ui/network/manager")
 local UIManager = require("ui/uimanager")
+local Utf8Proc = require("ffi/utf8proc")
 local Screen = Device.screen
 
+local Dates = require("pbui/base/dates")
 local Draw = require("pbui/base/draw")
 local Fade = require("pbui/base/fade")
 local Icons = require("pbui/base/icons")
@@ -477,8 +479,12 @@ end
 
 function Panel:paintHeader(bb)
     local header = self.header
-    -- "WEDNESDAY NOVEMBER 25, 12:20", as the firmware's header shows it
-    local date = (os.date("%A %B ") .. tonumber(os.date("%d")) .. os.date(", %H:%M")):upper()
+    -- "WEDNESDAY NOVEMBER 25, 12:20", as the firmware's header shows it: its
+    -- @TimeFormatWDayTimeDate, in capitals in every language (Font.AllUppercase), so
+    -- through utf8proc, as Lua's upper() leaves anything but ASCII alone
+    -- @translators The system panel's date: strftime codes, %A the day's name, %B the
+    -- month's, %e the day of the month, %H:%M the time
+    local date = Utf8Proc.uppercase_dumb(Dates.format(_("%A %B %e, %H:%M")))
     Draw.text(bb, date, Theme.face("body"), header.date, "left")
     Draw.icon(
         bb,

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 15:39+0000\n"
+"POT-Creation-Date: 2026-12-12 16:43+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -27,6 +27,110 @@ msgstr ""
 
 #: main.lua
 msgid "Not available yet."
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Sunday"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Monday"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Tuesday"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Wednesday"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Thursday"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Friday"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Saturday"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Sun"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Mon"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Tue"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Wed"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Thu"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Fri"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "Sat"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "January"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "February"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "March"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "April"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "May"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "June"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "July"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "August"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "September"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "October"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "November"
+msgstr ""
+
+#: pbui/base/dates.lua
+msgid "December"
 msgstr ""
 
 #: pbui/contents/bookinfotab.lua
@@ -624,6 +728,12 @@ msgstr ""
 msgid "Auto"
 msgstr ""
 
+#. @translators The system panel's date: strftime codes, %A the day's name, %B the
+#. month's, %e the day of the month, %H:%M the time
+#: pbui/reader/panel.lua
+msgid "%A %B %e, %H:%M"
+msgstr ""
+
 #: pbui/reader/panel.lua
 msgid "Frontlight"
 msgstr ""
@@ -662,6 +772,12 @@ msgstr ""
 
 #: pbui/reader/settingsscreen.lua
 msgid "KOReader"
+msgstr ""
+
+#. @translators The status bar's clock: strftime codes, %a the short day name, %H:%M
+#. the time
+#: pbui/reader/statusbar.lua
+msgid "%a %H:%M"
 msgstr ""
 
 #: pbui/sheet/displaytab.lua

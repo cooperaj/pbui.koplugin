@@ -5,6 +5,7 @@ Reproduces MainMenu*.qml, Scroller.qml, Pager.qml; captures `reader-menu`, `land
 Detail: SilverBullet Projects/pbui/Stock reader (Menu)
 ]]
 
+local BD = require("ui/bidi")
 local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
@@ -255,7 +256,7 @@ function Menu:paintBottom(bb)
         local row = self.row_rect
         local text_size = Draw.text(
             bb,
-            PageLines.label(self.ui, self.drag_page) .. " / " .. self.page_total,
+            BD.ltr(PageLines.label(self.ui, self.drag_page) .. " / " .. self.page_total),
             Theme.facePoints(10),
             row
         )
@@ -289,11 +290,12 @@ function Menu:paintBottom(bb)
 
     if not self.drag_page then
         -- The firmware anchors the number by its bottom, which puts it a little lower
-        -- than centring a line of text does
+        -- than centring a line of text does. Left to right in every language, as the
+        -- firmware has it ("19 / 280" in Arabic too)
         local pager_rect = self.pager_rect
         Draw.text(
             bb,
-            PageLines.label(self.ui, self.page) .. " / " .. self.page_total,
+            BD.ltr(PageLines.label(self.ui, self.page) .. " / " .. self.page_total),
             Theme.face("body_small"),
             Geom:new {
                 x = pager_rect.x,
