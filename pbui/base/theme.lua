@@ -78,6 +78,16 @@ local font_dirs = {
 -- (KOReader's system_fonts setting). Set when the firmware's font is there but KOReader
 -- can't load it for that; systemfonts.lua offers to turn it on.
 Theme.needs_system_fonts = false
+-- The system font as one of KOReader's regular and bold pairs (Font.bold_font_variant,
+-- there for other code to complete): a face of Roboto-Bold then counts as real bold, so
+-- letters it lacks (Arabic, say) come from their fallback font's bold, as with the stock
+-- reader's bold: true on its default font (FontStyles.qml's fontBodyBold). Before
+-- findFont loads any face, as KOReader marks a face bold when it first loads it.
+for _index, dir in ipairs(font_dirs) do
+    local regular, bold = dir .. "/Roboto-Regular.ttf", dir .. "/Roboto-Bold.ttf"
+    Font.bold_font_variant[regular] = bold
+    Font.regular_font_variant[bold] = regular
+end
 local function findFont(file, fallback)
     for _index, dir in ipairs(font_dirs) do
         local path = dir .. "/" .. file
