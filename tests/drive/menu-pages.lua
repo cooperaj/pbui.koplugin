@@ -1,5 +1,6 @@
 -- The menu's page numbers as the page counter's: the book's own page labels when they're on
 return function(d)
+    local BD = require("ui/bidi")
     local Event = require("ui/event")
     local UIManager = require("ui/uimanager")
     local Draw = require("pbui/base/draw")
@@ -52,7 +53,8 @@ return function(d)
     d.tap(632, 840)
     d.wait(1)
     d.check(
-        lastPainted() == label .. " / " .. total,
+        -- Kept left to right (BD.ltr), as the firmware has it in every language
+        lastPainted() == BD.ltr(label .. " / " .. total),
         "the menu's number as the counter's: " .. tostring(lastPainted())
     )
 
@@ -62,7 +64,7 @@ return function(d)
     local menu = UIManager._window_stack[#UIManager._window_stack].widget
     local drag_page = menu.drag_page
     d.check(
-        drag_page and lastPainted() == PageLines.label(ui, drag_page) .. " / " .. total,
+        drag_page and lastPainted() == BD.ltr(PageLines.label(ui, drag_page) .. " / " .. total),
         "dragged to page " .. tostring(drag_page) .. ": " .. tostring(lastPainted())
     )
     d.release(900, 1553)
