@@ -1,0 +1,895 @@
+# Spanish translations for pbui package.
+# Copyright (C) 2026 THE pbui'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the pbui package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: pbui\n"
+"Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
+"POT-Creation-Date: 2026-12-12 16:43+0000\n"
+"PO-Revision-Date: 2026-12-12 16:43+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: _meta.lua pbui/reader/menuitems.lua
+msgid "PocketBook UI"
+msgstr ""
+
+#: _meta.lua
+msgid "Makes the reader look and work like PocketBook's own reader."
+msgstr ""
+
+#: main.lua
+msgid "Not available yet."
+msgstr ""
+
+# firmware: @Sunday
+#: pbui/base/dates.lua
+msgid "Sunday"
+msgstr "Domingo"
+
+# firmware: @Monday
+#: pbui/base/dates.lua
+msgid "Monday"
+msgstr "Lunes"
+
+# firmware: @Tuesday
+#: pbui/base/dates.lua
+msgid "Tuesday"
+msgstr "Martes"
+
+# firmware: @Wednesday
+#: pbui/base/dates.lua
+msgid "Wednesday"
+msgstr "Miércoles"
+
+# firmware: @Thursday
+#: pbui/base/dates.lua
+msgid "Thursday"
+msgstr "Jueves"
+
+# firmware: @Friday
+#: pbui/base/dates.lua
+msgid "Friday"
+msgstr "Viernes"
+
+# firmware: @Saturday
+#: pbui/base/dates.lua
+msgid "Saturday"
+msgstr "Sábado"
+
+# firmware: @Sun
+#: pbui/base/dates.lua
+msgid "Sun"
+msgstr "Dom"
+
+# firmware: @Mon
+#: pbui/base/dates.lua
+msgid "Mon"
+msgstr "Lun"
+
+# firmware: @Tue
+#: pbui/base/dates.lua
+msgid "Tue"
+msgstr "Mar"
+
+# firmware: @Wed
+#: pbui/base/dates.lua
+msgid "Wed"
+msgstr "Mié"
+
+# firmware: @Thu
+#: pbui/base/dates.lua
+msgid "Thu"
+msgstr "Jue"
+
+# firmware: @Fri
+#: pbui/base/dates.lua
+msgid "Fri"
+msgstr "Vie"
+
+# firmware: @Sat
+#: pbui/base/dates.lua
+msgid "Sat"
+msgstr "Sáb"
+
+# firmware: @January
+#: pbui/base/dates.lua
+msgid "January"
+msgstr "Enero"
+
+# firmware: @February
+#: pbui/base/dates.lua
+msgid "February"
+msgstr "Febrero"
+
+# firmware: @March
+#: pbui/base/dates.lua
+msgid "March"
+msgstr "Marzo"
+
+# firmware: @April
+#: pbui/base/dates.lua
+msgid "April"
+msgstr "Abril"
+
+# firmware: @May
+#: pbui/base/dates.lua
+msgid "May"
+msgstr "Mayo"
+
+# firmware: @June
+#: pbui/base/dates.lua
+msgid "June"
+msgstr "Junio"
+
+# firmware: @July
+#: pbui/base/dates.lua
+msgid "July"
+msgstr "Julio"
+
+# firmware: @August
+#: pbui/base/dates.lua
+msgid "August"
+msgstr "Agosto"
+
+# firmware: @September
+#: pbui/base/dates.lua
+msgid "September"
+msgstr "Septiembre"
+
+# firmware: @October
+#: pbui/base/dates.lua
+msgid "October"
+msgstr "Octubre"
+
+# firmware: @November
+#: pbui/base/dates.lua
+msgid "November"
+msgstr "Noviembre"
+
+# firmware: @December
+#: pbui/base/dates.lua
+msgid "December"
+msgstr "Diciembre"
+
+#: pbui/contents/bookinfotab.lua
+msgid "file"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "Title"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "Author"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "Series"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "File name"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "Added"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "Size"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "Format"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "Annotation"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "Choose action"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "Add to Collection"
+msgstr ""
+
+#: pbui/contents/contents.lua
+msgid "Contents"
+msgstr ""
+
+#: pbui/contents/contents.lua
+msgid "Bookmarks"
+msgstr ""
+
+#: pbui/contents/contents.lua
+msgid "Notes"
+msgstr ""
+
+#: pbui/contents/contents.lua
+msgid "Book info"
+msgstr ""
+
+#: pbui/contents/contents.lua
+msgid "This book doesn't have chapters"
+msgstr ""
+
+#: pbui/contents/contents.lua pbui/contents/notestab.lua
+msgid "Expand all"
+msgstr ""
+
+#: pbui/contents/contents.lua pbui/contents/notestab.lua
+msgid "Collapse all"
+msgstr ""
+
+#: pbui/contents/contents.lua
+msgid "Bookmark"
+msgstr ""
+
+#: pbui/contents/contents.lua
+msgid "There are no bookmarks yet."
+msgstr ""
+
+#: pbui/contents/contents.lua
+msgid "Open"
+msgstr ""
+
+#: pbui/contents/contents.lua
+msgid "Rename"
+msgstr ""
+
+#: pbui/contents/contents.lua pbui/notes/commentdialog.lua
+msgid "Delete"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "By page: 1-99"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "By page: 99-1"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Newest first"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Oldest first"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "By chapter"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Without a chapter"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "There are no notes yet."
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "All Notes"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Highlights"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "There are no highlights in this book yet."
+msgstr ""
+
+#: pbui/contents/notestab.lua pbui/notes/commentdialog.lua
+msgid "Comments"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "There are no comments in this book yet."
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Screenshots"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "There are no screenshots in this book yet."
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Dictionary notes"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "There are no dictionary notes in this book yet."
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Blue"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Purple"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Yellow"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Green"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "All"
+msgstr ""
+
+#: pbui/contents/notestab.lua
+msgid "Filter by"
+msgstr ""
+
+#: pbui/contents/notestab.lua pbui/notes/noteicons.lua
+msgid "Delete note"
+msgstr ""
+
+#: pbui/device/bootlogo.lua
+msgid "Set your device's "
+msgstr ""
+
+#: pbui/device/bootlogo.lua
+msgid "Boot Logo"
+msgstr ""
+
+#: pbui/device/bootlogo.lua
+msgid " to "
+msgstr ""
+
+#: pbui/device/bootlogo.lua
+msgid "Current Page"
+msgstr ""
+
+#: pbui/device/bootlogo.lua
+msgid ", so your page shows as your device starts?"
+msgstr ""
+
+#: pbui/device/firstpaint.lua
+msgid "Keep the page on screen as your device starts"
+msgstr ""
+
+#: pbui/device/firstpaint.lua
+msgid ""
+"Start reading as soon as you turn your device on, while KOReader starts in "
+"the background."
+msgstr ""
+
+#: pbui/device/systemfonts.lua
+msgid ""
+"PocketBook UI uses your PocketBook's own fonts, to look like its reader. "
+"KOReader needs its system fonts setting on to use them.\n"
+"\n"
+"Enable system fonts and restart KOReader?"
+msgstr ""
+
+#: pbui/device/systemfonts.lua
+msgid "Enable and restart"
+msgstr ""
+
+#: pbui/device/systempanel.lua
+msgid "Use the plugin's own panel"
+msgstr ""
+
+#: pbui/device/systempanel.lua
+msgid ""
+"For testing: the status bar's handles open the plugin's copy of the panel "
+"instead of the PocketBook's own. Its changes don't persist the way the "
+"PocketBook's do."
+msgstr ""
+
+#: pbui/device/wakesync.lua
+msgid "Sync when the device wakes or a book opens"
+msgstr ""
+
+#: pbui/device/wakesync.lua
+msgid ""
+"Briefly connects to Wi-Fi when the device wakes or a book opens, so your "
+"sync plugins can sync."
+msgstr ""
+
+#: pbui/device/wifi.lua
+msgid "Connecting to Wi-Fi…"
+msgstr ""
+
+#: pbui/device/wifi.lua
+msgid "Connect without the network dialog"
+msgstr ""
+
+#: pbui/device/wifi.lua
+msgid ""
+"Turns Wi-Fi on and off in the background. Known networks connect without the "
+"network dialog or a wait."
+msgstr ""
+
+#: pbui/dict/defselect.lua
+msgid "Select definitions to save to your notes"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Word only"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Word and definition"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Word and context"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Word, definition and context"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Translation for %1 has been saved to your Notes"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Are you sure you want to delete the note?"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Wikipedia"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Translate"
+msgstr ""
+
+# firmware: @Search
+#: pbui/dict/dictionary.lua pbui/reader/panel.lua pbui/reader/search.lua
+#: pbui/reader/settingsscreen.lua
+msgid "Search"
+msgstr "Buscar"
+
+#: pbui/dict/dictionary.lua
+msgctxt "Text"
+msgid "Copy"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Selection copied to clipboard."
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Font size of the definition"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "Save as a note"
+msgstr ""
+
+#: pbui/dict/dictionary.lua
+msgid "More"
+msgstr ""
+
+#: pbui/dict/dictnotice.lua
+msgid ""
+"Dictionary mode is on.\n"
+"Tap a word to look it up."
+msgstr ""
+
+#: pbui/dict/dictnotice.lua
+msgid "Got it. Do not show this message again"
+msgstr ""
+
+#: pbui/dict/dictnotice.lua
+msgid "Dictionary mode"
+msgstr ""
+
+#: pbui/dict/dictpanel.lua
+msgid "No results found"
+msgstr ""
+
+#: pbui/dict/gcide.lua
+msgid "Noun"
+msgstr ""
+
+#: pbui/dict/gcide.lua
+msgid "Verb"
+msgstr ""
+
+#: pbui/dict/gcide.lua
+msgid "Adjective"
+msgstr ""
+
+#: pbui/dict/gcide.lua
+msgid "Adverb"
+msgstr ""
+
+#: pbui/dict/gcide.lua
+msgid "Preposition"
+msgstr ""
+
+#: pbui/dict/gcide.lua
+msgid "Conjunction"
+msgstr ""
+
+#: pbui/dict/gcide.lua
+msgid "Interjection"
+msgstr ""
+
+#: pbui/dict/gcide.lua
+msgid "Pronoun"
+msgstr ""
+
+#: pbui/dict/gcide.lua
+msgid "Participle"
+msgstr ""
+
+#: pbui/dict/gcide.lua
+msgid "Proper noun"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
+msgid "Edit saved translation"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
+msgid "Edit context"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua
+msgid "Saved translation"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
+#: pbui/widgets/pbmessage.lua
+msgid "Cancel"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua pbui/notes/notemode.lua
+msgid "Edit"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua
+msgid "Save"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua
+msgid "Paste highlighted text"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua
+msgid "Paste"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua
+msgid "Copy all"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua
+msgid "All text copied to clipboard."
+msgstr ""
+
+#: pbui/notes/commentdialog.lua pbui/snap/snappreview.lua
+msgid "Delete all"
+msgstr ""
+
+#: pbui/notes/commentdialog.lua
+msgid "Undo last deletion"
+msgstr ""
+
+#: pbui/notes/notehelp.lua
+msgid "Mark text with the color marker."
+msgstr ""
+
+#: pbui/notes/notehelp.lua
+msgid "Mark text with the marker."
+msgstr ""
+
+#: pbui/notes/notehelp.lua pbui/notes/notekinds.lua
+msgid "Add comment"
+msgstr ""
+
+#: pbui/notes/notehelp.lua
+msgid ""
+"Save the part of the page as an image simply drawing a line from the first "
+"to the last point."
+msgstr ""
+
+#: pbui/notes/notehelp.lua
+msgid "Eraser removes a marker completely; the text of the book will remain."
+msgstr ""
+
+#: pbui/notes/notehelp.lua
+msgid "All notes are saved in synopsis of the book."
+msgstr ""
+
+#: pbui/notes/notehelp.lua
+msgid "Creating notes"
+msgstr ""
+
+#: pbui/notes/notehelp.lua
+msgid "Do not show"
+msgstr ""
+
+#: pbui/notes/notekinds.lua
+msgid "Edit comment"
+msgstr ""
+
+#: pbui/notes/notekinds.lua pbui/snap/snappreview.lua
+msgid "Delete comment"
+msgstr ""
+
+#: pbui/notes/notekinds.lua pbui/notes/notemode.lua
+msgid "View comment"
+msgstr ""
+
+#: pbui/notes/notekinds.lua
+msgid "Edit borders"
+msgstr ""
+
+#: pbui/notes/notekinds.lua
+msgid "View screenshot"
+msgstr ""
+
+#: pbui/notes/notekinds.lua
+msgid "Rename screenshot"
+msgstr ""
+
+#: pbui/notes/notekinds.lua pbui/snap/snappreview.lua
+msgid "Delete screenshot"
+msgstr ""
+
+#: pbui/notes/notekinds.lua
+msgid "Delete context"
+msgstr ""
+
+#: pbui/notes/notekinds.lua
+msgid "Are you sure you want to delete context?"
+msgstr ""
+
+#: pbui/notes/notekinds.lua pbui/widgets/pbmessage.lua
+msgid "OK"
+msgstr ""
+
+#: pbui/notes/notekinds.lua
+msgid "Delete note, are you sure?"
+msgstr ""
+
+#: pbui/notes/notemodeerase.lua
+msgid "This note contains the comment \"%1\""
+msgstr ""
+
+#: pbui/notes/notemodeerase.lua
+msgid "Delete comment?"
+msgstr ""
+
+#: pbui/notes/notemodeerase.lua
+msgid "Delete comments: %1?"
+msgstr ""
+
+#: pbui/notes/notemode.lua
+msgid "Comment"
+msgstr ""
+
+#: pbui/notes/notemode.lua
+msgid "Clean"
+msgstr ""
+
+#: pbui/notes/notemodesnap.lua
+msgid "Snapshot of the selected area is saved."
+msgstr ""
+
+#: pbui/notes/selection.lua
+msgctxt "Highlight"
+msgid "Style"
+msgstr ""
+
+#: pbui/notes/selection.lua
+msgid "Details"
+msgstr ""
+
+#: pbui/reader/menuitems.lua
+msgid "Streamline interactions"
+msgstr ""
+
+#: pbui/reader/menuitems.lua
+msgid ""
+"Reduces the prompts and information messages that follow your actions. Keeps "
+"the ones that protect your data."
+msgstr ""
+
+# firmware: @Settings
+#: pbui/reader/menu.lua pbui/reader/settingsscreen.lua
+msgid "Settings"
+msgstr "Ajustes"
+
+# firmware: @Rotate
+#: pbui/reader/menu.lua pbui/sheet/rotatetab.lua
+msgid "Rotate"
+msgstr "Girar"
+
+# firmware: @Note
+#: pbui/reader/menu.lua
+msgid "Note"
+msgstr "Nota"
+
+# firmware: @Dictionary
+#: pbui/reader/menu.lua
+msgid "Dictionary"
+msgstr "Diccionario"
+
+# firmware: @Show_panel_network
+#: pbui/reader/panel.lua
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+# firmware: @NightMode
+#: pbui/reader/panel.lua
+msgid "DARKmode"
+msgstr "Modo oscuro"
+
+# firmware: @G-Sensor
+#: pbui/reader/panel.lua
+msgid "G-Sensor"
+msgstr "G-Sensor"
+
+# firmware: @Sync
+#: pbui/reader/panel.lua
+msgid "Sync"
+msgstr "Sincronizar"
+
+# firmware: @PS_Brightness
+#: pbui/reader/panel.lua
+msgid "Brightness"
+msgstr "Brillo"
+
+#: pbui/reader/panel.lua
+msgid "SMARTlight"
+msgstr ""
+
+# firmware: @PS_Auto
+#: pbui/reader/panel.lua pbui/sheet/rotatetab.lua
+msgid "Auto"
+msgstr "Auto."
+
+#. @translators The system panel's date: strftime codes, %A the day's name, %B the
+#. month's, %e the day of the month, %H:%M the time
+#: pbui/reader/panel.lua
+msgid "%A %B %e, %H:%M"
+msgstr ""
+
+# firmware: @FrontLight
+#: pbui/reader/panel.lua
+msgid "Frontlight"
+msgstr "Luz frontal"
+
+#: pbui/reader/search.lua
+msgid "No results on preceding pages"
+msgstr ""
+
+#: pbui/reader/search.lua
+msgid "No results on following pages"
+msgstr ""
+
+#: pbui/reader/search.lua
+msgid "Searching…"
+msgstr ""
+
+#: pbui/reader/search.lua
+msgid "No results in the document"
+msgstr ""
+
+#: pbui/reader/settingsscreen.lua
+msgid "Navigation"
+msgstr ""
+
+#: pbui/reader/settingsscreen.lua
+msgid "Document"
+msgstr ""
+
+#: pbui/reader/settingsscreen.lua
+msgid "Tools"
+msgstr ""
+
+#: pbui/reader/settingsscreen.lua
+msgid "File browser"
+msgstr ""
+
+#: pbui/reader/settingsscreen.lua
+msgid "KOReader"
+msgstr ""
+
+#. @translators The status bar's clock: strftime codes, %a the short day name, %H:%M
+#. the time
+#: pbui/reader/statusbar.lua
+msgid "%a %H:%M"
+msgstr ""
+
+#: pbui/sheet/displaytab.lua
+msgid "Pages"
+msgstr ""
+
+#: pbui/sheet/displaytab.lua
+msgid "Status Bar"
+msgstr ""
+
+#: pbui/sheet/displaytab.lua
+msgid "Pages left until the end of chapter"
+msgstr ""
+
+#: pbui/sheet/displaytab.lua
+msgid "Built-in page numbering"
+msgstr ""
+
+#: pbui/sheet/displaytab.lua
+msgid "KOReader status bar"
+msgstr ""
+
+#: pbui/sheet/displaytab.lua
+msgid "Display"
+msgstr ""
+
+#: pbui/sheet/fonttab.lua
+msgid "Regular"
+msgstr ""
+
+#: pbui/sheet/fonttab.lua
+msgid "Italic"
+msgstr ""
+
+#: pbui/sheet/fonttab.lua
+msgid "Bold"
+msgstr ""
+
+#: pbui/sheet/fonttab.lua
+msgid "Font"
+msgstr ""
+
+#: pbui/sheet/pagetab.lua
+msgid "Page"
+msgstr ""
+
+#: pbui/sheet/pagetab.lua
+msgid "Hyphenations"
+msgstr ""
+
+#: pbui/snap/snapnote.lua pbui/snap/snappreview.lua
+msgid "Screenshot"
+msgstr ""
+
+#: pbui/snap/snapnote.lua
+msgid "in %1"
+msgstr ""
+
+#: pbui/snap/snappreview.lua
+msgid "Edit screenshot"
+msgstr ""
+
+#: pbui/snap/snappreview.lua
+msgid "Do you want to delete the whole note, comment or screenshot?"
+msgstr ""
+
+#: pbui/widgets/pbmessage.lua
+msgid "No"
+msgstr ""
+
+#: pbui/widgets/pbmessage.lua
+msgid "Yes"
+msgstr ""
+
+#: pbui/widgets/textsizepanel.lua
+msgid "Font size"
+msgstr ""
