@@ -183,7 +183,7 @@ def seed(lang, args, by_english, stock_keys):
     if os.path.exists(po):
         done = {(m["ctxt"], m["id"]) for m in read_po(po) if any(m["strs"])}
 
-    seeded, ambiguous, unmatched, missing = [], [], 0, []
+    seeded, ambiguous, unmatched, missing = [], [], [], []
     for m in read_po(POT):
         key = (m["ctxt"], m["id"])
         if args.only and m["id"] not in args.only:
@@ -192,7 +192,7 @@ def seed(lang, args, by_english, stock_keys):
             continue
         keys = [args.key[m["id"]]] if m["id"] in args.key else by_english.get(m["id"], [])
         if not keys:
-            unmatched += 1
+            unmatched.append(m["id"])
             continue
         # The stock reader's keys first, so the comment names the one it uses
         keys = sorted((k for k in keys if k in fw), key=lambda k: k not in stock_keys)
@@ -214,12 +214,16 @@ def seed(lang, args, by_english, stock_keys):
     print(
         f"{lang}: {sum(not s[3] for s in seeded)} seeded, {sum(s[3] for s in seeded)} fuzzy, "
         f"{len(ambiguous)} ambiguous, {len(missing)} not in {os.path.basename(fw_path)}, "
-        f"{unmatched} with no firmware match"
+        f"{len(unmatched)} with no firmware match"
     )
     for m, source, text, fuzzy in seeded:
         print(f"    {m['id']!r} -> {text!r} ({source}{', fuzzy' if fuzzy else ''})")
     for msgid, keys in ambiguous:
         print(f"    ambiguous: {msgid!r} ({', '.join(keys)})")
+    for msgid in missing:
+        print(f"    not in {os.path.basename(fw_path)}: {msgid!r}")
+    for msgid in unmatched:
+        print(f"    no firmware match: {msgid!r}")
     if args.dry_run or not seeded:
         return
 

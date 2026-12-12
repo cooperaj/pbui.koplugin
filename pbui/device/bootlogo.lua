@@ -74,18 +74,31 @@ end
 
 --- "Keep the page on screen" turned on: with the Boot Logo not Current Page, asks to set it,
 --- keeping what it was to put back
+-- A sentence's parts, with the names given in bold where the translation puts %1, %2:
+-- one string to translate, whatever order a language puts them in
+local function boldParts(template, ...)
+    local names, parts, pos = { ... }, {}, 1
+    for from, n, to in template:gmatch("()%%(%d)()") do
+        if from > pos then table.insert(parts, { text = template:sub(pos, from - 1) }) end
+        table.insert(parts, { text = names[tonumber(n)] or "", bold = true })
+        pos = to
+    end
+    if pos <= #template then table.insert(parts, { text = template:sub(pos) }) end
+    return parts
+end
+
 function BootLogo.offer()
     local current = BootLogo.value()
     if not current or current == BootLogo.snapshot then return end
     PbMessage.question {
         -- The firmware's own names for the setting and its choice, bold as they're named
-        parts = {
-            { text = _("Set your device's ") },
-            { text = _("Boot Logo"), bold = true },
-            { text = _(" to ") },
-            { text = _("Current Page"), bold = true },
-            { text = _(", so your page shows as your device starts?") },
-        },
+        parts = boldParts(
+            -- @translators %1 is the firmware's Boot Logo setting and %2 its Current
+            -- Page choice, both shown in bold
+            _("Set your device's %1 to %2, so your page shows as your device starts?"),
+            _("Boot Logo"),
+            _("Current Page")
+        ),
         on_yes = function()
             G_reader_settings:saveSetting(BootLogo.was_setting, current)
             write(firmware(), BootLogo.snapshot)

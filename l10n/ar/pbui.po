@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 17:58+0000\n"
+"POT-Creation-Date: 2026-12-12 19:01+0000\n"
 "PO-Revision-Date: 2026-12-12 15:39+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -22,13 +22,15 @@ msgstr ""
 msgid "PocketBook UI"
 msgstr ""
 
+# pbui: own translation
 #: _meta.lua
 msgid "Makes the reader look and work like PocketBook's own reader."
-msgstr ""
+msgstr "يجعل القارئ يبدو ويعمل مثل قارئ PocketBook الأصلي."
 
+# pbui: own translation
 #: main.lua
 msgid "Not available yet."
-msgstr ""
+msgstr "غير متاح بعد."
 
 # firmware: @Sunday
 #: pbui/base/dates.lua
@@ -321,9 +323,10 @@ msgstr "الأقدم أولًا"
 msgid "By chapter"
 msgstr "حسب الفصل"
 
+# pbui: own translation
 #: pbui/contents/notestab.lua
 msgid "Without a chapter"
-msgstr ""
+msgstr "بدون فصل"
 
 # firmware: @ThereAreNoNotesYet
 #: pbui/contents/notestab.lua
@@ -410,36 +413,36 @@ msgstr "ترشيح حسب"
 msgid "Delete note"
 msgstr "حذف مذكرة"
 
+# pbui: own translation
+#. @translators %1 is the firmware's Boot Logo setting and %2 its Current
+#. Page choice, both shown in bold
 #: pbui/device/bootlogo.lua
-msgid "Set your device's "
-msgstr ""
+msgid "Set your device's %1 to %2, so your page shows as your device starts?"
+msgstr "هل تريد ضبط %1 في جهازك على %2، لتظهر صفحتك عند تشغيل الجهاز؟"
 
+# firmware: @Boot_logo_V2
 #: pbui/device/bootlogo.lua
 msgid "Boot Logo"
-msgstr ""
+msgstr "شعار بدء التشغيل"
 
-#: pbui/device/bootlogo.lua
-msgid " to "
-msgstr ""
-
+# firmware: @CurrentPage
 #: pbui/device/bootlogo.lua
 msgid "Current Page"
-msgstr ""
+msgstr "الصفحة الحالية"
 
-#: pbui/device/bootlogo.lua
-msgid ", so your page shows as your device starts?"
-msgstr ""
-
+# pbui: own translation
 #: pbui/device/firstpaint.lua
 msgid "Keep the page on screen as your device starts"
-msgstr ""
+msgstr "إبقاء الصفحة على الشاشة عند تشغيل الجهاز"
 
+# pbui: own translation
 #: pbui/device/firstpaint.lua
 msgid ""
 "Start reading as soon as you turn your device on, while KOReader starts in "
 "the background."
-msgstr ""
+msgstr "ابدأ القراءة بمجرد تشغيل جهازك، بينما يبدأ KOReader في الخلفية."
 
+# pbui: own translation
 #: pbui/device/systemfonts.lua
 msgid ""
 "PocketBook UI uses your PocketBook's own fonts, to look like its reader. "
@@ -447,81 +450,106 @@ msgid ""
 "\n"
 "Enable system fonts and restart KOReader?"
 msgstr ""
+"يستخدم PocketBook UI خطوط جهاز PocketBook الخاصة ليبدو مثل قارئه. يحتاج "
+"KOReader إلى تفعيل إعداد خطوط نظام الجهاز لاستخدامها.\n"
+"\n"
+"هل تريد تفعيل خطوط نظام الجهاز وإعادة تشغيل KOReader؟"
 
+# pbui: own translation
 #: pbui/device/systemfonts.lua
 msgid "Enable and restart"
-msgstr ""
+msgstr "تفعيل وإعادة التشغيل"
 
+# pbui: own translation
 #: pbui/device/systempanel.lua
 msgid "Use the plugin's own panel"
-msgstr ""
+msgstr "استخدام لوحة الإضافة الخاصة"
 
+# pbui: own translation
 #: pbui/device/systempanel.lua
 msgid ""
 "For testing: the status bar's handles open the plugin's copy of the panel "
 "instead of the PocketBook's own. Its changes don't persist the way the "
 "PocketBook's do."
 msgstr ""
+"للاختبار: تفتح مقابض شريط المعلومات نسخة الإضافة من اللوحة بدلًا من لوحة "
+"PocketBook. لا تُحفظ تغييراتها كما تُحفظ تغييرات PocketBook."
 
+# pbui: own translation
 #: pbui/device/wakesync.lua
 msgid "Sync when the device wakes or a book opens"
-msgstr ""
+msgstr "المزامنة عند تنشيط الجهاز أو فتح كتاب"
 
+# pbui: own translation
 #: pbui/device/wakesync.lua
 msgid ""
 "Briefly connects to Wi-Fi when the device wakes or a book opens, so your "
 "sync plugins can sync."
 msgstr ""
+"يتصل بشبكة Wi-Fi لفترة وجيزة عند تنشيط الجهاز أو فتح كتاب، لتتمكن إضافات "
+"المزامنة من المزامنة."
 
 #: pbui/device/wifi.lua
 msgid "Connecting to Wi-Fi…"
 msgstr ""
 
+# pbui: own translation
 #: pbui/device/wifi.lua
 msgid "Connect without the network dialog"
-msgstr ""
+msgstr "الاتصال بدون مربع حوار الشبكة"
 
+# pbui: own translation
 #: pbui/device/wifi.lua
 msgid ""
 "Turns Wi-Fi on and off in the background. Known networks connect without the "
 "network dialog or a wait."
 msgstr ""
+"يشغّل Wi-Fi ويوقفه في الخلفية. تتصل الشبكات المعروفة دون مربع حوار الشبكة أو "
+"انتظار."
 
+# pbui: own translation
 #: pbui/dict/defselect.lua
 msgid "Select definitions to save to your notes"
-msgstr ""
+msgstr "حدد التعريفات لحفظها في ملاحظاتك"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word only"
-msgstr ""
+msgstr "الكلمة فقط"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word and definition"
-msgstr ""
+msgstr "الكلمة والتعريف"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word and context"
-msgstr ""
+msgstr "الكلمة والسياق"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word, definition and context"
-msgstr ""
+msgstr "الكلمة والتعريف والسياق"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Translation for %1 has been saved to your Notes"
-msgstr ""
+msgstr "تم حفظ ترجمة %1 في ملاحظاتك"
 
+# firmware: @AreYouSureYouWantToDeleteTheNote
 #: pbui/dict/dictionary.lua
 msgid "Are you sure you want to delete the note?"
-msgstr ""
+msgstr "هل أنت واثق من رغبتك في حذف الملاحظة؟"
 
 #: pbui/dict/dictionary.lua
 msgid "Wikipedia"
 msgstr ""
 
+# firmware: @Translate
 #: pbui/dict/dictionary.lua
 msgid "Translate"
-msgstr ""
+msgstr "ترجمة"
 
 # firmware: @Search
 #: pbui/dict/dictionary.lua pbui/reader/panel.lua pbui/reader/search.lua
@@ -529,26 +557,30 @@ msgstr ""
 msgid "Search"
 msgstr "البحث"
 
+# firmware: @CopyFolder
 #: pbui/dict/dictionary.lua
 msgctxt "Text"
 msgid "Copy"
-msgstr ""
+msgstr "نسخ"
 
 #: pbui/dict/dictionary.lua
 msgid "Selection copied to clipboard."
 msgstr ""
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Font size of the definition"
-msgstr ""
+msgstr "حجم خط التعريف"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Save as a note"
-msgstr ""
+msgstr "حفظ كملاحظة"
 
+# firmware: @BSMore
 #: pbui/dict/dictionary.lua
 msgid "More"
-msgstr ""
+msgstr "المزيد"
 
 #: pbui/dict/dictnotice.lua
 msgid ""
@@ -556,90 +588,111 @@ msgid ""
 "Tap a word to look it up."
 msgstr ""
 
+# firmware: @DictionaryModeGotIt
 #: pbui/dict/dictnotice.lua
 msgid "Got it. Do not show this message again"
-msgstr ""
+msgstr "عدم إظهار هذه الرسالة مرة أخرى"
 
+# firmware: @DictionaryMode
 #: pbui/dict/dictnotice.lua
 msgid "Dictionary mode"
-msgstr ""
+msgstr "وضع القاموس"
 
+# firmware: @Translation_not_found, but its word order is broken
 #: pbui/dict/dictpanel.lua
 msgid "No results found"
-msgstr ""
+msgstr "لم يتم العثور على ترجمة"
 
+# firmware: @Noun
 #: pbui/dict/gcide.lua
 msgid "Noun"
-msgstr ""
+msgstr "اسم"
 
+# firmware: @Verb
 #: pbui/dict/gcide.lua
 msgid "Verb"
-msgstr ""
+msgstr "فعل"
 
+# firmware: @Adjective
 #: pbui/dict/gcide.lua
 msgid "Adjective"
-msgstr ""
+msgstr "صفة"
 
+# firmware: @Adverb
 #: pbui/dict/gcide.lua
 msgid "Adverb"
-msgstr ""
+msgstr "ظرف"
 
+# firmware: @Preposition
 #: pbui/dict/gcide.lua
 msgid "Preposition"
-msgstr ""
+msgstr "حرف جر"
 
+# firmware: @Conjunction
 #: pbui/dict/gcide.lua
 msgid "Conjunction"
-msgstr ""
+msgstr "حرف عطف"
 
+# firmware: @Interjection
 #: pbui/dict/gcide.lua
 msgid "Interjection"
-msgstr ""
+msgstr "تعجب"
 
+# firmware: @Pronoun
 #: pbui/dict/gcide.lua
 msgid "Pronoun"
-msgstr ""
+msgstr "ضمير"
 
+# pbui: own translation
 #: pbui/dict/gcide.lua
 msgid "Participle"
-msgstr ""
+msgstr "اسم فاعل أو مفعول"
 
+# firmware: @ProperNoun
 #: pbui/dict/gcide.lua
 msgid "Proper noun"
-msgstr ""
+msgstr "اسم علم"
 
+# firmware: @EditSavedTranslation
 #: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
 msgid "Edit saved translation"
-msgstr ""
+msgstr "تحرير الترجمة المحفوظة"
 
+# firmware: @EditContext
 #: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
 msgid "Edit context"
-msgstr ""
+msgstr "تحرير السياق"
 
+# firmware: @SavedTranslation
 #: pbui/notes/commentdialog.lua
 msgid "Saved translation"
-msgstr ""
+msgstr "الترجمة المحفوظة"
 
+# firmware: @Cancel
 #: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
 #: pbui/widgets/pbmessage.lua
 msgid "Cancel"
-msgstr ""
+msgstr "إلغاء"
 
+# firmware: @Edit
 #: pbui/notes/commentdialog.lua pbui/notes/notemode.lua
 msgid "Edit"
-msgstr ""
+msgstr "تحرير"
 
+# firmware: @Save
 #: pbui/notes/commentdialog.lua
 msgid "Save"
-msgstr ""
+msgstr "حفظ"
 
+# pbui: own translation
 #: pbui/notes/commentdialog.lua
 msgid "Paste highlighted text"
-msgstr ""
+msgstr "لصق النص المميز"
 
+# firmware: @Paste
 #: pbui/notes/commentdialog.lua
 msgid "Paste"
-msgstr ""
+msgstr "لصق"
 
 #: pbui/notes/commentdialog.lua
 msgid "Copy all"
@@ -649,134 +702,168 @@ msgstr ""
 msgid "All text copied to clipboard."
 msgstr ""
 
+# pbui: own translation (KOReader's Arabic lacks it)
 #: pbui/notes/commentdialog.lua pbui/snap/snappreview.lua
 msgid "Delete all"
-msgstr ""
+msgstr "حذف الكل"
 
+# pbui: own translation (KOReader's Arabic lacks it)
 #: pbui/notes/commentdialog.lua
 msgid "Undo last deletion"
-msgstr ""
+msgstr "التراجع عن آخر حذف"
 
+# firmware: @MarkTextWithTheColorMarker
 #: pbui/notes/notehelp.lua
 msgid "Mark text with the color marker."
-msgstr ""
+msgstr "حدد النص باستخدام أداة التحديد الملونة."
 
+# firmware: @Help_Marker
 #: pbui/notes/notehelp.lua
 msgid "Mark text with the marker."
-msgstr ""
+msgstr "تحديد النص بأداة التحديد."
 
+# firmware: @AddComment
 #: pbui/notes/notehelp.lua pbui/notes/notekinds.lua
 msgid "Add comment"
-msgstr ""
+msgstr "إضافة تعليق"
 
+# firmware: @Help_Snapshot
 #: pbui/notes/notehelp.lua
 msgid ""
 "Save the part of the page as an image simply drawing a line from the first "
 "to the last point."
 msgstr ""
+"حفظ جزء من الصفحة كصورة يعمل على رسم خط من نقطة البداية إلى نقطة النهاية."
 
+# pbui: own translation
 #: pbui/notes/notehelp.lua
 msgid "Eraser removes a marker completely; the text of the book will remain."
-msgstr ""
+msgstr "تزيل الممحاة التحديد بالكامل؛ ويبقى نص الكتاب كما هو."
 
+# firmware: @Help_Content
 #: pbui/notes/notehelp.lua
 msgid "All notes are saved in synopsis of the book."
-msgstr ""
+msgstr "يتم حفظ جميع الملاحظات في ملخص للكتاب."
 
+# firmware: @Help_CreateNote
 #: pbui/notes/notehelp.lua
 msgid "Creating notes"
-msgstr ""
+msgstr "كيفية إنشاء ملاحظات"
 
+# firmware: @Help_DoNotShow
 #: pbui/notes/notehelp.lua
 msgid "Do not show"
-msgstr ""
+msgstr "إخفاء"
 
+# firmware: @EditComment
 #: pbui/notes/notekinds.lua
 msgid "Edit comment"
-msgstr ""
+msgstr "تعديل التعليق"
 
+# firmware: @DeleteComment
 #: pbui/notes/notekinds.lua pbui/snap/snappreview.lua
 msgid "Delete comment"
-msgstr ""
+msgstr "حذف التعليق"
 
+# firmware: @ViewComment
 #: pbui/notes/notekinds.lua pbui/notes/notemode.lua
 msgid "View comment"
-msgstr ""
+msgstr "عرض التعليق"
 
+# firmware: @EditNoteBorders
 #: pbui/notes/notekinds.lua
 msgid "Edit borders"
-msgstr ""
+msgstr "تعديل الحدود"
 
+# firmware: @ViewSnapshot
 #: pbui/notes/notekinds.lua
 msgid "View screenshot"
-msgstr ""
+msgstr "عرض لقطة الشاشة"
 
+# firmware: @RenameSnapshot
 #: pbui/notes/notekinds.lua
 msgid "Rename screenshot"
-msgstr ""
+msgstr "إعادة تسمية لقطة الشاشة"
 
+# firmware: @DeleteSnapshot
 #: pbui/notes/notekinds.lua pbui/snap/snappreview.lua
 msgid "Delete screenshot"
-msgstr ""
+msgstr "حذف لقطة شاشة"
 
+# firmware: @DeleteContext
 #: pbui/notes/notekinds.lua
 msgid "Delete context"
-msgstr ""
+msgstr "حذف السياق"
 
+# firmware: @AreYouSureYouWantToDeleteContext
 #: pbui/notes/notekinds.lua
 msgid "Are you sure you want to delete context?"
-msgstr ""
+msgstr "هل أنت واثق من رغبتك في حذف السياق؟"
 
+# firmware: @OK
 #: pbui/notes/notekinds.lua pbui/widgets/pbmessage.lua
 msgid "OK"
-msgstr ""
+msgstr "موافق"
 
+# firmware: @Del_note_q
 #: pbui/notes/notekinds.lua
 msgid "Delete note, are you sure?"
-msgstr ""
+msgstr "حذف الملاحظة، هل تريد بالتأكيد؟"
 
+# pbui: own translation
 #: pbui/notes/notemodeerase.lua
 msgid "This note contains the comment \"%1\""
-msgstr ""
+msgstr "تحتوي هذه الملاحظة على التعليق \"%1\""
 
+# firmware: @DeleteItem
 #: pbui/notes/notemodeerase.lua
 msgid "Delete comment?"
-msgstr ""
+msgstr "هل تريد حذف التعليق؟"
 
+# pbui: own translation
 #: pbui/notes/notemodeerase.lua
 msgid "Delete comments: %1?"
-msgstr ""
+msgstr "حذف التعليقات: %1؟"
 
+# firmware: @Comment
 #: pbui/notes/notemode.lua
 msgid "Comment"
-msgstr ""
+msgstr "كتابة تعليق"
 
+# firmware: @Clean
 #: pbui/notes/notemode.lua
 msgid "Clean"
-msgstr ""
+msgstr "مسح"
 
+# firmware: @MakeSnapshot
 #: pbui/notes/notemodesnap.lua
 msgid "Snapshot of the selected area is saved."
-msgstr ""
+msgstr "تم حفظ المساحة المحددة كصورة."
 
+# firmware: @Style
 #: pbui/notes/selection.lua
 msgctxt "Highlight"
 msgid "Style"
-msgstr ""
+msgstr "الأسلوب"
 
+# firmware: @Details
 #: pbui/notes/selection.lua
 msgid "Details"
-msgstr ""
+msgstr "التفاصيل"
 
+# pbui: own translation
 #: pbui/reader/menuitems.lua
 msgid "Streamline interactions"
-msgstr ""
+msgstr "تبسيط التفاعلات"
 
+# pbui: own translation
 #: pbui/reader/menuitems.lua
 msgid ""
 "Reduces the prompts and information messages that follow your actions. Keeps "
 "the ones that protect your data."
 msgstr ""
+"يقلل من المطالبات ورسائل المعلومات التي تلي إجراءاتك، ويُبقي على تلك التي "
+"تحمي بياناتك."
 
 # firmware: @Settings
 #: pbui/reader/menu.lua pbui/reader/settingsscreen.lua
@@ -853,25 +940,29 @@ msgstr ""
 msgid "No results on following pages"
 msgstr ""
 
+# pbui: own translation
 #: pbui/reader/search.lua
 msgid "Searching…"
-msgstr ""
+msgstr "جارٍ البحث…"
 
+# pbui: own translation (KOReader's Arabic lacks it)
 #: pbui/reader/search.lua
 msgid "No results in the document"
-msgstr ""
+msgstr "لا توجد نتائج في المستند"
 
+# firmware: @AccessibilityBreadcrumbsElement
 #: pbui/reader/settingsscreen.lua
 msgid "Navigation"
-msgstr ""
+msgstr "التنقل"
 
 #: pbui/reader/settingsscreen.lua
 msgid "Document"
 msgstr ""
 
+# pbui: own translation
 #: pbui/reader/settingsscreen.lua
 msgid "Tools"
-msgstr ""
+msgstr "الأدوات"
 
 #: pbui/reader/settingsscreen.lua
 msgid "File browser"
@@ -887,78 +978,96 @@ msgstr ""
 msgid "%a %H:%M"
 msgstr ""
 
+# firmware: @DisplayPages
 #: pbui/sheet/displaytab.lua
 msgid "Pages"
-msgstr ""
+msgstr "صفحات"
 
+# firmware: @DisplayStatus
 #: pbui/sheet/displaytab.lua
 msgid "Status Bar"
-msgstr ""
+msgstr "شريط المعلومات"
 
+# firmware: @PagesLeftUntilTheEndOfAChapter
 #: pbui/sheet/displaytab.lua
 msgid "Pages left until the end of chapter"
-msgstr ""
+msgstr "الصفحات المتبقية حتى نهاية الفصل"
 
+# firmware: @PaginationMethod, but stored as reversed presentation forms
 #: pbui/sheet/displaytab.lua
 msgid "Built-in page numbering"
-msgstr ""
+msgstr "ترقيم صفحات مبني داخليًا"
 
+# pbui: own translation
 #: pbui/sheet/displaytab.lua
 msgid "KOReader status bar"
-msgstr ""
+msgstr "شريط معلومات KOReader"
 
+# firmware: @Display
 #: pbui/sheet/displaytab.lua
 msgid "Display"
-msgstr ""
+msgstr "عرض"
 
+# firmware: @Normal
 #: pbui/sheet/fonttab.lua
 msgid "Regular"
-msgstr ""
+msgstr "عادي"
 
+# firmware: @Italic
 #: pbui/sheet/fonttab.lua
 msgid "Italic"
-msgstr ""
+msgstr "مائل"
 
+# firmware: @Bold
 #: pbui/sheet/fonttab.lua
 msgid "Bold"
-msgstr ""
+msgstr "سميك"
 
+# firmware: @Font
 #: pbui/sheet/fonttab.lua
 msgid "Font"
-msgstr ""
+msgstr "الخط"
 
+# firmware: @Page
 #: pbui/sheet/pagetab.lua
 msgid "Page"
-msgstr ""
+msgstr "الصفحة"
 
+# firmware: @Hyphenation
 #: pbui/sheet/pagetab.lua
 msgid "Hyphenations"
-msgstr ""
+msgstr "الفواصل"
 
+# firmware: @Screenshot
 #: pbui/snap/snapnote.lua pbui/snap/snappreview.lua
 msgid "Screenshot"
-msgstr ""
+msgstr "لقطة الشاشة"
 
 #: pbui/snap/snapnote.lua
 msgid "in %1"
 msgstr ""
 
+# firmware: @EditSnapshot
 #: pbui/snap/snappreview.lua
 msgid "Edit screenshot"
-msgstr ""
+msgstr "تحرير لقطة الشاشة"
 
+# firmware: @Notes_Delete_complex_notes
 #: pbui/snap/snappreview.lua
 msgid "Do you want to delete the whole note, comment or screenshot?"
-msgstr ""
+msgstr "هل تريد حذف الملاحظة أو التعليق أو لقطة الشاشة بأكملها؟"
 
+# firmware: @No
 #: pbui/widgets/pbmessage.lua
 msgid "No"
-msgstr ""
+msgstr "لا"
 
+# firmware: @Yes
 #: pbui/widgets/pbmessage.lua
 msgid "Yes"
-msgstr ""
+msgstr "نعم"
 
+# firmware: @FontSize
 #: pbui/widgets/textsizepanel.lua
 msgid "Font size"
-msgstr ""
+msgstr "حجم الخط"

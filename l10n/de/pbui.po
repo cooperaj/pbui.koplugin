@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 17:58+0000\n"
+"POT-Creation-Date: 2026-12-12 19:01+0000\n"
 "PO-Revision-Date: 2026-12-12 15:39+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -21,13 +21,17 @@ msgstr ""
 msgid "PocketBook UI"
 msgstr ""
 
+# pbui: own translation
 #: _meta.lua
 msgid "Makes the reader look and work like PocketBook's own reader."
 msgstr ""
+"Lässt den Reader wie den eigenen Reader von PocketBook aussehen und "
+"funktionieren."
 
+# pbui: own translation
 #: main.lua
 msgid "Not available yet."
-msgstr ""
+msgstr "Noch nicht verfügbar."
 
 # firmware: @Sunday
 #: pbui/base/dates.lua
@@ -320,9 +324,10 @@ msgstr "Älteste zuerst"
 msgid "By chapter"
 msgstr "Nach Kapiteln"
 
+# pbui: own translation
 #: pbui/contents/notestab.lua
 msgid "Without a chapter"
-msgstr ""
+msgstr "Ohne Kapitel"
 
 # firmware: @ThereAreNoNotesYet
 #: pbui/contents/notestab.lua
@@ -409,36 +414,40 @@ msgstr "Filtern nach"
 msgid "Delete note"
 msgstr "Notiz löschen"
 
+# pbui: own translation
+#. @translators %1 is the firmware's Boot Logo setting and %2 its Current
+#. Page choice, both shown in bold
 #: pbui/device/bootlogo.lua
-msgid "Set your device's "
+msgid "Set your device's %1 to %2, so your page shows as your device starts?"
 msgstr ""
+"%1 deines Geräts auf %2 stellen, damit deine Seite beim Einschalten "
+"angezeigt wird?"
 
+# firmware: @Boot_logo_V2
 #: pbui/device/bootlogo.lua
 msgid "Boot Logo"
-msgstr ""
+msgstr "Bootlogo"
 
-#: pbui/device/bootlogo.lua
-msgid " to "
-msgstr ""
-
+# firmware: @CurrentPage
 #: pbui/device/bootlogo.lua
 msgid "Current Page"
-msgstr ""
+msgstr "Aktuelle Seite"
 
-#: pbui/device/bootlogo.lua
-msgid ", so your page shows as your device starts?"
-msgstr ""
-
+# pbui: own translation, shortened to fit the settings list's one-line titles
 #: pbui/device/firstpaint.lua
 msgid "Keep the page on screen as your device starts"
-msgstr ""
+msgstr "Seite beim Gerätestart auf dem Bildschirm lassen"
 
+# pbui: own translation
 #: pbui/device/firstpaint.lua
 msgid ""
 "Start reading as soon as you turn your device on, while KOReader starts in "
 "the background."
 msgstr ""
+"Lies sofort nach dem Einschalten weiter, während KOReader im Hintergrund "
+"startet."
 
+# pbui: own translation
 #: pbui/device/systemfonts.lua
 msgid ""
 "PocketBook UI uses your PocketBook's own fonts, to look like its reader. "
@@ -446,81 +455,108 @@ msgid ""
 "\n"
 "Enable system fonts and restart KOReader?"
 msgstr ""
+"PocketBook UI verwendet die eigenen Schriften deines PocketBook, um wie "
+"dessen Reader auszusehen. KOReader braucht dafür seine Einstellung für "
+"Systemschriftarten.\n"
+"\n"
+"Systemschriftarten aktivieren und KOReader neu starten?"
 
+# pbui: own translation
 #: pbui/device/systemfonts.lua
 msgid "Enable and restart"
-msgstr ""
+msgstr "Aktivieren und neu starten"
 
+# pbui: own translation
 #: pbui/device/systempanel.lua
 msgid "Use the plugin's own panel"
-msgstr ""
+msgstr "Eigenes Panel des Plugins verwenden"
 
+# pbui: own translation
 #: pbui/device/systempanel.lua
 msgid ""
 "For testing: the status bar's handles open the plugin's copy of the panel "
 "instead of the PocketBook's own. Its changes don't persist the way the "
 "PocketBook's do."
 msgstr ""
+"Zum Testen: Die Griffe der Statusleiste öffnen die Kopie des Panels aus dem "
+"Plugin statt des PocketBook-eigenen. Ihre Änderungen bleiben nicht so "
+"erhalten wie die des PocketBook."
 
+# pbui: own translation, shortened to fit the settings list's one-line titles
 #: pbui/device/wakesync.lua
 msgid "Sync when the device wakes or a book opens"
-msgstr ""
+msgstr "Beim Aufwachen oder Buchöffnen synchronisieren"
 
+# pbui: own translation
 #: pbui/device/wakesync.lua
 msgid ""
 "Briefly connects to Wi-Fi when the device wakes or a book opens, so your "
 "sync plugins can sync."
 msgstr ""
+"Verbindet sich kurz mit dem WLAN, wenn das Gerät aufwacht oder ein Buch "
+"geöffnet wird, damit deine Sync-Plugins synchronisieren können."
 
 #: pbui/device/wifi.lua
 msgid "Connecting to Wi-Fi…"
 msgstr ""
 
+# pbui: own translation
 #: pbui/device/wifi.lua
 msgid "Connect without the network dialog"
-msgstr ""
+msgstr "Ohne Netzwerkdialog verbinden"
 
+# pbui: own translation
 #: pbui/device/wifi.lua
 msgid ""
 "Turns Wi-Fi on and off in the background. Known networks connect without the "
 "network dialog or a wait."
 msgstr ""
+"Schaltet das WLAN im Hintergrund ein und aus. Bekannte Netzwerke verbinden "
+"sich ohne Netzwerkdialog und ohne Warten."
 
+# pbui: own translation
 #: pbui/dict/defselect.lua
 msgid "Select definitions to save to your notes"
-msgstr ""
+msgstr "Definitionen zum Speichern in deinen Notizen auswählen"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word only"
-msgstr ""
+msgstr "Nur Wort"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word and definition"
-msgstr ""
+msgstr "Wort und Definition"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word and context"
-msgstr ""
+msgstr "Wort und Kontext"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word, definition and context"
-msgstr ""
+msgstr "Wort, Definition und Kontext"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Translation for %1 has been saved to your Notes"
-msgstr ""
+msgstr "Die Übersetzung für %1 wurde in deinen Notizen gespeichert"
 
+# firmware: @AreYouSureYouWantToDeleteTheNote
 #: pbui/dict/dictionary.lua
 msgid "Are you sure you want to delete the note?"
-msgstr ""
+msgstr "Bist du sicher, dass du die Notiz löschen möchtest?"
 
 #: pbui/dict/dictionary.lua
 msgid "Wikipedia"
 msgstr ""
 
+# firmware: @Translate, but it says "word to translate"
 #: pbui/dict/dictionary.lua
 msgid "Translate"
-msgstr ""
+msgstr "Übersetzen"
 
 # firmware: @Search
 #: pbui/dict/dictionary.lua pbui/reader/panel.lua pbui/reader/search.lua
@@ -528,26 +564,30 @@ msgstr ""
 msgid "Search"
 msgstr "Suchen"
 
+# firmware: @CopyFolder
 #: pbui/dict/dictionary.lua
 msgctxt "Text"
 msgid "Copy"
-msgstr ""
+msgstr "Kopieren"
 
 #: pbui/dict/dictionary.lua
 msgid "Selection copied to clipboard."
 msgstr ""
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Font size of the definition"
-msgstr ""
+msgstr "Schriftgröße der Definition"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Save as a note"
-msgstr ""
+msgstr "Als Notiz speichern"
 
+# firmware: @BSMore
 #: pbui/dict/dictionary.lua
 msgid "More"
-msgstr ""
+msgstr "Mehr"
 
 #: pbui/dict/dictnotice.lua
 msgid ""
@@ -555,90 +595,111 @@ msgid ""
 "Tap a word to look it up."
 msgstr ""
 
+# firmware: @DictionaryModeGotIt
 #: pbui/dict/dictnotice.lua
 msgid "Got it. Do not show this message again"
-msgstr ""
+msgstr "Wörterbuch-Modus wurde geöffnet. Diese Meldung nicht mehr anzeigen."
 
+# firmware: @DictionaryMode
 #: pbui/dict/dictnotice.lua
 msgid "Dictionary mode"
-msgstr ""
+msgstr "Wörterbuch-Modus"
 
+# firmware: @Translation_not_found
 #: pbui/dict/dictpanel.lua
 msgid "No results found"
-msgstr ""
+msgstr "Keine Übersetzung gefunden"
 
+# firmware: @Noun
 #: pbui/dict/gcide.lua
 msgid "Noun"
-msgstr ""
+msgstr "Nomen"
 
+# firmware: @Verb
 #: pbui/dict/gcide.lua
 msgid "Verb"
-msgstr ""
+msgstr "Verb"
 
+# firmware: @Adjective
 #: pbui/dict/gcide.lua
 msgid "Adjective"
-msgstr ""
+msgstr "Adjektiv"
 
+# firmware: @Adverb
 #: pbui/dict/gcide.lua
 msgid "Adverb"
-msgstr ""
+msgstr "Adverb"
 
+# firmware: @Preposition
 #: pbui/dict/gcide.lua
 msgid "Preposition"
-msgstr ""
+msgstr "Präposition"
 
+# firmware: @Conjunction
 #: pbui/dict/gcide.lua
 msgid "Conjunction"
-msgstr ""
+msgstr "Konjunktion"
 
+# firmware: @Interjection
 #: pbui/dict/gcide.lua
 msgid "Interjection"
-msgstr ""
+msgstr "Ausruf"
 
+# firmware: @Pronoun
 #: pbui/dict/gcide.lua
 msgid "Pronoun"
-msgstr ""
+msgstr "Pronomen"
 
+# pbui: own translation
 #: pbui/dict/gcide.lua
 msgid "Participle"
-msgstr ""
+msgstr "Partizip"
 
+# firmware: @ProperNoun
 #: pbui/dict/gcide.lua
 msgid "Proper noun"
-msgstr ""
+msgstr "Eigenname"
 
+# firmware: @EditSavedTranslation
 #: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
 msgid "Edit saved translation"
-msgstr ""
+msgstr "Gespeicherte Übersetzung bearbeiten"
 
+# firmware: @EditContext
 #: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
 msgid "Edit context"
-msgstr ""
+msgstr "Kontext bearbeiten"
 
+# firmware: @SavedTranslation
 #: pbui/notes/commentdialog.lua
 msgid "Saved translation"
-msgstr ""
+msgstr "Übersetzung gespeichert"
 
+# firmware: @Cancel
 #: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
 #: pbui/widgets/pbmessage.lua
 msgid "Cancel"
-msgstr ""
+msgstr "Abbrechen"
 
+# firmware: @Edit
 #: pbui/notes/commentdialog.lua pbui/notes/notemode.lua
 msgid "Edit"
-msgstr ""
+msgstr "Bearbeiten"
 
+# firmware: @Save
 #: pbui/notes/commentdialog.lua
 msgid "Save"
-msgstr ""
+msgstr "Speichern"
 
+# pbui: own translation
 #: pbui/notes/commentdialog.lua
 msgid "Paste highlighted text"
-msgstr ""
+msgstr "Markierten Text einfügen"
 
+# firmware: @Paste
 #: pbui/notes/commentdialog.lua
 msgid "Paste"
-msgstr ""
+msgstr "Einfügen"
 
 #: pbui/notes/commentdialog.lua
 msgid "Copy all"
@@ -656,126 +717,161 @@ msgstr ""
 msgid "Undo last deletion"
 msgstr ""
 
+# firmware: @MarkTextWithTheColorMarker
 #: pbui/notes/notehelp.lua
 msgid "Mark text with the color marker."
-msgstr ""
+msgstr "Text mit farbigem Textmarker markieren"
 
+# firmware: @Help_Marker
 #: pbui/notes/notehelp.lua
 msgid "Mark text with the marker."
-msgstr ""
+msgstr "Text mit Marker markieren."
 
+# firmware: @AddComment
 #: pbui/notes/notehelp.lua pbui/notes/notekinds.lua
 msgid "Add comment"
-msgstr ""
+msgstr "Kommentar hinzufügen"
 
+# firmware: @Help_Snapshot
 #: pbui/notes/notehelp.lua
 msgid ""
 "Save the part of the page as an image simply drawing a line from the first "
 "to the last point."
 msgstr ""
+"Einen Teil der Seite als Bild speichern durch einfaches Ziehen einer Linie "
+"vom Anfangs- zum Endpunkt."
 
+# pbui: own translation
 #: pbui/notes/notehelp.lua
 msgid "Eraser removes a marker completely; the text of the book will remain."
 msgstr ""
+"Der Radierer entfernt eine Markierung vollständig; der Text des Buchs bleibt "
+"erhalten."
 
+# firmware: @Help_Content
 #: pbui/notes/notehelp.lua
 msgid "All notes are saved in synopsis of the book."
-msgstr ""
+msgstr "Alle Notizen sind in der Buchübersicht gespeichert."
 
+# firmware: @Help_CreateNote
 #: pbui/notes/notehelp.lua
 msgid "Creating notes"
-msgstr ""
+msgstr "Notizen erstellen"
 
+# firmware: @Help_DoNotShow
 #: pbui/notes/notehelp.lua
 msgid "Do not show"
-msgstr ""
+msgstr "Nicht zeigen"
 
+# firmware: @EditComment
 #: pbui/notes/notekinds.lua
 msgid "Edit comment"
-msgstr ""
+msgstr "Kommentar bearbeiten"
 
+# firmware: @DeleteComment
 #: pbui/notes/notekinds.lua pbui/snap/snappreview.lua
 msgid "Delete comment"
-msgstr ""
+msgstr "Kommentar löschen"
 
+# firmware: @ViewComment
 #: pbui/notes/notekinds.lua pbui/notes/notemode.lua
 msgid "View comment"
-msgstr ""
+msgstr "Kommentar anzeigen"
 
+# firmware: @EditNoteBorders, but it says "delete borders"
 #: pbui/notes/notekinds.lua
 msgid "Edit borders"
-msgstr ""
+msgstr "Ränder bearbeiten"
 
+# firmware: @ViewSnapshot
 #: pbui/notes/notekinds.lua
 msgid "View screenshot"
-msgstr ""
+msgstr "Screenshot zeigen"
 
+# firmware: @RenameSnapshot, but cut short ("umbenenn")
 #: pbui/notes/notekinds.lua
 msgid "Rename screenshot"
-msgstr ""
+msgstr "Screenshot umbenennen"
 
+# firmware: @DeleteSnapshot
 #: pbui/notes/notekinds.lua pbui/snap/snappreview.lua
 msgid "Delete screenshot"
-msgstr ""
+msgstr "Screenshot lösch."
 
+# firmware: @DeleteContext
 #: pbui/notes/notekinds.lua
 msgid "Delete context"
-msgstr ""
+msgstr "Kontext löschen"
 
+# firmware: @AreYouSureYouWantToDeleteContext
 #: pbui/notes/notekinds.lua
 msgid "Are you sure you want to delete context?"
-msgstr ""
+msgstr "Möchtest du den Kontext wirklich löschen?"
 
+# firmware: @OK
 #: pbui/notes/notekinds.lua pbui/widgets/pbmessage.lua
 msgid "OK"
-msgstr ""
+msgstr "OK"
 
+# firmware: @Del_note_q
 #: pbui/notes/notekinds.lua
 msgid "Delete note, are you sure?"
-msgstr ""
+msgstr "Diese Notiz wird gelöscht. Bist du sicher?"
 
+# pbui: own translation
 #: pbui/notes/notemodeerase.lua
 msgid "This note contains the comment \"%1\""
-msgstr ""
+msgstr "Diese Notiz enthält den Kommentar „%1“"
 
+# firmware: @DeleteItem
 #: pbui/notes/notemodeerase.lua
 msgid "Delete comment?"
-msgstr ""
+msgstr "Kommentar löschen?"
 
+# pbui: own translation
 #: pbui/notes/notemodeerase.lua
 msgid "Delete comments: %1?"
-msgstr ""
+msgstr "Kommentare löschen: %1?"
 
+# firmware: @Comment
 #: pbui/notes/notemode.lua
 msgid "Comment"
-msgstr ""
+msgstr "Kommentieren"
 
+# firmware: @Clean
 #: pbui/notes/notemode.lua
 msgid "Clean"
-msgstr ""
+msgstr "Löschen"
 
+# firmware: @MakeSnapshot
 #: pbui/notes/notemodesnap.lua
 msgid "Snapshot of the selected area is saved."
-msgstr ""
+msgstr "Schnappschuss des ausgewählten Bereichs wurde gespeichert."
 
+# firmware: @Style
 #: pbui/notes/selection.lua
 msgctxt "Highlight"
 msgid "Style"
-msgstr ""
+msgstr "Stil"
 
+# firmware: @Details
 #: pbui/notes/selection.lua
 msgid "Details"
-msgstr ""
+msgstr "Details"
 
+# pbui: own translation
 #: pbui/reader/menuitems.lua
 msgid "Streamline interactions"
-msgstr ""
+msgstr "Interaktionen vereinfachen"
 
+# pbui: own translation
 #: pbui/reader/menuitems.lua
 msgid ""
 "Reduces the prompts and information messages that follow your actions. Keeps "
 "the ones that protect your data."
 msgstr ""
+"Reduziert die Rückfragen und Hinweise, die auf deine Aktionen folgen. Die "
+"zum Schutz deiner Daten bleiben erhalten."
 
 # firmware: @Settings
 #: pbui/reader/menu.lua pbui/reader/settingsscreen.lua
@@ -850,25 +946,28 @@ msgstr ""
 msgid "No results on following pages"
 msgstr ""
 
+# pbui: own translation
 #: pbui/reader/search.lua
 msgid "Searching…"
-msgstr ""
+msgstr "Suche…"
 
 #: pbui/reader/search.lua
 msgid "No results in the document"
 msgstr ""
 
+# firmware: @AccessibilityBreadcrumbsElement
 #: pbui/reader/settingsscreen.lua
 msgid "Navigation"
-msgstr ""
+msgstr "Navigation"
 
 #: pbui/reader/settingsscreen.lua
 msgid "Document"
 msgstr ""
 
+# pbui: own translation
 #: pbui/reader/settingsscreen.lua
 msgid "Tools"
-msgstr ""
+msgstr "Werkzeuge"
 
 #: pbui/reader/settingsscreen.lua
 msgid "File browser"
@@ -884,78 +983,96 @@ msgstr ""
 msgid "%a %H:%M"
 msgstr ""
 
+# firmware: @DisplayPages
 #: pbui/sheet/displaytab.lua
 msgid "Pages"
-msgstr ""
+msgstr "Seiten"
 
+# firmware: @DisplayStatus
 #: pbui/sheet/displaytab.lua
 msgid "Status Bar"
-msgstr ""
+msgstr "Statusleiste"
 
+# firmware: @PagesLeftUntilTheEndOfAChapter
 #: pbui/sheet/displaytab.lua
 msgid "Pages left until the end of chapter"
-msgstr ""
+msgstr "Seiten bis zum Kapitelende"
 
+# firmware: @PaginationMethod
 #: pbui/sheet/displaytab.lua
 msgid "Built-in page numbering"
-msgstr ""
+msgstr "Integrierte Seitennummerierung"
 
+# pbui: own translation
 #: pbui/sheet/displaytab.lua
 msgid "KOReader status bar"
-msgstr ""
+msgstr "KOReader-Statusleiste"
 
+# firmware: @Display
 #: pbui/sheet/displaytab.lua
 msgid "Display"
-msgstr ""
+msgstr "Bildschirm"
 
+# firmware: @Normal
 #: pbui/sheet/fonttab.lua
 msgid "Regular"
-msgstr ""
+msgstr "Normal"
 
+# firmware: @Italic
 #: pbui/sheet/fonttab.lua
 msgid "Italic"
-msgstr ""
+msgstr "Kursiv"
 
+# firmware: @Bold
 #: pbui/sheet/fonttab.lua
 msgid "Bold"
-msgstr ""
+msgstr "Fett"
 
+# firmware: @Font
 #: pbui/sheet/fonttab.lua
 msgid "Font"
-msgstr ""
+msgstr "Schrift"
 
+# firmware: @Page
 #: pbui/sheet/pagetab.lua
 msgid "Page"
-msgstr ""
+msgstr "Seite"
 
+# firmware: @Hyphenation
 #: pbui/sheet/pagetab.lua
 msgid "Hyphenations"
-msgstr ""
+msgstr "Silbentrennung"
 
+# firmware: @Screenshot
 #: pbui/snap/snapnote.lua pbui/snap/snappreview.lua
 msgid "Screenshot"
-msgstr ""
+msgstr "Screenshot"
 
 #: pbui/snap/snapnote.lua
 msgid "in %1"
 msgstr ""
 
+# firmware: @EditSnapshot
 #: pbui/snap/snappreview.lua
 msgid "Edit screenshot"
-msgstr ""
+msgstr "Screenshot bearb."
 
+# firmware: @Notes_Delete_complex_notes
 #: pbui/snap/snappreview.lua
 msgid "Do you want to delete the whole note, comment or screenshot?"
-msgstr ""
+msgstr "Soll Notiz, Kommentar oder Screenshot komplett gelöscht werden?"
 
+# firmware: @No
 #: pbui/widgets/pbmessage.lua
 msgid "No"
-msgstr ""
+msgstr "Nein"
 
+# firmware: @Yes
 #: pbui/widgets/pbmessage.lua
 msgid "Yes"
-msgstr ""
+msgstr "Ja"
 
+# firmware: @FontSize
 #: pbui/widgets/textsizepanel.lua
 msgid "Font size"
-msgstr ""
+msgstr "Schriftgröße"

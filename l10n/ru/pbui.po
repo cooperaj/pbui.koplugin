@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 17:58+0000\n"
+"POT-Creation-Date: 2026-12-12 19:01+0000\n"
 "PO-Revision-Date: 2026-12-12 15:39+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -22,13 +22,15 @@ msgstr ""
 msgid "PocketBook UI"
 msgstr ""
 
+# pbui: own translation
 #: _meta.lua
 msgid "Makes the reader look and work like PocketBook's own reader."
-msgstr ""
+msgstr "Придаёт читалке вид и поведение штатной читалки PocketBook."
 
+# pbui: own translation
 #: main.lua
 msgid "Not available yet."
-msgstr ""
+msgstr "Пока недоступно."
 
 # firmware: @Sunday
 #: pbui/base/dates.lua
@@ -321,9 +323,10 @@ msgstr "Сначала старые"
 msgid "By chapter"
 msgstr "По главам"
 
+# pbui: own translation
 #: pbui/contents/notestab.lua
 msgid "Without a chapter"
-msgstr ""
+msgstr "Без главы"
 
 # firmware: @ThereAreNoNotesYet
 #: pbui/contents/notestab.lua
@@ -410,36 +413,40 @@ msgstr "Фильтровать по"
 msgid "Delete note"
 msgstr "Удалить заметку"
 
+# pbui: own translation
+#. @translators %1 is the firmware's Boot Logo setting and %2 its Current
+#. Page choice, both shown in bold
 #: pbui/device/bootlogo.lua
-msgid "Set your device's "
+msgid "Set your device's %1 to %2, so your page shows as your device starts?"
 msgstr ""
+"Выбрать в настройке %1 вариант %2, чтобы при включении устройства "
+"показывалась ваша страница?"
 
+# firmware: @Boot_logo_V2
 #: pbui/device/bootlogo.lua
 msgid "Boot Logo"
-msgstr ""
+msgstr "Заставка при старте"
 
-#: pbui/device/bootlogo.lua
-msgid " to "
-msgstr ""
-
+# firmware: @CurrentPage
 #: pbui/device/bootlogo.lua
 msgid "Current Page"
-msgstr ""
+msgstr "Текущая страница"
 
-#: pbui/device/bootlogo.lua
-msgid ", so your page shows as your device starts?"
-msgstr ""
-
+# pbui: own translation, shortened to fit the settings list's one-line titles
 #: pbui/device/firstpaint.lua
 msgid "Keep the page on screen as your device starts"
-msgstr ""
+msgstr "Оставлять страницу при включении устройства"
 
+# pbui: own translation
 #: pbui/device/firstpaint.lua
 msgid ""
 "Start reading as soon as you turn your device on, while KOReader starts in "
 "the background."
 msgstr ""
+"Начинайте читать сразу после включения устройства, пока KOReader запускается "
+"в фоне."
 
+# pbui: own translation
 #: pbui/device/systemfonts.lua
 msgid ""
 "PocketBook UI uses your PocketBook's own fonts, to look like its reader. "
@@ -447,81 +454,108 @@ msgid ""
 "\n"
 "Enable system fonts and restart KOReader?"
 msgstr ""
+"PocketBook UI использует собственные шрифты вашего PocketBook, чтобы "
+"выглядеть как его читалка. Для этого в KOReader должна быть включена "
+"настройка системных шрифтов.\n"
+"\n"
+"Применять системные шрифты и перезапустить KOReader?"
 
+# pbui: own translation
 #: pbui/device/systemfonts.lua
 msgid "Enable and restart"
-msgstr ""
+msgstr "Включить и перезапустить"
 
+# pbui: own translation
 #: pbui/device/systempanel.lua
 msgid "Use the plugin's own panel"
-msgstr ""
+msgstr "Использовать собственную панель плагина"
 
+# pbui: own translation
 #: pbui/device/systempanel.lua
 msgid ""
 "For testing: the status bar's handles open the plugin's copy of the panel "
 "instead of the PocketBook's own. Its changes don't persist the way the "
 "PocketBook's do."
 msgstr ""
+"Для тестирования: ручки статусной строки открывают копию панели из плагина "
+"вместо панели PocketBook. Её изменения не сохраняются так, как изменения "
+"PocketBook."
 
+# pbui: own translation, shortened to fit the settings list's one-line titles
 #: pbui/device/wakesync.lua
 msgid "Sync when the device wakes or a book opens"
-msgstr ""
+msgstr "Синхронизация после сна и при открытии книги"
 
+# pbui: own translation
 #: pbui/device/wakesync.lua
 msgid ""
 "Briefly connects to Wi-Fi when the device wakes or a book opens, so your "
 "sync plugins can sync."
 msgstr ""
+"Ненадолго подключается к Wi-Fi при пробуждении устройства или открытии "
+"книги, чтобы плагины синхронизации могли выполнить синхронизацию."
 
 #: pbui/device/wifi.lua
 msgid "Connecting to Wi-Fi…"
 msgstr ""
 
+# pbui: own translation
 #: pbui/device/wifi.lua
 msgid "Connect without the network dialog"
-msgstr ""
+msgstr "Подключаться без диалога сети"
 
+# pbui: own translation
 #: pbui/device/wifi.lua
 msgid ""
 "Turns Wi-Fi on and off in the background. Known networks connect without the "
 "network dialog or a wait."
 msgstr ""
+"Включает и выключает Wi-Fi в фоне. Известные сети подключаются без диалога "
+"сети и без ожидания."
 
+# pbui: own translation
 #: pbui/dict/defselect.lua
 msgid "Select definitions to save to your notes"
-msgstr ""
+msgstr "Выберите определения для сохранения в заметки"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word only"
-msgstr ""
+msgstr "Только слово"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word and definition"
-msgstr ""
+msgstr "Слово и определение"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word and context"
-msgstr ""
+msgstr "Слово и контекст"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Word, definition and context"
-msgstr ""
+msgstr "Слово, определение и контекст"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Translation for %1 has been saved to your Notes"
-msgstr ""
+msgstr "Перевод для %1 сохранён в заметках"
 
+# firmware: @AreYouSureYouWantToDeleteTheNote
 #: pbui/dict/dictionary.lua
 msgid "Are you sure you want to delete the note?"
-msgstr ""
+msgstr "Вы уверены, что хотите удалить заметку?"
 
 #: pbui/dict/dictionary.lua
 msgid "Wikipedia"
 msgstr ""
 
+# firmware: @Translate
 #: pbui/dict/dictionary.lua
 msgid "Translate"
-msgstr ""
+msgstr "Перевести"
 
 # firmware: @Search
 #: pbui/dict/dictionary.lua pbui/reader/panel.lua pbui/reader/search.lua
@@ -529,26 +563,30 @@ msgstr ""
 msgid "Search"
 msgstr "Поиск"
 
+# firmware: @CopyFolder
 #: pbui/dict/dictionary.lua
 msgctxt "Text"
 msgid "Copy"
-msgstr ""
+msgstr "Копировать"
 
 #: pbui/dict/dictionary.lua
 msgid "Selection copied to clipboard."
 msgstr ""
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Font size of the definition"
-msgstr ""
+msgstr "Размер шрифта определения"
 
+# pbui: own translation
 #: pbui/dict/dictionary.lua
 msgid "Save as a note"
-msgstr ""
+msgstr "Сохранить как заметку"
 
+# firmware: @BSMore
 #: pbui/dict/dictionary.lua
 msgid "More"
-msgstr ""
+msgstr "Больше"
 
 #: pbui/dict/dictnotice.lua
 msgid ""
@@ -556,90 +594,111 @@ msgid ""
 "Tap a word to look it up."
 msgstr ""
 
+# firmware: @DictionaryModeGotIt
 #: pbui/dict/dictnotice.lua
 msgid "Got it. Do not show this message again"
-msgstr ""
+msgstr "Не показывать больше это сообщение"
 
+# firmware: @DictionaryMode
 #: pbui/dict/dictnotice.lua
 msgid "Dictionary mode"
-msgstr ""
+msgstr "Режим словаря"
 
+# firmware: @Translation_not_found
 #: pbui/dict/dictpanel.lua
 msgid "No results found"
-msgstr ""
+msgstr "Перевод не найден"
 
+# firmware: @Noun
 #: pbui/dict/gcide.lua
 msgid "Noun"
-msgstr ""
+msgstr "Существительное"
 
+# firmware: @Verb
 #: pbui/dict/gcide.lua
 msgid "Verb"
-msgstr ""
+msgstr "Глагол"
 
+# firmware: @Adjective
 #: pbui/dict/gcide.lua
 msgid "Adjective"
-msgstr ""
+msgstr "Прилагательное"
 
+# firmware: @Adverb
 #: pbui/dict/gcide.lua
 msgid "Adverb"
-msgstr ""
+msgstr "Наречие"
 
+# firmware: @Preposition
 #: pbui/dict/gcide.lua
 msgid "Preposition"
-msgstr ""
+msgstr "Предлог"
 
+# firmware: @Conjunction
 #: pbui/dict/gcide.lua
 msgid "Conjunction"
-msgstr ""
+msgstr "Союз"
 
+# firmware: @Interjection
 #: pbui/dict/gcide.lua
 msgid "Interjection"
-msgstr ""
+msgstr "Междометие"
 
+# firmware: @Pronoun
 #: pbui/dict/gcide.lua
 msgid "Pronoun"
-msgstr ""
+msgstr "Местоимение"
 
+# pbui: own translation
 #: pbui/dict/gcide.lua
 msgid "Participle"
-msgstr ""
+msgstr "Причастие"
 
+# firmware: @ProperNoun
 #: pbui/dict/gcide.lua
 msgid "Proper noun"
-msgstr ""
+msgstr "Имя собственное"
 
+# firmware: @EditSavedTranslation
 #: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
 msgid "Edit saved translation"
-msgstr ""
+msgstr "Изменить сохраненный перевод"
 
+# firmware: @EditContext
 #: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
 msgid "Edit context"
-msgstr ""
+msgstr "Изменить контекст"
 
+# firmware: @SavedTranslation
 #: pbui/notes/commentdialog.lua
 msgid "Saved translation"
-msgstr ""
+msgstr "Сохраненные переводы"
 
+# firmware: @Cancel
 #: pbui/notes/commentdialog.lua pbui/notes/notekinds.lua
 #: pbui/widgets/pbmessage.lua
 msgid "Cancel"
-msgstr ""
+msgstr "Отмена"
 
+# firmware: @Edit
 #: pbui/notes/commentdialog.lua pbui/notes/notemode.lua
 msgid "Edit"
-msgstr ""
+msgstr "Правка"
 
+# firmware: @Save
 #: pbui/notes/commentdialog.lua
 msgid "Save"
-msgstr ""
+msgstr "Сохранить"
 
+# pbui: own translation
 #: pbui/notes/commentdialog.lua
 msgid "Paste highlighted text"
-msgstr ""
+msgstr "Вставить выделенный текст"
 
+# firmware: @Paste
 #: pbui/notes/commentdialog.lua
 msgid "Paste"
-msgstr ""
+msgstr "Вставить"
 
 #: pbui/notes/commentdialog.lua
 msgid "Copy all"
@@ -657,126 +716,159 @@ msgstr ""
 msgid "Undo last deletion"
 msgstr ""
 
+# firmware: @MarkTextWithTheColorMarker
 #: pbui/notes/notehelp.lua
 msgid "Mark text with the color marker."
-msgstr ""
+msgstr "Выделить текст цветным маркером."
 
+# firmware: @Help_Marker
 #: pbui/notes/notehelp.lua
 msgid "Mark text with the marker."
-msgstr ""
+msgstr "Выделяйте текст с помощью маркера."
 
+# firmware: @AddComment, but plural
 #: pbui/notes/notehelp.lua pbui/notes/notekinds.lua
 msgid "Add comment"
-msgstr ""
+msgstr "Добавить комментарий"
 
+# firmware: @Help_Snapshot
 #: pbui/notes/notehelp.lua
 msgid ""
 "Save the part of the page as an image simply drawing a line from the first "
 "to the last point."
 msgstr ""
+"Сохраните часть страницы картинкой просто проведя линию от начальной до "
+"конечной точки."
 
+# pbui: own translation
 #: pbui/notes/notehelp.lua
 msgid "Eraser removes a marker completely; the text of the book will remain."
-msgstr ""
+msgstr "Ластик полностью удаляет выделение маркером; текст книги останется."
 
+# firmware: @Help_Content
 #: pbui/notes/notehelp.lua
 msgid "All notes are saved in synopsis of the book."
-msgstr ""
+msgstr "Все заметки сохраняются в конспекте книги."
 
+# firmware: @Help_CreateNote
 #: pbui/notes/notehelp.lua
 msgid "Creating notes"
-msgstr ""
+msgstr "Как создавать заметки"
 
+# firmware: @Help_DoNotShow
 #: pbui/notes/notehelp.lua
 msgid "Do not show"
-msgstr ""
+msgstr "Больше не показывать"
 
+# firmware: @EditComment
 #: pbui/notes/notekinds.lua
 msgid "Edit comment"
-msgstr ""
+msgstr "Редактировать комментарий"
 
+# firmware: @DeleteComment
 #: pbui/notes/notekinds.lua pbui/snap/snappreview.lua
 msgid "Delete comment"
-msgstr ""
+msgstr "Удалить комментарий"
 
+# firmware: @ViewComment
 #: pbui/notes/notekinds.lua pbui/notes/notemode.lua
 msgid "View comment"
-msgstr ""
+msgstr "Показать комментарий"
 
+# firmware: @EditNoteBorders
 #: pbui/notes/notekinds.lua
 msgid "Edit borders"
-msgstr ""
+msgstr "Редактировать границы"
 
+# firmware: @ViewSnapshot
 #: pbui/notes/notekinds.lua
 msgid "View screenshot"
-msgstr ""
+msgstr "Посмотреть скриншот"
 
+# firmware: @RenameSnapshot
 #: pbui/notes/notekinds.lua
 msgid "Rename screenshot"
-msgstr ""
+msgstr "Переименовать скриншот"
 
+# firmware: @DeleteSnapshot
 #: pbui/notes/notekinds.lua pbui/snap/snappreview.lua
 msgid "Delete screenshot"
-msgstr ""
+msgstr "Удалить скриншот"
 
+# firmware: @DeleteContext
 #: pbui/notes/notekinds.lua
 msgid "Delete context"
-msgstr ""
+msgstr "Удалить контекст"
 
+# firmware: @AreYouSureYouWantToDeleteContext
 #: pbui/notes/notekinds.lua
 msgid "Are you sure you want to delete context?"
-msgstr ""
+msgstr "Вы уверены, что хотите удалить контекст?"
 
+# firmware: @OK
 #: pbui/notes/notekinds.lua pbui/widgets/pbmessage.lua
 msgid "OK"
-msgstr ""
+msgstr "OK"
 
+# firmware: @Del_note_q
 #: pbui/notes/notekinds.lua
 msgid "Delete note, are you sure?"
-msgstr ""
+msgstr "Удалить эту заметку?"
 
+# pbui: own translation
 #: pbui/notes/notemodeerase.lua
 msgid "This note contains the comment \"%1\""
-msgstr ""
+msgstr "Эта заметка содержит комментарий «%1»"
 
+# firmware: @DeleteItem
 #: pbui/notes/notemodeerase.lua
 msgid "Delete comment?"
-msgstr ""
+msgstr "Удалить комментарий?"
 
+# pbui: own translation
 #: pbui/notes/notemodeerase.lua
 msgid "Delete comments: %1?"
-msgstr ""
+msgstr "Удалить комментарии: %1?"
 
+# firmware: @Comment
 #: pbui/notes/notemode.lua
 msgid "Comment"
-msgstr ""
+msgstr "Комментировать"
 
+# firmware: @Clean
 #: pbui/notes/notemode.lua
 msgid "Clean"
-msgstr ""
+msgstr "Очистить"
 
+# firmware: @MakeSnapshot
 #: pbui/notes/notemodesnap.lua
 msgid "Snapshot of the selected area is saved."
-msgstr ""
+msgstr "Снимок области сохранен"
 
+# firmware: @Style
 #: pbui/notes/selection.lua
 msgctxt "Highlight"
 msgid "Style"
-msgstr ""
+msgstr "Стиль"
 
+# firmware: @Details, but an adjective ("detailed") for a menu action
 #: pbui/notes/selection.lua
 msgid "Details"
-msgstr ""
+msgstr "Подробности"
 
+# pbui: own translation
 #: pbui/reader/menuitems.lua
 msgid "Streamline interactions"
-msgstr ""
+msgstr "Упростить взаимодействие"
 
+# pbui: own translation
 #: pbui/reader/menuitems.lua
 msgid ""
 "Reduces the prompts and information messages that follow your actions. Keeps "
 "the ones that protect your data."
 msgstr ""
+"Сокращает запросы и информационные сообщения после ваших действий. Сохраняет "
+"те, что защищают ваши данные."
 
 # firmware: @Settings
 #: pbui/reader/menu.lua pbui/reader/settingsscreen.lua
@@ -851,25 +943,28 @@ msgstr ""
 msgid "No results on following pages"
 msgstr ""
 
+# pbui: own translation
 #: pbui/reader/search.lua
 msgid "Searching…"
-msgstr ""
+msgstr "Поиск…"
 
 #: pbui/reader/search.lua
 msgid "No results in the document"
 msgstr ""
 
+# firmware: @AccessibilityBreadcrumbsElement
 #: pbui/reader/settingsscreen.lua
 msgid "Navigation"
-msgstr ""
+msgstr "Навигация"
 
 #: pbui/reader/settingsscreen.lua
 msgid "Document"
 msgstr ""
 
+# pbui: own translation
 #: pbui/reader/settingsscreen.lua
 msgid "Tools"
-msgstr ""
+msgstr "Инструменты"
 
 #: pbui/reader/settingsscreen.lua
 msgid "File browser"
@@ -885,78 +980,96 @@ msgstr ""
 msgid "%a %H:%M"
 msgstr ""
 
+# firmware: @DisplayPages
 #: pbui/sheet/displaytab.lua
 msgid "Pages"
-msgstr ""
+msgstr "Страницы"
 
+# firmware: @DisplayStatus
 #: pbui/sheet/displaytab.lua
 msgid "Status Bar"
-msgstr ""
+msgstr "Статусная строка"
 
+# firmware: @PagesLeftUntilTheEndOfAChapter
 #: pbui/sheet/displaytab.lua
 msgid "Pages left until the end of chapter"
-msgstr ""
+msgstr "Страниц до конца раздела"
 
+# firmware: @PaginationMethod
 #: pbui/sheet/displaytab.lua
 msgid "Built-in page numbering"
-msgstr ""
+msgstr "Встроенная нумерация страниц"
 
+# pbui: own translation
 #: pbui/sheet/displaytab.lua
 msgid "KOReader status bar"
-msgstr ""
+msgstr "Статусная строка KOReader"
 
+# firmware: @Display
 #: pbui/sheet/displaytab.lua
 msgid "Display"
-msgstr ""
+msgstr "Экран"
 
+# firmware: @Normal
 #: pbui/sheet/fonttab.lua
 msgid "Regular"
-msgstr ""
+msgstr "Обычный"
 
+# firmware: @Italic
 #: pbui/sheet/fonttab.lua
 msgid "Italic"
-msgstr ""
+msgstr "Курсив"
 
+# firmware: @Bold
 #: pbui/sheet/fonttab.lua
 msgid "Bold"
-msgstr ""
+msgstr "Жирный"
 
+# firmware: @Font
 #: pbui/sheet/fonttab.lua
 msgid "Font"
-msgstr ""
+msgstr "Шрифт"
 
+# firmware: @Page
 #: pbui/sheet/pagetab.lua
 msgid "Page"
-msgstr ""
+msgstr "Страница"
 
+# firmware: @Hyphenation
 #: pbui/sheet/pagetab.lua
 msgid "Hyphenations"
-msgstr ""
+msgstr "Переносы"
 
+# firmware: @Screenshot
 #: pbui/snap/snapnote.lua pbui/snap/snappreview.lua
 msgid "Screenshot"
-msgstr ""
+msgstr "Снимок экрана"
 
 #: pbui/snap/snapnote.lua
 msgid "in %1"
 msgstr ""
 
+# firmware: @EditSnapshot
 #: pbui/snap/snappreview.lua
 msgid "Edit screenshot"
-msgstr ""
+msgstr "Редактировать скриншот"
 
+# firmware: @Notes_Delete_complex_notes
 #: pbui/snap/snappreview.lua
 msgid "Do you want to delete the whole note, comment or screenshot?"
-msgstr ""
+msgstr "Вы хотите удалить всю заметку, комментарий или скриншот?"
 
+# firmware: @No
 #: pbui/widgets/pbmessage.lua
 msgid "No"
-msgstr ""
+msgstr "Нет"
 
+# firmware: @Yes
 #: pbui/widgets/pbmessage.lua
 msgid "Yes"
-msgstr ""
+msgstr "Да"
 
+# firmware: @FontSize
 #: pbui/widgets/textsizepanel.lua
 msgid "Font size"
-msgstr ""
+msgstr "Размер шрифта"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 17:58+0000\n"
+"POT-Creation-Date: 2026-12-12 19:01+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -334,8 +334,10 @@ msgstr ""
 msgid "Delete note"
 msgstr ""
 
+#. @translators %1 is the firmware's Boot Logo setting and %2 its Current
+#. Page choice, both shown in bold
 #: pbui/device/bootlogo.lua
-msgid "Set your device's "
+msgid "Set your device's %1 to %2, so your page shows as your device starts?"
 msgstr ""
 
 #: pbui/device/bootlogo.lua
@@ -343,15 +345,7 @@ msgid "Boot Logo"
 msgstr ""
 
 #: pbui/device/bootlogo.lua
-msgid " to "
-msgstr ""
-
-#: pbui/device/bootlogo.lua
 msgid "Current Page"
-msgstr ""
-
-#: pbui/device/bootlogo.lua
-msgid ", so your page shows as your device starts?"
 msgstr ""
 
 #: pbui/device/firstpaint.lua
