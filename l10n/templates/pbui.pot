@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 16:43+0000\n"
+"POT-Creation-Date: 2026-12-12 17:58+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -134,7 +134,24 @@ msgid "December"
 msgstr ""
 
 #: pbui/contents/bookinfotab.lua
-msgid "file"
+msgid "MB"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "kB"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "Internal memory"
+msgstr ""
+
+#: pbui/contents/bookinfotab.lua
+msgid "SD card"
+msgstr ""
+
+#. @translators The book's format, as "EPUB file": %1 is its file extension
+#: pbui/contents/bookinfotab.lua
+msgid "%1 file"
 msgstr ""
 
 #: pbui/contents/bookinfotab.lua

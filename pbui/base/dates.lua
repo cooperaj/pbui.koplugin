@@ -3,7 +3,7 @@ Dates as the stock reader writes them: in its formats, strftime codes as the fir
 TimeFormat* strings have them (translated, so each language has its own order), with day
 and month names from pbui's catalog, or else KOReader's.
 
-Only the codes the formats use: %A %a %B %e %d %H %M. Short month names (%b) are left
+Only the codes the formats use: %A %a %B %e %d %Y %H %M. Short month names (%b) are left
 out: the firmware's are unreliable (Arabic "Dec" is "decimal system").
 ]]
 
@@ -48,6 +48,7 @@ function Dates.format(format, time)
         B = MONTHS[t.month],
         e = tostring(t.day),
         d = ("%02d"):format(t.day),
+        Y = tostring(t.year),
         H = ("%02d"):format(t.hour),
         M = ("%02d"):format(t.min),
     }

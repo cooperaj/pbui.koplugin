@@ -241,10 +241,22 @@ function Draw.iconInvertedCircle(bb, name, rect)
 end
 
 --- Draws a line of text in rect, centred vertically, and horizontally unless align is
---- "left" or "right". Cut short with an ellipsis if it's wider than rect. Returns its size.
+--- "left", "right" or "start" (the side the text starts, in its own direction). Cut short
+--- with an ellipsis if it's wider than rect. Returns its size.
 function Draw.text(bb, text, face, rect, align, color)
-    local text_widget =
-        TextWidget:new { text = text, face = face, max_width = rect.w, fgcolor = color }
+    -- "start": on the side the text starts, in its own direction (Draw.isRTL)
+    local rtl
+    if align == "start" then
+        rtl = Draw.isRTL(text, face)
+        align = rtl and "right" or "left"
+    end
+    local text_widget = TextWidget:new {
+        text = text,
+        face = face,
+        max_width = rect.w,
+        fgcolor = color,
+        para_direction_rtl = rtl,
+    }
     local size = text_widget:getSize()
     local x = rect.x + math.floor((rect.w - size.w) / 2)
     if align == "left" then
@@ -255,6 +267,14 @@ function Draw.text(bb, text, face, rect, align, color)
     text_widget:paintTo(bb, x, rect.y + math.floor((rect.h - size.h) / 2))
     text_widget:free()
     return size
+end
+
+--- Whether text reads right to left, by its first strong character (KOReader's xtext);
+-- text with none (numbers, a date) reads left to right, as the stock reader's Qt has it
+function Draw.isRTL(text, face)
+    local xt = require("libs/libkoreader-xtext").new(text, face, true, false)
+    xt:measure()
+    return xt:getParaDirection(1) and true or false
 end
 
 function Draw.textWidth(text, face)

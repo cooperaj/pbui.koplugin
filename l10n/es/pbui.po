@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 16:43+0000\n"
+"POT-Creation-Date: 2026-12-12 17:58+0000\n"
 "PO-Revision-Date: 2026-12-12 16:43+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -159,189 +159,255 @@ msgstr "Noviembre"
 msgid "December"
 msgstr "Diciembre"
 
+# firmware: @mb
 #: pbui/contents/bookinfotab.lua
-msgid "file"
-msgstr ""
+msgid "MB"
+msgstr "MB"
 
+# firmware: @kb
+#: pbui/contents/bookinfotab.lua
+msgid "kB"
+msgstr "kB"
+
+# firmware: @DeviceMemory
+#: pbui/contents/bookinfotab.lua
+msgid "Internal memory"
+msgstr "Memoria interna"
+
+# firmware: @SDcard
+#: pbui/contents/bookinfotab.lua
+msgid "SD card"
+msgstr "Tarjeta SD"
+
+# firmware: @EPUB_file, with %1 for EPUB
+#. @translators The book's format, as "EPUB file": %1 is its file extension
+#: pbui/contents/bookinfotab.lua
+msgid "%1 file"
+msgstr "Archivo %1"
+
+# firmware: @Title
 #: pbui/contents/bookinfotab.lua
 msgid "Title"
-msgstr ""
+msgstr "Título"
 
+# firmware: @Author
 #: pbui/contents/bookinfotab.lua
 msgid "Author"
-msgstr ""
+msgstr "Autor"
 
+# firmware: @Series
 #: pbui/contents/bookinfotab.lua
 msgid "Series"
-msgstr ""
+msgstr "Serie"
 
+# firmware: @FileName
 #: pbui/contents/bookinfotab.lua
 msgid "File name"
-msgstr ""
+msgstr "Nombre de archivo"
 
+# firmware: @Added
 #: pbui/contents/bookinfotab.lua
 msgid "Added"
-msgstr ""
+msgstr "Añadido"
 
+# firmware: @Size
 #: pbui/contents/bookinfotab.lua
 msgid "Size"
-msgstr ""
+msgstr "Tamaño"
 
+# firmware: @Format
 #: pbui/contents/bookinfotab.lua
 msgid "Format"
-msgstr ""
+msgstr "Formato"
 
+# firmware: @Annotation
 #: pbui/contents/bookinfotab.lua
 msgid "Annotation"
-msgstr ""
+msgstr "Anotación"
 
+# firmware: @ChooseAction
 #: pbui/contents/bookinfotab.lua
 msgid "Choose action"
-msgstr ""
+msgstr "Elige una acción"
 
+# firmware: @AddToCollection
 #: pbui/contents/bookinfotab.lua
 msgid "Add to Collection"
-msgstr ""
+msgstr "Añadir a Colección"
 
+# firmware: @Contents
 #: pbui/contents/contents.lua
 msgid "Contents"
-msgstr ""
+msgstr "Contenidos"
 
+# firmware: @Bookmarks
 #: pbui/contents/contents.lua
 msgid "Bookmarks"
-msgstr ""
+msgstr "Favoritos"
 
+# firmware: @Notes
 #: pbui/contents/contents.lua
 msgid "Notes"
-msgstr ""
+msgstr "Notas"
 
+# firmware: @BookInfo
 #: pbui/contents/contents.lua
 msgid "Book info"
-msgstr ""
+msgstr "Info. del libro"
 
+# firmware: @ContentEmptyText
 #: pbui/contents/contents.lua
 msgid "This book doesn't have chapters"
-msgstr ""
+msgstr "Este libro no tiene capítulos."
 
+# firmware: @UnminAllItem
 #: pbui/contents/contents.lua pbui/contents/notestab.lua
 msgid "Expand all"
-msgstr ""
+msgstr "Expandir todo"
 
+# firmware: @MinimizeAllItem
 #: pbui/contents/contents.lua pbui/contents/notestab.lua
 msgid "Collapse all"
-msgstr ""
+msgstr "Reducir todo"
 
+# firmware: @Bookmark
 #: pbui/contents/contents.lua
 msgid "Bookmark"
-msgstr ""
+msgstr "Favorito"
 
+# firmware: @ThereAreNoBookmarksYet
 #: pbui/contents/contents.lua
 msgid "There are no bookmarks yet."
-msgstr ""
+msgstr "Todavía no hay marcadores."
 
+# firmware: @Open
 #: pbui/contents/contents.lua
 msgid "Open"
-msgstr ""
+msgstr "Abrir"
 
+# firmware: @Rename
 #: pbui/contents/contents.lua
 msgid "Rename"
-msgstr ""
+msgstr "Cambiar nombre"
 
+# firmware: @Delete
 #: pbui/contents/contents.lua pbui/notes/commentdialog.lua
 msgid "Delete"
-msgstr ""
+msgstr "Eliminar"
 
+# firmware: @ByPageAsc, but a hyphen for its arrow, as stock shows
 #: pbui/contents/notestab.lua
 msgid "By page: 1-99"
-msgstr ""
+msgstr "Por página: 1-99"
 
+# firmware: @ByPageDesc, but a hyphen for its arrow, as stock shows
 #: pbui/contents/notestab.lua
 msgid "By page: 99-1"
-msgstr ""
+msgstr "Por página: 99-1"
 
+# firmware: @NewestFirst
 #: pbui/contents/notestab.lua
 msgid "Newest first"
-msgstr ""
+msgstr "Más nuevo primero"
 
+# firmware: @OldestFirst
 #: pbui/contents/notestab.lua
 msgid "Oldest first"
-msgstr ""
+msgstr "Más antiguo primero"
 
+# firmware: @ByChapter
 #: pbui/contents/notestab.lua
 msgid "By chapter"
-msgstr ""
+msgstr "Por capítulo"
 
 #: pbui/contents/notestab.lua
 msgid "Without a chapter"
 msgstr ""
 
+# firmware: @ThereAreNoNotesYet
 #: pbui/contents/notestab.lua
 msgid "There are no notes yet."
-msgstr ""
+msgstr "Todavía no hay notas."
 
+# firmware: @AllNotes
 #: pbui/contents/notestab.lua
 msgid "All Notes"
-msgstr ""
+msgstr "Todas las notas"
 
+# firmware: @Highlights
 #: pbui/contents/notestab.lua
 msgid "Highlights"
-msgstr ""
+msgstr "Destacados"
 
+# firmware: @ThereAreNoCreatedHighlightedNotesForThisBookYet
 #: pbui/contents/notestab.lua
 msgid "There are no highlights in this book yet."
-msgstr ""
+msgstr "Todavía no hay notas destacadas creadas para este libro"
 
+# firmware: @Comments
 #: pbui/contents/notestab.lua pbui/notes/commentdialog.lua
 msgid "Comments"
-msgstr ""
+msgstr "Comentarios"
 
+# firmware: @ThereAreNoCreatedCommentsForThisBookYet
 #: pbui/contents/notestab.lua
 msgid "There are no comments in this book yet."
-msgstr ""
+msgstr "Todavía no hay comentarios creados para este libro"
 
+# firmware: @Screenshots
 #: pbui/contents/notestab.lua
 msgid "Screenshots"
-msgstr ""
+msgstr "Capturas de pantalla"
 
+# firmware: @ThereAreNoCreatedScreenshotsForThisBookYet
 #: pbui/contents/notestab.lua
 msgid "There are no screenshots in this book yet."
-msgstr ""
+msgstr "Todavía no hay notas de capturas de pantalla creadas para este libro"
 
+# firmware: @Translations
 #: pbui/contents/notestab.lua
 msgid "Dictionary notes"
-msgstr ""
+msgstr "Traducciones"
 
+# firmware: @ThereAreNoCreatedTranslationNotesForThisBookYet
 #: pbui/contents/notestab.lua
 msgid "There are no dictionary notes in this book yet."
-msgstr ""
+msgstr "Todavía no hay notas de traducción creadas para este libro"
 
+# firmware: @Blue
 #: pbui/contents/notestab.lua
 msgid "Blue"
-msgstr ""
+msgstr "Azul"
 
+# firmware: @Purple
 #: pbui/contents/notestab.lua
 msgid "Purple"
-msgstr ""
+msgstr "Púrpura"
 
+# firmware: @Yellow
 #: pbui/contents/notestab.lua
 msgid "Yellow"
-msgstr ""
+msgstr "Amarillo"
 
+# firmware: @Green
 #: pbui/contents/notestab.lua
 msgid "Green"
-msgstr ""
+msgstr "Verde"
 
+# firmware: @All
 #: pbui/contents/notestab.lua
 msgid "All"
-msgstr ""
+msgstr "Todo"
 
+# firmware: @FilterBy
 #: pbui/contents/notestab.lua
 msgid "Filter by"
-msgstr ""
+msgstr "Filtrar por"
 
+# firmware: @Del_note
 #: pbui/contents/notestab.lua pbui/notes/noteicons.lua
 msgid "Delete note"
-msgstr ""
+msgstr "Eliminar nota"
 
 #: pbui/device/bootlogo.lua
 msgid "Set your device's "

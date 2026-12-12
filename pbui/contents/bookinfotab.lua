@@ -11,6 +11,7 @@ local RenderImage = require("ui/renderimage")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
 local Utf8Proc = require("ffi/utf8proc")
+local T = require("ffi/util").template
 local lfs = require("libs/libkoreader-lfs")
 local util = require("util")
 
@@ -50,15 +51,16 @@ function BookInfoTab:details()
     local size = ""
     if bytes then
         if bytes >= 1000 * 1000 then
-            size = string.format("%.1f MB", bytes / 1000 / 1000)
+            size = string.format("%.1f %s", bytes / 1000 / 1000, _("MB"))
         elseif bytes >= 1000 then
-            size = string.format("%.1f kB", bytes / 1000)
+            size = string.format("%.1f %s", bytes / 1000, _("kB"))
         else
             size = bytes .. " B"
         end
     end
     -- As the firmware shows a path: the device's memory as "Internal memory"
-    local path = file:gsub("^/mnt/ext1/", "Internal memory/"):gsub("^/mnt/ext2/", "SD card/")
+    local path = file:gsub("^/mnt/ext1/", _("Internal memory") .. "/")
+        :gsub("^/mnt/ext2/", _("SD card") .. "/")
     return {
         file = file,
         title = BookTitle.of(ui),
@@ -67,7 +69,8 @@ function BookInfoTab:details()
         path = path,
         added = attr.modification and os.date("%d/%m/%y %H:%M", attr.modification) or "",
         size = size,
-        format = (file:match("%.([^./]+)$") or ""):upper() .. " " .. _("file"),
+        -- @translators The book's format, as "EPUB file": %1 is its file extension
+        format = T(_("%1 file"), (file:match("%.([^./]+)$") or ""):upper()),
         description = description,
     }
 end
@@ -91,12 +94,17 @@ end
 
 -- Text wrapped to a width; freed by BookInfoTab:free()
 function BookInfoTab:textBox(text, face, w, opts)
+    -- Each text aligned by its own direction, as the stock reader's Qt does: in Arabic,
+    -- Arabic labels on the right and a Latin title on the left. Text with no letters
+    -- reads left to right (capture stock-ar-bookinfo)
     local text_box = TextBoxWidget:new {
         text = text ~= "" and text or " ",
         face = face,
         width = w,
         justified = opts and opts.justified,
         fgcolor = opts and opts.color,
+        auto_para_direction = true,
+        para_direction_rtl = false,
     }
     table.insert(self.boxes, text_box)
     return text_box
@@ -151,6 +159,9 @@ function BookInfoTab:layout(body)
             label = label,
             value = value,
             link = field.link,
+            -- A right-to-left path keeps to the right edge, with the icon after its end
+            -- on the left
+            rtl = field.link and Draw.isRTL(field[2], value_face),
             no_line = field.no_line,
         }
         -- KOReader's text boxes are taller than Qt's lines (the space is under the text),
@@ -239,20 +250,25 @@ end
 function BookInfoTab:paintField(bb, block, offset_y)
     block.label:paintTo(bb, self.body.x + block.x, offset_y + block.y)
     local value_y = offset_y + block.value_y
-    block.value:paintTo(bb, self.body.x + block.x, value_y)
+    local icon = Theme.icon_size
+    local value_x = self.body.x + block.x + (block.rtl and icon or 0)
+    block.value:paintTo(bb, value_x, value_y)
     if block.link then
+        -- Under each line from where its text starts (x_start, set as it's drawn)
         local line_h = block.value.line_height_px
-        local last_w = 0
+        local last
         for i, line in ipairs(block.value.vertical_string_list or {}) do
-            local lw = line.width or 0
             local uy = value_y + i * line_h - math.max(1, math.floor(line_h / 8))
-            Draw.fill(bb, self.body.x + block.x, uy, lw, Theme.line, Theme.BLACK)
-            last_w = lw
+            local ux = value_x + (line.x_start or 0)
+            Draw.fill(bb, ux, uy, line.width or 0, Theme.line, Theme.BLACK)
+            last = line
         end
         local lines = #(block.value.vertical_string_list or {})
-        local icon = Theme.icon_size
+        local start = last and last.x_start or 0
+        local x = block.rtl and (value_x + start - icon - dp(4))
+            or (value_x + start + (last and last.width or 0) + dp(4))
         self.folder = Geom:new {
-            x = self.body.x + block.x + last_w + dp(4),
+            x = x,
             y = value_y + math.max(0, lines - 1) * line_h + math.floor((line_h - icon) / 2),
             w = icon,
             h = icon,
@@ -286,6 +302,8 @@ function BookInfoTab:paintCells(bb, block, offset_y)
     local cell_w = math.floor(block.w / #block.cells)
     local face = Theme.face("body")
     local line_h = Theme.lineHeight("body")
+    -- Each text on the side it starts, as stock's Qt: in Arabic, the headings on the
+    -- right and the date and size on the left
     for i, cell in ipairs(block.cells) do
         local cell_x = x + (i - 1) * cell_w
         if i > 1 then
@@ -298,7 +316,7 @@ function BookInfoTab:paintCells(bb, block, offset_y)
             Utf8Proc.uppercase_dumb(cell[1]),
             face,
             Geom:new { x = cell_x + dp(11), y = text_y, w = text_w, h = line_h },
-            "left",
+            "start",
             GREY
         )
         Draw.text(
@@ -306,7 +324,7 @@ function BookInfoTab:paintCells(bb, block, offset_y)
             cell[2],
             face,
             Geom:new { x = cell_x + dp(11), y = text_y + line_h + dp(8), w = text_w, h = line_h },
-            "left"
+            "start"
         )
     end
 end

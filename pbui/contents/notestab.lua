@@ -13,6 +13,7 @@ local Screen = Device.screen
 
 local Annotations = require("pbui/notes/annotations")
 local Choice = require("pbui/widgets/choice")
+local Dates = require("pbui/base/dates")
 local DragScroll = require("pbui/widgets/dragscroll")
 local Draw = require("pbui/base/draw")
 local FilterPopup = require("pbui/contents/filterpopup")
@@ -147,21 +148,6 @@ function NotesTab:onShown()
     self.filter, self.filter_color = "all", nil
 end
 
--- "November 25, 2026, 11:57", from KOReader's "2026-11-25 11:57:03"
-local MONTHS = {
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-}
 function NotesTab:free()
     for _index, row in ipairs(self.rows or {}) do
         if row.layout then row.layout.free(row) end
@@ -342,16 +328,16 @@ function NotesTab:paintRow(bb, row, row_y)
     -- Its date while it's open, for most layouts (noterows.lua)
     local line
     if open and row.layout.dated then
+        -- "November 05, 2026, 11:57", from KOReader's "2026-11-05 11:57:03": the same
+        -- order in every language, the month's name translated (stock Spanish reads
+        -- "Diciembre 03, 2026, 16:28", capture stock-es-notes)
         local datetime = row.item.datetime or ""
         local year, month, day, hour, min = datetime:match("^(%d+)-(%d+)-(%d+) (%d+):(%d+)")
         line = year
-                and string.format(
-                    "%s %d, %s, %s:%s",
-                    _(MONTHS[tonumber(month)]),
-                    tonumber(day),
-                    year,
-                    hour,
-                    min
+                and Dates.format(
+                    "%B %d, %Y, %H:%M",
+                    os.time({ year = tonumber(year), month = tonumber(month), day = tonumber(day),
+                        hour = tonumber(hour), min = tonumber(min) })
                 )
             or datetime
     else

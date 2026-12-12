@@ -10,7 +10,7 @@ are; longer ones are marked fuzzy, so msgfmt leaves them out until someone check
 them (the text is PocketBook's). Strings that already have a translation are left
 alone, so hand edits survive a re-run. Plural strings aren't seeded. When the English
 matches several keys that translate differently, the keys the stock QML uses
-(qsTr("@Key") in reference/, extracted from the firmware) decide; if they don't, the
+(qsTr("@Key") in reference/, extracted from the firmware, or in --reference) decide; if they don't, the
 string is reported as ambiguous and left out; --key settles it by hand. Strings KOReader
 translates are seeded too: pbui's catalog comes first (pbui/base/l10n.lua), so pbui
 reads as the stock reader does; read each batch for the firmware's own mistakes.
@@ -69,14 +69,15 @@ def firmware_file(lang):
     return FIRMWARE_FILE.get(lang, lang.split("_")[0])
 
 
-def qml_keys(reference):
-    """The keys the stock QML translates: qsTr("@Key") in every .qml under reference/."""
+def qml_keys(references):
+    """The keys the stock QML translates: qsTr("@Key") or qsTr('@Key') in every .qml
+    under the folders given."""
     keys = set()
-    for root, _dirs, files in os.walk(reference):
+    for root, _dirs, files in (w for ref in references for w in os.walk(ref)):
         for name in files:
             if name.endswith(".qml"):
                 with open(os.path.join(root, name), encoding="utf-8", errors="replace") as f:
-                    keys.update(re.findall(r'qsTr\("(@[A-Za-z0-9_\-]+)"', f.read()))
+                    keys.update(re.findall(r"""qsTr\(["'](@[A-Za-z0-9_\-]+)["']""", f.read()))
     return keys
 
 
@@ -262,8 +263,10 @@ def main():
     parser.add_argument("--max-words", type=int, default=4, help="longer strings are marked fuzzy (4)")
     parser.add_argument(
         "--reference",
-        default=os.path.join(ROOT, "reference"),
-        help="the firmware's extracted QML, to settle ambiguous matches (reference/)",
+        nargs="+",
+        default=[os.path.join(ROOT, "reference")],
+        help="folders of the firmware's QML, to settle ambiguous matches (reference/); for"
+        " the notes and book info views add the firmware's qml/com/pocketbook",
     )
     parser.add_argument(
         "--key",
@@ -288,7 +291,7 @@ def main():
     for key, text in en.items():
         by_english.setdefault(text, []).append(key)
 
-    stock_keys = qml_keys(args.reference) if os.path.isdir(args.reference) else set()
+    stock_keys = qml_keys([r for r in args.reference if os.path.isdir(r)])
     if not stock_keys:
         print(f"No stock QML in {args.reference}: ambiguous matches stay ambiguous")
 
