@@ -11,7 +11,9 @@ local _ = require("gettext")
 local logger = require("logger")
 
 -- The plugin's folder is only on package.path while this file loads, so every module of
--- its own is required here, up front
+-- its own is required here, up front. Its translations come first: some modules translate
+-- as they load
+require("pbui/base/l10n").load()
 local A2 = require("pbui/device/a2")
 local BookmarkFlag = require("pbui/reader/bookmarkflag")
 local BootLogo = require("pbui/device/bootlogo")

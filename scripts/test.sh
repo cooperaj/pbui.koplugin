@@ -31,6 +31,9 @@ else
     done
 fi
 
+# pbui's translations, and the tests' fixture catalogs
+scripts/l10n.sh mo || exit 1
+
 results=build/results
 rm -rf "$results" && mkdir -p "$results" build/home
 
