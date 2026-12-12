@@ -1,9 +1,9 @@
 --[[--
 The firmware's Boot Logo (Settings > Personalize > Logos) as the page being read. While it's
 Current Page (`bootlogo` = `@snapshot` in global.cfg) the page is saved at each sleep, as the
-firmware's own reader does, for "Keep the page on screen as KOReader starts" (firstpaint.lua)
-to keep up. Turning that setting on offers to set the Boot Logo; turning it off puts back what
-was there before.
+firmware's own reader does, for "Keep the page on screen as your device starts"
+(firstpaint.lua) to keep up. Turning that setting on offers to set the Boot Logo; turning it
+off puts back what was there before.
 Detail: SilverBullet Projects/pbui/Device integration (Wi-Fi, wake sync and boot page)
 ]]
 
@@ -84,7 +84,7 @@ function BootLogo.offer()
             { text = _("Boot Logo"), bold = true },
             { text = _(" to ") },
             { text = _("Current Page"), bold = true },
-            { text = _(", so your page shows as KOReader starts?") },
+            { text = _(", so your page shows as your device starts?") },
         },
         on_yes = function()
             G_reader_settings:saveSetting(BootLogo.was_setting, current)

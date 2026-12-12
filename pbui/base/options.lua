@@ -299,7 +299,7 @@ function Options.setStatusBar(on)
     G_reader_settings:saveSetting("pbui_status_bar", on)
 end
 
--- Global, each with its default. (Keep the page on screen as KOReader starts is in
+-- Global, each with its default. (Keep the page on screen as your device starts is in
 -- firstpaint.lua: its userpatch runs before the plugin's folder is on package.path.)
 
 --- The status bars' handles open the plugin's copy of the system panel on a PocketBook, for

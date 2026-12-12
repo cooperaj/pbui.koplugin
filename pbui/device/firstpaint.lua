@@ -34,7 +34,7 @@ local function stubSource(plugin_path)
     return string.format(
         [[
 -- Written by the PocketBook UI plugin (pbui.koplugin) for its setting "Keep the page on
--- screen as KOReader starts" (Tools > PocketBook UI). Turning that off removes this file.
+-- screen as your device starts" (Tools > PocketBook UI). Turning that off removes this file.
 local path = %q
 if require("libs/libkoreader-lfs").attributes(path, "mode") == "file" then
     dofile(path).apply()
@@ -117,9 +117,9 @@ end
 function FirstPaint.setting(plugin_path, boot_logo)
     return {
         id = "keep_boot_page",
-        text = _("Keep the page on screen as KOReader starts"),
+        text = _("Keep the page on screen as your device starts"),
         explanation = _(
-            "Shows the page you were reading while KOReader starts. Needs the device's Boot Logo set to Current Page: turning this on offers to set it, and turning it off puts back the one you had." -- luacheck: ignore 631
+            "Start reading as soon as you turn your device on, while KOReader starts in the background." -- luacheck: ignore 631
         ),
         get = FirstPaint.enabled,
         set = function(on)
