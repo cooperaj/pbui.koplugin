@@ -10,6 +10,7 @@ local ReadCollection = require("readcollection")
 local RenderImage = require("ui/renderimage")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
+local Utf8Proc = require("ffi/utf8proc")
 local lfs = require("libs/libkoreader-lfs")
 local util = require("util")
 
@@ -294,7 +295,7 @@ function BookInfoTab:paintCells(bb, block, offset_y)
         local text_w = cell_w - 2 * dp(11)
         Draw.text(
             bb,
-            cell[1]:upper(),
+            Utf8Proc.uppercase_dumb(cell[1]),
             face,
             Geom:new { x = cell_x + dp(11), y = text_y, w = text_w, h = line_h },
             "left",
@@ -323,7 +324,7 @@ function BookInfoTab:paintButton(bb)
     self.button = rect
     local pressed = self.pressed == "action"
     Draw.topRoundedBox(bb, rect, dp(6), Theme.BLACK, pressed and Theme.BLACK or Theme.WHITE)
-    local text = _("Choose action"):upper()
+    local text = Utf8Proc.uppercase_dumb(_("Choose action"))
     local face = Theme.face("body")
     local arrow = Icons.widget(pressed and "arrow_up_inv" or "arrow_up")
     local arrow_w = arrow and arrow:getSize().w or 0

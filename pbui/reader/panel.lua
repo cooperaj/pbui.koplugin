@@ -510,7 +510,13 @@ end
 function Panel:paintFrontlight(bb)
     local frontlight = self.frontlight
     local light_on = self:lightOn()
-    Draw.text(bb, _("Frontlight"):upper(), Theme.face("body"), frontlight.label, "left")
+    Draw.text(
+        bb,
+        Utf8Proc.uppercase_dumb(_("Frontlight")),
+        Theme.face("body"),
+        frontlight.label,
+        "left"
+    )
     Draw.icon(bb, light_on and "switch_on" or "switch_off", frontlight.switch)
     local side = fd(48)
     Draw.dottedLine(bb, side, frontlight.line_y, self.dimen.w - 2 * side, Theme.BLACK)

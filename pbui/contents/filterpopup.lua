@@ -5,6 +5,7 @@ Detail: SilverBullet Projects/pbui/Stock reader (The notes' filter and sort)
 ]]
 
 local Geom = require("ui/geometry")
+local Utf8Proc = require("ffi/utf8proc")
 local Screen = require("device").screen
 
 local Choice = require("pbui/widgets/choice")
@@ -69,8 +70,10 @@ function FilterPopup:init()
     end
     local popup_w = self.text_x + content + self.inset + border
     if self.header then
-        popup_w =
-            math.max(popup_w, Draw.textWidth(self.header:upper(), face) + 2 * (border + self.inset))
+        popup_w = math.max(
+            popup_w,
+            Draw.textWidth(Utf8Proc.uppercase_dumb(self.header), face) + 2 * (border + self.inset)
+        )
     end
     if self.plain then
         -- PopupMenu's place(): four side margins and two corner radii besides the text
@@ -121,7 +124,7 @@ function FilterPopup:paintTo(bb)
         local line_h = math.floor(face.size * 1.4)
         Draw.text(
             bb,
-            self.header:upper(),
+            Utf8Proc.uppercase_dumb(self.header),
             face,
             Geom:new {
                 x = popup.x,

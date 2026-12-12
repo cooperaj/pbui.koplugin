@@ -7,6 +7,7 @@ Detail: SilverBullet Projects/pbui/Stock reader (Button rows and the common dial
 
 local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
+local Utf8Proc = require("ffi/utf8proc")
 
 local Draw = require("pbui/base/draw")
 local Theme = require("pbui/base/theme")
@@ -39,7 +40,7 @@ function ButtonRow.new(args)
         local x0 = i == 1 and border or divider(i - 1) + 1
         local x1 = i == label_count and w - border or divider(i)
         local text = TextBoxWidget:new {
-            text = label:upper(),
+            text = Utf8Proc.uppercase_dumb(label),
             face = face,
             width = x1 - x0 - 2 * dp(10),
             alignment = "center",

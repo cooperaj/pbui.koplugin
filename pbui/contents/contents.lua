@@ -8,6 +8,7 @@ local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
+local Utf8Proc = require("ffi/utf8proc")
 local Screen = Device.screen
 
 local Annotations = require("pbui/notes/annotations")
@@ -204,7 +205,8 @@ function Contents:paintTo(bb, _x, _y)
     local header_rect = self.header
     Draw.fill(bb, 0, header_rect.y, w, self.body.y - header_rect.y, Theme.WHITE)
     Draw.icon(bb, self.pressed_back and "back_inv" or "back", self.back_rect)
-    local title = (self.tabs[self.current].title .. " / " .. BookTitle.of(self.ui)):upper()
+    local title =
+        Utf8Proc.uppercase_dumb(self.tabs[self.current].title .. " / " .. BookTitle.of(self.ui))
     local face = Theme.face("body")
     local left = self.back_rect.x + self.back_rect.w
     local right = w - left

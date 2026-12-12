@@ -8,6 +8,7 @@ local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Geom = require("ui/geometry")
 local TextWidget = require("ui/widget/textwidget")
+local Utf8Proc = require("ffi/utf8proc")
 local Screen = Device.screen
 
 local Annotations = require("pbui/notes/annotations")
@@ -281,7 +282,7 @@ function NotesTab:paintHeading(bb, row, row_y)
     local side = dp(15)
     Draw.fill(bb, body.x, row_y, body.w, row.h, Theme.WHITE)
     local face = Theme.facePoints(8.16) -- Heading5
-    local text = (row.header ~= "" and row.header or _("Without a chapter")):upper()
+    local text = Utf8Proc.uppercase_dumb(row.header ~= "" and row.header or _("Without a chapter"))
     local text_widget = TextWidget:new { text = text, face = face, fgcolor = Theme.GREY }
     local size = text_widget:getSize()
     local w = body.w - 2 * side

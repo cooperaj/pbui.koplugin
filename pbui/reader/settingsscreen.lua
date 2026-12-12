@@ -11,6 +11,7 @@ local Geom = require("ui/geometry")
 local InfoMessage = require("ui/widget/infomessage")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
+local Utf8Proc = require("ffi/utf8proc")
 local logger = require("logger")
 local Screen = Device.screen
 
@@ -287,7 +288,7 @@ function SettingsScreen:paintHeader(bb)
     self.status_bar:paintTo(bb, 0, 0)
     Draw.fill(bb, 0, self.header.y, w, self.header.h, Theme.WHITE)
     Draw.icon(bb, self.pressed == "back" and "back_inv" or "back", self.back_rect)
-    Draw.text(bb, _("Settings"):upper(), Theme.face("body"), self.header)
+    Draw.text(bb, Utf8Proc.uppercase_dumb(_("Settings")), Theme.face("body"), self.header)
     Draw.fill(bb, 0, self.header_line_y, w, Theme.line, Theme.BLACK)
 end
 

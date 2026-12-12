@@ -6,6 +6,7 @@ Projects/pbui/Structure (Screens and dialogs)
 ]]
 
 local Geom = require("ui/geometry")
+local Utf8Proc = require("ffi/utf8proc")
 
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
@@ -137,7 +138,7 @@ function TextSizePanel:paintTo(bb)
     end
     Draw.text(
         bb,
-        _("Font size"):upper(),
+        Utf8Proc.uppercase_dumb(_("Font size")),
         Theme.face("body"),
         Geom:new { x = 0, y = header.y, w = w, h = header.h - Theme.line }
     )

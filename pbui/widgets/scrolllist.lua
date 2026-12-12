@@ -7,6 +7,7 @@ Detail: SilverBullet Projects/pbui/Structure (Screens and dialogs); Stock reader
 local Device = require("device")
 local Geom = require("ui/geometry")
 local TextBoxWidget = require("ui/widget/textboxwidget")
+local Utf8Proc = require("ffi/utf8proc")
 
 local Draw = require("pbui/base/draw")
 local Icons = require("pbui/base/icons")
@@ -86,7 +87,7 @@ function ScrollList:paintButton(bb)
     Draw.topRoundedBox(bb, rect, dp(5.4), Theme.BLACK, pressed and Theme.BLACK or Theme.WHITE)
     Draw.text(
         bb,
-        text:upper(),
+        Utf8Proc.uppercase_dumb(text),
         Theme.face("body"),
         rect,
         nil,
@@ -110,7 +111,7 @@ function ScrollList:paintEmpty(bb, header, icon)
     local body = self.body
     local side = fd(140)
     local text_box = TextBoxWidget:new {
-        text = (header or ""):upper(),
+        text = Utf8Proc.uppercase_dumb(header or ""),
         face = Theme.face("body"),
         width = body.w - 2 * side,
         alignment = "center",

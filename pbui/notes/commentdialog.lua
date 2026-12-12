@@ -8,6 +8,7 @@ local Device = require("device")
 local Geom = require("ui/geometry")
 local InputText = require("ui/widget/inputtext")
 local UIManager = require("ui/uimanager")
+local Utf8Proc = require("ffi/utf8proc")
 local Screen = Device.screen
 
 local Choice = require("pbui/widgets/choice")
@@ -359,7 +360,7 @@ function CommentDialog:paintButton(bb, rel, text, enabled, pressed)
     local r = self:abs(rel)
     if pressed then Draw.fill(bb, r.x, r.y, r.w, r.h, Theme.BLACK) end
     local color = pressed and Theme.WHITE or (enabled and Theme.BLACK or Theme.GREY)
-    Draw.text(bb, text:upper(), Theme.facePoints(8.16), r, nil, color)
+    Draw.text(bb, Utf8Proc.uppercase_dumb(text), Theme.facePoints(8.16), r, nil, color)
 end
 
 function CommentDialog:paintTo(bb)
