@@ -149,6 +149,11 @@ end
 -- Sizes from the firmware's QML (common-resources/global_values.js and the menu's files)
 Theme.line = 1 -- minimalLineHeight: separators, panel edges
 Theme.status_bar_height = dp(56) -- the system's status bar (not in the reader's QML)
+-- Where the status bar's clock starts: where the system panel's date does (PanelHeader.qml:
+-- leftMargin 20, then 6, design px), so the time doesn't jump when the panel opens over
+-- the status bar. The firmware's own status bar has its clock about 4 px further right
+-- (15.6 dp), but its panel can't be moved, so pbui's status bar follows the panel
+Theme.status_bar_inset = Theme.fromDesign(20) + Theme.fromDesign(6)
 Theme.header_height = dp(56) + 1 -- headerHeight
 Theme.pager_height = dp(42) -- defaultPagerHeight
 Theme.status_bar_height_panel = dp(55.46) -- the shared controls' defaultAppHeaderHeight

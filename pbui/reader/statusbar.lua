@@ -117,7 +117,7 @@ function StatusBar:paintTo(bb, x, y)
         face = Theme.face("body"),
     }
     local tsize = time:getSize()
-    time:paintTo(bb, x + Theme.dp(15.6), y + math.floor((h - tsize.h) / 2))
+    time:paintTo(bb, x + Theme.status_bar_inset, y + math.floor((h - tsize.h) / 2))
     time:free()
 
     if self.handle_icon then

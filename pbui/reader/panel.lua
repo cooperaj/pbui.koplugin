@@ -162,6 +162,7 @@ function Panel:layout(w)
     self.header = {
         rect = Geom:new { x = 0, y = 0, w = w, h = header_h },
         date = Geom:new {
+            -- Theme.status_bar_inset: the status bar's clock lines up with it
             x = margin + fd(6),
             y = 0,
             w = settings.x - fd(12) - margin - fd(6),
