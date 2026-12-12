@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 15:39+0000\n"
+"POT-Creation-Date: 2026-12-12 16:26+0000\n"
 "PO-Revision-Date: 2026-12-12 15:39+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -327,10 +327,11 @@ msgstr ""
 msgid "Translate"
 msgstr ""
 
+# firmware: @Search
 #: pbui/dict/dictionary.lua pbui/reader/panel.lua pbui/reader/search.lua
 #: pbui/reader/settingsscreen.lua
 msgid "Search"
-msgstr ""
+msgstr "البحث"
 
 #: pbui/dict/dictionary.lua
 msgctxt "Text"
@@ -581,22 +582,25 @@ msgid ""
 "the ones that protect your data."
 msgstr ""
 
+# firmware: @Settings
 #: pbui/reader/menu.lua pbui/reader/settingsscreen.lua
 msgid "Settings"
-msgstr ""
+msgstr "الإعدادات"
 
+# firmware: @Rotate
 #: pbui/reader/menu.lua pbui/sheet/rotatetab.lua
 msgid "Rotate"
-msgstr ""
+msgstr "دوران"
 
 # firmware: @Note
 #: pbui/reader/menu.lua
 msgid "Note"
 msgstr "ملاحظة"
 
+# firmware: @Dictionary
 #: pbui/reader/menu.lua
 msgid "Dictionary"
-msgstr ""
+msgstr "القاموس"
 
 # firmware: @Show_panel_network
 #: pbui/reader/panel.lua
@@ -618,21 +622,24 @@ msgstr "G الاستشعار"
 msgid "Sync"
 msgstr "مزامنة"
 
+# firmware: @PS_Brightness
 #: pbui/reader/panel.lua
 msgid "Brightness"
-msgstr ""
+msgstr "سطوع"
 
 #: pbui/reader/panel.lua
 msgid "SMARTlight"
 msgstr ""
 
+# firmware: @PS_Auto
 #: pbui/reader/panel.lua pbui/sheet/rotatetab.lua
 msgid "Auto"
-msgstr ""
+msgstr "تلقائي"
 
+# firmware: @FrontLight
 #: pbui/reader/panel.lua
 msgid "Frontlight"
-msgstr ""
+msgstr "ضوء أمامي"
 
 #: pbui/reader/search.lua
 msgid "No results on preceding pages"

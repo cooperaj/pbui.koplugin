@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 15:39+0000\n"
+"POT-Creation-Date: 2026-12-12 16:26+0000\n"
 "PO-Revision-Date: 2026-12-12 15:39+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -326,10 +326,11 @@ msgstr ""
 msgid "Translate"
 msgstr ""
 
+# firmware: @Search
 #: pbui/dict/dictionary.lua pbui/reader/panel.lua pbui/reader/search.lua
 #: pbui/reader/settingsscreen.lua
 msgid "Search"
-msgstr ""
+msgstr "Suchen"
 
 #: pbui/dict/dictionary.lua
 msgctxt "Text"
@@ -580,21 +581,25 @@ msgid ""
 "the ones that protect your data."
 msgstr ""
 
+# firmware: @Settings
 #: pbui/reader/menu.lua pbui/reader/settingsscreen.lua
 msgid "Settings"
-msgstr ""
+msgstr "Einstellungen"
 
+# firmware: @Rotate
 #: pbui/reader/menu.lua pbui/sheet/rotatetab.lua
 msgid "Rotate"
-msgstr ""
+msgstr "Drehen"
 
+# firmware: @Note
 #: pbui/reader/menu.lua
 msgid "Note"
-msgstr ""
+msgstr "Notiz"
 
+# firmware: @Dictionary
 #: pbui/reader/menu.lua
 msgid "Dictionary"
-msgstr ""
+msgstr "Wörterbuch"
 
 # firmware: @Show_panel_network
 #: pbui/reader/panel.lua
@@ -611,25 +616,29 @@ msgstr "DARKmode"
 msgid "G-Sensor"
 msgstr "G-Sensor"
 
+# firmware: @Sync
 #: pbui/reader/panel.lua
 msgid "Sync"
-msgstr ""
+msgstr "Synchronisieren"
 
+# firmware: @PS_Brightness
 #: pbui/reader/panel.lua
 msgid "Brightness"
-msgstr ""
+msgstr "Helligkeit"
 
 #: pbui/reader/panel.lua
 msgid "SMARTlight"
 msgstr ""
 
+# firmware: @PS_Auto
 #: pbui/reader/panel.lua pbui/sheet/rotatetab.lua
 msgid "Auto"
-msgstr ""
+msgstr "Auto"
 
+# firmware: @FrontLight
 #: pbui/reader/panel.lua
 msgid "Frontlight"
-msgstr ""
+msgstr "Beleuchtung"
 
 #: pbui/reader/search.lua
 msgid "No results on preceding pages"
