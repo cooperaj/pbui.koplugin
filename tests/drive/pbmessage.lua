@@ -219,7 +219,30 @@ return function(d)
         "the word bold among the rest"
     )
     d.check(bold_word.x > words[2].x + 10, "a space before it")
+    d.check(words[1].x < words[2].x, "English parts: the first word at the left")
     d.shot("pbmessage-info-bold")
+    m:onClose()
+    d.wait(0.5)
+    -- Arabic parts read from the right: each line's first word right of its next
+    m = PbMessage.info {
+        parts = {
+            { text = "هل تريد ضبط " },
+            { text = "شعار بدء التشغيل", bold = true },
+            { text = " في جهازك؟" },
+        },
+        timeout = 30,
+    }
+    d.wait(0.5)
+    words = m.textbox.words
+    d.check(
+        words[1].y == words[2].y and words[1].x > words[2].x,
+        "Arabic parts: the first word right of the second, on its line"
+    )
+    d.check(
+        m.textbox:getSize().w == m.text_rel.w and words[1].x + words[1].w == m.text_rel.w,
+        "Arabic parts: the line right-aligned"
+    )
+    d.shot("pbmessage-info-arabic")
     m:onClose()
     d.wait(0.5)
     m = PbMessage.info { text = "Tap to close", timeout = 30 }

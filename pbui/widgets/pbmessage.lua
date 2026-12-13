@@ -38,6 +38,11 @@ Parts.__index = Parts
 function Parts.new(parts, face, bold_face, width)
     local self = setmetatable({ words = {}, line_h = Theme.faceLineHeight(face) }, Parts)
     local space = Draw.textWidth(" ", face)
+    local texts = {}
+    for _index, part in ipairs(parts) do
+        table.insert(texts, part.text)
+    end
+    local rtl = Draw.isRTL(table.concat(texts), face)
     local x, y, w = 0, 0, 0
     local spaced = false
     for _index, part in ipairs(parts) do
@@ -48,12 +53,22 @@ function Parts.new(parts, face, bold_face, width)
             if x > 0 and x + gap + word_w > width then
                 x, y, gap = 0, y + self.line_h, 0
             end
-            table.insert(self.words, { text = word, face = part_face, x = x + gap, y = y })
+            table.insert(
+                self.words,
+                { text = word, face = part_face, x = x + gap, y = y, w = word_w }
+            )
             x = x + gap + word_w
             w = math.max(w, x)
             spaced = false
         end
         if part.text:match("%s$") then spaced = true end
+    end
+    -- Right-to-left sentences are laid out from the right, as KOReader's text boxes do
+    if rtl then
+        for _index, word in ipairs(self.words) do
+            word.x = width - word.x - word.w
+        end
+        w = width
     end
     self.size = Geom:new { w = math.min(w, width), h = y + self.line_h }
     return self
@@ -65,7 +80,7 @@ end
 
 function Parts:paintTo(bb, x, y)
     for _index, word in ipairs(self.words) do
-        local tw = TextWidget:new { text = word.text, face = word.face }
+        local tw = TextWidget:new(Draw.ownDirection { text = word.text, face = word.face })
         tw:paintTo(bb, x + word.x, y + word.y)
         tw:free()
     end
@@ -91,7 +106,7 @@ function Message:layoutRow(icon_x, icon_y, gap, text_right)
     else
         local args = { text = self.text or "", face = face, width = text_right - text_x }
         if self.line_pitch then args.line_height = self.line_pitch / face.size - 1 end
-        self.textbox = TextBoxWidget:new(args)
+        self.textbox = TextBoxWidget:new(Draw.ownDirection(args))
     end
     local text_h = self.textbox:getSize().h
     self.text_rel = Geom:new {
