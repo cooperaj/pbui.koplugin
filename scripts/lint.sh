@@ -9,7 +9,7 @@
 set -u
 cd "$(dirname "$0")/.."
 
-files=(main.lua pbui tests/drive scripts/drive.lua scripts/settingscheck.lua scripts/checksettings.lua)
+files=(main.lua pbui tests/drive scripts/drive.lua scripts/settingsloss.lua scripts/checksettings.lua)
 
 failed=0
 for tool in stylua luacheck selene; do

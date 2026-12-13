@@ -1,7 +1,7 @@
 --[[
 Checks a settings file a test run left (settings.reader.lua, a book's sidecar) against its
 copy from before the run: that KOReader can read it back, that it holds nothing it would lose
-the next time it saves (scripts/settingscheck.lua), and that none of the settings it had are
+the next time it saves (scripts/settingsloss.lua), and that none of the settings it had are
 gone, other than pbui's own (pbui_*), which the tests set and clear. Prints each problem as
 "check failed: ..." and exits 1 if there is one. Called by scripts/test.sh.
 
@@ -9,7 +9,7 @@ gone, other than pbui's own (pbui_*), which the tests set and clear. Prints each
 ]]
 
 local here = arg[0]:match("(.*/)") or "./"
-local check = dofile(here .. "settingscheck.lua")
+local check = dofile(here .. "settingsloss.lua")
 
 local after_path, before_path = arg[1], arg[2]
 assert(after_path, "usage: checksettings.lua <after> [before]")
