@@ -97,15 +97,13 @@ function BookInfoTab:textBox(text, face, w, opts)
     -- Each text aligned by its own direction, as the stock reader's Qt does: in Arabic,
     -- Arabic labels on the right and a Latin title on the left. Text with no letters
     -- reads left to right (capture stock-ar-bookinfo)
-    local text_box = TextBoxWidget:new {
+    local text_box = TextBoxWidget:new(Draw.ownDirection {
         text = text ~= "" and text or " ",
         face = face,
         width = w,
         justified = opts and opts.justified,
         fgcolor = opts and opts.color,
-        auto_para_direction = true,
-        para_direction_rtl = false,
-    }
+    })
     table.insert(self.boxes, text_box)
     return text_box
 end

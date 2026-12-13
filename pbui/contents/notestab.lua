@@ -269,7 +269,8 @@ function NotesTab:paintHeading(bb, row, row_y)
     Draw.fill(bb, body.x, row_y, body.w, row.h, Theme.WHITE)
     local face = Theme.facePoints(8.16) -- Heading5
     local text = Utf8Proc.uppercase_dumb(row.header ~= "" and row.header or _("Without a chapter"))
-    local text_widget = TextWidget:new { text = text, face = face, fgcolor = Theme.GREY }
+    local text_widget =
+        TextWidget:new(Draw.ownDirection { text = text, face = face, fgcolor = Theme.GREY })
     local size = text_widget:getSize()
     local w = body.w - 2 * side
     local text_y = row_y + math.floor((row.h - size.h) / 2) + fd(10)
@@ -336,8 +337,13 @@ function NotesTab:paintRow(bb, row, row_y)
         line = year
                 and Dates.format(
                     "%B %d, %Y, %H:%M",
-                    os.time({ year = tonumber(year), month = tonumber(month), day = tonumber(day),
-                        hour = tonumber(hour), min = tonumber(min) })
+                    os.time {
+                        year = tonumber(year),
+                        month = tonumber(month),
+                        day = tonumber(day),
+                        hour = tonumber(hour),
+                        min = tonumber(min),
+                    }
                 )
             or datetime
     else
@@ -345,10 +351,22 @@ function NotesTab:paintRow(bb, row, row_y)
     end
     local sizes = NotesTab.TEXT_SIZES[self:textSize()]
     local lface = Theme.facePoints(open and sizes.header or sizes.main)
-    local text_widget = TextWidget:new { text = line, face = lface }
+    local text_widget = TextWidget:new(Draw.ownDirection { text = line, face = lface })
     local size = text_widget:getSize()
-    -- Clipped to its space rather than cut short with "…": the end fades out
-    text_widget:paintTo(bb, text_x, row_y + math.floor((header_h - size.h) / 2))
+    -- On the side it starts (the Arabic date on the right, as stock's), clipped to its
+    -- space rather than cut short with "…": its end fades out
+    local rtl = Draw.isRTL(line, lface)
+    local text_y = row_y + math.floor((header_h - size.h) / 2)
+    if rtl and size.w > text_w then
+        -- Its end, on the left, would run over the type icon: clipped to its space
+        text_widget:paintTo(
+            bb:viewport(text_x, row_y, text_w, header_h),
+            text_w - size.w,
+            text_y - row_y
+        )
+    else
+        text_widget:paintTo(bb, rtl and text_x + text_w - size.w or text_x, text_y)
+    end
     text_widget:free()
     -- Cut off where its space ends (it may have run on to the screen's edge)
     Draw.fill(
@@ -361,7 +379,11 @@ function NotesTab:paintRow(bb, row, row_y)
     )
     if size.w > text_w then
         local fade = math.min(dp(FADE), text_w)
-        fadeColumns(bb, text_x + text_w - fade, row_y, fade, header_h, true)
+        if rtl then
+            fadeColumns(bb, text_x, row_y, fade, header_h, false)
+        else
+            fadeColumns(bb, text_x + text_w - fade, row_y, fade, header_h, true)
+        end
     end
     -- The page after the line, which may have run under it
     Draw.text(bb, page, face, row.page_rect, "right")

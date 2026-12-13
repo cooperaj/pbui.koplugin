@@ -39,12 +39,12 @@ function ButtonRow.new(args)
     for i, label in ipairs(args.labels) do
         local x0 = i == 1 and border or divider(i - 1) + 1
         local x1 = i == label_count and w - border or divider(i)
-        local text = TextBoxWidget:new {
+        local text = TextBoxWidget:new(Draw.ownDirection {
             text = Utf8Proc.uppercase_dumb(label),
             face = face,
             width = x1 - x0 - 2 * dp(10),
             alignment = "center",
-        }
+        })
         h = math.max(h, text:getSize().h + dp(8) + line)
         self.cells[i] = { label = label, x = x0, w = x1 - x0, text = text }
     end

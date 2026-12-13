@@ -61,21 +61,21 @@ function Text.height(list, row)
     local h = metrics.header_h
     local layout = row.layout
     if not row.text_box then
-        row.text_box = TextBoxWidget:new {
+        row.text_box = TextBoxWidget:new(Draw.ownDirection {
             text = layout.title(row),
             face = Theme.facePoints(list:mainPt()),
             width = w,
-        }
+        })
     end
     h = h + layout.pictureHeight(list, row, w)
     h = h + row.text_box:getSize().h
     if Annotations.hasComment(row.item) then
         if not row.note_box then
-            row.note_box = TextBoxWidget:new {
+            row.note_box = TextBoxWidget:new(Draw.ownDirection {
                 text = row.item.note,
                 face = Theme.facePoints(list:mainPt()),
                 width = w - 2 * fd(22.5),
-            }
+            })
         end
         -- dp(5.5) between, the pointer above the box, dp(10) + dp(12) around the text
         local pointer = Icons.widget("note_comment_pointer")
@@ -187,11 +187,11 @@ local function renderContext(list, context, w)
     -- Spaced as saved now, for notes saved before
     context = DictNote.context(context.before, context.word, context.after)
     local before, word = context.before, context.word
-    local text_box = TextBoxWidget:new {
+    local text_box = TextBoxWidget:new(Draw.ownDirection {
         text = before .. word .. context.after,
         face = Theme.facePoints(list:mainPt()),
         width = w,
-    }
+    })
     local h = text_box:getSize().h
     local bb = Draw.buffer(w, h, Screen.bb)
     bb:fill(Blitbuffer.COLOR_WHITE)
@@ -225,7 +225,11 @@ function Dict.height(list, row)
             local text = sense.pos and (sense.pos .. "\n" .. sense.text) or sense.text
             table.insert(
                 row.sense_boxes,
-                TextBoxWidget:new { text = text, face = Theme.facePoints(list:mainPt()), width = w }
+                TextBoxWidget:new(Draw.ownDirection {
+                    text = text,
+                    face = Theme.facePoints(list:mainPt()),
+                    width = w,
+                })
             )
         end
     end

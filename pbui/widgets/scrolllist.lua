@@ -110,12 +110,12 @@ end
 function ScrollList:paintEmpty(bb, header, icon)
     local body = self.body
     local side = fd(140)
-    local text_box = TextBoxWidget:new {
+    local text_box = TextBoxWidget:new(Draw.ownDirection {
         text = Utf8Proc.uppercase_dumb(header or ""),
         face = Theme.face("body"),
         width = body.w - 2 * side,
         alignment = "center",
-    }
+    })
     local y = math.floor((Device.screen:getHeight() - text_box:getSize().h) / 2)
     text_box:paintTo(bb, body.x + side, y)
     text_box:free()

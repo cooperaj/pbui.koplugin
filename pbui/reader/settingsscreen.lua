@@ -252,12 +252,12 @@ function SettingsScreen:helpBox(item, has_icons)
         local switch_widget = Icons.widget("switch_on")
         local switch_w = switch_widget and switch_widget:getSize().w or dp(70)
         local width = self.dimen.w - RIGHT_MARGIN - switch_w - SWITCH_GAP - x
-        box = TextBoxWidget:new {
+        box = TextBoxWidget:new(Draw.ownDirection {
             text = item.pbui_help,
             face = Theme.face("body_small"),
             width = width,
             fgcolor = HELP_COLOR,
-        }
+        })
         self.help_boxes[item] = box
     end
     return box

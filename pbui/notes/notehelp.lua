@@ -76,8 +76,9 @@ function NoteHelp:layout(screen_w, screen_h)
     for i, row in ipairs(rows()) do
         local icon = Icons.size(row.icon)
         local text_x = inset + dp(9) + icon.w + dp(5)
-        local text_box =
-            TextBoxWidget:new { text = row.text, face = face, width = w - inset - dp(5) - text_x }
+        local text_box = TextBoxWidget:new(
+            Draw.ownDirection { text = row.text, face = face, width = w - inset - dp(5) - text_x }
+        )
         local h = math.max(text_box:getSize().h, dp(54))
         table.insert(self.rows, {
             icon = row.icon,

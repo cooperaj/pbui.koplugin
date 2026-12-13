@@ -285,12 +285,12 @@ function DictPanel:renderContent()
     local widget, h
     if not result then
         -- The firmware's message, dp(40) down, centred
-        widget = TextBoxWidget:new {
+        widget = TextBoxWidget:new(Draw.ownDirection {
             text = _("No results found"),
             face = face,
             width = content_w,
             alignment = "center",
-        }
+        })
         h = widget:getSize().h + dp(40)
     elseif result.is_html then
         local tall = 20 * self.body.h
@@ -307,12 +307,12 @@ function DictPanel:renderContent()
         h = widget:getSinglePageHeight() or tall
         widget.dimen.h = math.max(1, h)
     else
-        widget = TextBoxWidget:new {
+        widget = TextBoxWidget:new(Draw.ownDirection {
             text = result.definition or "",
             face = face,
             width = content_w,
             line_height = DEF_LINE,
-        }
+        })
         h = widget:getSize().h
     end
     local bb = Draw.buffer(content_w, math.max(1, h), Screen.bb)

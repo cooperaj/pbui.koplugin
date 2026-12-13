@@ -245,18 +245,13 @@ end
 --- with an ellipsis if it's wider than rect. Returns its size.
 function Draw.text(bb, text, face, rect, align, color)
     -- "start": on the side the text starts, in its own direction (Draw.isRTL)
-    local rtl
-    if align == "start" then
-        rtl = Draw.isRTL(text, face)
-        align = rtl and "right" or "left"
-    end
-    local text_widget = TextWidget:new {
+    if align == "start" then align = Draw.isRTL(text, face) and "right" or "left" end
+    local text_widget = TextWidget:new(Draw.ownDirection {
         text = text,
         face = face,
         max_width = rect.w,
         fgcolor = color,
-        para_direction_rtl = rtl,
-    }
+    })
     local size = text_widget:getSize()
     local x = rect.x + math.floor((rect.w - size.w) / 2)
     if align == "left" then
@@ -267,6 +262,17 @@ function Draw.text(bb, text, face, rect, align, color)
     text_widget:paintTo(bb, x, rect.y + math.floor((rect.h - size.h) / 2))
     text_widget:free()
     return size
+end
+
+--- A TextWidget's or TextBoxWidget's args, set to lay each paragraph out in its own
+--- direction, by its first strong character, rather than the UI language's: as the stock
+--- reader's Qt does. English in the Arabic UI reads left to right, as stock's notes and
+--- contents do (captures stock-ar-notes, stock-ar-toc), and text with no letters (page
+--- numbers, "→ 8") reads left to right.
+function Draw.ownDirection(args)
+    args.auto_para_direction = true
+    args.para_direction_rtl = false
+    return args
 end
 
 --- Whether text reads right to left, by its first strong character (KOReader's xtext);

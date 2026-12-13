@@ -25,17 +25,17 @@ function DictNotice:layout(screen_w, screen_h)
     local border = dp(4.32)
     self.border = border
     local inner = w - 2 * inset
-    self.message = TextBoxWidget:new {
+    self.message = TextBoxWidget:new(Draw.ownDirection {
         text = _("Dictionary mode is on.\nTap a word to look it up."),
         face = Theme.face("body"),
         width = inner,
         alignment = "center",
-    }
-    self.check_text = TextBoxWidget:new {
+    })
+    self.check_text = TextBoxWidget:new(Draw.ownDirection {
         text = _("Got it. Do not show this message again"),
         face = Theme.face("body"),
         width = inner - dp(3) - Icons.size("checkbox_off").w - dp(4),
-    }
+    })
     local icon = Icons.size("desktop_app_dictionary")
     local close = Icons.size("close")
     local y = dp(10)

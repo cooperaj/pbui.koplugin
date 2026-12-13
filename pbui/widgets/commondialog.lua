@@ -38,11 +38,11 @@ function CommonDialog:layout(screen_w, screen_h)
     y = y + close.h + 2
     self.line_y = y
     y = y + 1 + dp(19)
-    self.message = TextBoxWidget:new {
+    self.message = TextBoxWidget:new(Draw.ownDirection {
         text = self.text or "",
         face = Theme.face("body"),
         width = w - 2 * dp(30),
-    }
+    })
     local text_h = math.max(dp(54), self.message:getSize().h)
     self.message_rel = Geom:new { x = dp(30), y = y, w = w - 2 * dp(30), h = text_h }
     y = y + text_h + dp(19)

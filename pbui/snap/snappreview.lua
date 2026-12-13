@@ -78,14 +78,14 @@ function SnapPreview:layout(screen_w, screen_h)
     if self.has_comment then
         local text_w = col_w - 2 * dp(11) - 2 - 2 * dp(11)
         local max_text_h = landscape and dp(140) or dp(240)
-        self.comment_text = TextBoxWidget:new {
+        self.comment_text = TextBoxWidget:new(Draw.ownDirection {
             text = note,
             face = Theme.face("body"),
             width = text_w,
             height = max_text_h,
             height_adjust = true,
             height_overflow_show_ellipsis = true,
-        }
+        })
         local text_h = math.max(dp(54), math.min(max_text_h, self.comment_text:getSize().h))
         comment_h = text_h + 2 * dp(11) + 2
     end

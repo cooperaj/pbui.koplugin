@@ -91,18 +91,19 @@ function DefSelect:renderContent()
     for _index, item in ipairs(self.items) do
         if item.pos ~= last_pos then
             if last_pos then y = y + fd(16) end
-            local head = TextBoxWidget:new {
+            local head = TextBoxWidget:new(Draw.ownDirection {
                 text = item.pos,
                 face = italic,
                 width = content_w,
                 fgcolor = GREY,
-            }
+            })
             table.insert(parts, { widget = head, x = 0, y = y })
             y = y + head:getSize().h
             last_pos = item.pos
         end
-        local text_box =
-            TextBoxWidget:new { text = item.text, face = face, width = content_w - text_x }
+        local text_box = TextBoxWidget:new(
+            Draw.ownDirection { text = item.text, face = face, width = content_w - text_x }
+        )
         local text_h = text_box:getSize().h
         local line_h = text_box.line_height_px or face.size
         local h = math.max(text_h, box.h)
