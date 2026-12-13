@@ -20,7 +20,7 @@ koreader_l10n="${KOREADER_DIR:-$HOME/Projects/koreader}/l10n"
 xgettext_pot() {
     # shellcheck disable=SC2046
     xgettext --from-code=utf-8 --language=Lua \
-        --keyword=_ --keyword=C_:1c,2 --keyword=N_:1,2 --keyword=NC_:1c,2,3 \
+        --keyword=_ --keyword=C_:1c,2 --keyword=N_:1,2 \
         --add-comments=@translators --add-location=file \
         --package-name=pbui --msgid-bugs-address=https://github.com/cooperaj/pbui.koplugin/issues \
         _meta.lua main.lua $(find pbui -name '*.lua' | sort) -o "$1"

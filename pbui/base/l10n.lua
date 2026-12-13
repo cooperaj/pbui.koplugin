@@ -7,6 +7,8 @@ Detail: SilverBullet Projects/pbui/Structure (Translations)
 local GetText = require("gettext")
 local logger = require("logger")
 
+local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/pbui/base/[^/]*$") or "."
+
 local L10n = {
     -- pbui's catalog, as GetText keeps KOReader's: msgid → text, or for a plural
     -- msgid → { [n] = text }
@@ -16,12 +18,6 @@ local L10n = {
     -- Whether load has run: _meta.lua loads the catalog itself when it's run alone
     loaded = false,
 }
-
--- The plugin's folder, two up from this file
-local function pluginDir()
-    local source = debug.getinfo(1, "S").source
-    return source:match("^@(.*)/pbui/base/[^/]*$") or "."
-end
 
 --- The catalog for a language: <dir>/<lang>/pbui.mo, or the language without its region
 --- (pt_BR → pt). nil if neither is there.
@@ -45,7 +41,7 @@ end
 function L10n.load(dir, lang)
     L10n.translation, L10n.context = {}, {}
     L10n.loaded = true
-    dir = dir or pluginDir() .. "/l10n"
+    dir = dir or plugin_dir .. "/l10n"
     lang = lang or GetText.current_lang
     if not lang or lang == "C" then return end
     local file = L10n.catalog(dir, lang)
@@ -86,14 +82,6 @@ function L10n.ngettext(msgid, msgid_plural, n)
     local text = type(forms) == "table" and forms[GetText.getPlural(n)]
     if text and text ~= "" then return text end
     return GetText.ngettext(msgid, msgid_plural, n)
-end
-
-function L10n.npgettext(msgctxt, msgid, msgid_plural, n)
-    local texts = L10n.context[msgctxt]
-    local forms = texts and texts[msgid]
-    local text = type(forms) == "table" and forms[GetText.getPlural(n)]
-    if text and text ~= "" then return text end
-    return GetText.npgettext(msgctxt, msgid, msgid_plural, n)
 end
 
 return setmetatable(L10n, {

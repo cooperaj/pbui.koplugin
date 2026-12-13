@@ -7,6 +7,7 @@ Detail: SilverBullet Projects/pbui/Drawing and refresh (Device-only drawing pitf
 local Blitbuffer = require("ffi/blitbuffer")
 local TextWidget = require("ui/widget/textwidget")
 local ffi = require("ffi")
+local xtext = require("libs/libkoreader-xtext")
 
 local FastBlit = require("pbui/device/fastblit")
 local Icons = require("pbui/base/icons")
@@ -275,7 +276,7 @@ end
 --- Whether text reads right to left, by its first strong character; text with none reads left
 --- to right.
 function Draw.isRTL(text, face)
-    local xt = require("libs/libkoreader-xtext").new(text, face, true, false)
+    local xt = xtext.new(text, face, true, false)
     xt:measure()
     return xt:getParaDirection(1) and true or false
 end
