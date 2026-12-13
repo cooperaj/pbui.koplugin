@@ -1,36 +1,62 @@
 # Translating pbui
 
-pbui uses the language set in KOReader. It speaks English, German, French, Spanish,
-Russian and Arabic, and other languages are welcome.
+pbui shows its menus in the language KOReader is set to. So far it has English, German,
+French, Spanish, Russian and Arabic. Help with any of these, or with a new language, is
+welcome.
 
-Each language has its own file, `l10n/<code>/pbui.po`, using KOReader's language codes
-(`de`, `pt_BR`, `zh_CN`). To fix or finish a translation, edit that file in
-[Poedit](https://poedit.net) or a text editor, then open a pull request. A few things to
-know:
+## Fixing or finishing a language
 
-- **The wording follows PocketBook's own reader.** Where the stock reader shows the same
-  text, pbui uses its words, so the two read alike. A `# firmware:` comment means the line
-  came from the firmware. Keep it unless it's wrong, and if you change it, say why in the
-  comment.
-- **Some lines need a native speaker.** Text the firmware doesn't have was translated by
-  AI and is marked `# pbui: own translation`. Reviews of these are especially welcome:
-  `grep -n -A3 'pbui: own translation' l10n/<code>/pbui.po` lists them.
-- **An empty translation is fine.** pbui then falls back on KOReader's own translation of
-  the same text, and on English if KOReader has none. Leave a line empty unless pbui's
-  wording should differ from KOReader's.
-- **Keep the placeholders.** `%1` and `%2` stand for text filled in later (a name, a
-  number) and can move within the sentence. `%A`, `%B`, `%H` and the like are date and time
-  formats.
+Each language has its own folder here, named with KOReader's code for it: German is in
+**de**, Brazilian Portuguese would be in **pt_BR**. The translation is the file
+**pbui.po** inside it.
 
-For a new language, open an issue or a pull request that adds it with
-`scripts/l10n.sh new <code>`. That needs GNU gettext and a KOReader checkout (see
-`KOREADER_DIR` in the [README](../README.md#development)), which provides the language's
-plural rule. To try a translation on your device, compile it with
-`msgfmt l10n/<code>/pbui.po -o pbui.mo` and copy that `pbui.mo` into the installed
-plugin's `l10n/<code>/` folder.
+The easiest way to edit it is [Poedit](https://poedit.net), which is free: open the file,
+change what you like and save. A text editor works too. Then send your changes as a pull
+request on GitHub.
 
-In the code, text is translated with the `_` from `pbui/base/l10n`, not KOReader's gettext.
-After adding or changing a string, `scripts/l10n.sh pot` updates the template (the lint
-fails until it's run) and `scripts/l10n.sh update` merges it into every language.
+A few things to keep in mind while translating:
 
-The commands here run from the repository's top folder.
+**pbui follows PocketBook's own reader.** pbui copies the reader that comes with
+PocketBook's e-readers, so wherever that reader shows the same text, pbui uses its exact
+words. Those lines have a comment mentioning the firmware. Leave them as they are unless
+they're wrong, and if you do change one, add a note to its comment saying why.
+
+**Some lines were translated by AI.** Where PocketBook's reader has nothing to borrow,
+the translation was done by AI, and the line's comment says "pbui: own translation". A
+native speaker checking these is the most useful help of all. Poedit shows each line's
+comment beside it, or search the file for "own translation".
+
+**A line can be left empty.** An empty line uses KOReader's own translation of the same
+text, or English if KOReader has none. Fill it in only when pbui should say something
+different from KOReader.
+
+**Keep the placeholders.** Some lines contain markers such as `%1` or `%2`, which pbui
+replaces with a name or a number. Keep each one, though you can move it to wherever it
+fits your sentence. Markers with a letter, such as `%A` or `%H`, are parts of a date or
+time (the weekday, the hour).
+
+## Trying it on your e-reader
+
+When Poedit saves, it also writes a compiled copy beside the file, called **pbui.mo**.
+Connect your e-reader and copy that file into the same language's folder inside the
+installed plugin: on a PocketBook, that's **applications/koreader/plugins/pbui.koplugin/l10n**
+(other e-readers keep KOReader's plugins folder elsewhere). Then restart KOReader.
+
+## Adding a language
+
+Open an issue saying which language you'd like to translate. We'll add its folder and
+file, set up with the plural rules KOReader expects for that language, and you can then
+translate it as above.
+
+## For developers
+
+pbui's code translates its text with the `_` from pbui/base/l10n rather than KOReader's
+gettext, so that pbui's own translations come first. After adding or changing a string,
+update the template and merge it into every language (this needs GNU gettext):
+
+```sh
+scripts/l10n.sh pot
+scripts/l10n.sh update
+```
+
+The lint fails until the template is up to date.
