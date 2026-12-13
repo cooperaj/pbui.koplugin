@@ -35,8 +35,8 @@ local MONTHS = {
     _("December"),
 }
 
---- format with the codes above filled in for time (os.time(); now by default). Other
--- codes are left as they are.
+--- format, a firmware TimeFormat* string, filled in for time (os.time(); now by default): %A %a
+--- %B %e %d %Y %H %M, any other code left as it is.
 function Dates.format(format, time)
     local t = os.date("*t", time)
     local values = {

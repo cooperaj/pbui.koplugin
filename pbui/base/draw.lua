@@ -263,19 +263,17 @@ function Draw.text(bb, text, face, rect, align, color)
     return size
 end
 
---- A TextWidget's or TextBoxWidget's args, set to lay each paragraph out in its own
---- direction, by its first strong character, rather than the UI language's: as the stock
---- reader's Qt does. English in the Arabic UI reads left to right, as stock's notes and
---- contents do (captures stock-ar-notes, stock-ar-toc), and text with no letters (page
---- numbers, "→ 8") reads left to right.
+--- A TextWidget's or TextBoxWidget's args, set to lay each paragraph out in its own direction
+--- rather than the UI language's, as the stock reader does; text with no letters reads left
+--- to right.
 function Draw.ownDirection(args)
     args.auto_para_direction = true
     args.para_direction_rtl = false
     return args
 end
 
---- Whether text reads right to left, by its first strong character (KOReader's xtext);
--- text with none (numbers, a date) reads left to right, as the stock reader's Qt has it
+--- Whether text reads right to left, by its first strong character; text with none reads left
+--- to right.
 function Draw.isRTL(text, face)
     local xt = require("libs/libkoreader-xtext").new(text, face, true, false)
     xt:measure()

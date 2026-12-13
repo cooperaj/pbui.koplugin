@@ -24,7 +24,7 @@ local function pluginDir()
 end
 
 --- The catalog for a language: <dir>/<lang>/pbui.mo, or the language without its region
--- (pt_BR → pt). nil if neither is there.
+--- (pt_BR → pt). nil if neither is there.
 function L10n.catalog(dir, lang)
     local candidates = { lang }
     local base = lang:match("^(%a+)_")
@@ -40,8 +40,8 @@ function L10n.catalog(dir, lang)
 end
 
 --- Loads pbui's catalog for KOReader's language, in place of any loaded before. dir and
--- lang are for the tests: the plugin's l10n folder and KOReader's language by default.
--- Returns the file loaded, or nil (and pbui's catalog is then empty).
+--- lang are for the tests: the plugin's l10n folder and KOReader's language by default.
+--- Returns the file loaded, or nil (and pbui's catalog is then empty).
 function L10n.load(dir, lang)
     L10n.translation, L10n.context = {}, {}
     L10n.loaded = true
@@ -68,14 +68,12 @@ function L10n.load(dir, lang)
     return file
 end
 
---- @treturn string msgid in pbui's catalog, or else KOReader's
 function L10n.gettext(msgid)
     local text = L10n.translation[msgid]
     if type(text) == "string" then return text end
     return GetText(msgid)
 end
 
---- @treturn string msgid in context msgctxt, from pbui's catalog or else KOReader's
 function L10n.pgettext(msgctxt, msgid)
     local texts = L10n.context[msgctxt]
     local text = texts and texts[msgid]
@@ -83,7 +81,6 @@ function L10n.pgettext(msgctxt, msgid)
     return GetText.pgettext(msgctxt, msgid)
 end
 
---- @treturn string the singular or plural form for n, from pbui's catalog or else KOReader's
 function L10n.ngettext(msgid, msgid_plural, n)
     local forms = L10n.translation[msgid]
     local text = type(forms) == "table" and forms[GetText.getPlural(n)]
@@ -91,7 +88,6 @@ function L10n.ngettext(msgid, msgid_plural, n)
     return GetText.ngettext(msgid, msgid_plural, n)
 end
 
---- @treturn string the form for n in context msgctxt, from pbui's catalog or else KOReader's
 function L10n.npgettext(msgctxt, msgid, msgid_plural, n)
     local texts = L10n.context[msgctxt]
     local forms = texts and texts[msgid]

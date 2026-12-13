@@ -72,8 +72,6 @@ function BootLogo.onSuspend(ui)
     if not ok then logger.warn("pbui: boot logo: PageSnapshot failed:", err) end
 end
 
---- "Keep the page on screen" turned on: with the Boot Logo not Current Page, asks to set it,
---- keeping what it was to put back
 -- A sentence's parts, with the names given in bold where the translation puts %1, %2:
 -- one string to translate, whatever order a language puts them in
 local function boldParts(template, ...)
@@ -87,6 +85,8 @@ local function boldParts(template, ...)
     return parts
 end
 
+--- "Keep the page on screen" turned on: with the Boot Logo not Current Page, asks to set it,
+--- keeping what it was to put back
 function BootLogo.offer()
     local current = BootLogo.value()
     if not current or current == BootLogo.snapshot then return end
