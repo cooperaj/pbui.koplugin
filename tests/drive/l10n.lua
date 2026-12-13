@@ -51,6 +51,16 @@ return function(d)
     d.check(L10n("Settings") == "Einstellungen", "unreadable catalog: KOReader's")
     d.check(GetText("Settings") == "Einstellungen", "unreadable catalog: KOReader's untouched")
 
+    -- KOReader's plugin list: _meta.lua's text from pbui's catalog, after main.lua has
+    -- loaded it, or loaded by _meta.lua itself when the plugin's disabled
+    local german = "Lässt den Reader wie den eigenen Reader von PocketBook aussehen"
+    L10n.load()
+    local meta = dofile(repo .. "/_meta.lua")
+    d.check(meta.description:find(german, 1, true), "the plugin list's description in German")
+    L10n.translation, L10n.loaded = {}, false
+    meta = dofile(repo .. "/_meta.lua")
+    d.check(meta.description:find(german, 1, true), "and when the plugin's disabled")
+
     GetText.changeLang(lang)
     L10n.load()
 end

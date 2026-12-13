@@ -28,6 +28,8 @@ local L10n = {
     translation = {},
     -- msgctxt → (msgid → text)
     context = {},
+    -- Whether load has run: _meta.lua loads the catalog itself when it's run alone
+    loaded = false,
 }
 
 -- The plugin's folder, two up from this file
@@ -57,6 +59,7 @@ end
 -- Returns the file loaded, or nil (and pbui's catalog is then empty).
 function L10n.load(dir, lang)
     L10n.translation, L10n.context = {}, {}
+    L10n.loaded = true
     dir = dir or pluginDir() .. "/l10n"
     lang = lang or GetText.current_lang
     if not lang or lang == "C" then return end
