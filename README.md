@@ -96,6 +96,12 @@ plain KOReader, go to **Settings → Tools → More tools → Plugin management*
 books, highlights and reading progress all stay where they are, since they belong to
 KOReader, not the plugin.
 
+## Translating
+
+pbui uses the language set in KOReader. It speaks English, German, French, Spanish,
+Russian and Arabic, and other languages are welcome: see
+[l10n/TRANSLATING.md](l10n/TRANSLATING.md).
+
 ## Development
 
 To run it in KOReader's emulator, build the emulator in a KOReader checkout, then add the
