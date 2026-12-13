@@ -244,7 +244,6 @@ end
 --- "left", "right" or "start" (the side the text starts, in its own direction). Cut short
 --- with an ellipsis if it's wider than rect. Returns its size.
 function Draw.text(bb, text, face, rect, align, color)
-    -- "start": on the side the text starts, in its own direction (Draw.isRTL)
     if align == "start" then align = Draw.isRTL(text, face) and "right" or "left" end
     local text_widget = TextWidget:new(Draw.ownDirection {
         text = text,

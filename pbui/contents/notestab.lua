@@ -329,9 +329,8 @@ function NotesTab:paintRow(bb, row, row_y)
     -- Its date while it's open, for most layouts (noterows.lua)
     local line
     if open and row.layout.dated then
-        -- "November 05, 2026, 11:57", from KOReader's "2026-11-05 11:57:03": the same
-        -- order in every language, the month's name translated (stock Spanish reads
-        -- "Diciembre 03, 2026, 16:28", capture stock-es-notes)
+        -- KOReader's "2026-11-05 11:57:03" as "November 05, 2026, 11:57" in every language,
+        -- the month translated (capture stock-es-notes)
         local datetime = row.item.datetime or ""
         local year, month, day, hour, min = datetime:match("^(%d+)-(%d+)-(%d+) (%d+):(%d+)")
         line = year
@@ -353,12 +352,11 @@ function NotesTab:paintRow(bb, row, row_y)
     local lface = Theme.facePoints(open and sizes.header or sizes.main)
     local text_widget = TextWidget:new(Draw.ownDirection { text = line, face = lface })
     local size = text_widget:getSize()
-    -- On the side it starts (the Arabic date on the right, as stock's), clipped to its
-    -- space rather than cut short with "…": its end fades out
+    -- Clipped to its space rather than cut short with "…": its end fades out
     local rtl = Draw.isRTL(line, lface)
     local text_y = row_y + math.floor((header_h - size.h) / 2)
     if rtl and size.w > text_w then
-        -- Its end, on the left, would run over the type icon: clipped to its space
+        -- Its end, on the left, would run over the type icon
         text_widget:paintTo(
             bb:viewport(text_x, row_y, text_w, header_h),
             text_w - size.w,

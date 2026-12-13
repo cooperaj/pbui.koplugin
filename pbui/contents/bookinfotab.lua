@@ -94,9 +94,6 @@ end
 
 -- Text wrapped to a width; freed by BookInfoTab:free()
 function BookInfoTab:textBox(text, face, w, opts)
-    -- Each text aligned by its own direction, as the stock reader's Qt does: in Arabic,
-    -- Arabic labels on the right and a Latin title on the left. Text with no letters
-    -- reads left to right (capture stock-ar-bookinfo)
     local text_box = TextBoxWidget:new(Draw.ownDirection {
         text = text ~= "" and text or " ",
         face = face,
@@ -300,8 +297,6 @@ function BookInfoTab:paintCells(bb, block, offset_y)
     local cell_w = math.floor(block.w / #block.cells)
     local face = Theme.face("body")
     local line_h = Theme.lineHeight("body")
-    -- Each text on the side it starts, as stock's Qt: in Arabic, the headings on the
-    -- right and the date and size on the left
     for i, cell in ipairs(block.cells) do
         local cell_x = x + (i - 1) * cell_w
         if i > 1 then

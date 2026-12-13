@@ -91,7 +91,6 @@ function BootLogo.offer()
     local current = BootLogo.value()
     if not current or current == BootLogo.snapshot then return end
     PbMessage.question {
-        -- The firmware's own names for the setting and its choice, bold as they're named
         parts = boldParts(
             -- @translators %1 is the firmware's Boot Logo setting and %2 its Current
             -- Page choice, both shown in bold

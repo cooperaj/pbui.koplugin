@@ -288,7 +288,6 @@ function PBUI:onReaderReady()
     self:registerZones()
     -- Once every plugin is in, the Gestures plugin among them
     LightGestures.install(self.ui)
-    -- The page-turn buttons follow the taps when reading goes right to left, as stock's
     PageTurnKeys.install(self.ui)
     self.page_lines:applyStatusBarSetting()
     -- A book opening, as a wake: its progress pulled, what was queued sent (wakesync.lua)

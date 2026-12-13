@@ -290,8 +290,7 @@ function Menu:paintBottom(bb)
 
     if not self.drag_page then
         -- The firmware anchors the number by its bottom, which puts it a little lower
-        -- than centring a line of text does. Left to right in every language, as the
-        -- firmware has it ("19 / 280" in Arabic too)
+        -- than centring a line of text does
         local pager_rect = self.pager_rect
         Draw.text(
             bb,

@@ -1,5 +1,4 @@
--- KOReader runs this after main.lua, which has loaded pbui's catalog, with the plugin's
--- folder on package.path; for a disabled plugin it runs this file alone
+-- Run without main.lua when the plugin is disabled, so it loads the catalog itself then
 local _ = require("pbui/base/l10n")
 if not _.loaded then _.load() end
 return {

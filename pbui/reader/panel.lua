@@ -480,9 +480,7 @@ end
 
 function Panel:paintHeader(bb)
     local header = self.header
-    -- "WEDNESDAY NOVEMBER 25, 12:20", as the firmware's header shows it: its
-    -- @TimeFormatWDayTimeDate, in capitals in every language (Font.AllUppercase), so
-    -- through utf8proc, as Lua's upper() leaves anything but ASCII alone
+    -- The firmware's @TimeFormatWDayTimeDate, in capitals in every language (Font.AllUppercase)
     -- @translators The system panel's date: strftime codes, %A the day's name, %B the
     -- month's, %e the day of the month, %H:%M the time
     local date = Utf8Proc.uppercase_dumb(Dates.format(_("%A %B %e, %H:%M")))
