@@ -1,5 +1,4 @@
--- The page-turn buttons follow KOReader's taps: swapped while reading goes right to left
--- (an RTL UI or an inverted reading order, not both), KOReader's own again on close
+-- The page-turn buttons follow KOReader's taps, swapped while reading goes right to left
 return function(d)
     local BD = require("ui/bidi")
     local Device = require("device")

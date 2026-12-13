@@ -53,7 +53,6 @@ return function(d)
     d.tap(632, 840)
     d.wait(1)
     d.check(
-        -- Kept left to right (BD.ltr), as the firmware has it in every language
         lastPainted() == BD.ltr(label .. " / " .. total),
         "the menu's number as the counter's: " .. tostring(lastPainted())
     )
