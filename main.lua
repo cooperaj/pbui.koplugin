@@ -307,7 +307,6 @@ end
 -- Never asleep in A2 (see a2.lua), nor with a wake sync's Wi-Fi on
 function PBUI:onSuspend()
     A2.finish()
-    -- The page as the Boot logo, while that's Current page (bootlogo.lua)
     BootLogo.onSuspend(self.ui)
     WakeSync.onSuspend()
 end

@@ -72,9 +72,8 @@ local function invertInFrame(bb, dimen, frame, x, y, w, h)
     if x1 == right then Draw.fill(bb, right - r, bottom - r, r, r, Theme.BLACK) end
 end
 
---- Drawn in the dialog at d (its box on the screen); pressed: the button's number, if any;
---- frame: the dialog's frame, { border, radius } as Draw.dialogFrame takes them, for the
---- pressed button to stay inside
+--- Drawn in the dialog at dimen (its box on the screen); pressed: the button's number, if any;
+--- frame: the dialog's { border, radius }, which the pressed button stays inside
 function ButtonRow:paint(bb, dimen, pressed, frame)
     Draw.fill(bb, dimen.x + self.border, dimen.y + self.y, self.w - 2 * self.border, 1, Theme.BLACK)
     for i, cell in ipairs(self.cells) do

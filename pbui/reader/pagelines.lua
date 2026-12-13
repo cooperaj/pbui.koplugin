@@ -76,10 +76,9 @@ function PageLines:relayout()
     end
 end
 
---- A page's number as the reader shows it everywhere (the counter, the menu, the way back):
---- with the book's own page numbers on, the last of them on that page, or the one before if
---- none starts on it (as KOReader's getPageMapCurrentPageLabel for the page shown); otherwise
---- the rendered page's number.
+--- A page's number as the reader shows it everywhere: with the book's own page numbers on, the
+--- last of them at or before that page (as KOReader's getPageMapCurrentPageLabel); otherwise
+--- the page's number.
 function PageLines.label(ui, page)
     if ui.rolling and Options.pageLabels(ui) then
         local label
@@ -101,7 +100,6 @@ function PageLines.lastLabel(ui)
     return tostring(ui.document:getPageCount())
 end
 
--- The counter and its total
 function PageLines:counter()
     local ui = self.ui
     return PageLines.label(ui, ui:getCurrentPage()), PageLines.lastLabel(ui)

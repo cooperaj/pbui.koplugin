@@ -63,7 +63,6 @@ local CommentDialog = Overlay:extend {
 function CommentDialog:init()
     local state_def = STATES[self.state] or STATES.Create
     self.state_def = state_def
-    -- Only shown; or edited, an existing text (DELETE in place of CANCEL)
     self.viewing = state_def.view == true
     local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
     self.dimen = Geom:new { x = 0, y = 0, w = screen_w, h = screen_h }
