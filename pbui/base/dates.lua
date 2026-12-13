@@ -1,10 +1,7 @@
 --[[--
-Dates as the stock reader writes them: in its formats, strftime codes as the firmware's
-TimeFormat* strings have them (translated, so each language has its own order), with day
-and month names from pbui's catalog, or else KOReader's.
-
-Only the codes the formats use: %A %a %B %e %d %Y %H %M. Short month names (%b) are left
-out: the firmware's are unreliable (Arabic "Dec" is "decimal system").
+Dates in the stock reader's formats (the firmware's TimeFormat* strftime strings), with day
+and month names from pbui's catalog.
+Detail: SilverBullet Projects/pbui/Stock reader (Languages)
 ]]
 
 local _ = require("pbui/base/l10n")

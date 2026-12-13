@@ -1,22 +1,7 @@
 --[[--
-pbui's translations: its own catalog, l10n/<lang>/pbui.mo, in front of KOReader's.
-
-pbui's modules take `_` from here rather than from KOReader's gettext:
-
-    local _ = require("pbui/base/l10n")
-    local C_ = _.pgettext
-    local N_ = _.ngettext
-
-A string is looked up in pbui's catalog first, then in KOReader's. pbui's catalog holds
-the stock reader's wording (seeded from the firmware's language files by
-scripts/l10n-seed.py), so pbui reads as the stock reader does even where KOReader
-translates the same English differently; KOReader's translation covers the rest, and the
-languages the firmware lacks. KOReader's own catalog, and so its own menus, are never
-changed.
-
-The catalog is read with KOReader's own GetText.loadMO, pointed for the moment at tables
-of pbui's. main.lua loads it before requiring pbui's modules, as some of them translate
-as they load. The .mo files are built from l10n/<lang>/pbui.po by scripts/l10n.sh.
+pbui's translations: its own catalog, l10n/<lang>/pbui.mo, looked up before KOReader's.
+Modules take `_` from here, never from KOReader's gettext.
+Detail: SilverBullet Projects/pbui/Structure (Translations)
 ]]
 
 local GetText = require("gettext")

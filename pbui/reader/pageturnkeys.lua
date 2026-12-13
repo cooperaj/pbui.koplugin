@@ -1,10 +1,7 @@
 --[[--
-Swaps the page-turn buttons while reading goes right to left, as the stock reader's do when
-the system language is Arabic. KOReader mirrors its taps and swipes then (ReaderView's
-getTapZones: an RTL UI, or a book's inverted reading order, but not both) and leaves the
-buttons alone, so the left button went back while a tap on the left went forward. Here the
-buttons follow the taps, through KOReader's own Device:invertButtons. The user's "Invert page
-turn buttons" setting still swaps them on top of this.
+Swaps the page-turn buttons while reading goes right to left, as the stock reader's do in
+Arabic, so they follow KOReader's mirrored taps.
+Detail: SilverBullet Projects/pbui/Stock reader (Languages)
 ]]
 
 local BD = require("ui/bidi")

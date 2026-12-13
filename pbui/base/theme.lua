@@ -78,11 +78,8 @@ local font_dirs = {
 -- (KOReader's system_fonts setting). Set when the firmware's font is there but KOReader
 -- can't load it for that; systemfonts.lua offers to turn it on.
 Theme.needs_system_fonts = false
--- The system font as one of KOReader's regular and bold pairs (Font.bold_font_variant,
--- there for other code to complete): a face of Roboto-Bold then counts as real bold, so
--- letters it lacks (Arabic, say) come from their fallback font's bold, as with the stock
--- reader's bold: true on its default font (FontStyles.qml's fontBodyBold). Before
--- findFont loads any face, as KOReader marks a face bold when it first loads it.
+-- Roboto as a regular and bold pair, so letters it lacks (Arabic) take their fallback's bold,
+-- as the stock reader's do. Before findFont: KOReader marks a face bold as it first loads it
 for _index, dir in ipairs(font_dirs) do
     local regular, bold = dir .. "/Roboto-Regular.ttf", dir .. "/Roboto-Bold.ttf"
     Font.bold_font_variant[regular] = bold
@@ -159,10 +156,8 @@ end
 -- Sizes from the firmware's QML (common-resources/global_values.js and the menu's files)
 Theme.line = 1 -- minimalLineHeight: separators, panel edges
 Theme.status_bar_height = dp(56) -- the system's status bar (not in the reader's QML)
--- Where the status bar's clock starts: where the system panel's date does (PanelHeader.qml:
--- leftMargin 20, then 6, design px), so the time doesn't jump when the panel opens over
--- the status bar. The firmware's own status bar has its clock about 4 px further right
--- (15.6 dp), but its panel can't be moved, so pbui's status bar follows the panel
+-- Where the status bar's clock starts: where the system panel's date does (PanelHeader.qml),
+-- so the time doesn't jump when the panel opens over the bar
 Theme.status_bar_inset = Theme.fromDesign(20) + Theme.fromDesign(6)
 Theme.header_height = dp(56) + 1 -- headerHeight
 Theme.pager_height = dp(42) -- defaultPagerHeight
