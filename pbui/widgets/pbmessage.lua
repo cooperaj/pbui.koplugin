@@ -249,9 +249,8 @@ function Question:layout(screen_w, screen_h)
     self:place(screen_w, screen_h, w, h, dp(80))
 end
 
--- Capture `snapmsg` (note mode's ✓, "Snapshot of the selected area is saved.", caught in
--- a run of screen grabs): InkView's native message, dp(497) wide, its bottom dp(60) up; as
--- high as the icon and dp(46.5) above and below it (389 px), on screen about 3 seconds.
+-- Capture `snapmsg` (note mode's ✓, caught in a run of screen grabs): InkView's native notice,
+-- on screen about 3 seconds
 
 local Notice = Timed:extend {
     name = "pbui_notice",

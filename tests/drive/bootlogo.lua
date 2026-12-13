@@ -1,5 +1,4 @@
--- The firmware's Boot logo as the page being read (bootlogo.lua), with a stand-in firmware:
--- the page saved at sleep, and the Boot logo set and put back with the setting
+-- The Boot logo as the page being read, with a stand-in firmware
 return function(d)
     local UIManager = require("ui/uimanager")
     local BootLogo = require("pbui/device/bootlogo")

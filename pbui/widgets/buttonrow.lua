@@ -55,10 +55,8 @@ function ButtonRow.new(args)
     return self
 end
 
--- A pressed button inverted, kept inside the dialog's frame ({ border, radius }, as
--- Draw.dialogFrame takes them), which the buttons may reach into (Dialog.qml's sit half the
--- border in). Where it meets one of the frame's rounded inner corners the corner's square is
--- black, as both the frame and the pressed button are.
+-- A pressed button inverted inside the dialog's frame ({ border, radius }), which the buttons
+-- reach into (Dialog.qml's sit half the border in); the frame's rounded inner corners stay black
 local function invertInFrame(bb, dimen, frame, x, y, w, h)
     if not frame then return Draw.invertRegion(bb, x, y, w, h) end
     local border = frame.border

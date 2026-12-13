@@ -1,8 +1,4 @@
--- Every setting pbui saves, written once and read back through KOReader's own files: each of
--- Options' setters (a new one fails here until it's listed) and each of pbui's settings in
--- Tools > PocketBook UI. Saved and opened again as KOReader does, each reads back as it was
--- set. drive.lua and checksettings.lua then check what's left for anything KOReader would
--- lose or fail to read.
+-- Every setting pbui saves reads back as it was set, through KOReader's own files
 return function(d)
     local DocSettings = require("docsettings")
     local LuaSettings = require("luasettings")
@@ -52,6 +48,7 @@ return function(d)
         },
     }
 
+    -- A new Options setter fails here until it's listed above
     local unlisted = {}
     for name, fn in pairs(Options) do
         if
