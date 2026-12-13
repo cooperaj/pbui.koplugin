@@ -1,32 +1,21 @@
 #!/usr/bin/env python3
 """Seeds pbui's translations from the PocketBook firmware's own language files.
 
-For each language given (KOReader's codes: de, pt_BR, zh_CN), every string in the
-template that's still untranslated in l10n/<lang>/pbui.po is looked up by its English
-text in the firmware's en.txt. The
-firmware's text for that key in the language becomes the translation, with a
-"# firmware: @Key" comment. Short strings (up to --max-words words) go in as they
-are; longer ones are marked fuzzy, so msgfmt leaves them out until someone checks
-them (the text is PocketBook's). Strings that already have a translation are left
-alone, so hand edits survive a re-run. Plural strings aren't seeded. When the English
-matches several keys that translate differently, the keys the stock QML uses
-(qsTr("@Key") in reference/, extracted from the firmware, or in --reference) decide; if they don't, the
-string is reported as ambiguous and left out; --key settles it by hand. Strings KOReader
-translates are seeded too: pbui's catalog comes first (pbui/base/l10n.lua), so pbui
-reads as the stock reader does; read each batch for the firmware's own mistakes.
+Each string still untranslated in l10n/<lang>/pbui.po is matched by its English to a key in
+the firmware's en.txt, and that key's text in the language becomes the translation, commented
+"# firmware: @Key". Strings of more than --max-words words are marked fuzzy, so msgfmt leaves
+them out until someone checks them (the text is PocketBook's). Existing translations and plural
+strings are left alone. Where the English matches keys that translate differently, the keys
+the stock QML uses decide (--reference), else --key does. Read every batch: the firmware's own
+translations have mistakes.
 
-    scripts/l10n-seed.py --firmware <dir> de fr          seed those languages
-    scripts/l10n-seed.py --firmware <dir> --all          every language the firmware and KOReader have
+    scripts/l10n-seed.py --firmware <dir> de fr                       seed those languages
     scripts/l10n-seed.py --firmware <dir> de --only Settings Rotate   just those strings
-    scripts/l10n-seed.py ... --key May=@May              use that key for that string
-    scripts/l10n-seed.py ... --dry-run                   report, change nothing
+    scripts/l10n-seed.py ... --key May=@May                           that key for that string
+    scripts/l10n-seed.py ... --dry-run                                report, change nothing
 
-<dir> is the firmware's language folder: /ebrmain/language copied off the device, or
-pbemu's ebrmain/language. KOReader's catalogs, $KOREADER_DIR/l10n (default
-~/Projects/koreader), tell --all which languages KOReader has. A new language's .po is
-started by scripts/l10n.sh new, which takes its plural rule from KOReader's catalog.
-Needs GNU gettext (msgcat, msginit, msgmerge). Run
-scripts/l10n.sh pot first if the code's strings have changed.
+<dir> is the firmware's language folder, /ebrmain/language copied off the device. A new
+language's .po is started by scripts/l10n.sh new. Needs GNU gettext.
 """
 
 import argparse
@@ -49,20 +38,6 @@ FIRMWARE_FILE = {
     "ka": "gr",
     "hy": "am",
 }
-# And back, for --all: the firmware's file → KOReader's codes (its l10n folders)
-KOREADER_CODES = {
-    "ch": ["zh_CN"],
-    "zh": ["zh_TW"],
-    "no": ["nb_NO"],
-    "gr": ["ka"],
-    "am": ["hy"],
-    "pt": ["pt_PT", "pt_BR"],
-    "it": ["it_IT"],
-    "nl": ["nl_NL"],
-    "pl": ["pl"],
-    "bg": ["bg_BG"],
-    "lt": ["lt_LT"],
-}
 
 
 def firmware_file(lang):
@@ -76,8 +51,10 @@ def qml_keys(references):
     for root, _dirs, files in (w for ref in references for w in os.walk(ref)):
         for name in files:
             if name.endswith(".qml"):
-                with open(os.path.join(root, name), encoding="utf-8", errors="replace") as f:
-                    keys.update(re.findall(r"""qsTr\(["'](@[A-Za-z0-9_\-]+)["']""", f.read()))
+                path = os.path.join(root, name)
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    found = re.findall(r"""qsTr\(["'](@[A-Za-z0-9_\-]+)["']""", f.read())
+                keys.update(found)
     return keys
 
 
@@ -123,14 +100,18 @@ def unquote(s):
 
 
 def quote(s):
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t") + '"'
+    s = s.replace("\\", "\\\\").replace('"', '\\"')
+    return '"' + s.replace("\n", "\\n").replace("\t", "\\t") + '"'
 
 
 def read_po(path):
     """A .po or .pot's messages, through msgcat (so the format is gettext's own), as
     dicts with ctxt, id, plural, strs (a list) and fuzzy. Obsolete ones are left out."""
     text = subprocess.run(
-        ["msgcat", "--no-wrap", "--no-location", path], capture_output=True, text=True, check=True
+        ["msgcat", "--no-wrap", "--no-location", path],
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout
     messages, cur, field = [], None, None
 
@@ -229,7 +210,9 @@ def seed(lang, args, by_english, stock_keys):
 
     if not os.path.exists(po):
         os.makedirs(os.path.dirname(po), exist_ok=True)
-        subprocess.run([os.path.join(ROOT, "scripts", "l10n.sh"), "new", lang], check=True, capture_output=True)
+        subprocess.run(
+            [os.path.join(ROOT, "scripts", "l10n.sh"), "new", lang], check=True, capture_output=True
+        )
     with tempfile.TemporaryDirectory() as tmp:
         compendium = os.path.join(tmp, "seed.po")
         with open(compendium, "w", encoding="utf-8") as f:
@@ -253,18 +236,23 @@ def seed(lang, args, by_english, stock_keys):
 
 def main():
     parser = argparse.ArgumentParser(
-        description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("langs", nargs="*", help="KOReader language codes")
     parser.add_argument("--firmware", required=True, help="the firmware's language folder")
     parser.add_argument(
         "--koreader",
-        default=os.path.join(os.environ.get("KOREADER_DIR", os.path.expanduser("~/Projects/koreader")), "l10n"),
+        default=os.path.join(
+            os.environ.get("KOREADER_DIR", os.path.expanduser("~/Projects/koreader")), "l10n"
+        ),
         help="KOReader's l10n folder",
     )
-    parser.add_argument("--all", action="store_true", help="every language the firmware and KOReader have")
-    parser.add_argument("--only", nargs="+", metavar="MSGID", help="just these strings (their English)")
-    parser.add_argument("--max-words", type=int, default=4, help="longer strings are marked fuzzy (4)")
+    parser.add_argument(
+        "--only", nargs="+", metavar="MSGID", help="just these strings (their English)"
+    )
+    parser.add_argument(
+        "--max-words", type=int, default=4, help="longer strings are marked fuzzy (4)"
+    )
     parser.add_argument(
         "--reference",
         nargs="+",
@@ -300,14 +288,8 @@ def main():
         print(f"No stock QML in {args.reference}: ambiguous matches stay ambiguous")
 
     langs = list(args.langs)
-    if args.all:
-        for name in sorted(os.listdir(args.firmware)):
-            code, ext = os.path.splitext(name)
-            if ext == ".txt" and code != "en":
-                # Only languages KOReader has: no one could choose the others
-                langs += [c for c in KOREADER_CODES.get(code, [code]) if koreader_po(args.koreader, c)]
     if not langs:
-        parser.error("no languages: name some, or --all")
+        parser.error("no languages: name some")
     for lang in langs:
         seed(lang, args, by_english, stock_keys)
 
