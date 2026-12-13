@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-12 19:01+0000\n"
+"POT-Creation-Date: 2026-12-13 19:51+0000\n"
 "PO-Revision-Date: 2026-12-12 15:39+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -889,6 +889,14 @@ msgstr "Заметки"
 #: pbui/reader/menu.lua
 msgid "Dictionary"
 msgstr "Словарь"
+
+# firmware: @PagesToNextChapter
+#: pbui/reader/pagelines.lua
+msgid "%1 page to next chapter"
+msgid_plural "%1 pages to next chapter"
+msgstr[0] "%1 стр. до конца раздела"
+msgstr[1] "%1 стр. до конца раздела"
+msgstr[2] "%1 стр. до конца раздела"
 
 # firmware: @Show_panel_network
 #: pbui/reader/panel.lua

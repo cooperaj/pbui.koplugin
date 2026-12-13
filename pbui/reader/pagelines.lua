@@ -21,6 +21,7 @@ local StatusBar = require("pbui/reader/statusbar")
 local TapZones = require("pbui/base/tapzones")
 local Theme = require("pbui/base/theme")
 local _ = require("pbui/base/l10n")
+local N_ = _.ngettext
 
 local dp = Theme.dp
 
@@ -110,13 +111,13 @@ function PageLines:pagesLeftText()
     local page = ui:getCurrentPage()
     local left = ui.toc and ui.toc:getChapterPagesLeft(page)
     if not left then left = ui.document:getPageCount() - page end
-    return T(_.ngettext("%1 page to next chapter", "%1 pages to next chapter", left), left)
+    return T(N_("%1 page to next chapter", "%1 pages to next chapter", left), left)
 end
 
 -- Text whose bottom sits at bottom, centred on cx. Qt's bottom-aligned text sits dp(2.3)
 -- lower than KOReader's text box, as in the menu's page number.
 local function textAt(bb, text, face, center_x, bottom, align)
-    local text_widget = TextWidget:new { text = text, face = face }
+    local text_widget = TextWidget:new(Draw.ownDirection { text = text, face = face })
     local size = text_widget:getSize()
     local x = center_x - math.floor(size.w / 2)
     if align == "right" then
