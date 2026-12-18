@@ -38,6 +38,16 @@ local function send(x, y, w, h)
     inkview.DynamicUpdateA2(x, y, w, h)
 end
 
+local function exitA2()
+    if inkview.IsInA2Update() ~= 0 then inkview.ExitUpdateA2() end
+end
+
+-- The firmware's NEON routines these updates run (libhwconfig's epdc_neon_*) don't keep
+-- d8-d15 as the ARM ABI requires, and JIT traces keep values there across C calls: kept
+-- interpreted, so no trace spans them (koreader-base #2634 does the same for KOReader's own)
+jit.off(send)
+jit.off(exitA2)
+
 local function sendPending()
     if not (active and pending) then return end
     local p = pending
@@ -91,7 +101,7 @@ function A2.finish()
         pending = nil
     end
     Screen.refreshA2Imp = own_imp -- nil: the framebuffer's own again
-    if inkview.IsInA2Update() ~= 0 then inkview.ExitUpdateA2() end
+    exitA2()
 end
 
 return A2
