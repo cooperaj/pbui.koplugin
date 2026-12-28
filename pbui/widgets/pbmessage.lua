@@ -220,7 +220,8 @@ end
 -- The left button (cancel) or the right (the action): the dialog closed, then its call
 function Ask:choose(i)
     self:onClose()
-    local action = i == 2 and self.on_ok or self.on_cancel
+    local action = self.on_cancel
+    if i == 2 then action = self.on_ok end
     if action then action() end
 end
 
