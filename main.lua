@@ -31,6 +31,7 @@ local JitGuard = require("pbui/device/jitguard")
 local JumpBack = require("pbui/reader/jumpback")
 local Keyboard = require("pbui/widgets/keyboard")
 local LightGestures = require("pbui/reader/lightgestures")
+local LightSlide = require("pbui/reader/lightslide")
 local Menu = require("pbui/reader/menu")
 local MenuItems = require("pbui/reader/menuitems")
 local NetAgent = require("pbui/device/netagent")
@@ -86,6 +87,7 @@ function PBUI:init()
         self.ui.view:registerViewModule("pbui_page", self.page_lines)
         BookmarkFlag.install(self.ui.view.dogear, self.page_lines)
     end
+    self.light_slide = LightSlide.new(self.ui)
     self.state.open_contents = function(tab)
         self:showContents(tab)
     end
@@ -245,6 +247,25 @@ function PBUI:registerZones()
             end,
         },
     }
+    self:registerLightSlide()
+end
+
+-- The light's slides at the page's edges (lightslide.lua), before anything else a drag there
+-- does. The whole page, as a drag's position is where the finger is now, not where it began
+function PBUI:registerLightSlide()
+    local zones = {}
+    for _i, ges in ipairs { "pan", "pan_release", "swipe", "multiswipe" } do
+        table.insert(zones, {
+            id = "pbui_light_" .. ges,
+            ges = ges,
+            screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
+            overrides = TapZones.DRAGS,
+            handler = function(ev)
+                return self.light_slide:onGesture(ev)
+            end,
+        })
+    end
+    self.ui:registerTouchZones(zones)
 end
 
 -- Dictionary mode: a page turn closes its panel, unless it's pinned. Quick turns in a row
@@ -314,12 +335,14 @@ function PBUI:onCloseDocument()
     WakeSync.onCloseDocument()
     PageTurnKeys.restore()
     NoteMode.exit(self.ui)
+    self.light_slide:close()
     A2.finish()
     self.page_lines:free()
 end
 
 -- Never asleep in A2 (see a2.lua), nor with a wake sync's Wi-Fi on
 function PBUI:onSuspend()
+    self.light_slide:close()
     A2.finish()
     BootLogo.onSuspend(self.ui)
     WakeSync.onSuspend()
@@ -357,6 +380,7 @@ end
 
 function PBUI:onSetDimensions()
     Theme.reset()
+    self.light_slide:close()
     if self.menu then
         self.menu:onClose()
         self.menu = nil

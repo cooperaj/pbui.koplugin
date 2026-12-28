@@ -1,13 +1,90 @@
 --[[--
-The frontlight's Auto settings, as the system panel's Auto boxes show them: the firmware's own
-flags, through libinkview's hw_*frontlight*auto* functions (6.10).
+The frontlight: its brightness and warmth as the firmware's sliders have them, and its Auto
+settings, the firmware's own flags through libinkview's hw_*frontlight*auto* functions (6.10).
 Detail: SilverBullet Projects/pbui/Device integration (Light and fonts)
 ]]
 
+local Device = require("device")
 local InkView = require("pbui/base/inkview")
 local Options = require("pbui/base/options")
 
 local Light = {}
+
+local function powerd()
+    return Device:getPowerDevice()
+end
+
+function Light.isOn()
+    return powerd():isFrontlightOn()
+end
+
+--- The lowest and highest KOReader sets for "brightness" or "warmth".
+function Light.range(id)
+    local p = powerd()
+    if id == "warmth" then return p.fl_warmth_min, p.fl_warmth_max end
+    return p.fl_min, p.fl_max
+end
+
+function Light.value(id)
+    local p = powerd()
+    if id == "warmth" then return p:frontlightWarmth() end
+    -- KOReader says 0 while the light's off; the firmware keeps showing the level, greyed
+    if not Light.isOn() then return p.fl_intensity or p.fl_min end
+    return p:frontlightIntensity()
+end
+
+function Light.setValue(id, value)
+    local lo, hi = Light.range(id)
+    -- KOReader's lowest brightness turns the light off, and then won't turn it back on
+    -- (BasePowerD:turnOnFrontlight). The firmware's slider only dims; its switch turns the
+    -- light off. So the slider stops a step above.
+    if id == "brightness" then lo = lo + 1 end
+    value = math.max(lo, math.min(hi, math.floor(value + 0.5)))
+    if id == "warmth" then
+        powerd():setWarmth(value)
+    else
+        powerd():setIntensity(value)
+    end
+end
+
+--- Where the value is in its range, 0 to 1.
+function Light.fraction(id)
+    local lo, hi = Light.range(id)
+    if hi <= lo then return 0 end
+    return (Light.value(id) - lo) / (hi - lo)
+end
+
+function Light.setFraction(id, fraction)
+    local lo, hi = Light.range(id)
+    Light.setValue(id, lo + fraction * (hi - lo))
+end
+
+--- One press of − (by = -1) or + (by = 1): a hundredth of the range, or KOReader's own step
+--- where that's more.
+function Light.step(id, by)
+    local lo, hi = Light.range(id)
+    Light.setValue(id, Light.value(id) + by * math.max(1, (hi - lo) / 100))
+end
+
+--- Whether the brightness is as low as setValue takes it.
+function Light.isLowest()
+    return Light.value("brightness") <= Light.range("brightness") + 1
+end
+
+--- On, at the level it had. KOReader won't turn it on at its lowest brightness (left there by
+--- its own settings, say), so then a step above.
+function Light.turnOn()
+    local p = powerd()
+    if (p.fl_intensity or p.fl_min) <= p.fl_min then
+        p:setIntensity(p.fl_min + 1)
+    else
+        p:turnOnFrontlight()
+    end
+end
+
+function Light.turnOff()
+    powerd():turnOffFrontlight()
+end
 
 -- The firmware's functions, or false
 local function getSystem()

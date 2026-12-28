@@ -7,6 +7,7 @@ return function(d)
         return UIManager._window_stack[#UIManager._window_stack].widget
     end
     local powerd = Device:getPowerDevice()
+    local Light = require("pbui/device/light")
 
     -- Coordinates are at the captures' size, 1264x1680 (the default).
     d.tap(632, 840)
@@ -55,7 +56,7 @@ return function(d)
         local c = panel.controls[1]
         local x0, x1 = c.slider:ends()
         local y = c.slider.rect.y + c.slider.rect.h / 2
-        local lo, hi = panel:range(c.id)
+        local lo, hi = Light.range(c.id)
         local function near(v, f, what)
             d.check(
                 math.abs(v - (lo + f * (hi - lo))) <= (hi - lo) * 0.03,
@@ -114,7 +115,7 @@ return function(d)
         d.check(not powerd:isFrontlightOn(), "the switch turned the light off")
         d.shot("panel-light-off")
         d.check(
-            math.abs(c.slider:xAt(panel:fraction(c.id)) - c.slider:xAt(0)) > 10,
+            math.abs(c.slider:xAt(Light.fraction(c.id)) - c.slider:xAt(0)) > 10,
             "the brightness still shows its level while the light's off"
         )
         local off = powerd:frontlightIntensity()

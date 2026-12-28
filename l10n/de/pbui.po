@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-28 18:19+0000\n"
+"POT-Creation-Date: 2026-12-28 19:00+0000\n"
 "PO-Revision-Date: 2026-12-12 15:39+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -859,6 +859,26 @@ msgstr "Stil"
 msgid "Details"
 msgstr "Details"
 
+# firmware: @DoYouWantToTurnOnFrontlight
+#: pbui/reader/lightslide.lua
+msgid "Do you want to turn on frontlight?"
+msgstr "Möchtest du die Beleuchtung anschalten?"
+
+# firmware: @Frontlight_turn_off_frontlight_auto_confirmation
+#: pbui/reader/lightslide.lua
+msgid "Frontlight brightness is currently in automatic mode. Switch to manual control?"
+msgstr "Die Helligkeit der Displaybeleuchtung wird derzeit automatisch reguliert. Zur manuellen Steuerung wechseln?"
+
+# firmware: @Frontlight_turn_off_smartlight_auto_confirmation
+#: pbui/reader/lightslide.lua
+msgid "SMARTlight is currently in automatic mode. Switch to manual control?"
+msgstr "SMARTlight befindet sich derzeit im Automatikmodus. Zur manuellen Steuerung umschalten?"
+
+# firmware: @DoYouWantToTurnOffFrontlight
+#: pbui/reader/lightslide.lua
+msgid "Do you want to turn off frontlight?"
+msgstr "Möchtest du die Beleuchtung ausschalten?"
+
 # pbui: own translation
 #: pbui/reader/menuitems.lua
 msgid "Streamline interactions"
@@ -926,11 +946,11 @@ msgid "Sync"
 msgstr "Synchronisieren"
 
 # firmware: @PS_Brightness
-#: pbui/reader/panel.lua
+#: pbui/reader/panel.lua pbui/widgets/lightpanel.lua
 msgid "Brightness"
 msgstr "Helligkeit"
 
-#: pbui/reader/panel.lua
+#: pbui/reader/panel.lua pbui/widgets/lightpanel.lua
 msgid "SMARTlight"
 msgstr ""
 

@@ -41,4 +41,29 @@ TapZones.PAGE_CONTENT = {
 TapZones.READER_TAPS =
     TapZones.ids(TapZones.PAGE_CONTENT, TapZones.PAGE_TURNS, "tap_left_bottom_corner")
 
+-- All that a drag on the page, its end or a quick one can mean: scrolling, turning the
+-- page, the menus, KOReader's edge gestures
+TapZones.DRAGS = {
+    "rolling_pan",
+    "rolling_pan_release",
+    "rolling_swipe",
+    "paging_pan",
+    "paging_pan_release",
+    "paging_swipe",
+    "readermenu_pan",
+    "readermenu_ext_pan",
+    "readermenu_swipe",
+    "readermenu_ext_swipe",
+    "readerconfigmenu_pan",
+    "readerconfigmenu_ext_pan",
+    "readerconfigmenu_swipe",
+    "readerconfigmenu_ext_swipe",
+    "one_finger_swipe_left_edge_up",
+    "one_finger_swipe_left_edge_down",
+    "one_finger_swipe_right_edge_up",
+    "one_finger_swipe_right_edge_down",
+    "short_diagonal_swipe",
+    "multiswipe",
+}
+
 return TapZones

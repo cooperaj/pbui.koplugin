@@ -1,4 +1,4 @@
--- KOReader's slide and frontlight-toggle gestures do nothing in the reader; others still run
+-- KOReader's own light slides and frontlight toggle are taken out of its gestures; others still run
 return function(d)
     local Device = require("device")
     local powerd = Device:getPowerDevice()
@@ -9,32 +9,8 @@ return function(d)
         ui.gestures and require("pbui/base/patch").original(ui.gestures, "gestureAction"),
         "the reader's gestures are hooked"
     )
-    if not powerd:isFrontlightOn() then powerd:setIntensity(50) end
     powerd:setIntensity(50)
-    if Device:hasNaturalLight() then powerd:setWarmth(50) end
     d.wait(0.3)
-    local page = ui.paging and ui.paging.current_page or ui.document:getCurrentPage()
-
-    -- Up and down the left edge (brightness), then the right (warmth)
-    d.swipe(30, 1300, 30, 500)
-    d.wait(0.5)
-    d.check(
-        powerd:frontlightIntensity() == 50,
-        "a swipe up leaves the brightness (" .. powerd:frontlightIntensity() .. ")"
-    )
-    d.swipe(30, 500, 30, 1300)
-    d.wait(0.5)
-    d.check(powerd:frontlightIntensity() == 50, "and down (" .. powerd:frontlightIntensity() .. ")")
-    if Device:hasNaturalLight() then
-        d.swipe(1234, 1300, 1234, 500)
-        d.wait(0.5)
-        d.check(
-            powerd:frontlightWarmth() == 50,
-            "and the warmth (" .. powerd:frontlightWarmth() .. ")"
-        )
-    end
-    local now = ui.paging and ui.paging.current_page or ui.document:getCurrentPage()
-    d.check(now == page, "and don't turn the page either")
 
     -- A slide's other actions are kept, in their order
     local list = {

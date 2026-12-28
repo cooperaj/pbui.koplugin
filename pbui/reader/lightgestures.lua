@@ -75,6 +75,17 @@ function LightGestures.filter(list, ges)
     return out, left == 0
 end
 
+--- Whether a swipe up or down the page's left or right edge is free for the firmware's own
+--- slide (lightslide.lua): set in KOReader to nothing, or to nothing but the light.
+function LightGestures.onlyLight(ui, edge, up)
+    local gestures = ui.gestures and ui.gestures.gestures
+    local name = "one_finger_swipe_" .. edge .. "_edge_" .. (up and "up" or "down")
+    local list = gestures and gestures[name]
+    if type(list) ~= "table" or next(list) == nil then return true end
+    local filtered, none_left = LightGestures.filter(list, { ges = "swipe" })
+    return filtered ~= nil and none_left
+end
+
 function LightGestures.install(ui)
     local gestures = ui and ui.gestures
     if not (gestures and gestures.gestureAction and gestures.gestures) then return end

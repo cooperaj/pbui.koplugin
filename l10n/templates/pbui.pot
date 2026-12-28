@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-28 18:19+0000\n"
+"POT-Creation-Date: 2026-12-28 19:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -686,6 +686,24 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
+#: pbui/reader/lightslide.lua
+msgid "Do you want to turn on frontlight?"
+msgstr ""
+
+#: pbui/reader/lightslide.lua
+msgid ""
+"Frontlight brightness is currently in automatic mode. Switch to manual "
+"control?"
+msgstr ""
+
+#: pbui/reader/lightslide.lua
+msgid "SMARTlight is currently in automatic mode. Switch to manual control?"
+msgstr ""
+
+#: pbui/reader/lightslide.lua
+msgid "Do you want to turn off frontlight?"
+msgstr ""
+
 #: pbui/reader/menuitems.lua
 msgid "Streamline interactions"
 msgstr ""
@@ -738,11 +756,11 @@ msgstr ""
 msgid "Sync"
 msgstr ""
 
-#: pbui/reader/panel.lua
+#: pbui/reader/panel.lua pbui/widgets/lightpanel.lua
 msgid "Brightness"
 msgstr ""
 
-#: pbui/reader/panel.lua
+#: pbui/reader/panel.lua pbui/widgets/lightpanel.lua
 msgid "SMARTlight"
 msgstr ""
 

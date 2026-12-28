@@ -323,9 +323,7 @@ function Panel:layoutTargets()
                     rect = button[1],
                     enabled = enabled(control),
                     action = function()
-                        local lo, hi = self:range(control.id)
-                        local step = math.max(1, (hi - lo) / 100)
-                        self:setValue(control.id, self:value(control.id) + button[3] * step)
+                        Light.step(control.id, button[3])
                         self:redraw(control.rect)
                     end,
                 }
@@ -337,7 +335,7 @@ function Panel:layoutTargets()
                 plain = true,
                 enabled = enabled(control),
                 action = function(pos)
-                    self:setFraction(control, control.slider:fractionAt(pos.x))
+                    Light.setFraction(control.id, control.slider:fractionAt(pos.x))
                     self:redraw(control.rect)
                 end,
             }
@@ -425,46 +423,9 @@ function Panel:layoutControl(y, w, icon, id, top_margin, title, icons, pointer)
     return row_y + icon
 end
 
-function Panel:lightOn()
-    return self.powerd:isFrontlightOn()
-end
-
-function Panel:range(id)
-    local powerd = self.powerd
-    if id == "warmth" then return powerd.fl_warmth_min, powerd.fl_warmth_max end
-    return powerd.fl_min, powerd.fl_max
-end
-
-function Panel:value(id)
-    if id == "warmth" then return self.powerd:frontlightWarmth() end
-    -- KOReader says 0 while the light's off; the firmware keeps showing the level, greyed
-    if not self:lightOn() then return self.powerd.fl_intensity or self.powerd.fl_min end
-    return self.powerd:frontlightIntensity()
-end
-
-function Panel:setValue(id, value)
-    local lo, hi = self:range(id)
-    -- KOReader's lowest brightness turns the light off, and then won't turn it back on
-    -- (BasePowerD:turnOnFrontlight). The firmware's slider only dims; its switch turns the
-    -- light off. So the slider stops a step above.
-    if id == "brightness" then lo = lo + 1 end
-    value = math.max(lo, math.min(hi, math.floor(value + 0.5)))
-    if id == "warmth" then
-        self.powerd:setWarmth(value)
-    else
-        self.powerd:setIntensity(value)
-    end
-end
-
-function Panel:fraction(id)
-    local lo, hi = self:range(id)
-    if hi <= lo then return 0 end
-    return (self:value(id) - lo) / (hi - lo)
-end
-
 -- A slider can only change while the light is on, as the firmware has it, and its Auto is off
 function Panel:controlEnabled(c)
-    return self:lightOn() and not (c.auto and Light.isAuto(c.id, self.ui))
+    return Light.isOn() and not (c.auto and Light.isAuto(c.id, self.ui))
 end
 
 function Panel:toggleAuto(control)
@@ -507,7 +468,7 @@ end
 
 function Panel:paintFrontlight(bb)
     local frontlight = self.frontlight
-    local light_on = self:lightOn()
+    local light_on = Light.isOn()
     Draw.text(
         bb,
         Utf8Proc.uppercase_dumb(_("Frontlight")),
@@ -547,7 +508,7 @@ function Panel:paintFrontlight(bb)
         )
         control.slider.enabled = enabled
         local x = self.dragging == control and self.drag_x or nil
-        control.slider:paintTo(bb, self:fraction(control.id), x)
+        control.slider:paintTo(bb, Light.fraction(control.id), x)
     end
 end
 
@@ -632,16 +593,11 @@ end
 -- settings, say), so turn it on at the step above
 function Panel:toggleLight()
     local powerd = self.powerd
-    if not self:lightOn() and (powerd.fl_intensity or powerd.fl_min) <= powerd.fl_min then
+    if not Light.isOn() and (powerd.fl_intensity or powerd.fl_min) <= powerd.fl_min then
         powerd:setIntensity(powerd.fl_min + 1)
     else
         UIManager:broadcastEvent(Event:new("ToggleFrontlight"))
     end
-end
-
-function Panel:setFraction(c, f)
-    local lo, hi = self:range(c.id)
-    self:setValue(c.id, lo + f * (hi - lo))
 end
 
 -- Dragging a slider changes the light as it goes, at most every Throttle.INTERVAL
@@ -659,7 +615,7 @@ Panel.onHoldPan = Panel.onPan
 
 function Panel:applyDrag()
     local c = self.dragging
-    self:setFraction(c, c.slider:fractionAt(self.drag_x))
+    Light.setFraction(c.id, c.slider:fractionAt(self.drag_x))
     self:redraw(c.rect, "a2")
 end
 
@@ -672,7 +628,7 @@ function Panel:endDrag(x)
     local control = self.dragging
     if not control then return true end
     self:stopDrag()
-    self:setFraction(control, control.slider:fractionAt(x))
+    Light.setFraction(control.id, control.slider:fractionAt(x))
     self:redraw(control.rect)
     return true
 end
