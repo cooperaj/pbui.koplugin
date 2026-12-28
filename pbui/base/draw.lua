@@ -518,6 +518,39 @@ function Draw.corner(bb, x, y, radius, size, right, bottom, color, fill, outside
     end
 end
 
+--- A box with all four corners rounded with radius r, as the firmware's keyboard keys:
+--- filled with fill, if given, then a 1 px outline in color.
+function Draw.roundedBox(bb, x, y, w, h, radius, color, fill)
+    if fill then
+        Draw.fill(bb, x + radius, y, w - 2 * radius, h, fill)
+        Draw.fill(bb, x, y + radius, radius, h - 2 * radius, fill)
+        Draw.fill(bb, x + w - radius, y + radius, radius, h - 2 * radius, fill)
+    end
+    Draw.fill(bb, x + radius, y, w - 2 * radius, 1, color)
+    Draw.fill(bb, x + radius, y + h - 1, w - 2 * radius, 1, color)
+    Draw.fill(bb, x, y + radius, 1, h - 2 * radius, color)
+    Draw.fill(bb, x + w - 1, y + radius, 1, h - 2 * radius, color)
+    Draw.corner(bb, x, y, radius, radius, false, false, color, fill)
+    Draw.corner(bb, x + w - radius, y, radius, radius, true, false, color, fill)
+    Draw.corner(bb, x, y + h - radius, radius, radius, false, true, color, fill)
+    Draw.corner(bb, x + w - radius, y + h - radius, radius, radius, true, true, color, fill)
+end
+
+--- A pressed key's look: a thick outline inside its edge, over the key as it is.
+function Draw.pressedOutline(bb, rect, radius, color)
+    for k = 0, Theme.dp(1.38) - 1 do
+        Draw.roundedBox(
+            bb,
+            rect.x + k,
+            rect.y + k,
+            rect.w - 2 * k,
+            rect.h - 2 * k,
+            math.max(0, radius - k),
+            color
+        )
+    end
+end
+
 --- A box open at the bottom, its top corners rounded with radius r, as the firmware's
 --- buttons along the bottom of a list are drawn (they run off the screen): filled with
 --- fill, if given, then a 1 px outline in color.

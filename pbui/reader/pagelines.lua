@@ -92,6 +92,29 @@ function PageLines.label(ui, page)
     return tostring(page)
 end
 
+--- The page a number typed by the reader means, numbered as PageLines.label does: a label's
+--- page, or for a number the book hasn't got, the nearest numbered label's before it (so past
+--- the end, the last's); otherwise the page, held within the book. Nil if there's no such page.
+function PageLines.pageOf(ui, text)
+    if ui.rolling and Options.pageLabels(ui) then
+        local _index, exact = ui.pagemap:getPageLabelProps(text)
+        if exact then return exact end
+        local wanted = tonumber(text)
+        local best, page
+        for _i, entry in ipairs(wanted and ui.document:getPageMap() or {}) do
+            local n = tonumber(ui.pagemap:cleanPageLabel(entry.label))
+            if n and n <= wanted and (not best or n > best) then
+                best, page = n, entry.page
+            elseif n and not best and not page then
+                page = entry.page -- before the first number: its page
+            end
+        end
+        return page
+    end
+    local number = tonumber(text)
+    return number and math.max(1, math.min(ui.document:getPageCount(), number))
+end
+
 --- The last page's number, as PageLines.label numbers pages.
 function PageLines.lastLabel(ui)
     if ui.rolling and Options.pageLabels(ui) then
@@ -132,6 +155,7 @@ end
 
 function PageLines:paintPager(bb, x, y, w, h)
     local pages, left = Options.pages(), Options.pagesLeft()
+    self.counter_hit = nil
     if not (pages or left) then return end
     local strip_h = Theme.pager_height
     local bottom = y + h - self:koreaderFooterHeight()
@@ -148,8 +172,17 @@ function PageLines:paintPager(bb, x, y, w, h)
         local current, total = self:counter()
         local sep = textAt(bb, " / ", counter_face, center_x, counter_bottom)
         local half = math.floor(sep.w / 2)
-        textAt(bb, current, counter_face, center_x - half, counter_bottom, "right")
-        textAt(bb, total, counter_face, center_x + sep.w - half, counter_bottom, "left")
+        local current_w =
+            textAt(bb, current, counter_face, center_x - half, counter_bottom, "right").w
+        local total_w =
+            textAt(bb, total, counter_face, center_x + sep.w - half, counter_bottom, "left").w
+        -- As Pager.qml's MouseArea: the numbers across, the strip's height
+        self.counter_hit = Overlay.halfOpen(Geom:new {
+            x = center_x - half - current_w,
+            y = strip_y,
+            w = current_w + sep.w + total_w,
+            h = strip_h,
+        })
     end
     if left then
         local left_bottom
@@ -160,6 +193,11 @@ function PageLines:paintPager(bb, x, y, w, h)
         end
         textAt(bb, self:pagesLeftText(), left_face, center_x, left_bottom)
     end
+end
+
+--- Whether pos is on the page counter, as last drawn.
+function PageLines:onCounter(pos)
+    return self.counter_hit ~= nil and pos:intersectWith(self.counter_hit)
 end
 
 function PageLines:paintTo(bb, x, y)

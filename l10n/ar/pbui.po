@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pbui\n"
 "Report-Msgid-Bugs-To: https://github.com/cooperaj/pbui.koplugin/issues\n"
-"POT-Creation-Date: 2026-12-13 19:51+0000\n"
+"POT-Creation-Date: 2026-12-28 18:19+0000\n"
 "PO-Revision-Date: 2026-12-12 15:39+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -895,6 +895,11 @@ msgstr[2] "%1 صفحة للفصل التالي"
 msgstr[3] "%1 صفحة للفصل التالي"
 msgstr[4] "%1 صفحة للفصل التالي"
 msgstr[5] "%1 صفحة للفصل التالي"
+
+# firmware: @Of
+#: pbui/reader/pageselector.lua
+msgid "of %1"
+msgstr "من %1"
 
 # firmware: @Show_panel_network
 #: pbui/reader/panel.lua

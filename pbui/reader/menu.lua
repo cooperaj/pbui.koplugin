@@ -39,6 +39,8 @@ local Menu = Overlay:extend {
     open_contents = nil,
     -- Enters Note mode
     open_note_mode = nil,
+    -- Opens the go to page number pad
+    open_page_selector = nil,
     -- Opens the system panel, given a function closing the menu
     open_panel = nil,
 }
@@ -422,7 +424,6 @@ local EVENTS = {
     -- Leaves KOReader for the device's own library, as the firmware's reader does
     back = "Exit",
     search = "ShowFulltextSearchInput",
-    go_to = "ShowGotoDialog",
 }
 
 -- What the menu's own buttons open, through the callbacks it's given: { callback, its
@@ -430,6 +431,7 @@ local EVENTS = {
 local OPENS = {
     dictionary = { "open_dictionary_mode" },
     note = { "open_note_mode" },
+    go_to = { "open_page_selector" },
     contents = { "open_contents" },
     -- The book's title: the plugin's Book info, as the firmware's
     title = { "open_contents", "info" },

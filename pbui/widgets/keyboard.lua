@@ -64,22 +64,6 @@ local function sizes(rows)
     return gap, margin - gap, math.min(key_h, fit)
 end
 
--- A box with all four corners rounded: filled, then a 1 px outline. Corners pixel by
--- pixel through Draw.pixel.
-local function roundedBox(bb, x, y, w, h, radius, color, fill)
-    Draw.fill(bb, x + radius, y, w - 2 * radius, h, fill)
-    Draw.fill(bb, x, y + radius, radius, h - 2 * radius, fill)
-    Draw.fill(bb, x + w - radius, y + radius, radius, h - 2 * radius, fill)
-    Draw.fill(bb, x + radius, y, w - 2 * radius, 1, color)
-    Draw.fill(bb, x + radius, y + h - 1, w - 2 * radius, 1, color)
-    Draw.fill(bb, x, y + radius, 1, h - 2 * radius, color)
-    Draw.fill(bb, x + w - 1, y + radius, 1, h - 2 * radius, color)
-    Draw.corner(bb, x, y, radius, radius, false, false, color, fill)
-    Draw.corner(bb, x + w - radius, y, radius, radius, true, false, color, fill)
-    Draw.corner(bb, x, y + h - radius, radius, radius, false, true, color, fill)
-    Draw.corner(bb, x + w - radius, y + h - radius, radius, radius, true, true, color, fill)
-end
-
 -- What a key shows: an icon (name, pressed name, black key) or text (text, face, colour)
 local function look(key)
     local keyboard = key.keyboard
@@ -121,17 +105,6 @@ local function look(key)
     return { text = label, face = face, alt = key.alt_label }
 end
 
-local function outlineBox(bb, x, y, w, h, radius, color)
-    Draw.fill(bb, x + radius, y, w - 2 * radius, 1, color)
-    Draw.fill(bb, x + radius, y + h - 1, w - 2 * radius, 1, color)
-    Draw.fill(bb, x, y + radius, 1, h - 2 * radius, color)
-    Draw.fill(bb, x + w - 1, y + radius, 1, h - 2 * radius, color)
-    Draw.corner(bb, x, y, radius, radius, false, false, color)
-    Draw.corner(bb, x + w - radius, y, radius, radius, true, false, color)
-    Draw.corner(bb, x, y + h - radius, radius, radius, false, true, color)
-    Draw.corner(bb, x + w - radius, y + h - radius, radius, radius, true, true, color)
-end
-
 local function paintKey(key, frame, bb, x, y)
     local w, h = key.width, key.height
     frame.dimen = Geom:new { x = x, y = y, w = w, h = h }
@@ -141,7 +114,7 @@ local function paintKey(key, frame, bb, x, y)
     local outlined = (frame.inner_bordersize or 0) > 0
     local black = key_look.black
     local radius = dp(1.84)
-    roundedBox(
+    Draw.roundedBox(
         bb,
         x,
         y,
@@ -194,10 +167,7 @@ local function paintKey(key, frame, bb, x, y)
         end
     end
     if outlined then
-        local color = key_look.black and Theme.WHITE or Theme.BLACK
-        for k = 0, dp(1.38) - 1 do
-            outlineBox(bb, x + k, y + k, w - 2 * k, h - 2 * k, math.max(0, radius - k), color)
-        end
+        Draw.pressedOutline(bb, rect, radius, key_look.black and Theme.WHITE or Theme.BLACK)
     end
 end
 

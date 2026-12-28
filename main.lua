@@ -38,6 +38,7 @@ local NoteIcons = require("pbui/notes/noteicons")
 local NoteMode = require("pbui/notes/notemode")
 local Options = require("pbui/base/options")
 local PageLines = require("pbui/reader/pagelines")
+local PageSelector = require("pbui/reader/pageselector")
 local PageTab = require("pbui/sheet/pagetab")
 local PageTurnKeys = require("pbui/reader/pageturnkeys")
 local Panel = require("pbui/reader/panel")
@@ -175,6 +176,18 @@ function PBUI:registerZones()
                 return self:showMenu()
             end,
         },
+        -- The page counter: go to page. Beside it, the tap goes on as before
+        {
+            id = "pbui_counter_tap",
+            ges = "tap",
+            screen_zone = { ratio_x = 0, ratio_y = 0.8, ratio_w = 1, ratio_h = 0.2 },
+            overrides = TapZones.ids(TapZones.READER_TAPS, TapZones.CONFIG_MENUS),
+            handler = function(ges)
+                if not self.page_lines:onCounter(ges.pos) then return false end
+                self:showPageSelector()
+                return true
+            end,
+        },
         {
             id = "pbui_jumpback_tap",
             ges = "tap",
@@ -214,6 +227,7 @@ function PBUI:registerZones()
                 TapZones.PAGE_TURNS,
                 TapZones.CONFIG_MENUS,
                 "readerhighlight_tap_select_mode",
+                "pbui_counter_tap",
                 "pbui_jumpback_tap",
                 "pbui_note_icons_tap"
             ),
@@ -347,6 +361,11 @@ function PBUI:onSetDimensions()
         self.menu:onClose()
         self.menu = nil
     end
+    -- Without its on_close: the menu it came from doesn't come back
+    if self.page_selector then
+        self.page_selector:close()
+        self.page_selector = nil
+    end
     self:registerZones()
     self.page_lines:applyStatusBarSetting()
     -- The margin presets are in parts of the screen's width
@@ -364,6 +383,12 @@ function PBUI:showMenu()
         end,
         open_contents = function(tab)
             self:showContents(tab)
+        end,
+        -- The menu comes back after it, as the firmware's does
+        open_page_selector = function()
+            self:showPageSelector(function()
+                self:showMenu()
+            end)
         end,
         open_dictionary_mode = function()
             DictMode.enter(self.ui)
@@ -395,6 +420,12 @@ function PBUI:showPanel(close)
         close_menu = close,
         on_unavailable = notAvailable,
     }):show()
+end
+
+--- The firmware's go to page; on_close when it's left, or the page chosen.
+function PBUI:showPageSelector(on_close)
+    self.page_selector = PageSelector:new { ui = self.ui, on_close = on_close }
+    self.page_selector:show()
 end
 
 --- The Contents screen, on its contents tab.
